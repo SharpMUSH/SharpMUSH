@@ -27,7 +27,7 @@ public static class TabletopParts
 	{
 		if (id.Length > 0) return service.Get(id) is { } named && await service.MayLookAsync(reader, named) ? named : null;
 		var who = reader.Object().DBRef.ToString();
-		return service.List().FirstOrDefault(game => game.Storyteller == who || game.Tokens.Any(token => token.Character == who));
+		return service.List().FirstOrDefault(game => game.Storyteller == who || game.Tokens.Any(token => !token.Hidden && token.Character == who));
 	}
 
 	/// <summary>
@@ -61,15 +61,15 @@ public static class TabletopParts
 	/// <summary>The most characters the name of a bar has.</summary>
 	public const int MostBarName = 20;
 
-	/// <summary>A token's bar set to <c>12/20</c>, or to <c>12</c> of what it could hold before; null when that is no amount.</summary>
-	public static TabletopBar? Bar(TabletopToken token, string name, string amount)
+	/// <summary>One of a token's <paramref name="bars"/> set to <c>12/20</c>, or to <c>12</c> of what it could hold before; null when that is no amount.</summary>
+	public static TabletopBar? Bar(IEnumerable<TabletopBar> bars, string name, string amount)
 	{
-		var known = token.Bars.FirstOrDefault(bar => bar.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+		var known = bars.FirstOrDefault(bar => bar.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 		var numbers = amount.Split('/', 2, StringSplitOptions.TrimEntries);
 		if (!Number(numbers[0], out var now)) return null;
 		var most = known?.Max ?? now;
 		if (numbers.Length > 1 && !Number(numbers[1], out most)) return null;
-		return most > 0 ? new TabletopBar(known?.Name ?? name, now, most) : null;
+		return most > 0 ? new TabletopBar(known?.Name ?? name, now, most, known?.Tone) : null;
 
 		static bool Number(string text, out double number) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && double.IsFinite(number);
 	}

@@ -46,7 +46,7 @@ public static class TabletopJson
 
 	/// <summary>A condition is its name alone, or an object with its name.</summary>
 	private static TabletopCondition? Condition(JsonElement item) => item.ValueKind == JsonValueKind.String
-		? item.GetString() is { Length: > 0 } only ? new TabletopCondition(only) : null
+		? item.GetString()?.Trim() is { Length: > 0 } only ? new TabletopCondition(only) : null
 		: Text(item, "name") is { } name ? new TabletopCondition(name, Text(item, "icon"), Text(item, "tone")) : null;
 
 	private static IEnumerable<JsonElement> Items(JsonElement from, string name) =>

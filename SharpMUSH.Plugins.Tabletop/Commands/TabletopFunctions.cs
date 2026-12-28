@@ -55,11 +55,14 @@ public static class TabletopFunctions
 			if (await parser.ServiceProvider.GetRequiredService<ILocateService>().LocateAndNotifyIfInvalid(parser, reader, reader, name, LocateFlags.All) is not AnySharpObject found) return new CallState("#-1 NO MATCH");
 			about = found.Object().DBRef;
 		}
+		var sight = parser.ServiceProvider.GetRequiredService<TabletopSight>();
 		var ids = new List<string>();
 		foreach (var game in service.List())
 		{
-			if (about?.ToString() is { } objid && game.Map != objid && game.Storyteller != objid && game.Tokens.All(token => token.Character != objid)) continue;
-			if (await service.MayLookAsync(reader, game)) ids.Add(game.Id);
+			if (!await service.MayLookAsync(reader, game)) continue;
+			if (about?.ToString() is not { } objid || game.Map == objid || game.Storyteller == objid) ids.Add(game.Id);
+			else if (game.Tokens.FirstOrDefault(token => token.Character == objid) is { } token
+				&& (await sight.SeenAsync(game, reader.Object().DBRef, await service.RunsAsync(reader, game))).Tokens.Contains(token.Id)) ids.Add(game.Id);
 		}
 		return new CallState(string.Join(' ', ids));
 	}
@@ -103,13 +106,13 @@ public static class TabletopFunctions
 			"x" => token.X.ToString(CultureInfo.InvariantCulture),
 			"y" => token.Y.ToString(CultureInfo.InvariantCulture),
 			"land" => (await reading.AroundAsync(token))?.Ground.Place(token.X, token.Y)?.Type ?? "",
-			"size" => (await reading.Service.SizedAsync(game, token)).Size.ToString(CultureInfo.InvariantCulture),
+			"size" => ((await reading.Service.SizedAsync(game, token)).Size ?? 1).ToString(CultureInfo.InvariantCulture),
 			"speed" => TabletopBoard.Text(await reading.Service.SpeedAsync(game, token)),
 			"moved" => TabletopBoard.Text(token.Moved),
 			"left" => TabletopBoard.Text(await reading.Service.LeftAsync(game, token)),
 			"order" => token.Order is { } order ? TabletopBoard.Text(order) : "",
 			"targets" => string.Join(' ', token.Targets.Where(reading.Seen.Tokens.Contains)),
-			"conditions" => string.Join('|', token.Conditions.Select(condition => condition.Name)),
+			"conditions" => string.Join('|', (await reading.Services.GetRequiredService<TabletopRuleBook>().ConditionsAsync(game, token)).Select(condition => condition.Name)),
 			"hidden" => token.Hidden ? "1" : "0",
 			_ => BadField,
 		};

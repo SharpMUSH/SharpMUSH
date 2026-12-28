@@ -21,6 +21,7 @@ public sealed class TabletopStore : IFreedObjectCleanup
 	private readonly ILightningStorageAccessor _store;
 	private readonly TableDef _table;
 	private readonly ConcurrentDictionary<int, TabletopGame> _games;
+	private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new();
 	private int _numbered;
 
 	public TabletopStore(ILightningStorageAccessor store)
@@ -41,6 +42,19 @@ public sealed class TabletopStore : IFreedObjectCleanup
 
 	public string NewId() => Interlocked.Increment(ref _numbered).ToString(CultureInfo.InvariantCulture);
 
+	/// <summary>Waits for every other change to a tabletop, and keeps them waiting until what this answers is disposed.</summary>
+	public async ValueTask<IDisposable> HoldAsync(string id)
+	{
+		var gate = _gates.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
+		await gate.WaitAsync();
+		return new Hold(gate);
+	}
+
+	private sealed class Hold(SemaphoreSlim gate) : IDisposable
+	{
+		public void Dispose() => gate.Release();
+	}
+
 	public async ValueTask PutAsync(TabletopGame game)
 	{
 		var bytes = JsonSerializer.SerializeToUtf8Bytes(game, Json);
@@ -56,17 +70,23 @@ public sealed class TabletopStore : IFreedObjectCleanup
 	{
 		await _store.WriteAsync(tx => tx.Delete(_table, Keys.Str(id)));
 		_games.TryRemove(int.Parse(id, CultureInfo.InvariantCulture), out _);
+		// Whoever waits still finds the tabletop gone: its number is not given again.
+		_gates.TryRemove(id, out _);
 	}
 
 	/// <summary>A tabletop goes with its map. A token of a character who is gone stays, and the storyteller plays it.</summary>
 	public async ValueTask ObjectsFreedAsync(IReadOnlyCollection<DBRef> objids, CancellationToken cancellationToken = default)
 	{
 		var gone = objids.Select(objid => objid.ToString()).ToHashSet();
-		foreach (var game in All().ToList())
+		foreach (var id in All().Where(IsAbout).Select(game => game.Id).ToList())
 		{
+			using var hold = await HoldAsync(id);
+			if (Get(id) is not { } game) continue;
 			if (gone.Contains(game.Map)) await RemoveAsync(game.Id);
-			else if (game.Tokens.Any(token => token.Character is { } character && gone.Contains(character)))
+			else if (IsAbout(game))
 				await PutAsync(game with { Tokens = [.. game.Tokens.Select(token => token.Character is { } character && gone.Contains(character) ? token with { Character = null } : token)] });
 		}
+
+		bool IsAbout(TabletopGame game) => gone.Contains(game.Map) || game.Tokens.Any(token => token.Character is { } character && gone.Contains(character));
 	}
 }

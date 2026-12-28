@@ -24,6 +24,8 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 	/// <summary>How long after a browser last asked for a tabletop its reader counts as looking at it.</summary>
 	private static readonly TimeSpan Looking = TimeSpan.FromSeconds(75);
 
+	private const string Browser = "websocket";
+
 	private readonly ConcurrentDictionary<(string Game, DBRef Who), DateTimeOffset> _watching = new();
 
 	/// <summary>A browser of <paramref name="who"/> shows the tabletop.</summary>
@@ -36,16 +38,19 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 
 	private bool IsWatching(string game, DBRef who) => _watching.TryGetValue((game, who), out var since) && since + Looking >= clock.GetUtcNow();
 
+	/// <summary>Who counts as looking at the tabletop in a browser.</summary>
+	public IReadOnlySet<DBRef> Watching(string game) => _watching.Keys.Where(entry => entry.Game == game && IsWatching(game, entry.Who)).Select(entry => entry.Who).ToHashSet();
+
 	/// <summary>Tells every browser that shows the tabletop to ask for it again; <paramref name="only"/> these people's when that is given.</summary>
 	public Task ChangedAsync(string game, IReadOnlySet<DBRef>? only = null) =>
 		SendAsync(game, ChangedPackage, new { id = game }, only);
 
-	/// <summary>Points at a square, for the browsers that show the tabletop.</summary>
-	public Task PingAsync(string game, int x, int y, string name, string? tone) => SendAsync(game, PingPackage, new { id = game, x, y, name, tone }, null);
+	/// <summary>Points at a square, for the browsers of <paramref name="looking"/> that show the tabletop.</summary>
+	public Task PingAsync(string game, int x, int y, string name, string? tone, IReadOnlySet<DBRef> looking) => SendAsync(game, PingPackage, new { id = game, x, y, name, tone }, looking);
 
 	private async Task SendAsync(string game, string package, object data, IReadOnlySet<DBRef>? only)
 	{
-		var watching = _watching.Keys.Where(entry => entry.Game == game && IsWatching(game, entry.Who) && (only?.Contains(entry.Who) ?? true)).Select(entry => entry.Who).ToHashSet();
+		var watching = Watching(game).Where(who => only?.Contains(who) ?? true).ToList();
 		if (watching.Count == 0) return;
 		var frame = WebSocketOobEnvelope.Build(package, JsonSerializer.Serialize(data));
 		try
@@ -54,7 +59,7 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 			{
 				await foreach (var connection in connections.Get(who))
 				{
-					if (connection.ConnectionType == "websocket") await bus.Publish(new WebSocketOutputMessage(connection.Handle, frame));
+					if (connection.ConnectionType == Browser) await bus.Publish(new WebSocketOutputMessage(connection.Handle, frame));
 				}
 			}
 		}
@@ -69,6 +74,16 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 	/// <param name="drawn">Whether a browser that shows the tabletop shows this too, so whoever looks at one needs no line.</param>
 	public async ValueTask TellAsync(string game, DBRef who, string text, bool drawn)
 	{
-		if (!drawn || !IsWatching(game, who)) await notify.Notify(who, TabletopNotice.Of(text));
+		if (!drawn || !IsWatching(game, who) || !await HearsAsync(who)) await notify.Notify(who, TabletopNotice.Of(text));
+	}
+
+	/// <summary>Whether a browser of theirs is connected, and so shows at once what happens. One that isn't still reads the tabletop now and then.</summary>
+	private async ValueTask<bool> HearsAsync(DBRef who)
+	{
+		await foreach (var connection in connections.Get(who))
+		{
+			if (connection.ConnectionType == Browser) return true;
+		}
+		return false;
 	}
 }

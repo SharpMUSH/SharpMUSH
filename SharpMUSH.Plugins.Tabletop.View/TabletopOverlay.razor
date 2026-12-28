@@ -8,25 +8,25 @@
 <div class="ttop" @ref="_root" lang="@CultureInfo.CurrentUICulture.Name">
     @if (Table is { View: { } view, OnLevel: true } && Shapes is { } shapes && Box is var (left, top, width, height))
     {
-        <svg class="ttop-ground" aria-hidden="true" preserveAspectRatio="none" viewBox="@N(left) @N(top) @N(width) @N(height)" style="@At(left, top) width: calc(@N(width) * var(--map-unit)); height: calc(@N(height) * var(--map-unit));">
+        <svg class="ttop-ground" preserveAspectRatio="none" viewBox="@N(left) @N(top) @N(width) @N(height)" style="@At(left, top) width: calc(@N(width) * var(--map-unit)); height: calc(@N(height) * var(--map-unit));">
             @if (view.Seen is { } seen)
             {
-                <path class="ttop-dark" fill-rule="evenodd" d="@($"M{N(left)} {N(top)}h{N(width)}v{N(height)}h-{N(width)}z{shapes.Outlines(seen)}")" />
+                <path class="ttop-dark" aria-hidden="true" fill-rule="evenodd" d="@($"M{N(left)} {N(top)}h{N(width)}v{N(height)}h-{N(width)}z{shapes.Outlines(seen)}")" />
             }
             @if (Table.Tool == TabletopTool.None && Table.Choice is { Reach.Count: > 1 } choice)
             {
-                <path class="ttop-reach" data-reach="" data-press="" d="@shapes.Outlines(choice.Reach.Skip(1).Select(step => (step[0], step[1])))" />
+                <path class="ttop-reach" aria-hidden="true" data-reach="" data-press="" d="@shapes.Outlines(choice.Reach.Skip(1).Select(step => (step[0], step[1])))" />
             }
             @if (_way is var (squares, _) && Table.ChosenToken is { } walker)
             {
-                <polyline class="ttop-way" points="@string.Join(' ', squares.Select(at => shapes.Centre(at.X, at.Y, walker.Size)).Select(at => $"{N(at.X)},{N(at.Y)}"))" />
+                <polyline class="ttop-way" aria-hidden="true" points="@string.Join(' ', squares.Select(at => shapes.Centre(at.X, at.Y, walker.Size)).Select(at => $"{N(at.X)},{N(at.Y)}"))" />
             }
             @if (Table.ChosenToken is { Targets.Count: > 0 } aiming && shapes.Centre(aiming.X, aiming.Y, aiming.Size) is var (fromX, fromY))
             {
                 @foreach (var target in aiming.Targets.Select(Table.Token).OfType<TokenView>())
                 {
                     var (toX, toY) = shapes.Centre(target.X, target.Y, target.Size);
-                    <line @key="target.Id" class="ttop-aim" x1="@N(fromX)" y1="@N(fromY)" x2="@N(toX)" y2="@N(toY)" />
+                    <line @key="target.Id" class="ttop-aim" aria-hidden="true" x1="@N(fromX)" y1="@N(fromY)" x2="@N(toX)" y2="@N(toY)" />
                 }
             }
             @if (Table.Tool == TabletopTool.Doors)
@@ -34,13 +34,13 @@
                 @foreach (var wall in view.Walls)
                 {
                     var (x1, y1, x2, y2) = shapes.Side(wall.X, wall.Y, wall.Dx, wall.Dy);
-                    <line @key="wall" class="ttop-wall" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" @onclick="() => WallAsync(wall)" />
+                    <line @key="wall" class="ttop-wall" aria-hidden="true" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" @onclick="() => WallAsync(wall)" />
                 }
             }
             @foreach (var door in view.Doors)
             {
                 var (x1, y1, x2, y2) = shapes.Side(door.X, door.Y, door.Dx, door.Dy);
-                <g @key="(door.X, door.Y, door.Dx, door.Dy)" class="ttop-door ttop-door--@door.State" @onclick="() => DoorAsync(door)">
+                <g @key="(door.X, door.Y, door.Dx, door.Dy)" class="ttop-door ttop-door--@door.State" role="button" tabindex="0" aria-label="@($"{DoorText(door)}, {door.X},{door.Y}")" @onclick="() => DoorAsync(door)" @onkeydown="press => DoorKeyAsync(door, press)">
                     <title>@DoorText(door)</title>
                     <line class="ttop-door-grip" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" />
                     <line class="ttop-door-frame" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" />
@@ -49,7 +49,7 @@
             }
             @if (Table.Tool is TabletopTool.Ping or TabletopTool.Add)
             {
-                <rect class="ttop-catch" data-press="" x="@N(left)" y="@N(top)" width="@N(width)" height="@N(height)" />
+                <rect class="ttop-catch" aria-hidden="true" data-press="" x="@N(left)" y="@N(top)" width="@N(width)" height="@N(height)" />
             }
         </svg>
         @foreach (var token in view.Tokens)
@@ -239,8 +239,8 @@
 
     private async Task ReadAsync()
     {
-        if (Table.View is { } view) await Table.ShowAsync(view.Id);
-        else await Table.OpenAsync();
+        // The list as well: a tabletop may have been started or ended.
+        await Table.OpenAsync();
         Table.Tell();
     }
 
@@ -342,6 +342,8 @@
         }
         Table.Tell();
     }
+
+    private Task DoorKeyAsync(DoorView door, KeyboardEventArgs press) => press.Key is "Enter" or " " ? DoorAsync(door) : Task.CompletedTask;
 
     /// <summary>A token is dragged.</summary>
     [JSInvokable]

@@ -71,7 +71,7 @@ public static class TabletopScreen
 	}
 
 	/// <summary>The tabletops a reader may look at.</summary>
-	public static MString List(IServiceProvider services, IReadOnlyList<(TabletopGame Game, string Map, string Storyteller)> games) => ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Tabletops"),
+	public static MString List(IServiceProvider services, IReadOnlyList<(TabletopGame Game, string Map, string Storyteller, int Tokens)> games) => ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Tabletops"),
 		games.Count == 0
 			? ServerLayout.Body(MarkupText.Plain("There are none. @tabletop/new <map>=<name> starts one on a map painted on a grid."))
 			: ServerLayout.Listing(
@@ -82,7 +82,7 @@ public static class TabletopScreen
 					new TableColumn(MarkupText.Plain("Storyteller")),
 					new TableColumn(MarkupText.Plain("Tokens")) { Wrap = false, Priority = 2 },
 				],
-				games.Select(entry => ImmutableArray.Create(entry.Game.Id, entry.Game.Name, entry.Map, entry.Storyteller, entry.Game.Tokens.Length.ToString(CultureInfo.InvariantCulture)).AsEnumerable()))),
+				games.Select(entry => ImmutableArray.Create(entry.Game.Id, entry.Game.Name, entry.Map, entry.Storyteller, entry.Tokens.ToString(CultureInfo.InvariantCulture)).AsEnumerable()))),
 		Width, services.GetRequiredService<IHouseLookService>().Look);
 
 	/// <summary>Whose rules a tabletop is played with, and what went wrong with them lately.</summary>

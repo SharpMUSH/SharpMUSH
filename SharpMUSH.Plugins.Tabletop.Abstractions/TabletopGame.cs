@@ -72,8 +72,8 @@ public sealed record TabletopToken(string Id, string Name, int X, int Y)
 	/// <summary>The name of its colour, as <c>tone()</c> takes it.</summary>
 	public string? Tone { get; init; }
 
-	/// <summary>How many squares it is wide and deep.</summary>
-	public int Size { get; init; } = 1;
+	/// <summary>How many squares it is wide and deep, when the storyteller set it; null to go by the rules, or 1.</summary>
+	public int? Size { get; init; }
 
 	/// <summary>Whether only the storyteller sees it.</summary>
 	public bool Hidden { get; init; }
@@ -104,7 +104,7 @@ public sealed record TabletopToken(string Id, string Name, int X, int Y)
 
 	/// <summary>The squares it would stand on at (x, y).</summary>
 	public IEnumerable<(int X, int Y)> Squares(int x, int y) =>
-		from down in Enumerable.Range(0, Size) from right in Enumerable.Range(0, Size) select (x + right, y + down);
+		from down in Enumerable.Range(0, Size ?? 1) from right in Enumerable.Range(0, Size ?? 1) select (x + right, y + down);
 }
 
 /// <summary>A measured amount on a token.</summary>

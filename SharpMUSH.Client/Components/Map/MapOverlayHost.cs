@@ -33,11 +33,26 @@ public sealed class MapOverlayHost(MapOverlayDto overlay, MapOverlayActions acti
 	/// <summary>The page shows this now.</summary>
 	public void Tell(MapLayout layout, int level, string? room, (int X, int Y)? place, IReadOnlyList<MapStepDto>? route)
 	{
-		if (_states.Tell(layout, level, room, place, route)) Changed?.Invoke();
+		if (_states.Tell(layout, level, room, place, route)) Raise(() => Changed?.Invoke());
 	}
 
 	/// <summary>The page brought a room to the middle.</summary>
-	public void Centre(string room) => Centring?.Invoke(room);
+	public void Centre(string room) => Raise(() => Centring?.Invoke(room));
+
+	/// <summary>Told what the overlay threw when the page told it something; the page goes on without it.</summary>
+	public Action<Exception>? OnFailed { get; set; }
+
+	private void Raise(Action tell)
+	{
+		try
+		{
+			tell();
+		}
+		catch (Exception error)
+		{
+			OnFailed?.Invoke(error);
+		}
+	}
 
 	public Task<MapCellsDto?> ReadCellsAsync(int level, int left, int bottom, int right, int top) => actions.Read(level, left, bottom, right, top);
 	public Task ChooseRoomAsync(string room) => actions.Dispatch(() => actions.ChooseRoom(room));

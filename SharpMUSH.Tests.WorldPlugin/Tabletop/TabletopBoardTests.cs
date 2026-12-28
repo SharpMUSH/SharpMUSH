@@ -176,4 +176,12 @@ public class TabletopBoardTests
 		foreach (var (dx, dy) in TabletopBoard.Sides(MapSpaces.Square).Concat(TabletopBoard.Sides(MapSpaces.Hex)))
 			await Assert.That(TabletopDoor.Key(3, 4, dx, dy)).IsEqualTo(TabletopDoor.Key(3 + dx, 4 + dy, -dx, -dy));
 	}
+
+	[Test]
+	public async Task GroundThatCostsNothingLeadsNoFurtherThanTheFurthestWalk()
+	{
+		var board = new TabletopBoard(Ground(MapSpaces.Square, [new string('m', 90)]), [], new Dictionary<string, double> { ["mud"] = 0 }, TabletopDiagonal.One);
+		var reach = board.Reach(0, 0, 1, TabletopBoard.FurthestWalk, false, Nobody);
+		await Assert.That(reach.Keys.Max(at => at.X)).IsEqualTo((int)TabletopBoard.FurthestWalk);
+	}
 }

@@ -23,6 +23,7 @@ public sealed class WorldGroundReader(WorldStore store, IAttributeService attrib
 		var sight = new Dictionary<(int X, int Y), MapSightPlace>();
 		for (var y = bottom; y <= top; y++)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			for (var x = left; x <= right; x++)
 			{
 				var at = new WorldPosition(x, y, level);
@@ -52,6 +53,7 @@ public sealed class WorldGroundReader(WorldStore store, IAttributeService attrib
 		var gates = new Dictionary<(string From, string To), WorldGroundLock>();
 		foreach (var (from, to) in between)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			if (await legend.LockAsync(to, from) is { } gate) gates[(from, to)] = new WorldGroundLock(gate.Key, gate.Reason);
 		}
 		return new WorldGround(record.Space, places, sides, gates, sight);

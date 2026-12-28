@@ -6,6 +6,7 @@ using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.Tabletop.Game;
+using SharpMUSH.Plugins.Tabletop.Rules;
 using CB = SharpMUSH.Library.Definitions.CommandBehavior;
 
 namespace SharpMUSH.Plugins.Tabletop.Commands;
@@ -35,7 +36,8 @@ public static class TokenCommand
 		// A ping is of a tabletop: [<tabletop>/]<x>,<y>.
 		if (switches.Contains("PING") && right is null && value.Split('/', 2, StringSplitOptions.TrimEntries) is [var on, var where]) (named, value) = ($"{on}/", where);
 		var (game, token) = await TabletopParts.TokenAsync(service, services.GetRequiredService<TabletopSight>(), executor, named);
-		if (game is null) return await reply.WarnAsync("You are on no such tabletop. @tabletop/list shows them.", TabletopParts.NoTabletop);
+		if (game is null)
+			return await reply.WarnAsync(named.Contains('/') ? "You are on no such tabletop. @tabletop/list shows them." : "You have no token on a tabletop. Name the one you mean: @token/<switch> <tabletop>/<token>=<value>", TabletopParts.NoTabletop);
 		if (switches.Contains("PING"))
 			return TabletopParts.Place(value) is { } square ? await reply.DoneAsync(await service.PingAsync(executor, game.Id, square.X, square.Y), _ => ($"You point at {square.X},{square.Y}.", "")) : await reply.WarnAsync("Where? Give the place as <x>,<y>.", TabletopParts.BadPlace);
 		if (token is null)
@@ -119,7 +121,7 @@ public static class TokenCommand
 			var (name, amount) = value.Split(':', 2, StringSplitOptions.TrimEntries) is [var given, var rest] ? (given, rest) : (value, "");
 			if (name.Length is 0 or > TabletopParts.MostBarName) return await reply.WarnAsync("Which bar? @token/bar <token>=HP:12/20", "#-1 BAD BAR");
 			if (amount.Length == 0) return await reply.DoneAsync(await service.BarAsync(executor, game.Id, token.Id, new TabletopBar(name, 0, 0)), _ => ($"{token.Name} has no {name} bar.", ""));
-			if (TabletopParts.Bar(token, name, amount) is not { } bar) return await reply.WarnAsync("Give a bar as numbers: @token/bar <token>=HP:12/20", "#-1 BAD BAR");
+			if (TabletopParts.Bar(await services.GetRequiredService<TabletopRuleBook>().BarsAsync(game, token), name, amount) is not { } bar) return await reply.WarnAsync("Give a bar as numbers: @token/bar <token>=HP:12/20", "#-1 BAD BAR");
 			return await reply.DoneAsync(await service.BarAsync(executor, game.Id, token.Id, bar), _ => ($"{token.Name} has {bar.Name} {TabletopBoard.Text(bar.Value)}/{TabletopBoard.Text(bar.Max)}.", ""));
 		}
 

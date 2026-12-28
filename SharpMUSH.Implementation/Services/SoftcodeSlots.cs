@@ -39,7 +39,8 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 	public async IAsyncEnumerable<SoftcodeSlotAnswer> RunAsync(string slot, AnySharpObject enactor, IReadOnlyList<string> arguments,
 		string? package = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
 	{
-		using var budget = NewBudget(cancellationToken);
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None, cancellationToken);
+		using var budget = NewBudget(stop.Token);
 		foreach (var (from, holder, attribute) in await Fillers(slot).ListAsync(cancellationToken))
 		{
 			if (package is null || from == package)
@@ -52,7 +53,8 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 	{
 		if (await attributes.LazilyGetAttributeAsync(holder, holder, attribute, IAttributeService.AttributeMode.Execute) is not LazySharpAttribute[])
 			return new NotFound();
-		using var budget = NewBudget(cancellationToken);
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None, cancellationToken);
+		using var budget = NewBudget(stop.Token);
 		return await RunAsync(holder, attribute, enactor, arguments, budget);
 	}
 
@@ -67,6 +69,7 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 	{
 		if (await attributes.GetAttributeAsync(holder, holder, attribute, IAttributeService.AttributeMode.Execute) is not SharpAttribute[] path
 			|| path[^1] is not { Value.Length: > 0 } code) return;
+		cancellationToken.ThrowIfCancellationRequested();
 		var executor = holder.Object().DBRef;
 		// As an event handler's attribute is queued: plain text, so stored markup can't get in the way of the commands.
 		var admission = await QueueHold.AdmitAsync(scheduler.Value, MarkupText.Plain(code.Value.ToPlainText()),
@@ -83,8 +86,7 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 		var left = ExecutionBudget.Current?.Remaining ?? TimeSpan.MaxValue;
 		var limit = options.CurrentValue.Limit.QueueEntryCpuTime is var most and > 0 ? TimeSpan.FromMilliseconds(most) : TimeSpan.MaxValue;
 		var given = left < limit ? left : limit;
-		return new ExecutionBudget(given == TimeSpan.MaxValue ? Timeout.InfiniteTimeSpan : given,
-			ExecutionBudget.Current?.CancelledBy ?? cancellationToken);
+		return new ExecutionBudget(given == TimeSpan.MaxValue ? Timeout.InfiniteTimeSpan : given, cancellationToken);
 	}
 
 	private async Task<SoftcodeAnswer> RunAsync(AnySharpObject holder, string attribute, AnySharpObject enactor,

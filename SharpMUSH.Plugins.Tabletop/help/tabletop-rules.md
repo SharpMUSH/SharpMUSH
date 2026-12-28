@@ -132,7 +132,7 @@ Gives the token someone has chosen on the World map its buttons. `%0` is the tab
 - `icon`, `tone`, `hint`: a map icon, a colour, and what it does
 
 ```sharp
-> &TABLETOP`ACTION Barrow=[lit({"label":"Taunt","command":"say Come here, <targets>!","target":1})]
+> &TABLETOP`ACTION Barrow=[lit([{"label":"Taunt","command":"say Come here, <targets>!","target":1}])]
 ```
 
 ## What each act tells

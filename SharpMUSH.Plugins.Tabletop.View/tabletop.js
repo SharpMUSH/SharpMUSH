@@ -27,7 +27,8 @@ export function open(root, dotNet) {
         if (!token || event.button !== 0) return;
         // The map would take the press for the start of its own drag.
         event.stopPropagation();
-        if (token.dataset.movable !== "true") return;
+        // A second finger takes nothing from the first.
+        if (drag || token.dataset.movable !== "true") return;
         const at = point(event);
         if (!at) return;
         drag = { token, id: token.dataset.token, pointer: event.pointerId, x: event.clientX, y: event.clientY, offX: Number(token.dataset.x) - at.x, offY: Number(token.dataset.y) - at.y, moved: false };
@@ -78,7 +79,8 @@ export function open(root, dotNet) {
     }
 
     function key(event) {
-        if (event.key.startsWith("Arrow") && event.target.closest("[data-token]")) event.preventDefault();
+        // The page would scroll.
+        if (event.key.startsWith("Arrow") && event.target.closest("[data-token]") || event.key === " " && event.target.closest(".ttop-door")) event.preventDefault();
     }
 
     const listeners = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["click", click], ["touchstart", touch], ["touchmove", touch], ["keydown", key]];

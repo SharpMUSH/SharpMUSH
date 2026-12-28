@@ -25,6 +25,10 @@ public sealed class TabletopTable(IMapOverlayHost host)
 {
 	private const string Address = "api/tabletop";
 	private int _asked;
+	private int _choices;
+
+	/// <summary>The tabletop that is open, or is being opened.</summary>
+	private string? _open;
 
 	/// <summary>The tabletops on the map; null until the server has said.</summary>
 	public TabletopList? List { get; private set; }
@@ -75,15 +79,16 @@ public sealed class TabletopTable(IMapOverlayHost host)
 		Lost = answer.Status == 0;
 		if (!answer.Succeeded) return;
 		List = Read<TabletopList>(answer.Body);
-		var open = List?.Tabletops.FirstOrDefault(each => each.Id == View?.Id) ?? List?.Tabletops.FirstOrDefault(each => each.Yours && each.Level == host.State.Level)
+		var open = List?.Tabletops.FirstOrDefault(each => each.Id == _open) ?? List?.Tabletops.FirstOrDefault(each => each.Yours && each.Level == host.State.Level)
 			?? List?.Tabletops.FirstOrDefault(each => each.Yours) ?? List?.Tabletops.FirstOrDefault();
-		if (open is null) (View, Chosen, Choice, Tool) = (null, null, null, TabletopTool.None);
+		if (open is null) (_open, View, Chosen, Choice, Tool) = (null, null, null, null, TabletopTool.None);
 		else await ShowAsync(open.Id);
 	}
 
 	/// <summary>Reads one tabletop again.</summary>
 	public async Task ShowAsync(string id)
 	{
+		_open = id;
 		var turn = ++_asked;
 		var answer = await host.SendAsync("GET", $"{Address}/{Uri.EscapeDataString(id)}");
 		if (turn != _asked) return;
@@ -94,7 +99,7 @@ public sealed class TabletopTable(IMapOverlayHost host)
 		}
 		if (answer.Status == 404)
 		{
-			View = null;
+			(_open, View) = (null, null);
 			await OpenAsync();
 			return;
 		}
@@ -141,7 +146,8 @@ public sealed class TabletopTable(IMapOverlayHost host)
 
 	private async Task TakeAsync(TabletopView view)
 	{
-		(View, Lost) = (view, false);
+		(_open, View, Lost) = (view.Id, view, false);
+		if (!view.Runs && Tool is (TabletopTool.Doors or TabletopTool.Add)) Tool = TabletopTool.None;
 		if (Chosen is not null && ChosenToken is null) (Chosen, Choice) = (null, null);
 		if (Chosen is not null) await ChoiceAsync();
 	}
@@ -156,13 +162,14 @@ public sealed class TabletopTable(IMapOverlayHost host)
 
 	private async Task ChoiceAsync()
 	{
+		var turn = ++_choices;
 		if (View is not { } view || ChosenToken is not { Yours: true } token)
 		{
 			Choice = null;
 			return;
 		}
 		var answer = await host.SendAsync("GET", $"{Address}/{Uri.EscapeDataString(view.Id)}/tokens/{Uri.EscapeDataString(token.Id)}");
-		if (Chosen == token.Id) Choice = answer.Succeeded ? Read<ChoiceView>(answer.Body) : null;
+		if (turn == _choices && Chosen == token.Id) Choice = answer.Succeeded ? Read<ChoiceView>(answer.Body) : null;
 	}
 
 	/// <summary>Runs an action's command as the reader's character.</summary>

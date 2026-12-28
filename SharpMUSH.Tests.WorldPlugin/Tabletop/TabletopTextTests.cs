@@ -41,7 +41,7 @@ public class TabletopTextTests
 	{
 		var sheet = TabletopJson.Sheet("""
 			{"bars":[{"name":"HP","value":"7","max":12,"tone":"danger"},{"name":"AP"},{"value":1,"max":2}],
-			 "conditions":["prone",{"name":"asleep","icon":"night-sleep"},"",{"icon":"x"}],"size":"9","picture":"http://example.com/a.png"}
+			 "conditions":[" prone ","  ",{"name":"asleep","icon":"night-sleep"},"",{"icon":"x"}],"size":"9","picture":"http://example.com/a.png"}
 			""");
 		await Assert.That(sheet.Bars).IsEquivalentTo([new TabletopBar("HP", 7, 12, "danger")]);
 		await Assert.That(sheet.Conditions).IsEquivalentTo([new TabletopCondition("prone"), new TabletopCondition("asleep", "night-sleep")]);

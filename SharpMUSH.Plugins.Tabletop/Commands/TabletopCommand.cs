@@ -53,10 +53,12 @@ public static class TabletopCommand
 		async ValueTask<Option<CallState>> ListAsync()
 		{
 			var rules = services.GetRequiredService<TabletopRuleBook>();
-			var shown = new List<(TabletopGame, string, string)>();
+			var shown = new List<(TabletopGame, string, string, int)>();
 			foreach (var each in service.List())
 			{
-				if (await service.MayLookAsync(executor, each)) shown.Add((each, await NameAsync(each.Map), await NameAsync(each.Storyteller)));
+				if (!await service.MayLookAsync(executor, each)) continue;
+				var seen = await services.GetRequiredService<TabletopSight>().SeenAsync(each, executor.Object().DBRef, await service.RunsAsync(executor, each));
+				shown.Add((each, await NameAsync(each.Map), await NameAsync(each.Storyteller), seen.Tokens.Count));
 			}
 			return await reply.ShowAsync(TabletopScreen.List(services, shown));
 

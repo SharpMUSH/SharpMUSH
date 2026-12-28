@@ -121,7 +121,7 @@
                             @foreach (var action in choice.Actions)
                             {
                                 var aimless = action.NeedsTarget && chosen.Targets.Count == 0;
-                                <button type="button" @key="action.Label" class="ttop-button ttop-action" style="@Tone(action.Tone)" disabled="@(aimless || _busy)" title="@(aimless ? Text("needsTarget") : action.Hint)" @onclick="() => DoAsync(() => Table.RunAsync(action))">
+                                <button type="button" class="ttop-button ttop-action" style="@Tone(action.Tone)" disabled="@(aimless || _busy)" title="@(aimless ? Text("needsTarget") : action.Hint)" @onclick="() => DoAsync(() => Table.RunAsync(action))">
                                     @if (Host.IconSvg(action.Icon) is { } icon)
                                     {
                                         <svg viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)icon)</svg>
@@ -140,11 +140,11 @@
                 {
                     <details class="ttop-more">
                         <summary>@Text("change")</summary>
-                        <form class="ttop-form" @onsubmit="() => SetAsync(chosen)" @onsubmit:preventDefault>
+                        <form class="ttop-form" @onsubmit="() => SetAsync(chosen, Setting(view))" @onsubmit:preventDefault>
                             <label class="ttop-field">
                                 <span>@Text("setting")</span>
-                                <select @bind="_setting">
-                                    @foreach (var setting in view.Runs ? Settings : Settings.Take(2))
+                                <select value="@Setting(view)" @onchange="@(chosen => _setting = (string)chosen.Value!)">
+                                    @foreach (var setting in SettingsFor(view))
                                     {
                                         <option value="@setting">@Text("set-" + setting)</option>
                                     }
@@ -152,7 +152,7 @@
                             </label>
                             <label class="ttop-field">
                                 <span>@Text("value")</span>
-                                <input @bind="_value" maxlength="500" placeholder="@Text("eg-" + _setting)" />
+                                <input @bind="_value" maxlength="500" placeholder="@Text("eg-" + Setting(view))" />
                             </label>
                             <button class="ttop-button">@Text("set")</button>
                         </form>
@@ -222,7 +222,13 @@
     /// <summary>What can be set about a token. Its player sets the first two.</summary>
     private static readonly string[] Settings = ["tone", "picture", "bar", "condition", "name", "size", "speed", "sight", "order"];
 
+    private static IEnumerable<string> SettingsFor(TabletopView view) => view.Runs ? Settings : Settings.Take(2);
+
     private string _setting = Settings[0];
+
+    /// <summary>What was chosen to be set, unless that is the storyteller's and the reader only plays here.</summary>
+    private string Setting(TabletopView view) => SettingsFor(view).Contains(_setting) ? _setting : Settings[0];
+
     private string _value = "";
     private string _name = "";
     private bool _busy;
@@ -303,15 +309,15 @@
         Value: string.Join(' ', token.Targets.Contains(other) ? token.Targets.Where(each => each != other) : token.Targets.Append(other)))));
 
     /// <summary>A bar is written as <c>HP 7/12</c>; everything else is its value alone.</summary>
-    private Task SetAsync(TokenView token) => DoAsync(async () =>
+    private Task SetAsync(TokenView token, string setting) => DoAsync(async () =>
     {
         var value = _value.Trim();
-        var ask = _setting switch
+        var ask = setting switch
         {
             "bar" when value.LastIndexOf(' ') is > 0 and var space => new TabletopAsk("bar", token.Id, Name: value[..space].Trim(), Value: value[(space + 1)..]),
             "bar" => new TabletopAsk("bar", token.Id, Name: value, Value: ""),
             "condition" => new TabletopAsk("condition", token.Id, Name: value),
-            _ => new TabletopAsk("set", token.Id, Name: _setting, Value: value),
+            _ => new TabletopAsk("set", token.Id, Name: setting, Value: value),
         };
         if (await Table.AskAsync(ask)) _value = "";
     });

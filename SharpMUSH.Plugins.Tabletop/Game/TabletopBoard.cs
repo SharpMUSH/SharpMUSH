@@ -162,7 +162,7 @@ public sealed class TabletopBoard(WorldGround ground, IEnumerable<TabletopDoor> 
 				var step = StepCost(at.X + dx, at.Y + dy, size) * (corner && at.Odd ? 2 : 1);
 				var next = (X: at.X + dx, Y: at.Y + dy, Odd: at.Odd ^ (corner && diagonal == TabletopDiagonal.Alternate));
 				var total = spent + step;
-				if (total > budget || (best.TryGetValue(next, out var known) && known <= total)) continue;
+				if (total > budget || TooFar(next.X - x, next.Y - y) || (best.TryGetValue(next, out var known) && known <= total)) continue;
 				best[next] = total;
 				if (!found.TryGetValue((next.X, next.Y), out var old) || total < old.Cost) found[(next.X, next.Y)] = new(total, (at.X, at.Y));
 				queue.Enqueue(next, total);
@@ -170,6 +170,9 @@ public sealed class TabletopBoard(WorldGround ground, IEnumerable<TabletopDoor> 
 		}
 		return found;
 	}
+
+	/// <summary>Whether a place is further off than any walk leads, however little its ground costs: the ground is read that far and no further.</summary>
+	public static bool TooFar(int dx, int dy) => Math.Max(Math.Abs(dx), Math.Abs(dy)) > FurthestWalk;
 
 	private IEnumerable<(int Dx, int Dy)> Steps() => Hex ? HexSides : diagonal == TabletopDiagonal.None ? SquareSides : SquareSides.Concat(SquareCorners);
 

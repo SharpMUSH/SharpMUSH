@@ -12,9 +12,8 @@ public sealed partial class TabletopService
 	/// <summary>The most bars, conditions or targets the storyteller gives one token.</summary>
 	private const int MostOfEach = 12;
 
-	/// <summary>The token as large as the rules or the storyteller have it.</summary>
-	public async ValueTask<TabletopToken> SizedAsync(TabletopGame game, TabletopToken token) =>
-		token.Size > 1 ? token : token with { Size = (await rules.SheetAsync(game, token)).Size ?? 1 };
+	/// <summary><inheritdoc cref="TabletopSight.SizedAsync"/></summary>
+	public ValueTask<TabletopToken> SizedAsync(TabletopGame game, TabletopToken token) => sight.SizedAsync(game, token);
 
 	/// <summary>What a token may spend on moves in a turn: as the storyteller set it, as the rules say, or 6 squares.</summary>
 	public async ValueTask<double> SpeedAsync(TabletopGame game, TabletopToken token) =>
@@ -68,11 +67,18 @@ public sealed partial class TabletopService
 		await change.TellAsync($"{found.Name} is gone.", found, drawn: true);
 		var game = change.Game;
 		if (game.Turn == found.Id) game = Next(game);
+		var turned = game.Turn is not null && game.Turn != change.Game.Turn;
 		change.Game = game with
 		{
 			Tokens = [.. game.Tokens.Where(each => each.Id != found.Id).Select(each => each.Targets.Contains(found.Id) ? each with { Targets = each.Targets.Remove(found.Id) } : each)],
 			Turn = game.Turn == found.Id ? null : game.Turn,
 		};
+		if (turned)
+		{
+			// Whoever sees the token whose turn begins hears of it, whether or not they saw the one that is gone.
+			change.Secret &= change.Game.Token(change.Game.Turn)?.Hidden == true;
+			await TurnAsync(change);
+		}
 		return change.Game;
 	});
 
@@ -88,7 +94,7 @@ public sealed partial class TabletopService
 		var sized = await SizedAsync(game, found);
 		var mover = found.Character is { } character ? await rules.ObjectAsync(character) : null;
 		var passes = await grounds.PassesAsync(game, board, mover);
-		var reach = board.Reach(found.X, found.Y, sized.Size, TabletopBoard.FurthestWalk, change.Runs, passes);
+		var reach = board.Reach(found.X, found.Y, sized.Size ?? 1, TabletopBoard.FurthestWalk, change.Runs, passes);
 		double? cost = reach.TryGetValue((x, y), out var step) ? step.Cost : null;
 		if (change.Runs)
 		{
@@ -118,7 +124,7 @@ public sealed partial class TabletopService
 		var (x, y) = (found.X, found.Y);
 		if (await grounds.AroundAsync(game, x, y) is { } board && !await RunsAsync(actor, game))
 		{
-			var size = (await SizedAsync(game, found)).Size;
+			var size = (await SizedAsync(game, found)).Size ?? 1;
 			var passes = await grounds.PassesAsync(game, board, found.Character is { } character ? await rules.ObjectAsync(character) : null);
 			foreach (var (dx, dy) in steps)
 			{
@@ -135,7 +141,8 @@ public sealed partial class TabletopService
 	{
 		var (dx, dy) = (x - token.X, y - token.Y);
 		return board.Refuses(x, y, false)
-			?? (Library.Maps.MapSight.Distance(board.Ground.Space, dx, dy) == 1 ? board.Blocked(token.X, token.Y, dx, dy, token.Size, false, passes) : null)
+			?? (Library.Maps.MapSight.Distance(board.Ground.Space, dx, dy) == 1 ? board.Blocked(token.X, token.Y, dx, dy, token.Size ?? 1, false, passes) : null)
+			?? (TabletopBoard.TooFar(dx, dy) ? $"That is further than anyone walks at once: {TabletopBoard.FurthestWalk} squares." : null)
 			?? $"There is no way there from where {token.Name} stands.";
 	}
 
@@ -214,7 +221,7 @@ public sealed partial class TabletopService
 					if (!hidden) await change.TellAsync($"{found.Name} is at {Text(found.X, found.Y)}.", found, drawn: true);
 					break;
 				case "hidden": return change.Refuse("A token is hidden, or it isn't: yes or no.");
-				case "size" when none || number is >= 1 and <= TabletopJson.MostSize: found = found with { Size = (int)(number ?? 1) }; break;
+				case "size" when none || number is >= 1 and <= TabletopJson.MostSize: found = found with { Size = (int?)number }; break;
 				case "size": return change.Refuse($"A token is 1 to {TabletopJson.MostSize} squares wide.");
 				case "speed" when none || number is >= 0: found = found with { Speed = number }; break;
 				case "sight" when none || number is >= 0 and <= TabletopBoard.FurthestSight: found = found with { Range = (int?)number }; break;
@@ -223,6 +230,8 @@ public sealed partial class TabletopService
 				case "order" when none && change.Game.Turn == found.Id: return change.Refuse($"It is {found.Name}'s turn. End it first.");
 				case "order" when none || number is not null: found = found with { Order = number }; break;
 				case "character" when none: found = found with { Character = null }; break;
+				case "character" when character is not null && change.Game.Tokens.FirstOrDefault(each => each.Id != found.Id && each.Character == character.Object().DBRef.ToString()) is { } there:
+					return change.Refuse($"{character.Object().Name} is already on this tabletop, as {there.Name}.");
 				case "character" when character is not null: found = found with { Character = character.Object().DBRef.ToString() }; break;
 				case "speed" or "order": return change.Refuse($"Give the {setting} as a number.");
 				default: return change.Refuse($"A token has {string.Join(", ", TokenSettings.SkipLast(1))} and {TokenSettings[^1]} to set.");
@@ -250,10 +259,15 @@ public sealed partial class TabletopService
 		if (store.Get(id) is not { } game) return new Error<string>(Gone);
 		if (!await TakesPartAsync(actor, game)) return new Error<string>("You have no part in that tabletop.");
 		var objid = actor.Object().DBRef.ToString();
-		await live.PingAsync(id, x, y, actor.Object().Name, game.Tokens.FirstOrDefault(token => token.Character == objid)?.Tone);
+		var looking = new HashSet<DBRef>();
+		foreach (var who in live.Watching(game.Id))
+		{
+			if (await rules.ObjectAsync(who.ToString()) is { } reader && await MayLookAsync(reader, game)) looking.Add(who);
+		}
+		await live.PingAsync(game.Id, x, y, actor.Object().Name, game.Tokens.FirstOrDefault(token => token.Character == objid)?.Tone, looking);
 		foreach (var who in game.Tokens.Select(token => token.Character).Append(game.Storyteller).OfType<string>().Distinct())
 		{
-			if (who != objid && DBRef.TryParse(who, out var dbref)) await live.TellAsync(id, dbref!.Value, $"{actor.Object().Name} points at {Text(x, y)}.", true);
+			if (who != objid && DBRef.TryParse(who, out var dbref)) await live.TellAsync(game.Id, dbref!.Value, $"{actor.Object().Name} points at {Text(x, y)}.", true);
 		}
 		return game;
 	}

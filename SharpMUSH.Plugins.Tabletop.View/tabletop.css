@@ -13,7 +13,9 @@
 .ttop-door-grip { stroke: transparent; stroke-width: 34; }
 .ttop-door-frame { stroke: var(--bg); stroke-width: 17; }
 .ttop-door-leaf { stroke: var(--door, var(--hue-orange)); stroke-width: 11; }
-.ttop-door:hover .ttop-door-frame { stroke: var(--accent); }
+.ttop-door:hover .ttop-door-frame, .ttop-door:focus-visible .ttop-door-frame { stroke: var(--accent); }
+.ttop-door:focus-visible { outline: none; }
+.ttop-door:focus-visible .ttop-door-frame { stroke-width: 25; }
 .ttop-door--open .ttop-door-leaf { stroke-dasharray: 16 200; }
 .ttop-door--open .ttop-door-frame { stroke-dasharray: 20 200; }
 .ttop-door--locked { --door: var(--danger); }

@@ -20,6 +20,8 @@ public sealed class TabletopSight(TabletopGrounds grounds, TabletopRuleBook rule
 		if (runs) return new TabletopSeen(null, game.Tokens.Select(token => token.Id).ToHashSet());
 		var shown = game.Tokens.Where(token => !token.Hidden).ToList();
 		if (!game.Sight) return new TabletopSeen(null, shown.Select(token => token.Id).ToHashSet());
+		var asked = rules.IsAskedOfSight(game.Id);
+		for (var at = 0; at < shown.Count; at++) shown[at] = asked ? shown[at] with { Size = shown[at].Size ?? 1, Range = shown[at].Range ?? game.Range } : await SizedAsync(game, shown[at], cancellationToken);
 
 		// A hidden token shows nobody anything, not even its own player.
 		var played = shown.Where(token => token.Character is not null).ToList();
@@ -31,7 +33,11 @@ public sealed class TabletopSight(TabletopGrounds grounds, TabletopRuleBook rule
 			.Select(token => token.Id).ToHashSet());
 	}
 
-	/// <summary>The squares one token sees.</summary>
+	/// <summary>The token as large as the storyteller or the rules have it, else one square.</summary>
+	public async ValueTask<TabletopToken> SizedAsync(TabletopGame game, TabletopToken token, CancellationToken cancellationToken = default) =>
+		token.Size is not null ? token : token with { Size = (await rules.SheetAsync(game, token, cancellationToken)).Size ?? 1 };
+
+	/// <summary>The squares one token sees, from all it stands on: it is given as <see cref="SizedAsync"/> has it.</summary>
 	public async ValueTask<IReadOnlySet<(int X, int Y)>> FromAsync(TabletopGame game, TabletopToken token, CancellationToken cancellationToken = default) =>
 		await grounds.AroundAsync(game, token.X, token.Y, cancellationToken) is { } board
 			? board.Seen(token, await RangeAsync(game, token, cancellationToken))

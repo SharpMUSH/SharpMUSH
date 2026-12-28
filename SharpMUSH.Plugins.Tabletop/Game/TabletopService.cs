@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Globalization;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -32,14 +31,6 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 
 	private const string NotYours = "Only the storyteller can do that.";
 	private const string Gone = "That tabletop is over.";
-
-	private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new();
-
-	/// <summary>
-	/// The tabletop whose rules are being asked by the softcode that runs now. A rule that changed the tabletop it is asked about
-	/// would wait for itself for ever, so it is refused instead.
-	/// </summary>
-	private static readonly AsyncLocal<string?> Asking = new();
 
 	/// <summary>Whether the game has the tabletop: its package is installed. The games in it are kept while it is not.</summary>
 	public async ValueTask<bool> IsOnAsync() => await packages.GetInstalledPackageAsync(PackageId) is InstalledPackageRecord;
@@ -99,7 +90,7 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 	public async ValueTask<Result<TabletopGame>> EndAsync(AnySharpObject actor, string id) => await ChangeAsync(actor, id, async change =>
 	{
 		if (!change.Runs) return change.Refuse(NotYours);
-		await store.RemoveAsync(id);
+		await store.RemoveAsync(change.Game.Id);
 		change.Over = true;
 		await change.TellAsync($"{change.Game.Name} is over.");
 		return change.Game;
@@ -144,19 +135,7 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		public TabletopAct Act(string verb, TabletopToken? token, params string[] details) => new(verb, Game, token, actor, details);
 
 		/// <summary>Why the rules don't let it happen; null when they do. Nobody asks when the storyteller does it.</summary>
-		public async ValueTask<string?> RefusedAsync(TabletopAct act)
-		{
-			if (runs) return null;
-			Asking.Value = act.Game.Id;
-			try
-			{
-				return await service.RefusedAsync(act);
-			}
-			finally
-			{
-				Asking.Value = null;
-			}
-		}
+		public async ValueTask<string?> RefusedAsync(TabletopAct act) => runs ? null : await service.RefusedAsync(act);
 
 		/// <summary>Writes a line to everyone in the game and to whoever does it; about a token, only to those who see it.</summary>
 		/// <param name="text">The line.</param>
@@ -183,12 +162,13 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 	/// <summary>Makes one change, stores it, and tells everyone.</summary>
 	private async ValueTask<Result<TabletopGame>> ChangeAsync(AnySharpObject actor, string id, Func<Change, ValueTask<Result<TabletopGame>>> make)
 	{
-		if (Asking.Value == id) return new Error<string>("A rule can't change the tabletop while it is being asked. Do it when tabletop/event tells that it happened.");
-		var gate = _gates.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
-		await gate.WaitAsync();
+		if (store.Get(id) is not { } known) return new Error<string>(Gone);
+		// "01" names tabletop 1 as well, and its changes wait for the same ones.
+		id = known.Id;
+		if (rules.IsAsked(id)) return new Error<string>("A rule can't change the tabletop while it is being asked. Do it when tabletop/event tells that it happened.");
 		Change change;
 		TabletopGame before;
-		try
+		using (await store.HoldAsync(id))
 		{
 			if (store.Get(id) is not { } game) return new Error<string>(Gone);
 			before = game;
@@ -199,13 +179,13 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 				case TabletopGame after: change.Game = after; break;
 			}
 			if (change.Over) rules.Drop(id);
-			else if (change.Game != before) await store.PutAsync(change.Game);
+			else if (change.Game != before)
+			{
+				await store.PutAsync(change.Game);
+				// Rules asked about a new token while it was put down found none: tabletoken() reads what is stored.
+				foreach (var token in change.Game.Tokens.Where(token => before.Token(token.Id) is null)) rules.Forget(id, token.Id);
+			}
 		}
-		finally
-		{
-			gate.Release();
-		}
-		if (change.Over) _gates.TryRemove(id, out _);
 
 		await live.ChangedAsync(id, change.Secret && DBRef.TryParse(change.Game.Storyteller, out var only) ? new HashSet<DBRef> { only!.Value } : null);
 		foreach (var (who, text, drawn) in change.Lines) await live.TellAsync(id, who, text, drawn);

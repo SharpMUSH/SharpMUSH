@@ -47,6 +47,32 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, I
 	/// <summary>What went wrong with the rules of a tabletop lately, the newest first.</summary>
 	public IReadOnlyList<string> Problems(string game) => _problems.GetValueOrDefault(game) ?? [];
 
+	/// <summary>
+	/// The tabletop whose rules are being asked by the code that runs now. A rule that changed the tabletop it is asked about would wait
+	/// for itself for ever, so the change is refused instead.
+	/// </summary>
+	private static readonly AsyncLocal<Asking?> Asked = new();
+
+	/// <summary>A rule being asked, and the one whose code led to it. A check asks no question.</summary>
+	private sealed record Asking(string Game, string? Question, string? Token, string? Detail, Asking? Outer)
+	{
+		public IEnumerable<Asking> All()
+		{
+			for (var each = this; each is not null; each = each.Outer) yield return each;
+		}
+	}
+
+	private static IEnumerable<Asking> AskedNow => Asked.Value?.All() ?? [];
+
+	/// <summary>Whether the code that runs now is a rule being asked about this tabletop.</summary>
+	public bool IsAsked(string game) => AskedNow.Any(each => each.Game == game);
+
+	/// <summary>
+	/// Whether the code that runs now is a rule that says how large or how far-sighted a token of this tabletop is. What it sees of the
+	/// tabletop is worked out without asking for either, or it would ask itself for ever.
+	/// </summary>
+	public bool IsAskedOfSight(string game) => AskedNow.Any(each => each.Game == game && each.Question is TabletopQuestions.Token or TabletopQuestions.Sight);
+
 	/// <summary>The attributes on the tabletop's map that bring rules of its own, by name.</summary>
 	public async ValueTask<IReadOnlyList<string>> OnMapAsync(TabletopGame game, CancellationToken cancellationToken = default) =>
 		await ObjectAsync(game.Map, cancellationToken) is { } map
@@ -70,6 +96,8 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, I
 		var key = (game.Id, question, token?.Id, detail);
 		var remembered = question != TabletopQuestions.Order;
 		if (remembered && _answers.TryGetValue(key, out var known) && known.Until > clock.GetUtcNow()) return known.Answer;
+		// A rule that asks for its own answer while it works it out has none yet.
+		if (AskedNow.Any(each => (each.Game, each.Question, each.Token, each.Detail) == key)) return null;
 		var answer = await FindAsync(question, game, token, detail, cancellationToken);
 		if (remembered) _answers[key] = (clock.GetUtcNow() + Fresh, answer);
 		return answer;
@@ -77,6 +105,8 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, I
 
 	private async ValueTask<string?> FindAsync(string question, TabletopGame game, TabletopToken? token, string? detail, CancellationToken cancellationToken)
 	{
+		// What an async method sets is as it was again for whoever called it.
+		Asked.Value = new Asking(game.Id, question, token?.Id, detail, Asked.Value);
 		string[] arguments = [question, game.Id, token?.Id ?? "", detail ?? ""];
 		if (await PlayerAsync(game, token, cancellationToken) is { } player)
 		{
@@ -167,6 +197,21 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, I
 		}
 	}
 
+	/// <summary>A token's bars: what the rules say, with what the storyteller set in place of any of the same name, and after them.</summary>
+	public async ValueTask<IEnumerable<TabletopBar>> BarsAsync(TabletopGame game, TabletopToken token, CancellationToken cancellationToken = default) =>
+		Merged((await SheetAsync(game, token, cancellationToken)).Bars, token.Bars, bar => bar.Name);
+
+	/// <summary>A token's conditions, put together as its bars are.</summary>
+	public async ValueTask<IEnumerable<TabletopCondition>> ConditionsAsync(TabletopGame game, TabletopToken token, CancellationToken cancellationToken = default) =>
+		Merged((await SheetAsync(game, token, cancellationToken)).Conditions, token.Conditions, condition => condition.Name);
+
+	private static IEnumerable<T> Merged<T>(IEnumerable<T> rules, IEnumerable<T> own, Func<T, string> name)
+	{
+		var set = own.ToDictionary(name, StringComparer.OrdinalIgnoreCase);
+		foreach (var each in rules) yield return set.Remove(name(each), out var instead) ? instead : each;
+		foreach (var each in set.Values) yield return each;
+	}
+
 	/// <summary>
 	/// A character's portrait, the <c>IMAGE</c> attribute the portal's gallery keeps, when it is <c>visual</c>, as the portal's profiles
 	/// show it; null when there is none.
@@ -181,6 +226,7 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, I
 	/// <summary>Why something may not happen; null when it may.</summary>
 	public async ValueTask<string?> RefusalAsync(TabletopAct act, CancellationToken cancellationToken = default)
 	{
+		Asked.Value = new Asking(act.Game.Id, null, null, null, Asked.Value);
 		var arguments = Arguments(act);
 		if (Refusal(await MapAsync(act.Game, $"TABLETOP`CHECK`{act.Verb.ToUpperInvariant()}", act.Actor, arguments, cancellationToken)) is { } mapped) return mapped;
 		await foreach (var answer in slots.RunAsync(CheckSlot, act.Actor, arguments, cancellationToken: cancellationToken))

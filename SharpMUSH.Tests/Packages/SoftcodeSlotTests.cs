@@ -78,6 +78,47 @@ public class SoftcodeSlotTests
 		return id;
 	}
 
+	[Test]
+	public async Task ASoftcodeSlotMayNotKeepItsListWhereTheServerKeepsAnother()
+	{
+		var host = await HostAsync();
+		var id = NewId("thief");
+		const string packageManager = "{{$package_manager}}";
+		var refused = (await Installer.ApplyAsync(Parse($"""
+			format: "1.28"
+			package: {id}
+			title: Slot host
+			version: "1.0.0"
+			objects:
+			  - ref: keeper
+			    target: "{packageManager}"
+			    attributes:
+			      MARK`{id.ToUpperInvariant()}: |-
+			        x
+			slots:
+			  - name: card
+			    kind: pipeline
+			    since: 1.0.0
+			    object: keeper
+			    attribute: SLOT`{host.ToUpperInvariant()}`CHECK
+			    description: The card.
+			"""), Request(id))).Expect<Error<string>>();
+		await Assert.That(refused.Value).Contains($"already keeps slot {host}/check");
+	}
+
+	[Test]
+	public async Task ACallThatWasCancelledRunsAndQueuesNothing()
+	{
+		var host = await HostAsync();
+		await FillAsync(host, "asked");
+		var stopped = new CancellationToken(true);
+		await Assert.That(async () => await Slots.QueueAsync($"{host}/check", await GodAsync(), [], stopped)).Throws<OperationCanceledException>();
+		await Assert.That(async () =>
+		{
+			await foreach (var _ in Slots.RunAsync($"{host}/check", await GodAsync(), [], cancellationToken: stopped)) { }
+		}).Throws<OperationCanceledException>();
+	}
+
 	private async Task<AnySharpObject> GodAsync() =>
 		(await Services.GetRequiredService<IMediator>().Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>();
 

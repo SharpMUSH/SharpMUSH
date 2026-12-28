@@ -1369,8 +1369,16 @@
     private void HostOverlays()
     {
         foreach (var host in _overlayHosts) host.Dispose();
-        var actions = new MapOverlayActions(ReadForViewAsync, ChooseInViewAsync, ChooseInViewAsync, ShowLevelAsync, InvokeAsync, LevelName);
+        var actions = new MapOverlayActions(ReadForViewAsync, room => ShowAsync(ChooseInViewAsync(room)), place => ShowAsync(ChooseInViewAsync(place)),
+            level => ShowAsync(ShowLevelAsync(level)), InvokeAsync, LevelName);
         _overlayHosts = _layout is null ? [] : [.. _overlays.Select(overlay => new MapOverlayHost(overlay, actions, Play, Http))];
+
+        // An overlay calls these itself, not as an event of the page, so nothing else draws the page afterwards.
+        async Task ShowAsync(Task change)
+        {
+            await change;
+            StateHasChanged();
+        }
     }
 
     private async Task ToggleOverlayAsync(string key)
@@ -1504,6 +1512,7 @@
         (_pictures, _picturesOf) = (null, null);
         _viewTypes.Clear();
         _viewIcons.Clear();
+        HostOverlays();
         ForgetRoute();
         StopEditing();
         if (Id is not { } id || AccountAuth.ActiveCharacter is null) return;

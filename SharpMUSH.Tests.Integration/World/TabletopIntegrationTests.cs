@@ -186,12 +186,82 @@ public class TabletopIntegrationTests
 		await RunAsync(table.Storyteller, $"@token/set {table.Id}/{table.Bob.Name}=hidden:yes");
 		await Assert.That(await RunAsync(table.Ann, $"@tabletop {table.Id}")).DoesNotContain(table.Bob.Name);
 		await Assert.That(await RunAsync(table.Bob, $"@tabletop {table.Id}")).DoesNotContain(table.Bob.Name);
-		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("You have no token on");
+		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("You have no token on a tabletop.");
 		await Assert.That(await PlaceAsync(table, "2")).IsEqualTo("3,0");
 		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop {table.Id}")).Contains(table.Bob.Name);
 
 		await RunAsync(table.Storyteller, $"@token/set {table.Id}/{table.Bob.Name}=hidden:no");
 		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("is at 3,1.");
+	}
+
+	[Test]
+	public async Task ATokenIsWhatTheRulesSayUnlessTheStorytellerSetItOtherwise()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`TOKEN {table.Map}=[if(comp(%2,2),,lit({{\"size\":2,\"conditions\":[\"prone\"],\"bars\":[{{\"name\":\"HP\",\"value\":12,\"max\":20}}]}}))]");
+		await RunAsync(table.Storyteller, $"@tabletop/refresh {table.Id}");
+		await Assert.That(await Eval($"tabletoken({table.Id},2,size)/[tabletoken({table.Id},2,conditions)]")).IsEqualTo("2/prone");
+		await RunAsync(table.Storyteller, $"@token/bar {table.Id}/2=HP:10");
+		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop {table.Id}")).Contains("HP 10/20");
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=size:1");
+		await Assert.That(await Eval($"tabletoken({table.Id},2,size)")).IsEqualTo("1").Because("one square can be chosen as well as six");
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=size:");
+		await Assert.That(await Eval($"tabletoken({table.Id},2,size)")).IsEqualTo("2");
+
+		await Assert.That(await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=character:*{table.Ann.Name}")).Contains($"{table.Ann.Name} is already on this tabletop");
+	}
+
+	[Test]
+	public async Task ARuleMayReadTheTokenItIsAskedAbout()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, $"@tabletop/set {table.Id}=sight:on");
+		// It reads its own token, whole and in part, and every other one, as somebody who sees only what the tokens see.
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`TOKEN {table.Map}=json(object,size,2,conditions,json(array,json(string,tabletoken(%1,%2,character)),json(string,strlen(tabletoken(%1,%2))),json(string,tabletoken(%1,%2,name)),json(string,iter(tabletop(%1,tokens),tabletoken(%1,##,size)))))");
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`SIGHT {table.Map}=add(3,words(tabletop(%1,tokens)))");
+		await RunAsync(table.Storyteller, $"@tabletop/refresh {table.Id}");
+		await Assert.That(await RunAsync(table.Ann, $"think size <[tabletoken({table.Id},1,size)]>")).Contains("size <2>");
+		await Assert.That(await RunAsync(table.Ann, $"think conditions <[tabletoken({table.Id},1,conditions)]>")).Contains($"conditions <{table.Ann.DbRef}|");
+		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/rules {table.Id}")).DoesNotContain("LIMIT");
+
+		await RunAsync(table.Storyteller, $"@token/add {table.Id}/Goblin=0,1");
+		await Assert.That(await Eval($"tabletoken({table.Id},Goblin,conditions)")).Contains("|Goblin|").Because("what the rules said while it was put down is not kept");
+	}
+
+	[Test]
+	public async Task ATokenThatGoesOnItsTurnPassesTheTurnOnAndTheNextHearsOfIt()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, $"@token/add/hidden {table.Id}/Wraith=1,0");
+		await RunAsync(table.Storyteller, $"@tabletop/turns {table.Id}");
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/Wraith=order:30");
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/1=order:25");
+		await RunAsync(table.Storyteller, $"@tabletop/next {table.Id}=Wraith");
+		var before = WebAppFactoryArg.Notifications.CountFor(table.Ann.DbRef);
+		await RunAsync(table.Storyteller, $"@token/remove {table.Id}/Wraith");
+		await Assert.That(await Eval($"tabletop({table.Id},turn)")).IsEqualTo("1");
+		var told = string.Join('\n', WebAppFactoryArg.Notifications.For(table.Ann.DbRef).Skip(before));
+		await Assert.That(told).Contains($"It is {table.Ann.Name}'s turn.").And.DoesNotContain("Wraith");
+	}
+
+	[Test]
+	public async Task ACharactersTabletopsDontTellOfOneThatIsHidden()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, $"@tabletop/set {table.Id}=open:on");
+		await RunAsync(table.Storyteller, $"@token/remove {table.Id}/1");
+		await Assert.That(await RunAsync(table.Ann, $"think found <[tabletops(#{table.Bob.DbRef.Number})]>")).Contains($"found <{table.Id}>");
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=hidden:yes");
+		await Assert.That(await RunAsync(table.Ann, $"think found <[tabletops(#{table.Bob.DbRef.Number})]>")).Contains("found <>");
+		await Assert.That(await RunAsync(table.Bob, "@tabletop")).DoesNotContain("The Old Crypt (tabletop").Because("they aren't told that they are on it");
+	}
+
+	[Test]
+	public async Task ATabletopsNumberMayBeWrittenWithAZero()
+	{
+		var table = await SetUpAsync();
+		await Assert.That(await RunAsync(table.Ann, $"@token/move 0{table.Id}/1=1,1")).Contains("is at 1,1.");
+		await Assert.That(await PlaceAsync(table, "1")).IsEqualTo("1,1");
 	}
 
 	[Test]

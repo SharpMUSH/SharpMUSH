@@ -25,7 +25,11 @@
     private readonly Dictionary<string, object> _parameters = [];
     private Type? _component;
 
-    protected override void OnParametersSet() => Host.Tell(Layout, Level, Room, Place, Route);
+    protected override void OnParametersSet()
+    {
+        Host.OnFailed = Failed;
+        Host.Tell(Layout, Level, Room, Place, Route);
+    }
 
     protected override async Task OnInitializedAsync()
     {

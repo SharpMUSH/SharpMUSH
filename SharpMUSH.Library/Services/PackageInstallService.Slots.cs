@@ -34,7 +34,8 @@ public partial class PackageInstallService
 
 	/// <summary>
 	/// The refusal for slots that would keep their lists in the same attribute on the same object as another slot,
-	/// of this package or any other installed one, or null when every list has a place of its own. Refs are compared
+	/// of this package or any other installed one, or null when every list has a place of its own. The lists the server
+	/// keeps on the package manager's player count too. Refs are compared
 	/// by the object they resolve to, since two attach refs can name one object; a ref not in
 	/// <paramref name="objidByRef"/> is an object the apply creates, which no other slot can share.
 	/// </summary>
@@ -42,36 +43,39 @@ public partial class PackageInstallService
 		IReadOnlyDictionary<string, string> objidByRef)
 	{
 		// Keyed by the parsed reference and the name as the game reads it, so two spellings of one place are one place.
-		var taken = new Dictionary<(DBRef Store, string Attribute), string>();
+		var taken = new Dictionary<(int Store, string Attribute), string>();
 		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
 		{
 			var byRef = await ObjidsByRefAsync(other);
-			foreach (var slot in (other.Slots ?? []).Where(s => s is { Ref: not null, Attribute: not null }))
+			foreach (var slot in other.Slots ?? [])
 			{
-				if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
+				if (KeyOf(other.Id, slot, slot.Ref is { } reference ? byRef.GetValueOrDefault(reference) : null) is { } key)
 				{
-					taken.TryAdd((store, TypedName(slot.Attribute!).ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
+					taken.TryAdd(key, PackageSlotNames.Full(other.Id, slot.Name));
 				}
 			}
 		}
 
 		var clashes = new List<string>();
-		foreach (var slot in slots.Where(s => s is { Ref: not null, Attribute: not null }))
+		foreach (var slot in slots)
 		{
-			if (objidByRef.GetValueOrDefault(slot.Ref!) is not { } objid || HelperFunctions.ParseDbRef(objid) is not DBRef store)
+			if (KeyOf(packageId, slot, slot.Ref is { } reference ? objidByRef.GetValueOrDefault(reference) : null) is not { } key)
 			{
 				continue;
 			}
 
 			var name = PackageSlotNames.Full(packageId, slot.Name);
-			var key = (store, TypedName(slot.Attribute!).ToUpperInvariant());
 			if (!taken.TryAdd(key, name))
 			{
-				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[key]}");
+				clashes.Add($"slot {name}: #{key.Store}/{key.Attribute} already keeps slot {taken[key]}");
 			}
 		}
 
 		return clashes.Count > 0 ? new Error<string>($"Plan is blocked: {string.Join("; ", clashes)}") : null;
+
+		// By number: the package manager is known by no more than that, and every object here exists now.
+		(int Store, string Attribute)? KeyOf(string host, PackageSlotSpec slot, string? objid) =>
+			StoreOf(host, slot, objid) is var (store, attribute) ? (store.Number, TypedName(attribute).ToUpperInvariant()) : null;
 	}
 
 	/// <summary>

@@ -9,6 +9,7 @@ using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.Tabletop.Commands;
 using SharpMUSH.Plugins.Tabletop.Game;
+using SharpMUSH.Plugins.Tabletop.Rules;
 using SharpMUSH.Plugins.Tabletop.View;
 
 namespace SharpMUSH.Plugins.Tabletop.Web;
@@ -25,7 +26,7 @@ namespace SharpMUSH.Plugins.Tabletop.Web;
 /// </list>
 /// </summary>
 [ApiController, Route("api/tabletop"), Authorize]
-public sealed class TabletopController(TabletopService service, TabletopViews views, TabletopLive live, IMediator mediator) : ControllerBase
+public sealed class TabletopController(TabletopService service, TabletopViews views, TabletopRuleBook rules, TabletopLive live, IMediator mediator) : ControllerBase
 {
 	private const string CharacterClaim = "character_dbref";
 
@@ -60,7 +61,7 @@ public sealed class TabletopController(TabletopService service, TabletopViews vi
 	public async Task<IActionResult> Get(string id, CancellationToken cancellationToken)
 	{
 		if (await ReaderAsync(cancellationToken) is not { } reader || service.Get(id) is not { } game || !await service.MayLookAsync(reader, game)) return NotFound();
-		live.Watches(id, reader.Object().DBRef);
+		live.Watches(game.Id, reader.Object().DBRef);
 		return Ok(await views.ViewAsync(game, reader, cancellationToken));
 	}
 
@@ -83,7 +84,9 @@ public sealed class TabletopController(TabletopService service, TabletopViews vi
 		{
 			"move" => await service.MoveAsync(reader, id, token, x, y),
 			"door" when Side(ask) is var (dx, dy) => await service.DoorAsync(reader, id, token, x, y, dx, dy, value == "open"),
-			"set-door" when Side(ask) is var (dx, dy) => await service.SetDoorAsync(reader, id, x, y, dx, dy, Enum.TryParse<TabletopDoorState>(value, true, out var state) ? state : null),
+			"set-door" when Side(ask) is var (dx, dy) && value.Length == 0 => await service.SetDoorAsync(reader, id, x, y, dx, dy, null),
+			"set-door" when Side(ask) is var (dx, dy) && !char.IsAsciiDigit(value.FirstOrDefault()) && Enum.TryParse<TabletopDoorState>(value, true, out var state) && Enum.IsDefined(state) =>
+				await service.SetDoorAsync(reader, id, x, y, dx, dy, state),
 			"target" => await service.TargetAsync(reader, id, token, value.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
 			"ping" => await service.PingAsync(reader, id, x, y),
 			"end-turn" => await service.EndTurnAsync(reader, id),
@@ -119,7 +122,7 @@ public sealed class TabletopController(TabletopService service, TabletopViews vi
 	private async ValueTask<Result<TabletopGame>> BarAsync(AnySharpObject reader, TabletopGame game, string token, string name, string amount)
 	{
 		if (game.Token(token) is not { } found || name.Length is 0 or > TabletopParts.MostBarName) return new Error<string>("Give the bar a short name, such as HP.");
-		var bar = amount.Length == 0 ? new TabletopBar(name, 0, 0) : TabletopParts.Bar(found, name, amount);
+		var bar = amount.Length == 0 ? new TabletopBar(name, 0, 0) : TabletopParts.Bar(await rules.BarsAsync(game, found), name, amount);
 		return bar is null ? new Error<string>("Give a bar as numbers, such as 12/20.") : await service.BarAsync(reader, game.Id, token, bar);
 	}
 

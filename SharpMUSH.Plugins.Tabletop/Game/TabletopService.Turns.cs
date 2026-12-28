@@ -110,6 +110,8 @@ public sealed partial class TabletopService
 			var act = change.Act(TabletopVerbs.Door, found, open ? "open" : "closed", Text(x, y), TabletopSides.Letter(board.Ground.Space, dx, dy));
 			if (await change.RefusedAsync(act) is { } refused) return change.Refuse(refused);
 			change.Happened.Add(act);
+			// The door is there for everyone who sees it, whoever opened it.
+			change.Secret = false;
 			// A door the map locks is locked again once it is shut.
 			change.Game = With(game, side, open ? TabletopDoorState.Open : board.Ground.Side(x, y, dx, dy).Kind == WorldGroundSideKind.Lock ? null : TabletopDoorState.Closed);
 			await change.TellAsync($"{found.Name} {(open ? "opens" : "closes")} a door at {Text(x, y)}.", found, drawn: true);
@@ -121,8 +123,10 @@ public sealed partial class TabletopService
 		ChangeAsync(actor, id, async change =>
 		{
 			if (!change.Runs) return change.Refuse(NotYours);
-			if ((await grounds.AroundAsync(change.Game, x, y))?.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
-			change.Secret = state == TabletopDoorState.Secret;
+			if (await grounds.AroundAsync(change.Game, x, y) is not { } board || board.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
+			// Only a wall turned into a secret door, or a secret door that stays one, looks the same to the players.
+			change.Secret = state == TabletopDoorState.Secret
+				&& (board.Door(x, y, dx, dy) ?? (board.Ground.Side(x, y, dx, dy).Kind == WorldGroundSideKind.Wall ? TabletopDoorState.Secret : null)) == TabletopDoorState.Secret;
 			return With(change.Game, TabletopDoor.Key(x, y, dx, dy), state);
 		});
 

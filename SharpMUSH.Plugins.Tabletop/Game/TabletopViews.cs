@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
@@ -8,7 +9,7 @@ using SharpMUSH.Plugins.World;
 namespace SharpMUSH.Plugins.Tabletop.Game;
 
 /// <summary>What the browser is sent: a tabletop, and what a chosen token can do, as one reader may see them.</summary>
-public sealed class TabletopViews(TabletopService service, TabletopSight sight, TabletopGrounds grounds, TabletopRuleBook rules)
+public sealed partial class TabletopViews(TabletopService service, TabletopSight sight, TabletopGrounds grounds, TabletopRuleBook rules)
 {
 	/// <summary>How far round a token the storyteller is offered walls to put doors in.</summary>
 	private const int WallsNear = 12;
@@ -44,10 +45,10 @@ public sealed class TabletopViews(TabletopService service, TabletopSight sight, 
 			var sheet = await rules.SheetAsync(game, token, cancellationToken);
 			var sized = await service.SizedAsync(game, token);
 			var yours = runs || await service.PlaysAsync(reader, token);
-			return new TokenView(token.Id, token.Name, token.X, token.Y, sized.Size, yours, token.Hidden, token.Picture ?? sheet.Picture ?? await rules.PortraitAsync(token, cancellationToken), token.Tone,
+			return new TokenView(token.Id, token.Name, token.X, token.Y, sized.Size ?? 1, yours, token.Hidden, token.Picture ?? sheet.Picture ?? await rules.PortraitAsync(token, cancellationToken), token.Tone,
 				game.InTurns && yours ? await service.LeftAsync(game, token) : null,
-				[.. Merged(sheet.Bars, token.Bars, bar => bar.Name).Select(bar => new BarView(bar.Name, bar.Value, bar.Max, bar.Tone))],
-				[.. Merged(sheet.Conditions, token.Conditions, condition => condition.Name).Select(condition => new ConditionView(condition.Name, condition.Icon, condition.Tone))],
+				[.. (await rules.BarsAsync(game, token, cancellationToken)).Select(bar => new BarView(bar.Name, bar.Value, bar.Max, bar.Tone))],
+				[.. (await rules.ConditionsAsync(game, token, cancellationToken)).Select(condition => new ConditionView(condition.Name, condition.Icon, condition.Tone))],
 				[.. token.Targets.Where(seen.Tokens.Contains)]);
 		}
 
@@ -82,7 +83,7 @@ public sealed class TabletopViews(TabletopService service, TabletopSight sight, 
 		var sized = await service.SizedAsync(game, token);
 		var passes = await grounds.PassesAsync(game, board, token.Character is { } character ? await rules.ObjectAsync(character, cancellationToken) : null, cancellationToken);
 		var turn = runs || !game.InTurns || game.Turn == token.Id;
-		var reach = turn ? board.Reach(token.X, token.Y, sized.Size, game.InTurns ? await service.LeftAsync(game, token) : FreeReach, runs, passes) : new Dictionary<(int X, int Y), TabletopStep> { [(token.X, token.Y)] = new(0, (token.X, token.Y)) };
+		var reach = turn ? board.Reach(token.X, token.Y, sized.Size ?? 1, game.InTurns ? await service.LeftAsync(game, token) : FreeReach, runs, passes) : new Dictionary<(int X, int Y), TabletopStep> { [(token.X, token.Y)] = new(0, (token.X, token.Y)) };
 		var seen = await sight.SeenAsync(game, reader.Object().DBRef, runs, cancellationToken);
 		// A player is shown the walks they can see the whole of: the others would give away what is round the corner.
 		var shown = new HashSet<(int X, int Y)>();
@@ -104,22 +105,18 @@ public sealed class TabletopViews(TabletopService service, TabletopSight sight, 
 
 		var targets = string.Join(", ", token.Targets.Select(game.Token).OfType<TabletopToken>().Where(each => seen.Tokens.Contains(each.Id)).Select(each => TabletopService.Typed(each.Name)));
 		var actions = (await rules.ActionsAsync(game, token, reader, cancellationToken)).Select(action => new ActionView(action.Label,
-			action.Command.Replace("<token>", TabletopService.Typed(token.Name)).Replace("<targets>", targets), action.Icon, action.Tone, action.Hint, action.NeedsTarget));
+			Placeholder().Replace(action.Command, found => found.Value == "<token>" ? TabletopService.Typed(token.Name) : targets), action.Icon, action.Tone, action.Hint, action.NeedsTarget));
 		return new ChoiceView(token.Id, [.. squares.Select(step => (int[])[step.Key.X, step.Key.Y, (int)Math.Round(step.Value.Cost * 100), index[step.Value.From]])], others, [.. actions]);
 	}
+
+	/// <summary>What stands for names in a button's command. All are filled in at once, so a name that holds one is left as it is.</summary>
+	[GeneratedRegex("<token>|<targets>")]
+	private static partial Regex Placeholder();
 
 	/// <summary>How far a token's walks are drawn while nobody takes turns. It may go further, square by square.</summary>
 	private const double FreeReach = 12;
 
 	private async ValueTask<string> NameAsync(string objid) => (await rules.ObjectAsync(objid))?.Object().Name ?? "";
-
-	/// <summary>What the rules say, with what the storyteller set in place of anything of the same name, and after it.</summary>
-	private static IEnumerable<T> Merged<T>(IEnumerable<T> rules, IEnumerable<T> own, Func<T, string> name)
-	{
-		var set = own.ToDictionary(name, StringComparer.OrdinalIgnoreCase);
-		foreach (var each in rules) yield return set.Remove(name(each), out var instead) ? instead : each;
-		foreach (var each in set.Values) yield return each;
-	}
 
 	private static List<int[]> Runs(IReadOnlySet<(int X, int Y)> squares)
 	{
