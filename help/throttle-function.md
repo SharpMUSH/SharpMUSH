@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "throttle-function",
   "lookup": "throttle()",
-  "since": "unreleased",
+  "since": "1.3.1",
   "aliases": [],
   "sections": []
 }
