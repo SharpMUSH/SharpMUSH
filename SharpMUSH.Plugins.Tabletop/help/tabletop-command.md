@@ -175,4 +175,4 @@ Output:
 > @tabletop/set 5/1/sight=0
 ```
 
-Output: `[The Old Crypt] The sight of this stage is 0.`
+Output: `[The Old Crypt] This stage: sight is 0.`

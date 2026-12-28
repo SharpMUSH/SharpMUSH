@@ -205,9 +205,9 @@ public static class TabletopCommand
 			}
 			var value = about?.Object().Name ?? right;
 			if (named is { Stage: { } stage, Token: { } token })
-				return await reply.DoneAsync(await service.SetTokenAsync(enactor, stage, token.Id, key, right, about), _ => ($"The {key} of {token.Name} is {(value.Length > 0 ? value : "what the rules say")}.", ""));
-			if (named.Stage is { } on) return await reply.DoneAsync(await service.SetStageAsync(enactor, on, key, right, about), _ => ($"The {key} of this stage is {(value.Length > 0 ? value : "not set")}.", ""));
-			return await reply.DoneAsync(await service.SetGameAsync(enactor, named.Game!.Id, key, right, about), game => ($"The {key} of {game.Name} is {(value.Length > 0 ? value : "not set")}.", ""));
+				return await reply.DoneAsync(await service.SetTokenAsync(enactor, stage, token.Id, key, right, about), _ => ($"{token.Name}: {key} is {(value.Length > 0 ? value : "what the rules say")}.", ""));
+			if (named.Stage is { } on) return await reply.DoneAsync(await service.SetStageAsync(enactor, on, key, right, about), _ => ($"This stage: {key} is {(value.Length > 0 ? value : "not set")}.", ""));
+			return await reply.DoneAsync(await service.SetGameAsync(enactor, named.Game!.Id, key, right, about), game => ($"{game.Name}: {key} is {(value.Length > 0 ? value : "not set")}.", ""));
 		}
 
 		async ValueTask<Option<CallState>> FocusAsync()
