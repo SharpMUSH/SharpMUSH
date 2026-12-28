@@ -92,17 +92,36 @@ dotnet pack "$scratch/baseline/$library_project" "${pack_args[@]}" -p:NuGetAudit
 	|| fail "The baseline commit $baseline_commit did not pack."
 baseline_package="$(ls "$scratch"/baseline-pkg/SharpMUSH.Library.*.nupkg)"
 
-echo "Packing the current contract package against it..."
-status=0
+# Packs the current package against the baseline, with any further arguments, into <name>.log; sets $status and $breaks.
 # The SDK skips validation when its semaphore in obj/ is newer than the package inputs, and the baseline is
 # not one of those inputs. A semaphore in the scratch directory makes every run validate.
-dotnet pack "$library_project" "${pack_args[@]}" -o "$scratch/current-pkg" \
-	-p:EnablePackageValidation=true \
-	-p:_ApiCompatValidatePackageSemaphoreFile="$scratch/validate.semaphore" \
-	-p:PackageValidationBaselinePath="$baseline_package" \
-	> "$scratch/validation.log" 2>&1 || status=$?
+validate() {
+	local name="$1"
+	shift
+	status=0
+	dotnet pack "$library_project" "${pack_args[@]}" -o "$scratch/$name-pkg" \
+		-p:EnablePackageValidation=true \
+		-p:_ApiCompatValidatePackageSemaphoreFile="$scratch/$name.semaphore" \
+		-p:PackageValidationBaselinePath="$baseline_package" \
+		"$@" > "$scratch/$name.log" 2>&1 || status=$?
+	breaks="$(grep -oE "error (CP|PKV)[0-9]+: .*" "$scratch/$name.log" | sed -E 's/ \[[^]]*\]$//' | sort -u || true)"
+}
 
-breaks="$(grep -oE "error (CP|PKV)[0-9]+: .*" "$scratch/validation.log" | sed -E 's/ \[[^]]*\]$//' | sort -u || true)"
+echo "Packing the current contract package against it..."
+validate validation
+
+# What the baseline marks [Experimental] may change. Validation does not know the attribute, so list every break,
+# keep those in experimental types and members, and validate again with only those allowed.
+if [[ -n "$breaks" ]]; then
+	validate all-breaks -p:ApiCompatGenerateSuppressionFile=true -p:ApiCompatSuppressionOutputFile="$scratch/all-breaks.xml"
+	[[ -s "$scratch/all-breaks.xml" ]] || { cat "$scratch/all-breaks.log"; fail "Could not list the breaking changes."; }
+	allowed="$(dotnet run --file "$here/experimental-breaks.cs" -p:SkipFormatVerification=true -- \
+		"$baseline_package" "$scratch/all-breaks.xml" "$scratch/experimental-breaks.xml")" \
+		|| { echo "$allowed"; fail "Could not tell which breaking changes are in experimental types."; }
+	validate validation -p:CompatibilitySuppressionFilePath="$scratch/experimental-breaks.xml"
+	echo "$allowed breaking change(s) in types and members marked experimental at the baseline, which may change."
+fi
+
 if [[ -n "$breaks" ]]; then
 	echo "$breaks"
 	count="$(wc -l <<< "$breaks")"
