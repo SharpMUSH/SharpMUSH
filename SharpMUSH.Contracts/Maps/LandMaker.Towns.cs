@@ -17,7 +17,10 @@ public sealed partial class LandMaker
 		{
 			// A place scores higher with more open land around it and with fresh water one or two steps away.
 			var room = _ground.Around(at).Count(beside => _role[beside] is LandRole.Grass or LandRole.Woods or LandRole.Sand) / (double)_ground.Beside.Length;
-			worth[at] = room + (fresh[at] <= 2 ? 0.9 : fresh[at] <= 4 ? 0.4 : 0) + (salt[at] is >= 1 and <= 3 ? 0.35 : 0) - (Is(at, LandRole.Woods) ? 0.3 : 0) + Chance(at, Site) * 0.7;
+			var river = fresh[at] switch { <= 2 => 0.9, <= 4 => 0.4, _ => 0 };
+			var sea = salt[at] is >= 1 and <= 3 ? 0.35 : 0;
+			var woods = Is(at, LandRole.Woods) ? 0.3 : 0;
+			worth[at] = room + river + sea - woods + Chance(at, Site) * 0.7;
 		}
 
 		var apart = Math.Max(4, Math.Sqrt(open.Length / (double)_recipe.Towns) * 0.95);

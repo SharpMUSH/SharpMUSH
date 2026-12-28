@@ -48,7 +48,7 @@ public abstract partial class TileDrawing
 		var size = DeckSize(set.Side, lattice.Hex);
 		var (code, over) = set.DeckOf(span.Code);
 		var grid = TileGrid.Empty(-3, -3, 3, 3);
-		Array.Fill(grid.Codes, (short)(over < 0 ? set.OpenGround : over));
+		Array.Fill(grid.Codes, (short)(over ?? set.OpenGround));
 		Put(0, 0);
 		for (var side = 0; side < lattice.Sides; side++) if (((span.Leads | span.Lanes) >> side & 1) != 0) Put(lattice.Around[side].X, lattice.Around[side].Y);
 		// A wide road goes further along than across, and its lanes go on as this one does.
@@ -84,7 +84,7 @@ public abstract partial class TileDrawing
 		void Put(int x, int y)
 		{
 			grid[x, y] = code;
-			if (over >= 0) grid.Under[(x, y)] = over;
+			if (over is { } under) grid.Under[(x, y)] = under;
 		}
 	}
 

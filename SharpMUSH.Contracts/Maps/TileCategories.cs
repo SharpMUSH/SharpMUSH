@@ -26,7 +26,13 @@ public static class TileCategories
 	public static bool IsTerrain(string category) => category is Ground or Water or Roads or Other or "plants" or "rocks" or "space";
 
 	/// <summary>The category of a ground: its own, or one that follows from its tiles.</summary>
-	public static string Of(TileGroundSpec ground) => ground.Category ?? (ground.Liquid ? Water : ground.IsLand ? Ground : ground.Wall is null ? Other : "buildings");
+	public static string Of(TileGroundSpec ground) => ground.Category ?? ground switch
+	{
+		{ Liquid: true } => Water,
+		{ IsLand: true } => Ground,
+		{ Wall: not null } => "buildings",
+		_ => Other,
+	};
 
 	/// <summary>
 	/// The category of a picture: the one it names on any of the grounds it stands on, or else that of the first of those grounds

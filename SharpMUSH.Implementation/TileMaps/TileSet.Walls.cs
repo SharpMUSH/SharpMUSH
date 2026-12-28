@@ -6,7 +6,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 public sealed partial class TileSet
 {
 	/// <summary>The face of the walls between the rooms of an indoor set; null for a set of the outdoors, or one whose walls have none.</summary>
-	internal Art? RoomWall => Spec.Rooms is { Indoors: true } rooms && Code(rooms.Around[0], null) is >= 0 and var code && code < Grounds.Count ? Layers[Grounds[code].Layer].Cliff : null;
+	internal Art? RoomWall => Spec.Rooms is { Indoors: true } rooms && GroundAt(Code(rooms.Around[0])) is { } wall ? Layers[wall.Layer].Cliff : null;
 
 	/// <summary>Where a picture shows a wall from the front, in as many columns as a place is wide.</summary>
 	/// <param name="First">The first of those, counted from the left side of the picture.</param>
@@ -24,14 +24,17 @@ public sealed partial class TileSet
 	/// </summary>
 	internal WallFace? FaceOf(Cover cover)
 	{
-		var walls = Grounds.Zip(Spec.Grounds).Select(ground => (Pieces: ground.First.Cover, ground.Second.Wall)).Concat(Loans.Select(loan => (Pieces: loan.Wall?.Ground.Cover ?? [], loan.Wall?.Spec)));
+		var walls = Grounds.Select(ground => (Pieces: ground.Cover, ground.Spec.Wall)).Concat(Loans.Select(loan => (Pieces: loan.Wall?.Ground.Cover ?? [], loan.Wall?.Spec)));
 		foreach (var (pieces, wall) in walls)
 		{
 			var at = wall is null ? -1 : Enumerable.Range(0, pieces.Count).FirstOrDefault(number => ReferenceEquals(pieces[number], cover), -1);
 			if (wall is null || at < 0) continue;
-			var part = at == wall.Gate ? TileWallPart.Gate : at == wall.Water ? TileWallPart.Water : at == wall.Tower ? TileWallPart.Tower : TileWallPart.Wall;
-			var (from, variant) = part is TileWallPart.Gate or TileWallPart.Water ? (cover, 0) : at < wall.Looks ? (cover, Along) : (pieces[0], Along);
-			return from.Spec.Variants > variant ? new(from, variant * from.Width + Math.Max(0, (from.Width - Side) / 2), Math.Min(Side, from.Width), part, at < wall.Looks || at == wall.Gate || at == wall.Water) : null;
+			var part = new[] { (wall.Gate, TileWallPart.Gate), (wall.Water, TileWallPart.Water), (wall.Tower, TileWallPart.Tower) }.FirstOrDefault(piece => piece.Item1 == at, (at, TileWallPart.Wall)).Item2;
+			var opening = part is TileWallPart.Gate or TileWallPart.Water;
+			// A tower, and a wall that runs through a corner, have the sides of the plain wall.
+			var from = opening || at < wall.Looks ? cover : pieces[0];
+			var variant = opening ? 0 : Along;
+			return from.Spec.Variants > variant ? new(from, variant * from.Width + Math.Max(0, (from.Width - Side) / 2), Math.Min(Side, from.Width), part, opening || at < wall.Looks) : null;
 		}
 
 		return null;
@@ -49,19 +52,20 @@ public sealed partial class TileSet
 	internal sealed record WallPiece(string Family, Ground Ground, TileWallSpec Spec, TileWallPart Part);
 
 	/// <summary>The wall that a place drawn as <paramref name="code"/> is a part of; null when it is none.</summary>
-	internal WallPiece? WallOf(int code)
+	internal WallPiece? WallOf(int code) => LoanAt(code)?.Wall ?? (GroundAt(code) is { Spec.Wall: { } wall } ground ? PieceOf(ground, wall) : null);
+
+	/// <summary>A gate or a tower names the wall it is a part of (<see cref="TileWallSpec.Of"/>), which has the pictures.</summary>
+	private WallPiece? PieceOf(Ground ground, TileWallSpec wall)
 	{
-		if (code >= FirstLoan) return Loans[code - FirstLoan].Wall;
-		if (code < 0 || code >= Grounds.Count || Spec.Grounds[code].Wall is not { } wall) return null;
-		if (wall.Of is not { } of) return new(Spec.Grounds[code].Id, Grounds[code], wall, wall.Part);
-		return _ids.TryGetValue(of, out var whole) && Spec.Grounds[whole].Wall is { } its ? new(of, Grounds[whole], its, wall.Part) : null;
+		var whole = wall.Of is { } of ? GroundAt(_ids.GetValueOrDefault(of, -1)) : ground;
+		return whole is { Spec: { Wall: { } its, Id: var family } } ? new(family, whole, its, wall.Part) : null;
 	}
 
 	/// <summary>Whether a wall runs up to a place drawn as <paramref name="code"/>, such as a castle, without the place being a part of it.</summary>
-	internal bool RunsUpTo(WallPiece wall, int code) => code >= 0 && code < Grounds.Count && wall.Spec.Joins.Contains(Spec.Grounds[code].Id);
+	internal bool RunsUpTo(WallPiece wall, int code) => GroundAt(code) is { } ground && wall.Spec.Joins.Contains(ground.Spec.Id);
 
 	/// <summary>Whether a place drawn as <paramref name="code"/> is water that runs through a wall.</summary>
-	internal bool IsWater(int code) => code >= 0 && code < Grounds.Count && IsWater(Spec.Grounds[code]);
+	internal bool IsWater(int code) => GroundAt(code) is { } ground && IsWater(ground.Spec);
 
 	/// <summary>Whether a ground is water. The rivers of a set for the sky are not <c>liquid</c>, as they lie on land that hangs in the air.</summary>
 	internal static bool IsWater(TileGroundSpec ground) => ground.Liquid || ground.Types.Contains("river");

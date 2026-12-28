@@ -47,11 +47,11 @@ public abstract partial class TileDrawing
 	private int FaceOf(int layer) => _set.Layers[layer].Cliff?.Height ?? 0;
 
 	/// <summary>Whether a place is painted as a door. One in a thin wall that runs across the screen hangs on the wall's face, and in one that runs up it there is an opening.</summary>
-	private bool IsDoor(int x, int y) => _grid[x, y] is >= 0 and var code && code < _set.Grounds.Count && _set.Spec.Rooms!.Door is { } door
-		&& _set.Grounds[code].Cover.Any(cover => TileSet.PictureOf(cover) == door);
+	private bool IsDoor(int x, int y) => _set.GroundAt(_grid[x, y]) is { } ground && _set.Spec.Rooms!.Door is { } door
+		&& ground.Cover.Any(cover => TileSet.PictureOf(cover) == door);
 
 	/// <summary>Whether a place is painted as wall.</summary>
-	private bool IsBuilt(int x, int y) => _grid[x, y] is >= 0 and var code && code < _set.Grounds.Count && _set.Grounds[code].Layer == _wall && !IsDoor(x, y);
+	private bool IsBuilt(int x, int y) => _set.GroundAt(_grid[x, y])?.Layer == _wall && !IsDoor(x, y);
 
 	private bool IsWall(int x, int y) => BaseLayer(x, y) == _wall;
 

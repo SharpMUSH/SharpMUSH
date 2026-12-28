@@ -29,21 +29,6 @@ public sealed partial class TileSet
 	/// <summary>What places borrow from other sets, each numbered in <see cref="Code"/>'s way past the grounds and the kinds of way.</summary>
 	internal IReadOnlyList<TileLoan> Loans { get; private init; } = [];
 
-	/// <summary>The number of the first of <see cref="Loans"/>.</summary>
-	internal int FirstLoan => Grounds.Count + WayKinds.Count;
-
-	/// <summary>Whether a number is a kind of way's.</summary>
-	internal bool IsWay(int code) => code >= Grounds.Count && code < FirstLoan;
-
-	/// <summary>Whether two kinds of way are one road where they meet.</summary>
-	internal bool RunsInto(int code, int other) => code == other || WayKinds[code - Grounds.Count].Any(one => WayKinds[other - Grounds.Count]
-		.Any(way => Ways[one].RunsOn.Contains(way) || Ways[one].Spec.Types.Intersect(Ways[way].Spec.Types).Any()));
-
-	/// <summary>The first ground with tiles of its own that is a layer, and the one that <see cref="Open"/> is.</summary>
-	internal int GroundOf(int layer) => Enumerable.Range(0, Grounds.Count).FirstOrDefault(code => IsOwnGround(code) && Grounds[code].Layer == layer);
-
-	internal int OpenGround => GroundOf(Open);
-
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<((int, int), int, int, int), Art> _decks = [];
 
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<((int, int), int, int, int), SpanCovers> _spanCovers = [];
@@ -56,21 +41,14 @@ public sealed partial class TileSet
 
 	/// <summary>
 	/// What a road is drawn as on a high bridge, and the ground it is drawn over: what it is over a liquid, or else a way of the set that is always on one.
-	/// A set with neither draws the road itself, and the ground is then -1.
+	/// A set with neither draws the road itself, and the ground is then null.
 	/// </summary>
-	internal (int Code, int Over) DeckOf(int code)
+	internal (int Code, int? Over) DeckOf(int code)
 	{
-		foreach (var way in WayKinds[code - Grounds.Count])
-			if (Ways[way].Over.Append(Ways[way].On).FirstOrDefault(Wet, -1) is >= 0 and var layer) return (code, GroundOf(layer));
-		for (var kind = 0; kind < WayKinds.Count; kind++)
-			if (WayKinds[kind].Select(way => Ways[way].On).FirstOrDefault(Wet, -1) is >= 0 and var layer) return (Grounds.Count + kind, GroundOf(layer));
-		return (code, -1);
-
-		bool Wet(int layer) => layer >= 0 && Layers[layer].Liquid;
+		var own = WaysAt(code)!.SelectMany(way => Ways[way].Over.Select(layer => (int?)layer).Append(Ways[way].On)).Select(layer => (Code: code, Layer: layer));
+		var others = WayKinds.SelectMany((ways, kind) => ways.Select(way => (Code: Grounds.Count + kind, Layer: Ways[way].On)));
+		return own.Concat(others).FirstOrDefault(on => on.Layer is >= 0 and var layer && Layers[layer].Liquid) is { Layer: { } liquid } deck ? (deck.Code, GroundOf(liquid)) : (code, null);
 	}
-
-	/// <summary>Whether a number is that of a ground with tiles of its own.</summary>
-	internal bool IsOwnGround(int code) => code >= 0 && code < Grounds.Count && Spec.Grounds[code].IsLand;
 
 	/// <summary>The layer a deep middle belongs to, or the layer itself.</summary>
 	internal int Whole(int layer) => layer >= 0 && Layers[layer].DeepOf is >= 0 and var whole ? whole : layer;
@@ -95,9 +73,6 @@ public sealed partial class TileSet
 	/// <summary>The ordinary rim of a layer; null for none.</summary>
 	internal Edge? RimOf(int layer) => Layers[layer] is { Rim: { } rim, RimShade: { } shade } ? new(rim, shade) : null;
 
-	/// <summary>What may stand on a place drawn as <paramref name="code"/>.</summary>
-	internal IReadOnlyList<Cover> Standing(int code) => code < 0 || IsWay(code) ? [] : code < Grounds.Count ? Grounds[code].Cover : Loans[code - FirstLoan].Covers;
-
 	/// <summary>Every picture that may stand somewhere.</summary>
 	internal IEnumerable<Cover> Covers => Grounds.SelectMany(ground => ground.Cover).Concat(Loans.SelectMany(loan => loan.Covers));
 
@@ -106,14 +81,7 @@ public sealed partial class TileSet
 
 	private static readonly string[] OpenTypes = ["plains", "grassland", "grass", "fields", "field", "land", "open", "desert", "floor", "street"];
 
-	private int OpenLayer()
-	{
-		foreach (var type in OpenTypes)
-			if (_codes.TryGetValue(type, out var code) && code < Grounds.Count && !Layers[Grounds[code].Layer].Liquid) return Grounds[code].Layer;
-		for (var layer = 0; layer < Layers.Count; layer++)
-			if (!Layers[layer].Liquid) return layer;
-		return 0;
-	}
+	private int OpenLayer() => OpenTypes.Select(type => GroundAt(Code(type))?.Layer).OfType<int>().Concat(Enumerable.Range(0, Layers.Count)).FirstOrDefault(layer => !Layers[layer].Liquid);
 
 	/// <summary>This set with pictures of others in it. Everything it draws itself stays as it is.</summary>
 	internal TileSet With(IReadOnlyList<TileLoan> loans)
@@ -149,8 +117,8 @@ public sealed partial class TileSet
 	internal Found<TileLoan> Lend(TilePictureName name, TileSet to, int page, double size, bool item)
 	{
 		var key = FormattableString.Invariant($"{Version}/{name}/{size}/{item}/{page}");
-		var on = name.On is { } ground && to._ids.TryGetValue(ground, out var under) && under < to.Grounds.Count ? to.Grounds[under].Layer : -1;
-		if (!item && name.Variant == 0 && _ids.TryGetValue(name.Picture, out var number) && number < Grounds.Count)
+		var on = name.On is { } ground ? to.GroundAt(to._ids.GetValueOrDefault(ground, -1))?.Layer : null;
+		if (!item && name.Variant == 0 && _ids.GetValueOrDefault(name.Picture, -1) is var number && GroundAt(number) is { } own)
 		{
 			// A wall is as wide as its place, so that its pieces meet.
 			if (WallOf(number) is { } wall)
@@ -159,7 +127,7 @@ public sealed partial class TileSet
 				return new TileLoan(key, pieces, page) { On = on, Shade = ShadeOnPage, Wall = wall with { Family = $"{Version}/{wall.Family}", Ground = wall.Ground with { Cover = pieces } } };
 			}
 
-			if (Grounds[number].Cover is { Count: > 0 } all) return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
+			if (own.Cover is { Count: > 0 } all) return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
 		}
 
 		if (Covers.FirstOrDefault(cover => PictureOf(cover) == name.Picture) is not { } found || name.Variant > found.Spec.Variants) return new NotFound();
@@ -195,7 +163,7 @@ public sealed partial class TileSet
 		}, side);
 		return new(new(id, id, []) { Style = TileStyles.Smooth }, spec.Write(), side)
 		{
-			Grounds = [new(0, [cover], [])],
+			Grounds = [new(new(id, []), 0, [cover], [])],
 			Palettes = [new(TilePaletteIds.Own, "", Grid(colour => colour), null)],
 		};
 	}
@@ -228,8 +196,8 @@ public sealed partial class TileSet
 	/// The name of the largest picture that places of <paramref name="type"/>, a terrain type or the id of a ground, usually have standing on
 	/// them; null when they have none. Something rarer, such as a lamp post in a street, does not count.
 	/// </summary>
-	public string? Landmark(string type) => Code(type, type) is >= 0 and var code && code < Grounds.Count
-		&& Grounds[code].Cover.Where(cover => cover.Spec.Chance >= 0.4).MaxBy(cover => cover.Width * cover.Height) is { } largest ? PictureOf(largest) : null;
+	public string? Landmark(string type) => GroundAt(Code(type, type)) is { } ground
+		&& ground.Cover.Where(cover => cover.Spec.Chance >= 0.4).MaxBy(cover => cover.Width * cover.Height) is { } largest ? PictureOf(largest) : null;
 
 	/// <summary>What a picture is called: its file's name without the folder and ending.</summary>
 	internal static string PictureOf(Cover cover) => Path.GetFileNameWithoutExtension(cover.Spec.File).ToLowerInvariant();
@@ -368,8 +336,8 @@ public sealed partial class TileSet
 /// <param name="Page">The page its numbers are on.</param>
 internal sealed record TileLoan(string Key, IReadOnlyList<TileSet.Cover> Covers, int Page)
 {
-	/// <summary>The layer of the map's set it stands on; -1 for what is around it.</summary>
-	public int On { get; init; } = -1;
+	/// <summary>The layer of the map's set it stands on; null for what is around it.</summary>
+	public int? On { get; init; }
 
 	/// <summary>The wall it is a part of; null when it is none.</summary>
 	public TileSet.WallPiece? Wall { get; init; }

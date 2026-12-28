@@ -93,7 +93,7 @@ public sealed partial class TileSet
 	/// </summary>
 	internal Art FaceOf(int layer) => _faces.GetOrAdd(layer, of =>
 	{
-		bool Stands(Art? strip) => strip is not null && strip.Height >= Side * LeastFace && strip.Pixels.Count(pixel => Smooth ? pixel >>> 24 > 127 : pixel != 0) >= strip.Pixels.Length * SolidFace;
+		bool Stands(Art? strip) => strip is not null && strip.Height >= Side * LeastFace && strip.Pixels.Count(IsSolid) >= strip.Pixels.Length * SolidFace;
 		return new[] { Layers[of].Cliff, Layers[of].Straight ? Layers[of].Bank : null }.Concat(Layers.Select(other => other.Cliff)).FirstOrDefault(Stands)
 			?? Dark(Layers[of].Tiles);
 
@@ -113,7 +113,7 @@ public sealed partial class TileSet
 	public TileSheet CliffSheet => _cliffSheet ??= SheetOf([]);
 
 	/// <summary>The number on <see cref="CliffSheet"/>, and on any <see cref="SheetOf"/>, of the strip under a place, by its <see cref="Code"/>.</summary>
-	public int CliffUnder(int code) => CliffSheet.Number(Strip(code >= 0 && code < Grounds.Count ? Grounds[code].Layer : Open));
+	public int CliffUnder(int code) => CliffSheet.Number(Strip(GroundAt(code)?.Layer ?? Open));
 
 	/// <summary>A sheet with the strips under the set's grounds, and more pictures after them.</summary>
 	internal TileSheet SheetOf(IEnumerable<Cover> more) => new(Enumerable.Range(0, Layers.Count).Select(Strip).Concat(more), Side, Shaded);
@@ -137,9 +137,11 @@ public sealed partial class TileSet
 	public IEnumerable<int> ColoursOf(int code)
 	{
 		if (Smooth) return [];
-		var arts = code < Grounds.Count ? OfGround(WallOf(code)?.Ground is { } wall ? Grounds[code] with { Cover = wall.Cover } : Grounds[code]) : WayKinds[code - Grounds.Count].SelectMany(way => (Art?[])[Ways[way].Tile, Ways[way].Rim, .. Ways[way].Edges.Values.Concat(Ways[way].Ends.Values).Select(edge => edge.Rim)]);
+		var arts = GroundAt(code) is { } drawn ? OfGround(drawn with { Cover = (WallOf(code)?.Ground ?? drawn).Cover }) : WaysAt(code)!.Select(way => Ways[way]).SelectMany(OfWay);
 		return arts.OfType<Art>().SelectMany(art => art.Pixels).Where(number => number != 0).CountBy(number => number)
 			.OrderByDescending(count => count.Value).ThenBy(count => count.Key).Select(count => count.Key);
+
+		static IEnumerable<Art?> OfWay(Way way) => [way.Tile, way.Rim, .. way.Edges.Values.Concat(way.Ends.Values).Select(edge => edge.Rim)];
 
 		IEnumerable<Art?> OfGround(Ground ground)
 		{
@@ -173,6 +175,9 @@ public sealed partial class TileSet
 
 		/// <summary>Whether it runs down a cliff as a waterfall.</summary>
 		public bool Falls { get; init; }
+
+		/// <summary>Whether a liquid that falls down a cliff has this at its foot, and not dry ground.</summary>
+		public bool Catches => Liquid || Falls;
 
 		public bool Straight { get; init; }
 		public bool Worn { get; init; }
@@ -220,7 +225,7 @@ public sealed partial class TileSet
 	internal sealed record Overlay(TileOverlaySpec Spec, Art Tiles);
 
 	/// <summary>One of the set's grounds: the layer it is drawn as, what stands on it, and the small things that lie on it.</summary>
-	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover, IReadOnlyList<Scatter> Scatter)
+	internal sealed record Ground(TileGroundSpec Spec, int Layer, IReadOnlyList<Cover> Cover, IReadOnlyList<Scatter> Scatter)
 	{
 		/// <summary>Whether it has the ground around it under it, as a wall may.</summary>
 		public bool Anywhere { get; init; }
@@ -274,8 +279,8 @@ public sealed partial class TileSet
 
 	internal sealed record Way(TileWaySpec Spec, Art Tile, Art? Rim, IReadOnlySet<int> Over, IReadOnlySet<int> Joins)
 	{
-		/// <summary>The layer always under it; -1 for that of the ground around it.</summary>
-		public int On { get; init; } = -1;
+		/// <summary>The layer always under it; null for that of the ground around it.</summary>
+		public int? On { get; init; }
 
 		/// <summary>The other ways it runs on as; each has this one too.</summary>
 		public IReadOnlySet<int> RunsOn { get; init; } = new HashSet<int>();
@@ -367,7 +372,7 @@ public sealed partial class TileSet
 			}
 
 			set.Layers = layers;
-			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)],
+			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(ground, layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)],
 				[.. (ground.Scatter ?? spec.Grounds.FirstOrDefault(under => under.Id == ground.On)?.Scatter ?? []).Select(Scatter)]) { Anywhere = ground is { On: null, Wall: not null } })];
 			set.Sky = [.. spec.Sky.Select(sky => Cover(new(sky.File) { Variants = sky.Variants, Frames = sky.Frames }))];
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
@@ -376,7 +381,7 @@ public sealed partial class TileSet
 			set.Ways = [.. spec.Ways.Select((way, at) => new Way(way, Tiles(way.Tiles, 1, one: true), Strip(way.Rim),
 				way.Over.Select(id => layerOf.GetValueOrDefault(id, -1)).ToHashSet(), way.Joins.Where(groundIds.ContainsKey).Select(id => groundIds[id]).ToHashSet())
 			{
-				On = way.On is null ? -1 : layerOf.GetValueOrDefault(way.On, -1),
+				On = way.On is { } on && layerOf.TryGetValue(on, out var under) ? under : null,
 				RunsOn = Both(run, at),
 				Edges = Edges(way.Edges, layerOf),
 				Ends = Edges(way.Edges, wayIds),
@@ -436,7 +441,7 @@ public sealed partial class TileSet
 			// The standard types this set does not list are drawn as the nearest one it does.
 			var own = new Dictionary<string, int>(set._codes, StringComparer.Ordinal);
 			foreach (var word in StandardTypes.All.SelectMany(type => type.Words).Where(word => !own.ContainsKey(word)))
-				if (StandardTypes.DrawnAs(word, near => own.TryGetValue(near, out var code) && code < spec.Grounds.Count, own.ContainsKey) is { } drawn) set._codes[word] = own[drawn];
+				if (StandardTypes.DrawnAs(word, near => set.GroundAt(own.GetValueOrDefault(near, -1)) is not null, own.ContainsKey) is { } drawn) set._codes[word] = own[drawn];
 		}
 
 		private Cover Cover(TileCoverSpec cover)

@@ -88,11 +88,11 @@ public sealed class TileSheet
 		var thick = Math.Max(1, side / SlicesToATile);
 		var faces = _covers.Select(cover => face?.Invoke(cover)).ToList();
 		var solids = _covers.Select((cover, number) => Enumerable.Range(0, cover.Spec.Variants)
-			.Select(variant => roofs?.ContainsKey(cover) == true || hangs?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant, faces[number])).ToList()).ToList();
+			.Select(variant => IsBuilding(cover) || hangs?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant, faces[number])).ToList()).ToList();
 		var sides = solids.Select((all, number) => all.Select(solid => solid is null ? null : new { Side = Part(number, solid.Side(shade)), Rear = Part(number, solid.Rear(shade)) }).ToList()).ToList();
 		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet. A solid building has its own.
 		var shared = new Dictionary<TileSet.Cover, Cut>(SamePicture.Comparer);
-		var cuts = _covers.Select((cover, number) => (Cover: cover, Cut: roofs?.ContainsKey(cover) == true || solids[number].Any(solid => solid is not null) ? Made(cover, number)
+		var cuts = _covers.Select((cover, number) => (Cover: cover, Cut: IsBuilding(cover) || solids[number].Any(solid => solid is not null) ? Made(cover, number)
 			: shared.TryGetValue(cover, out var same) ? same : shared[cover] = Made(cover, number))).ToList();
 		var whole = cuts.Select(cut => cut.Cut.Whole).ToList();
 		var once = cuts.Select(cut => cut.Cut).Distinct().ToList();
@@ -116,9 +116,11 @@ public sealed class TileSheet
 		})];
 		Wall = room is null ? null : new(room.Left, room.Top, room.Width, room.Height, 1);
 
+		bool IsBuilding(TileSet.Cover cover) => roofs?.ContainsKey(cover) == true;
+
 		Cut Made(TileSet.Cover cover, int number)
 		{
-			var slices = cover.Back is null || roofs?.ContainsKey(cover) == true ? null
+			var slices = cover.Back is null || IsBuilding(cover) ? null
 				: solids[number].Select((solid, variant) => solid is null ? Slices(cover, variant, thick, shade) : []).ToList();
 			return new(slices is null || solids[number].Any(solid => solid is not null) ? new Piece(cover, 0, 0, cover.Picture) : null, slices);
 		}

@@ -200,8 +200,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				if (nearest < 0 || _set.Joined(layer, nearest)) continue;
 				var down = y - last[nearest];
 				if (down > _side || !Level(at, at - down * _w)) continue;
-				var strip = layers[layer].Liquid ? layers[nearest].Bank ?? layers[nearest].Cliff : layers[nearest].Cliff;
-				if (strip is not null && down <= strip.Height) faces[at] = Colour(strip.At(TileNoise.Mod(_x0 + x, strip.Width), down - 1));
+				if (_set.Hanging(nearest, layers[layer].Liquid) is { } strip && down <= strip.Height) faces[at] = Colour(strip.At(TileNoise.Mod(_x0 + x, strip.Width), down - 1));
 				else if (layers[nearest].Straight && !layers[layer].Liquid && down * 8 <= _side)
 					faces[at] = new(Shade, 0.45f * (1 - (down - 1) * 8f / _side));
 			}
@@ -308,9 +307,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 
 	private Vector4 Foam(int number, float away, int x, int y, int frame)
 	{
-		var layer = _set.Layers[number];
-		if ((layer.DeepOf < 0 ? layer : _set.Layers[layer.DeepOf]).Foam is not { } foam) return default;
-		return Row(foam, x, away, frame, layer.Frames);
+		return _set.FoamOf(number) is { } foam ? Row(foam, x, away, frame, _set.Layers[number].Frames) : default;
 	}
 
 	/// <summary>The strip inside a layer's edge: its shaded one where the ground falls away to the right or down the screen.</summary>
