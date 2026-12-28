@@ -42,24 +42,19 @@ void Read(MetadataReader reader)
 		var name = NameOf(reader, type);
 		if (IsMarked(reader, type.GetCustomAttributes())) types.Add(name);
 
-		foreach (var method in type.GetMethods().Select(reader.GetMethodDefinition)) Sort(method.Name, method.GetCustomAttributes());
+		// A mark on a property is on its accessors too.
+		var accessors = type.GetProperties().Select(reader.GetPropertyDefinition)
+			.Where(property => IsMarked(reader, property.GetCustomAttributes()))
+			.SelectMany(property => new[] { property.GetAccessors().Getter, property.GetAccessors().Setter })
+			.ToHashSet();
+
+		foreach (var method in type.GetMethods()) Sort(reader.GetMethodDefinition(method).Name, reader.GetMethodDefinition(method).GetCustomAttributes(), accessors.Contains(method));
 		foreach (var field in type.GetFields().Select(reader.GetFieldDefinition)) Sort(field.Name, field.GetCustomAttributes());
-		foreach (var property in type.GetProperties().Select(reader.GetPropertyDefinition))
-		{
-			Sort(property.Name, property.GetCustomAttributes());
-			if (!IsMarked(reader, property.GetCustomAttributes())) continue;
-			var accessors = property.GetAccessors();
-			foreach (var accessor in new[] { accessors.Getter, accessors.Setter }.Where(accessor => !accessor.IsNil))
-			{
-				var member = Member(reader.GetMethodDefinition(accessor).Name);
-				settled.Remove(member);
-				marked.Add(member);
-			}
-		}
+		foreach (var property in type.GetProperties().Select(reader.GetPropertyDefinition)) Sort(property.Name, property.GetCustomAttributes());
 
 		string Member(StringHandle handle) => $"{name}.{reader.GetString(handle).Replace('.', '#')}";
-		void Sort(StringHandle handle, CustomAttributeHandleCollection attributes) =>
-			(IsMarked(reader, attributes) ? marked : settled).Add(Member(handle));
+		void Sort(StringHandle handle, CustomAttributeHandleCollection attributes, bool alsoMarked = false) =>
+			(alsoMarked || IsMarked(reader, attributes) ? marked : settled).Add(Member(handle));
 	}
 }
 
