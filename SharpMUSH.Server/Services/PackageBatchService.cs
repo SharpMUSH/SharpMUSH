@@ -341,7 +341,7 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 				PackageBatchSource? next = null;
 				if (dependency.Source is { } hint)
 				{
-					if (HintedRemote(remotes, hint) is { } remote) next = new(remote.Name, hint.Path ?? "");
+					if (hint.RemoteAmong(remotes) is { } remote) next = new(remote.Name, hint.Path ?? "");
 				}
 				// A hint naming a repository this game has no remote for falls back to the bundled copy, as one with no hint does.
 				if (next is null && BundledPackages.Contains(dependency.PackageId)) next = new(BundledPackages.RemoteName, dependency.PackageId);
@@ -404,22 +404,6 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		plan = plan with { Steps = steps, Blockers = blockers.Distinct().ToArray() };
 		return new(plan, Hash(JsonSerializer.Serialize(new { Projection = projection, Steps = steps, engine.Current, installOptions.Allowed })), candidates);
 	}
-
-	/// <summary>
-	/// The configured remote a dependency's source hint names. A remote on the hinted branch comes first; one that names no
-	/// branch follows its repository's default one, and serves the hint too, since the version constraint still decides.
-	/// </summary>
-	private static PackageRemoteRecord? HintedRemote(IEnumerable<PackageRemoteRecord> remotes, PackageSourceHint hint)
-	{
-		var repository = remotes.Where(r => SameRepository(r.Url, hint.Repo)).ToArray();
-		if (hint.Branch is null) return repository is [var only] ? only : null;
-		var onBranch = repository.Where(r => Same(r.Branch ?? "", hint.Branch)).ToArray();
-		var matching = onBranch.Length > 0 ? onBranch : repository.Where(r => string.IsNullOrEmpty(r.Branch)).ToArray();
-		return matching is [var match] ? match : null;
-	}
-
-	private static bool SameRepository(string left, string right)
-		=> Same(left, right) || OfficialPackageRemote.IsLibrary(left) && OfficialPackageRemote.IsLibrary(right);
 
 	/// <summary>
 	/// <paramref name="changeset"/> with each theme unblocked that waits only for style choices <paramref name="styles"/>

@@ -138,7 +138,7 @@
                                 }
                             </div>
                             <div class="pkg-batch-meta">
-                                <span>@step.Reason</span>
+                                <span>@(Packages.Batch.NeededBy(step.Intent.ClientIntentId) is { Count: > 0 } dependents ? Loc["PkgBatchNeededBy", string.Join(", ", dependents)] : step.Reason)</span>
                                 @if (step.Review?.Credits is { } stepCredits)
                                 { <PackageCreditLine Credits="@stepCredits" /> }
                                 @if (step.Intent.Source is { } source)
@@ -246,29 +246,35 @@
         _error = null;
         try
         {
-            var revision = Packages.Batch.Revision;
-            var result = await Packages.PlanBatchAsync(Packages.Batch.Request());
-            if (_disposed || revision != Packages.Batch.Revision) { _plan = null; return; }
-            switch (result)
+            while (true)
             {
-                case PackageBatchPlanResponse plan:
-                    _plan = plan;
-                    if (Packages.Batch.SetPlan(plan))
-                    {
-                        revision = Packages.Batch.Revision;
-                        var confirmedResult = await Packages.PlanBatchAsync(Packages.Batch.Request());
-                        if (_disposed || revision != Packages.Batch.Revision) { _plan = null; return; }
-                        switch (confirmedResult)
-                        {
-                            case PackageBatchPlanResponse confirmed: _plan = confirmed; Packages.Batch.SetPlan(confirmed); break;
-                            case ApiFailure failure: _plan = null; _error = failure.Message; break;
-                        }
-                    }
-                    break;
-                case ApiFailure failure: _plan = null; _error = failure.Message; break;
+                var revision = Packages.Batch.Revision;
+                var result = await Packages.PlanBatchAsync(Packages.Batch.Request());
+                if (_disposed || revision != Packages.Batch.Revision) { _plan = null; return; }
+                if (result is ApiFailure failure) { _plan = null; _error = failure.Message; return; }
+                if (result is not PackageBatchPlanResponse plan) return;
+                // Both change what is asked for, so the server plans again.
+                if (QueueNeededInstalls(plan)) continue;
+                _plan = plan;
+                if (!Packages.Batch.SetPlan(plan)) return;
             }
         }
         finally { _busy = false; }
+    }
+
+    /// <summary>
+    /// Queues the installs <paramref name="plan"/> says the queued packages need; true when there were any. Other
+    /// suggestions remove something or turn a plugin on or off, and wait for the administrator to add them.
+    /// </summary>
+    private bool QueueNeededInstalls(PackageBatchPlanResponse plan)
+    {
+        var before = Packages.Batch.Intents.Count;
+        foreach (var proposal in plan.Proposals)
+        {
+            if (proposal is { NeededBy: { } dependent, Intent.Action: PackageBatchAction.Install })
+                Packages.Batch.QueueNeeded(proposal.Intent, dependent);
+        }
+        return Packages.Batch.Intents.Count > before;
     }
 
     private async Task AddProposalAsync(PackageBatchProposal proposal)

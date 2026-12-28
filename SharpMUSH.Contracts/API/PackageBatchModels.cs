@@ -30,7 +30,11 @@ public sealed record PackageBatchStep(string StepId, PackageBatchIntent Intent, 
 	PluginStatusDto? Plugin = null, PlanResponse? Review = null, bool RequiresRestart = false);
 
 /// <summary>A change offered for explicit inclusion; it is never part of the executable Steps.</summary>
-public sealed record PackageBatchProposal(PackageBatchIntent Intent, string Reason);
+public sealed record PackageBatchProposal(PackageBatchIntent Intent, string Reason)
+{
+	/// <summary>The package whose install needs this one installed; null for any other proposal.</summary>
+	public string? NeededBy { get; init; }
+}
 
 /// <summary>An actionable reason the requested batch cannot proceed.</summary>
 public sealed record PackageBatchBlocker(string TargetId, string Code, string Message);

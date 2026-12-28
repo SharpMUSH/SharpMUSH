@@ -111,4 +111,19 @@ public class PackageListingKeysTests
 		await Assert.That(entry.Contents).IsEqualTo(PackageContents.Softcode);
 		await Assert.That(entry.DependsOn).IsEquivalentTo(new[] { "sheet-fate", "plus-help" });
 	}
+
+	/// <summary>Browse looks for a needed package where the manifest says it is; one without a source is left out.</summary>
+	[Test]
+	public async Task ABrowseEntryCarriesWhereTheManifestSaysItsDependenciesAre()
+	{
+		var manifest = Parse("package: land\nversion: 1.0.0\nobjects:\n  - ref: root\n    name: Land\n    type: thing\ndepends:\n"
+			+ "  - package: rooms\n    version: '>=1.0'\n    source:\n      repo: https://example.com/library\n      path: rooms/\n      branch: main\n"
+			+ "  - package: world-map\n    version: '>=1.0'\n").Expect<ParsedPackageManifest>().Manifest;
+
+		var entry = PackageRepoEntry.From("land", manifest, []);
+
+		await Assert.That(entry.DependsOn).IsEquivalentTo(new[] { "rooms", "world-map" });
+		await Assert.That(entry.DependencySources.Keys).IsEquivalentTo(new[] { "rooms" });
+		await Assert.That(entry.DependencySources["rooms"]).IsEqualTo(new PackageSourceHint("https://example.com/library", "rooms/", "main"));
+	}
 }

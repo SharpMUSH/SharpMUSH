@@ -129,6 +129,23 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 		await Assert.That(host.FindAll("button").Single(b => b.TextContent.Trim() == "PkgBatchApply").HasAttribute("disabled")).IsEqualTo(settingsChange);
 	}
 
+	/// <summary>An update, say, can need a package its installed version did not; a plugin it needs running still waits to be added.</summary>
+	[Test]
+	public async Task The_review_queues_the_installs_a_queued_package_needs()
+	{
+		packages.Batch.Queue(new("land", PackageBatchAction.Install, new("official", "land")));
+		var rooms = new PackageBatchProposal(new("rooms", PackageBatchAction.Install, new("library", "rooms")), "land requires rooms") { NeededBy = "land" };
+		var plugin = new PackageBatchProposal(new("world", PackageBatchAction.PluginOn), "land requires plugin world running.");
+		handler.Plan = request => new([.. request.Intents.Select(i => new PackageBatchStep(i.TargetId, i, "Explicitly requested"))],
+			request.Intents.Any(i => i.TargetId == "rooms") ? [plugin] : [rooms, plugin], [], null, null);
+		var host = Render<MudHarness>(p => p.AddChildContent<PackageBatchReview>());
+		host.WaitForAssertion(() => host.FindAll("button").Single(b => b.TextContent.Contains("PkgBatchAddChange")));
+
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["land", "rooms"]);
+		await Assert.That(host.FindAll(".pkg-batch-steps .pkg-batch-meta").Select(meta => meta.QuerySelector("span")!.TextContent))
+			.IsEquivalentTo(["Explicitly requested", "PkgBatchNeededBy(land)"]);
+	}
+
 	[Test]
 	public async Task Proposed_prerequisite_is_added_only_after_the_admin_selects_it()
 	{

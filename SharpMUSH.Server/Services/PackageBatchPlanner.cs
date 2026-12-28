@@ -141,9 +141,9 @@ public static class PackageBatchPlanner
 		{
 			if (intents.ContainsKey(Key(first)) && intents.ContainsKey(Key(second))) prerequisites[Key(second)].Add(Key(first));
 		}
-		void Propose(PackageBatchIntent intent, string reason)
+		void Propose(PackageBatchIntent intent, string reason, string? neededBy = null)
 		{
-			proposals.TryAdd(Key(intent), new(intent, reason));
+			proposals.TryAdd(Key(intent), new(intent, reason) { NeededBy = neededBy });
 			Block(intent.TargetId, "prerequisite-not-accepted", reason);
 		}
 		PackageBatchCandidate? Candidate(PackageBatchIntent intent)
@@ -186,7 +186,7 @@ public static class PackageBatchPlanner
 				next = next with { Source = found.Source };
 				if (!dependency.Constraint.IsSatisfiedBy(found.Manifest.Version, includePrereleases: true))
 					Block(id, "incompatible-version", $"{id} requires {dependency.PackageId} {dependency.Constraint}; source provides {found.Manifest.Version}.");
-				if (!Requested(dependency.PackageId, PackageBatchAction.Install)) Propose(next, $"{id} requires {dependency.PackageId} {dependency.Constraint}.");
+				if (!Requested(dependency.PackageId, PackageBatchAction.Install)) Propose(next, $"{id} requires {dependency.PackageId} {dependency.Constraint}.", id);
 				VisitInstall(next);
 				Before(next, intent);
 			}

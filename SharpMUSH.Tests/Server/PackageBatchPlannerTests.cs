@@ -12,6 +12,7 @@ public class PackageBatchPlannerTests
 		var plan = Plan([Install("a")], [], [], [Candidate("a", "b"), Candidate("b")]);
 		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["a"]);
 		await Assert.That(plan.Proposals.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b"]);
+		await Assert.That(plan.Proposals.Single().NeededBy).IsEqualTo("a");
 		await Assert.That(plan.Blockers.Select(s => s.Code)).Contains("prerequisite-not-accepted");
 	}
 

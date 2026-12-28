@@ -7,6 +7,9 @@ public sealed class PackageBatchDraft : IDisposable
 {
 	private readonly List<PackageBatchIntent> intents = [];
 	private readonly Dictionary<string, string> prerequisiteReasons = new(StringComparer.Ordinal);
+
+	/// <summary>The packages that need each install the queue added for them, by client intent id.</summary>
+	private readonly Dictionary<string, List<string>> neededBy = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, PackageBatchStepReview> reviews = new(StringComparer.Ordinal);
 	private readonly HashSet<string> reviewedSteps = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, (string Version, int Revision)> uninstallConsents = new(StringComparer.OrdinalIgnoreCase);
@@ -49,6 +52,7 @@ public sealed class PackageBatchDraft : IDisposable
 		reviewedSteps.Clear();
 		uninstallConsents.Clear();
 		prerequisiteReasons.Clear();
+		neededBy.Clear();
 		Plan = null;
 		Run = null;
 		Changed?.Invoke();
@@ -103,23 +107,59 @@ public sealed class PackageBatchDraft : IDisposable
 		else intents.Add(next);
 		if (prerequisiteReason is not null) prerequisiteReasons[next.ClientIntentId!] = prerequisiteReason;
 		else prerequisiteReasons.Remove(next.ClientIntentId!);
+		neededBy.Remove(next.ClientIntentId!);
 		Plan = null;
 		Changed?.Invoke();
 	}
+
+	/// <summary>
+	/// Queues the install of a package that <paramref name="dependent"/> needs. It leaves the queue again with the last
+	/// package that needs it. A change already queued for the same package stays as it is.
+	/// </summary>
+	public void QueueNeeded(PackageBatchIntent intent, string dependent)
+	{
+		if (intents.Find(i => SameTarget(i, intent)) is not { ClientIntentId: { } id })
+		{
+			var added = intent with { ClientIntentId = intent.ClientIntentId ?? Guid.NewGuid().ToString("N") };
+			Queue(added);
+			neededBy[added.ClientIntentId!] = [dependent];
+			Changed?.Invoke();
+		}
+		else if (neededBy.TryGetValue(id, out var dependents) && !dependents.Contains(dependent, StringComparer.OrdinalIgnoreCase))
+		{
+			dependents.Add(dependent);
+			Changed?.Invoke();
+		}
+	}
+
+	/// <summary>The queued packages that need this install; empty for a change somebody asked for.</summary>
+	public IReadOnlyList<string> NeededBy(string? clientIntentId)
+		=> clientIntentId is not null && neededBy.TryGetValue(clientIntentId, out var dependents) ? dependents : [];
 
 	public void Remove(string clientIntentId)
 	{
 		Revision++;
 		reviewedSteps.Clear();
 		if (Run?.State is not (PackageBatchRunState.Pending or PackageBatchRunState.Running)) Run = null;
-		foreach (var removed in intents.Where(i => i.ClientIntentId == clientIntentId))
-			uninstallConsents.Remove(removed.TargetId);
-		intents.RemoveAll(i => i.ClientIntentId == clientIntentId);
+		for (var leaving = intents.Find(i => i.ClientIntentId == clientIntentId); leaving is not null; leaving = NoLongerNeeded())
+		{
+			uninstallConsents.Remove(leaving.TargetId);
+			prerequisiteReasons.Remove(leaving.ClientIntentId!);
+			neededBy.Remove(leaving.ClientIntentId!);
+			intents.Remove(leaving);
+		}
 		reviews.Clear();
 		reviewedSteps.Clear();
-		prerequisiteReasons.Remove(clientIntentId);
 		Plan = null;
 		Changed?.Invoke();
+	}
+
+	/// <summary>An install queued only for packages that have left the queue, or null.</summary>
+	private PackageBatchIntent? NoLongerNeeded()
+	{
+		foreach (var dependents in neededBy.Values)
+			dependents.RemoveAll(id => !intents.Exists(i => i.Action == PackageBatchAction.Install && string.Equals(i.TargetId, id, StringComparison.OrdinalIgnoreCase)));
+		return intents.Find(i => neededBy.TryGetValue(i.ClientIntentId!, out var dependents) && dependents.Count == 0);
 	}
 
 	public void ConfirmUninstall(string target, string version, int revision)
