@@ -130,3 +130,9 @@ falling
 manacles
 knocked-out-stars
 sleepy
+charm
+hearing-disabled
+invisible
+frozen-body
+stone-bust
+broken-shield
