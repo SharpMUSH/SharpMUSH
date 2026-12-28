@@ -14,6 +14,12 @@
     <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>
 
+  <!-- The server and its own plugins use the parts of the plugin contract that are marked experimental
+       (PluginContractDiagnostics). Set here because many projects set NoWarn themselves. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);SHARPMAP001</NoWarn>
+  </PropertyGroup>
+
   <!-- One embedded icon for every published SharpMUSH package. Targets are imported
        after project properties, so PackageId is available for this selection. -->
   <PropertyGroup Condition="'$(PackageId)' == 'SharpMUSH.Library' OR '$(PackageId)' == 'SharpMUSH.Implementation.Generated' OR '$(PackageId)' == 'SharpMUSH.PackageTool' OR '$(PackageId)' == 'SharpMUSH.Templates'">

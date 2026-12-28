@@ -1,5 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed partial class LandMaker
 {
 	/// <summary>

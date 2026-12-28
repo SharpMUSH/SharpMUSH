@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.Maps;
@@ -6,6 +7,7 @@ namespace SharpMUSH.Library.Maps;
 /// The categories that pictures and grounds of tile sets are sorted into (<c>category:</c>, format 1.34). The list is the same
 /// for every set, so a builder can look for the trees or the buildings of all of them at once.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TileCategories
 {
 	public const string Ground = "ground", Water = "water", Roads = "roads", Other = "other";

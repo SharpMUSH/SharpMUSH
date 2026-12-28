@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
@@ -5,6 +6,7 @@ namespace SharpMUSH.Library.Maps;
 /// <summary>The ground a map's effects put past its edge.</summary>
 /// <param name="Ground">The terrain type, or the ground of the tile set, it is.</param>
 /// <param name="Reach">How many places past the map's outermost it goes.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapEdge(string Ground, int Reach)
 {
 	/// <summary>The first of <paramref name="effects"/> that has one; null when none does.</summary>
@@ -15,6 +17,7 @@ public sealed record MapEdge(string Ground, int Reach)
 }
 
 /// <summary>What shows behind a map.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class MapBackdrop
 {
 	/// <summary>The level's backdrop as a CSS <c>background</c>, for the box a view draws its map in; null when it has none.</summary>

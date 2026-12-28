@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Models.Portal.Maps;
@@ -80,6 +81,7 @@ public interface IMapViewHost
 /// The tile pictures of the open map, for a view that draws them. The page's <see cref="IMapViewHost"/> implements it too:
 /// a view asks with <c>Host is IMapPicturesHost pictures</c>.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public interface IMapPicturesHost
 {
 	/// <summary>
@@ -102,6 +104,7 @@ public interface IMapPicturesHost
 /// <param name="Y">How far south its top edge is.</param>
 /// <param name="Across">How many units one of their pixels is wide.</param>
 /// <param name="Down">How many units one of their pixels is high.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapViewPictures(MapPicturesDto Pictures, double X, double Y, double Across, double Down);
 
 /// <summary>What the World map page is showing.</summary>

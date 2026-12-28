@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
@@ -6,6 +7,7 @@ namespace SharpMUSH.Library.Maps;
 /// The sides of a place by letter, as <see cref="MapWallDto.Side"/> has them. Two places that touch share a side, which is
 /// kept once, on the one of them that owns it.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class MapSides
 {
 	/// <summary>The side of a place that the step (dx, dy) leads through.</summary>

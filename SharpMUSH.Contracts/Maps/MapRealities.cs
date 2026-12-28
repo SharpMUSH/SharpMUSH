@@ -1,9 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
 /// Where a map keeps what differs in one reality: a branch of its own attributes, <c>MAP`REALITY`&lt;layer&gt;</c>, that
 /// repeats the map's tree. The branch's own value is what the reality is called in the World map's switch.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class MapRealities
 {
 	/// <summary>The attribute whose leaves are a map's realities.</summary>

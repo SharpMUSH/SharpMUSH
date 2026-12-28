@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>What a <see cref="StandardType"/> is for, in the order Edit map lists them.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum StandardTypeGroup
 {
 	Ground,
@@ -15,6 +18,7 @@ public enum StandardTypeGroup
 /// <param name="Name">The type itself.</param>
 /// <param name="Others">Other words for it. A room or place may have any of them.</param>
 /// <param name="Instead">The types to draw it as when a tile set has neither its name nor one of the other words, the nearest first.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record StandardType(string Name, StandardTypeGroup Group, IReadOnlyList<string> Others, IReadOnlyList<string> Instead)
 {
 	/// <summary>Its name and the other words for it.</summary>
@@ -28,6 +32,7 @@ public sealed record StandardType(string Name, StandardTypeGroup Group, IReadOnl
 /// The terrain types every tile set can draw, whichever words the set lists itself. They are the words the MUD client MudForge
 /// draws, and more for places it has no word for, such as <c>castle</c>, <c>hospital</c> and <c>spaceport</c>.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class StandardTypes
 {
 	public static IReadOnlyList<StandardType> All { get; } =

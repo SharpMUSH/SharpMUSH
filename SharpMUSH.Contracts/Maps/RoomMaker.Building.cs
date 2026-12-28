@@ -1,5 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed partial class RoomMaker
 {
 	/// <summary>What the rooms of a kind of building are for.</summary>

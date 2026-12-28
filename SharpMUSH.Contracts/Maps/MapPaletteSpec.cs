@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -8,6 +9,7 @@ namespace SharpMUSH.Library.Maps;
 /// A palette a builder defines on a map (<c>MAP`PALETTE`&lt;NAME&gt;</c>, a JSON object): one of the tile set's palettes
 /// with its colours changed, and the light over them. Empty, it is that palette as it is.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPaletteSpec
 {
 	/// <summary>The most palettes one map, with those around it, may define.</summary>

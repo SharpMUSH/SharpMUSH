@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SharpMUSH.Library.DiscriminatedUnions;
 
@@ -7,6 +8,7 @@ namespace SharpMUSH.Library.Maps;
 /// The kinds of detail that can be painted on the places of a map besides their terrain, by name, and the values each takes. Every value is
 /// a word, so a new kind needs a name here and a way to draw it, and nothing else.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class MapDetail
 {
 	/// <summary>How high the ground of a place is, as a whole number.</summary>

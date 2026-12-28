@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
@@ -8,6 +9,7 @@ namespace SharpMUSH.Library.Maps;
 /// </summary>
 /// <param name="Strength">0, for the palette as it is, to 100, for night.</param>
 /// <param name="Warmth">How orange the light is, as at sunset, 0 to 100.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct MapNight(double Strength, double Warmth)
 {
 	/// <summary>The id of a tile set's night palette. The colours of a set without one do not change.</summary>

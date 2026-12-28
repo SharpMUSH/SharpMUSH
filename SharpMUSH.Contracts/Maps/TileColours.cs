@@ -1,9 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
 /// The colours of map pictures as <c>0xrrggbb</c>, and the ways one is made from another. The server and the portal's
 /// palette editor both work them out here, so a palette looks the same before and after it is applied.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TileColours
 {
 	/// <summary>A colour in shadow.</summary>

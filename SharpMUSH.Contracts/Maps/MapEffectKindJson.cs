@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -11,6 +12,7 @@ namespace SharpMUSH.Library.Maps;
 /// of them, and what a browser is told. <c>id</c>, <c>name</c>, <c>lies</c> (<c>level</c>, <c>anywhere</c> or <c>places</c>),
 /// <c>fields</c> and <c>parts</c>.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static partial class MapEffectKindJson
 {
 	/// <summary>The most settings one kind may offer, and the most parts it may draw.</summary>

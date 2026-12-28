@@ -33,6 +33,13 @@ Additions are not checked. A plugin that uses a member added after 4.0.0 still l
 there when it calls it, so a release that adds to the contract bumps the minor, and such a plugin declares that
 minor (`>=4.1`).
 
+## Experimental parts
+
+A public type or member marked `[Experimental(PluginContractDiagnostics.Maps)]` is not part of the promise: a plugin has to accept
+`SHARPMAP001` in its project to use it. `ExperimentalMapContractTests` fails when a public type in `SharpMUSH.Library.Maps` is
+neither marked nor on its list of settled types. This check does not know the attribute: once such a type is in the baseline,
+changing it fails the check like any other break.
+
 ## The baseline
 
 `baseline-commit` holds the commit whose package is the frozen surface; its contract version is read from that

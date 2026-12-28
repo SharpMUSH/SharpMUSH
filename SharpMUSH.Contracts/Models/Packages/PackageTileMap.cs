@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
@@ -12,6 +13,7 @@ namespace SharpMUSH.Library.Models.Packages;
 /// <param name="Id">The set's id, a lower-case slug: the second half of what <c>MAP`TILES</c> names.</param>
 /// <param name="Name">The name the map settings list it by.</param>
 /// <param name="Grounds">What places are drawn as, lowest first: where two meet, the later one stands over the earlier.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<TileGroundSpec> Grounds)
 {
 	/// <summary>The side of a tile, in pixels (<c>size:</c>): 16 to 128, a multiple of 8. Every other size in the set is in the same pixels.</summary>
@@ -71,6 +73,7 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 }
 
 /// <summary>How a tile set's pictures are drawn.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TileStyles
 {
 	/// <summary>Each pixel keeps a sharp edge, and the set has at most 127 colours.</summary>
@@ -83,6 +86,7 @@ public static class TileStyles
 }
 
 /// <summary>How a tile set draws maps of rooms.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TileLayouts
 {
 	/// <summary>A room is a point where streets meet, and buildings stand beside the streets.</summary>
@@ -95,6 +99,7 @@ public static class TileLayouts
 }
 
 /// <summary>How much ground one tile covers, from the most to the least. A town, a forest or a harbour can be drawn at several of them.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TileScales
 {
 	/// <summary>A tile is a star system.</summary>
@@ -121,6 +126,7 @@ public static class TileScales
 /// <param name="Room">The terrain type of a room that has no type, or one the set does not draw (<c>room:</c>).</param>
 /// <param name="Exit">The terrain type drawn between two rooms that an exit joins (<c>exit:</c>).</param>
 /// <param name="Around">The terrain types where there is no room (<c>around:</c>): the first, with patches of the second.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<string> Around)
 {
 	/// <summary>How many tiles there are from the middle of one room to the middle of the next, on a map that sets no <c>MAP`SPACING</c>.</summary>
@@ -239,6 +245,7 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 /// <param name="Ridge">The top of the roof, along its middle (<c>ridge:</c>).</param>
 /// <param name="Behind">A row of the roof behind the ridge (<c>behind:</c>).</param>
 /// <param name="Back">The last row of the roof (<c>back:</c>).</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileBuildingSpec(string Front, string Roof, string Ridge, string Behind, string Back)
 {
 	/// <summary>The types of room that a building has this for, whichever other rooms it has (<c>types:</c>).</summary>
@@ -268,11 +275,13 @@ public sealed record TileBuildingSpec(string Front, string Roof, string Ridge, s
 /// <param name="North">The picture of the building with its front to the north, so that its back shows (<c>north:</c>).</param>
 /// <param name="East">With its front to the east (<c>east:</c>).</param>
 /// <param name="West">With its front to the west (<c>west:</c>).</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileFacingSpec(string? North, string? East, string? West);
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>
 /// <param name="File">Its path in the package.</param>
 /// <param name="Content">Its bytes, read before the package is planned; null until then.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record PackageTileFile(string File, byte[]? Content = null)
 {
 	/// <summary>
@@ -285,6 +294,7 @@ public sealed record PackageTileFile(string File, byte[]? Content = null)
 /// <summary>What places of some terrain types are drawn as.</summary>
 /// <param name="Id">Its id within the set, a lower-case slug: what a map's legend may name (<c>MAP`LEGEND`&lt;type&gt;`TILE</c>).</param>
 /// <param name="Types">The terrain types drawn as it, in lower case.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 {
 	/// <summary>What kind of thing it is, one of <see cref="TileCategories.Named"/> (<c>category:</c>, format 1.34); null when the package does not say.</summary>
@@ -388,6 +398,7 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 }
 
 /// <summary>The part of a wall that a place of a ground is.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum TileWallPart
 {
 	Wall,
@@ -401,6 +412,7 @@ public enum TileWallPart
 /// A wall whose places join. Each place has the picture for the sides on which the wall goes on, a tower where it turns, ends or branches, and a
 /// gate where a road crosses it. The numbers are those of its pictures in <see cref="TileGroundSpec.Cover"/>; -1 for a picture it does not have.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileWallSpec
 {
 	/// <summary>
@@ -476,17 +488,20 @@ public sealed record TileWallSpec
 /// <param name="To">The ids of what it meets there: for a ground other grounds, for a way the grounds it lies on and the ways it runs into.</param>
 /// <param name="Rim">The strip drawn inside the edge, one row of pixels for each step in, repeated along the edge.</param>
 /// <param name="RimShade">The same for edges on its right and lower sides; null to use <paramref name="Rim"/>.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileEdgeSpec(IReadOnlyList<string> To, string Rim, string? RimShade = null);
 
 /// <summary>Patches of other tiles on a ground.</summary>
 /// <param name="Tiles">A row of tiles, one picked for each square inside a patch.</param>
 /// <param name="Size">About how many tiles across a patch is.</param>
 /// <param name="Chance">The share of the ground inside a patch, 0 to 1.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePatchSpec(string Tiles, int Size, double Chance);
 
 /// <summary>Where a picture is found when it grows in clumps, with open ground between them (<c>clump:</c>, format 1.34).</summary>
 /// <param name="Size">About how many tiles across a clump is.</param>
 /// <param name="Chance">The share of the ground inside a clump, 0 to 1.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileClumpSpec(int Size, double Chance);
 
 /// <summary>
@@ -494,6 +509,7 @@ public sealed record TileClumpSpec(int Size, double Chance);
 /// and 3D views.
 /// </summary>
 /// <param name="File">The picture: <see cref="Variants"/> side by side, each at most a tile wide and high.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileScatterSpec(string File)
 {
 	public const int DefaultCount = 4, MaxCount = 16;
@@ -524,6 +540,7 @@ public sealed record TileScatterSpec(string File)
 /// <param name="Size">About how many tiles across one of the places it covers is.</param>
 /// <param name="Chance">The share of the ground it covers, 0 to 1; with an <paramref name="Edge"/>, the share right beside the edge.</param>
 /// <param name="Edge">How many tiles in from the edge beside other dry ground it reaches, thinning out on the way; 0 for all of the ground.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileOverlaySpec(string Tiles, int Size, double Chance, double Edge)
 {
 	/// <summary>The most a ground may have.</summary>
@@ -532,6 +549,7 @@ public sealed record TileOverlaySpec(string Tiles, int Size, double Chance, doub
 
 /// <summary>A picture that stands on places, its bottom middle on the ground.</summary>
 /// <param name="File">The picture: <see cref="Variants"/> side by side, one picked for each place, with a row for each frame.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileCoverSpec(string File)
 {
 	/// <summary>
@@ -636,6 +654,7 @@ public sealed record TileCoverSpec(string File)
 }
 
 /// <summary>Which places of its ground a picture stands on, so that a furnished room keeps space for people.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum TileStanding
 {
 	/// <summary>Any of them.</summary>
@@ -655,6 +674,7 @@ public enum TileStanding
 /// <param name="Reach">How far it reaches, in tiles.</param>
 /// <param name="Strength">0 to 100.</param>
 /// <param name="Flicker">How much it wavers, 0 to 100.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileGlowSpec(int Colour, double Reach, int Strength, int Flicker);
 
 /// <summary>Smoke that the browser draws rising from a picture.</summary>
@@ -662,6 +682,7 @@ public sealed record TileGlowSpec(int Colour, double Reach, int Strength, int Fl
 /// <param name="Strength">0 to 100.</param>
 /// <param name="Size">How wide it has spread at its top, in tiles.</param>
 /// <param name="Rise">How far it rises, in tiles.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileSmokeSpec(IReadOnlyList<TilePoint?> At, int Colour, int Strength, double Size, double Rise)
 {
 	/// <summary>Where it leaves <paramref name="variant"/>, or null.</summary>
@@ -669,12 +690,14 @@ public sealed record TileSmokeSpec(IReadOnlyList<TilePoint?> At, int Colour, int
 }
 
 /// <summary>A point of a picture, in pixels from its bottom middle.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePoint(int X, int Y);
 
 /// <summary>Something that flies or falls over the land.</summary>
 /// <param name="Id">Its id within the set, a lower-case slug: what a sky effect's <c>sprite</c> names.</param>
 /// <param name="Name">The name the map settings list it by.</param>
 /// <param name="File">Its picture, heading right: <see cref="Variants"/> side by side, with a row for each frame.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileSkySpec(string Id, string Name, string File)
 {
 	public int Variants { get; init; } = 1;
@@ -696,12 +719,14 @@ public sealed record TileSkySpec(string Id, string Name, string File)
 }
 
 /// <summary>A lamp on a picture.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileLight(int X, int Y, int Reach);
 
 /// <summary>A road, path or bridge: places drawn as a line to each neighbour they join, over the ground around them.</summary>
 /// <param name="Id">Its id within the set, a lower-case slug.</param>
 /// <param name="Types">The terrain types that are ways; two neighbours of these types join.</param>
 /// <param name="Tiles">A tile the line is filled with.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileWaySpec(string Id, IReadOnlyList<string> Types, string Tiles)
 {
 	/// <summary>The grounds, by id, it is for (<c>over:</c>); empty for any that no other way of its type names.</summary>
@@ -738,6 +763,7 @@ public sealed record TileWaySpec(string Id, IReadOnlyList<string> Types, string 
 /// <summary>Other colours for a set's pictures.</summary>
 /// <param name="Id">Its id, a lower-case slug: what <c>MAP`PALETTE</c> names.</param>
 /// <param name="Name">The name the map settings list it by.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePaletteSpec(string Id, string Name)
 {
 	/// <summary>A picture two pixels high (<c>colours:</c>): each colour of the top row is shown as the one below it. Null changes none.</summary>
@@ -759,6 +785,7 @@ public sealed record TilePaletteSpec(string Id, string Name)
 /// <param name="Action">What the apply does with it.</param>
 /// <param name="Preview">A small picture of made-up land drawn with it, as a <c>data:</c> URL; null when it cannot be drawn, or is removed.</param>
 /// <param name="Detail">Why it is blocked, or what a removal means for maps that use it.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record PackageTileMapChange(string Id, string Name, PackageThemeAction Action, string? Preview = null, string? Detail = null)
 {
 	/// <summary>One of <see cref="TileScales"/>.</summary>
@@ -766,6 +793,7 @@ public sealed record PackageTileMapChange(string Id, string Name, PackageThemeAc
 }
 
 /// <summary>The palette ids every tile set has.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TilePaletteIds
 {
 	/// <summary>The colours the pictures are drawn in.</summary>

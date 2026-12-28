@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -18,6 +19,7 @@ namespace SharpMUSH.Library.Maps;
 /// <paramref name="Depth"/> tiles back. Null for a building with a front wall and a flat roof.
 /// </param>
 /// <param name="Float">How many tiles above the ground it is.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPictureSpec(string Asset, double Tiles = 1, string? Name = null, int Frames = 1, double Depth = 0, string? DepthAsset = null, double Float = 0)
 {
 	/// <summary>

@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>When a kind of town is set, which decides what its streets are called.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum TownAge
 {
 	Older,
@@ -13,6 +16,7 @@ public enum TownAge
 /// <param name="Buildings">Its special buildings, the most important first. A name that is listed twice is built twice.</param>
 /// <param name="Homes">The share of the free space beside the streets that gets homes, in percent.</param>
 /// <param name="Genres">The genres of the tile sets it fits, as MSSP names them.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TownKind(string Id, string Shape, IReadOnlyList<string> Buildings, int Shops, int Homes, IReadOnlyList<string> Genres)
 {
 	public TownAge Age { get; init; }
@@ -33,6 +37,7 @@ public sealed record TownKind(string Id, string Shape, IReadOnlyList<string> Bui
 	public RoomRecipe Set(RoomRecipe recipe) => recipe with { Kind = RoomKinds.Town, Shape = Shape, Buildings = Buildings, Shops = Shops, Homes = Homes, Dwelling = Dwelling, Walls = Walls, Avenues = Avenues, Alleys = Alleys };
 }
 
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TownKinds
 {
 	/// <summary>The kinds of town, in the order the portal lists them. The first is for any tile set that fits none of the others.</summary>

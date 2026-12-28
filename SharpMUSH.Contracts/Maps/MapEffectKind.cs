@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace SharpMUSH.Library.Maps;
@@ -80,6 +81,7 @@ public sealed record MapEffectKind(string Id, MapEffectGround Ground, IReadOnlyL
 }
 
 /// <summary>The kinds of effect a map may use.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed class MapEffectKinds(IEnumerable<MapEffectKind> kinds)
 {
 	private readonly Dictionary<string, MapEffectKind> _byId = kinds.ToDictionary(kind => kind.Id, StringComparer.OrdinalIgnoreCase);

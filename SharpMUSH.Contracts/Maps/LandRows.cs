@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -10,6 +11,7 @@ namespace SharpMUSH.Library.Maps;
 /// <see cref="Erase"/> erases it. The text has no characters with a meaning in softcode.
 /// </summary>
 /// <param name="Places">The places, each with its distance to the right of and below the first place, and its terrain type; a null type erases the place.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record LandRows(IReadOnlyList<(int Right, int Down, string? Type)> Places)
 {
 	public const char Leave = '.', Erase = '-';
