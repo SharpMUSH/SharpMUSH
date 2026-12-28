@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library;
 
 /// <summary>The tile sets that tile map packages installed, and their pictures.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public interface ITileSetStore
 {
 	/// <summary>Every installed set, in the order they were installed, without the pictures' bytes.</summary>

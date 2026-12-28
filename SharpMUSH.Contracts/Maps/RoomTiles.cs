@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal.Maps;
@@ -5,6 +6,7 @@ using SharpMUSH.Library.Models.Portal.Maps;
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>The tiles that a tile set draws for one level of a map of rooms, <see cref="MapDto.Spacing"/> to a cell each way.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class RoomTiles
 {
 	/// <summary>

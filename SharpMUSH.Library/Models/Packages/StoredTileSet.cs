@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>
@@ -11,6 +13,7 @@ namespace SharpMUSH.Library.Models.Packages;
 /// <param name="Source">Its entry under <c>tile_maps:</c>, as JSON.</param>
 /// <param name="Pictures">The pictures it names.</param>
 /// <param name="Credits">Who made it and under what licence; null when the package says nothing.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record StoredTileSet(string Package, string Id, string Name, string Format, string Source,
 	IReadOnlyList<StoredTilePicture> Pictures, PackageCredits? Credits = null)
 {
@@ -21,4 +24,5 @@ public sealed record StoredTileSet(string Package, string Id, string Name, strin
 /// <summary>A picture of an installed tile set. Sets that carry the same picture share one copy.</summary>
 /// <param name="File">Its path in the package.</param>
 /// <param name="Hash">The SHA-256 of its bytes in lower-case hex, which it is kept under.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record StoredTilePicture(string File, string Hash);

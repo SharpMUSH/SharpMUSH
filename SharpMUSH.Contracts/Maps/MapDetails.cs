@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SharpMUSH.Library.API;
 
@@ -5,6 +6,7 @@ namespace SharpMUSH.Library.Maps;
 
 /// <summary>The details a plan paints on one level, used to show the map with the plan applied.</summary>
 /// <param name="Kinds">For each kind of <see cref="MapDetail"/>, the places that change and the new value of each; null for a value that is removed.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapDetails(int Level, IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Y), string?>> Kinds)
 {
 	public static MapDetails Nothing(int level) => new(level, new Dictionary<string, IReadOnlyDictionary<(int X, int Y), string?>>());

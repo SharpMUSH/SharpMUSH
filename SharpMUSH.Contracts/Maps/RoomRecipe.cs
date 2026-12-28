@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>What the room maker can make.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class RoomKinds
 {
 	/// <summary>Streets with buildings beside them, on one level.</summary>
@@ -13,6 +16,7 @@ public static class RoomKinds
 }
 
 /// <summary>How the streets of a town run.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class TownShapes
 {
 	/// <summary>Two straight main streets that cross, with lanes off them.</summary>
@@ -32,6 +36,7 @@ public static class TownShapes
 
 /// <summary>The settings for making a town or a building. The same settings on the same area, with the same rooms around it, always make the same rooms.</summary>
 /// <param name="Seed">The number that decides the details.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record RoomRecipe(int Seed)
 {
 	public const int MostShops = 12, MostFloors = 8, MostSpecial = 24;
@@ -89,6 +94,7 @@ public sealed record RoomRecipe(int Seed)
 }
 
 /// <summary>What a made room is, for its name.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum MadeRoomPart
 {
 	/// <summary>The place in the middle of a town where the main streets cross.</summary>
@@ -113,6 +119,7 @@ public enum MadeRoomPart
 /// <param name="X">The cell of its southwest corner.</param>
 /// <param name="Y">The cell of its southwest corner.</param>
 /// <param name="Type">What it is: a name from <see cref="StandardTypes"/>, or a landmark type of the builder's own.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string Type)
 {
 	/// <summary>How many cells wide it is.</summary>
@@ -137,6 +144,7 @@ public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string
 /// <param name="East">1 when the second room is east of the first, -1 when it is west.</param>
 /// <param name="North">1 when the second room is north of the first, -1 when it is south.</param>
 /// <param name="Up">1 when the second room is above the first, -1 when it is below.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MadeWay(int From, int To, int East, int North, int Up)
 {
 	/// <summary>The kind of street a tile set draws it as, <c>alley</c> or <c>avenue</c>; null for the ordinary one.</summary>
@@ -147,11 +155,13 @@ public sealed record MadeWay(int From, int To, int East, int North, int Up)
 /// <param name="Room">The place of the made room in <see cref="MadeRooms.Rooms"/>.</param>
 /// <param name="X">The cell of the other room, beside the made room.</param>
 /// <param name="Y">The cell of the other room.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MadeJoin(int Room, int X, int Y);
 
 /// <summary>A made town or building.</summary>
 /// <param name="Rooms">Its rooms. Every room but the first is joined to at least one before it.</param>
 /// <param name="Joins">Where it joins the rooms that were there before, at the first room if anywhere; empty when none of them is beside it.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MadeRooms(IReadOnlyList<MadeRoom> Rooms, IReadOnlyList<MadeWay> Ways, IReadOnlyList<MadeJoin> Joins)
 {
 	public static MadeRooms None { get; } = new([], [], []);
@@ -161,4 +171,5 @@ public sealed record MadeRooms(IReadOnlyList<MadeRoom> Rooms, IReadOnlyList<Made
 /// <param name="Joinable">Whether exits may be made in it.</param>
 /// <param name="Street">Whether it is a street, or has no type.</param>
 /// <param name="Water">Whether it is water, which a harbour is placed beside.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct RoomThere(bool Joinable, bool Street, bool Water);

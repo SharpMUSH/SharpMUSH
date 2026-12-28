@@ -123,6 +123,7 @@ Place a `plugin.json` next to the built DLL. It drives discovery order and compa
   the plugin as Incompatible when the server does not fit. Within a major version the contract only grows, so a
   plugin that declares `>=4.0` and uses only what 4.0 has loads on every 4.x server; a server with another major
   refuses it. A plugin that uses something added in 4.1 declares `>=4.1`.
+  Parts marked experimental are outside this promise: see [Experimental parts of the contract](#experimental-parts-of-the-contract).
 - `dependencies` — ids of plugins that must load **before** this one (topologically ordered; cycles are
   detected and skipped).
 - `priority` — tie-break among plugins with no dependency relationship (lower loads first).
@@ -438,6 +439,20 @@ public sealed class Plugin : PluginBase, IMapViewSource
 
 Installed plugins' views are offered while `allow_browser_code` is on. `SharpMUSH.Plugins.Map3D` is a complete view, with
 a script inside its assembly.
+
+### Experimental parts of the contract
+
+Some map types may still change in any release: the land and town makers, tile sets as the server reads them, a map's tile
+set settings (`MapDto.Tiles`), and the pictures drawn with them (`IMapPicturesHost`). They carry .NET's
+`[Experimental]` attribute, so a plugin that uses one stops building with the error `SHARPMAP001`. To use them anyway,
+accept that in the plugin's project file:
+
+```xml
+<NoWarn>$(NoWarn);SHARPMAP001</NoWarn>
+```
+
+Then build the plugin again for each server release. An older build may be loaded by a newer server and fail when it calls something
+that has changed. The rest of what `engine/map-view` and `engine/map-effect-kind` use is not experimental.
 
 ### An effect over the World map
 

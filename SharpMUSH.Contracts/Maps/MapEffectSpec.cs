@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -8,6 +9,7 @@ namespace SharpMUSH.Library.Maps;
 /// One effect a builder puts over a map's tile pictures (<c>MAP`EFFECT`&lt;NAME&gt;</c>, a JSON object): its kind, where it lies
 /// and what it sets of the kind's settings.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapEffectSpec(MapEffectKind Kind)
 {
 	/// <summary>The most effects one map, with those around it, may have.</summary>
@@ -216,9 +218,11 @@ public sealed record MapEffectSpec(MapEffectKind Kind)
 }
 
 /// <summary>A place on a level.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct MapSpot(int X, int Y);
 
 /// <summary>A box of places, its edges included.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct MapArea(int Left, int Bottom, int Right, int Top)
 {
 	public bool Holds(int x, int y) => x >= Left && x <= Right && y >= Bottom && y <= Top;
@@ -239,6 +243,7 @@ public readonly record struct MapArea(int Left, int Bottom, int Right, int Top)
 }
 
 /// <summary>A run of levels, both ends included.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct MapLevels(int First, int Last)
 {
 	public bool Holds(int level) => level >= First && level <= Last;

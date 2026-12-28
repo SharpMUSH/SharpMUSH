@@ -366,6 +366,46 @@ public class TileMapPackageTests
 		await Assert.That(error.Value).Contains("land: t/rock.png is not in the package.");
 	}
 
+	/// <summary>A set in which the package <c>tabletop</c> has something to say on every part that takes it.</summary>
+	private static readonly string ExtendedSet = Set("land", "Land")
+		.Replace("scale: overworld", "scale: overworld\n    extensions: { tabletop: { grid: 5, sheet: t/rock.png } }")
+		.Replace("tiles: t/rock.png }", "tiles: t/rock.png, extensions: { tabletop: { cost: 2 }, weather-kit: { } } }")
+		.Replace("chance: 0.8 }", "chance: 0.8, extensions: { tabletop: { cover: half } } }")
+		.Replace("types: [road], joins", "types: [road], extensions: { tabletop: { cost: 1 } }, joins");
+
+	[Test]
+	public async Task WhatOtherPackagesSayOfASetIsKeptWithoutAWarning()
+	{
+		var parsed = Parse(Manifest(sets: ExtendedSet)).Expect<ParsedPackageManifest>();
+		var set = parsed.Manifest.PackagedTileMaps.Single();
+		var again = PackageManifestService.ReadTileMap(set.Source).Expect<PackageTileMapSpec>();
+
+		await Assert.That(parsed.Warnings.Select(i => $"{i.Path}: {i.Message}")).IsEmpty();
+		await Assert.That(set.Files.Select(file => file.File).ToArray()).IsEquivalentTo(Pictures().Keys.ToArray());
+		await Assert.That(again.Source).IsEqualTo(set.Source);
+		foreach (var kept in (string[])["\"grid\":\"5\"", "\"cost\":\"2\"", "\"weather-kit\":{}", "\"cover\":\"half\"", "\"cost\":\"1\""])
+			await Assert.That(set.Source).Contains(kept);
+	}
+
+	[Test]
+	public async Task APictureThatOnlyAnotherPackagesDataNamesIsKeptWithTheSet()
+	{
+		var pictures = Pictures();
+		pictures["t/heights.png"] = pictures["t/rock.png"];
+		var sets = ExtendedSet.Replace("sheet: t/rock.png", "sheet: t/heights.png, other: t/missing.png");
+
+		var loaded = (await PackageThemeFiles.LoadAsync(Parse(Manifest(sets: sets)).Expect<ParsedPackageManifest>().Manifest, new Files(pictures))).Expect<PackageManifest>();
+
+		await Assert.That(loaded.PackagedTileMaps.Single().Files.Select(file => file.File).ToArray()).IsEquivalentTo(pictures.Keys.ToArray());
+	}
+
+	[Test]
+	[Arguments("{ tabletop: { grid: 5, sheet: t/rock.png } }", "[tabletop]", "'extensions' is a mapping with an entry for each package")]
+	[Arguments("{ tabletop: { grid: 5, sheet: t/rock.png } }", "{ Table Top: { } }", "'Table Top' is not a package id")]
+	[Arguments("{ tabletop: { cover: half } }", "{ tabletop: half }", "What 'tabletop' keeps here is a mapping")]
+	public async Task AMistakeInWhatOtherPackagesSayIsNamed(string good, string bad, string message)
+		=> await Assert.That(Errors(Manifest(sets: ExtendedSet.Replace(good, bad))).Single()).Contains(message);
+
 	[Test]
 	public async Task PicturesForANewerServerLeaveRoomForTheOnesTheNextSetNeeds()
 	{

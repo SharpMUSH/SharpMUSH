@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
@@ -102,6 +104,7 @@ public sealed partial class RoomMaker
 }
 
 /// <summary>Why nothing can be made on an area.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum RoomAreaProblem
 {
 	/// <summary>It has more than <see cref="RoomMaker.MostCells"/> cells, or more than <see cref="RoomMaker.MostSide"/> in one direction.</summary>

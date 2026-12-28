@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
@@ -5,6 +6,7 @@ namespace SharpMUSH.Library.Maps;
 /// <summary>The land the land maker made.</summary>
 /// <param name="Places">Every place of the area, with its new terrain type.</param>
 /// <param name="Towns">The middle place of each new village.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MadeLand(IReadOnlyDictionary<(int X, int Y), string> Places, IReadOnlyList<(int X, int Y)> Towns);
 
 /// <summary>

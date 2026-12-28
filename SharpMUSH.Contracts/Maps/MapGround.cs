@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -6,6 +7,7 @@ namespace SharpMUSH.Library.Maps;
 
 /// <summary>The terrain a plan paints on one level, used to show the map with the plan applied.</summary>
 /// <param name="Places">The places that change, each with its new terrain type; null for a place that is erased.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapGround(int Level, IReadOnlyDictionary<(int X, int Y), string?> Places)
 {
 	/// <summary>The largest number of places: the largest window, plus the places around it that affect its pictures.</summary>

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace SharpMUSH.Library.Maps;
@@ -11,6 +12,7 @@ namespace SharpMUSH.Library.Maps;
 /// <param name="Picture">The picture's file name without its folder and ending; in a legend also the id of one of the set's grounds.</param>
 /// <param name="Variant">Which of its variants, from 1; 0 for any of them.</param>
 /// <param name="On">The ground it stands on; null for what is around it.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePictureName(string Set, string Picture, int Variant = 0, string? On = null)
 {
 	/// <summary>What stands in for the set in the name of a picture the map brings.</summary>

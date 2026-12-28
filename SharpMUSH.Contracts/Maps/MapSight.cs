@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>How a kind of land affects the view.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum MapSightKind
 {
 	/// <summary>It does not block the view.</summary>
@@ -18,12 +20,14 @@ public enum MapSightKind
 
 /// <summary>How one place affects the view.</summary>
 /// <param name="Height">How high its ground is. Whoever stands on it sees from one above that.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct MapSightPlace(MapSightKind Sight, int Height);
 
 /// <summary>The result of checking the line between two places.</summary>
 /// <param name="Clear">Whether each end sees the other.</param>
 /// <param name="Places">The places the line crosses, the last of them its far end, without the place it begins on.</param>
 /// <param name="Stop">The first of <paramref name="Places"/> that blocks the line; null when it is clear.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public readonly record struct MapSightLine(bool Clear, IReadOnlyList<(int X, int Y)> Places, (int X, int Y)? Stop);
 
 /// <summary>
@@ -34,6 +38,7 @@ public readonly record struct MapSightLine(bool Clear, IReadOnlyList<(int X, int
 /// <param name="space">One of <see cref="MapSpaces"/>; a graph map has no lines, and each of its places sees only itself.</param>
 /// <param name="place">How a place affects the view.</param>
 /// <param name="shut">Whether the side of the place at x and y in direction (dx, dy) cannot be seen through.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, Func<int, int, int, int, bool> shut)
 {
 	/// <summary>A map's legend setting for how a kind affects the view: <c>MAP`LEGEND`&lt;type&gt;`SIGHT</c>, one of <see cref="MapSightKind"/>.</summary>

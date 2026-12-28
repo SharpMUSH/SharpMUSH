@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
@@ -577,6 +578,7 @@ public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, st
 
 /// <summary>A map's tile set settings.</summary>
 /// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain. A level may have another: <see cref="At"/>.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapTilesDto(string? Set)
 {
 	/// <summary>The sets of the levels that have one of their own, <c>MAP`LEVEL`&lt;level&gt;`TILES</c>, or <see cref="Plain"/> for a level drawn plain. <see cref="Set"/> draws every other level.</summary>
@@ -641,13 +643,17 @@ public sealed record MapTilesDto(string? Set)
 }
 
 /// <summary>The tile set of one level of a map, <c>package/set</c>, or <see cref="MapTilesDto.Plain"/>.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapLevelSetDto(int Level, string Set);
 
 /// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapOwnPaletteDto(string Id, string Text);
 
 /// <summary>A picture a map brings, as written on it: the JSON <c>MapPictureSpec</c> reads, or something it cannot.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapOwnPictureDto(string Id, string Text);
 
 /// <summary>An effect on a map, as written on it: the JSON <c>MapEffectSpec</c> reads, or softcode that gives it.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapOwnEffectDto(string Id, string Text);

@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>What a tile set draws a map inside another map as, on the map around it.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class MapRegionTiles
 {
 	/// <summary>In a region's <c>MAP`TILE</c>: no picture, only its outline and name.</summary>

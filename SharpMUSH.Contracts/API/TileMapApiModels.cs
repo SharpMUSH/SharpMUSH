@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
@@ -12,6 +13,7 @@ namespace SharpMUSH.Library.API;
 /// <param name="Grounds">What a place may be drawn as, for a legend entry's <c>TILE</c>.</param>
 /// <param name="Palettes">The colours it may be shown in, its own first.</param>
 /// <param name="Credits">Who made it and under what licence, as the package says; null when it says nothing.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileMapSummaryDto(string Key, string Name, string Package, string Preview, IReadOnlyList<TileGroundDto> Grounds,
 	IReadOnlyList<TilePaletteNameDto> Palettes, PackageCredits? Credits = null)
 {
@@ -56,6 +58,7 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 
 /// <param name="Id">The ground's id in its set.</param>
 /// <param name="Types">The terrain types drawn as it when a map's legend does not say otherwise.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 {
 	/// <summary>The numbers of the colours it and what stands on it are drawn with, most used first, leaving out those an earlier one has.</summary>
@@ -82,9 +85,11 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 	public const int PictureSide = 48;
 }
 
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePaletteNameDto(string Id, string Name);
 
 /// <summary>Every tile set the game has installed: those that suit its genre first, then in the order they were installed.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
 {
 	/// <summary>The kinds of effect that packages and plugins bring, besides <see cref="MapEffectKinds.BuiltIn"/>.</summary>
@@ -96,6 +101,7 @@ public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
 /// one sheet in the set's own colours.
 /// </summary>
 /// <param name="Address">Where the game serves the sheet.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePicturesDto(string Address, int Width, int Height, IReadOnlyList<TilePictureDto> Pictures)
 {
 	/// <summary>Whether the set is painted: its pictures blur when enlarged instead of keeping hard pixels.</summary>
@@ -106,6 +112,7 @@ public sealed record TilePicturesDto(string Address, int Width, int Height, IRea
 /// <param name="Id">Its name in the set, as a <c>TilePictureName</c> ends.</param>
 /// <param name="Across">How many places wide it is on a map.</param>
 /// <param name="Types">The terrain types its own set draws with it.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record TilePictureDto(string Id, int Left, int Top, int Width, int Height, int Variants, double Across, IReadOnlyList<string> Types)
 {
 	/// <summary>What kind of thing it is: one of <see cref="TileCategories.All"/>.</summary>
@@ -131,6 +138,7 @@ public sealed record TilePictureDto(string Id, int Left, int Top, int Width, int
 /// <param name="Palettes">The colours the set may be shown in: its own first, then its others and those the map defines.</param>
 /// <param name="Palette">The one the map asks for, for this viewer.</param>
 /// <param name="Types">The terrain types the set draws on this map: a place of any other type keeps the map's plain drawing.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames, IReadOnlyList<MapPaletteDto> Palettes, string Palette,
 	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures)
 {
@@ -204,6 +212,7 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 /// <param name="Up">Whether that room is higher.</param>
 /// <param name="X">The tile its stairs stand on, counted east from the middle of cell 0, 0; null when the tile set has no picture of stairs, or the room has no space for one.</param>
 /// <param name="Y">The same tile, counted north.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapStairDto(string Room, string To, bool Up, int? X = null, int? Y = null);
 
 /// <summary>
@@ -218,6 +227,7 @@ public sealed record MapStairDto(string Room, string To, bool Up, int? X = null,
 /// light there, 0 to 4, plus the frame it starts on, plus 32 for each pixel of its height that is its length along the floor of a room.
 /// That length is -1 for a door or a window, which is on the face of a wall.
 /// </param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things)
 {
 	/// <summary>How high the ground under each of <see cref="Things"/> is; null when all of it is level.</summary>
@@ -237,6 +247,7 @@ public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cut
 /// <summary>The sides of high ground, as strips that repeat from left to right.</summary>
 /// <param name="Address">Where the sheet with the strips is served; its pixels are as those of the pictures.</param>
 /// <param name="Types">The number in <paramref name="Cuts"/> of the strip under each terrain type.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapCliffsDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyDictionary<string, int> Types)
 {
 	/// <summary>
@@ -262,6 +273,7 @@ public sealed record MapCliffsDto(string Address, IReadOnlyList<MapCutDto> Cuts,
 }
 
 /// <summary>A picture on a sheet, in pixels: its variants are side by side from its corner, each with its frames below it.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Frames)
 {
 	/// <summary>
@@ -302,6 +314,7 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 /// <param name="Side">Where the picture of its two ends is on the sheet, with its front on the left: left, top and width.</param>
 /// <param name="Rear">Where the picture of its back is on the sheet, in the columns of the front: left, top and width.</param>
 /// <param name="Tall">How high those two are.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapSolidCutDto(IReadOnlyList<int> Surfaces, IReadOnlyList<int> Ends, IReadOnlyList<int> Side, IReadOnlyList<int> Rear, int Tall);
 
 /// <summary>How the 3D view makes a solid building of a picture: one with a roof, or one of the pieces that the buildings of rooms are put together from. The numbers are pixels of the picture.</summary>
@@ -312,6 +325,7 @@ public sealed record MapSolidCutDto(IReadOnlyList<int> Surfaces, IReadOnlyList<i
 /// for all alike. It is as high as the eaves.
 /// </param>
 /// <param name="Inset">How far the walls at the two ends are from the edges of the roof.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapRoofCutDto(int Eaves, int Deep, IReadOnlyList<int> Side, int Inset)
 {
 	/// <summary>Whether the picture is a building of its own, with a ridge along the middle of its roof. Otherwise the <see cref="MapBuildingDto.Roofs"/> say where the ridge is.</summary>
@@ -332,6 +346,7 @@ public sealed record MapRoofCutDto(int Eaves, int Deep, IReadOnlyList<int> Side,
 /// <param name="Rooms">Every room in it that the viewer may see.</param>
 /// <param name="Open">Whether the pictures show its rooms, and not its roof.</param>
 /// <param name="Box">Where it is: left, top, right and bottom, in pixels east and south of the corner of picture 0, 0.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapBuildingDto(string Entrance, IReadOnlyList<string> Rooms, bool Open, IReadOnlyList<int> Box)
 {
 	/// <summary>
@@ -348,18 +363,21 @@ public sealed record MapBuildingDto(string Entrance, IReadOnlyList<string> Rooms
 /// <param name="Id">The map's dbref.</param>
 /// <param name="Left">The left side of the picture's box, in pixels east of the corner of picture 0, 0.</param>
 /// <param name="Top">The top of the box, in pixels south of that corner.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapRegionPictureDto(string Id, int Left, int Top, int Width, int Height);
 
 /// <summary>One picture and where it goes.</summary>
 /// <param name="X">Pictures east of the one whose left edge is the middle of place 0, 0's column.</param>
 /// <param name="Y">Pictures south of the one whose top edge is the middle of place 0, 0's row.</param>
 /// <param name="Address">Where the game serves it. The address changes whenever the picture does.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPictureDto(int X, int Y, string Address);
 
 /// <summary>The colours of a tile set.</summary>
 /// <param name="Colours">A colour for each number, as <c>rrggbb</c>, one after another; number 0 is see-through. A smooth
 /// set's are what each of 9 steps of blue, for each of 9 of green, for each of 9 of red becomes, from number 1.</param>
 /// <param name="Lit">The colours where a lamp shines, laid out the same way; null when it lights none.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPaletteDto(string Id, string Name, string Colours, string? Lit)
 {
 	/// <summary>The colours of what places have from other tile sets, a page for each of those; empty for a smooth set and where nothing is borrowed.</summary>
@@ -380,6 +398,7 @@ public sealed record MapPaletteDto(string Id, string Name, string Colours, strin
 }
 
 /// <summary>Colours by number, as <see cref="MapPaletteDto"/>'s own, of the pixels whose blue is <paramref name="Page"/>.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPalettePageDto(int Page, string Colours, string? Lit);
 
 /// <summary>Light the browser adds over a map's pictures, each part from 0, for none, to 100.</summary>
@@ -387,6 +406,7 @@ public sealed record MapPalettePageDto(int Page, string Colours, string? Lit);
 /// <param name="Clouds">How dark the shadows of clouds are that drift over the land.</param>
 /// <param name="Mist">How thick the mist is that drifts over the land.</param>
 /// <param name="Blur">How much of what is nearest and furthest is out of focus, where the map is seen at a slant.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapLightDto(int Glow = 0, int Clouds = 0, int Mist = 0, int Blur = 0);
 
 /// <summary>
@@ -395,9 +415,11 @@ public sealed record MapLightDto(int Glow = 0, int Clouds = 0, int Mist = 0, int
 /// </summary>
 /// <param name="Step">Where places fall in the pictures: a place's middle is x times the first two numbers plus y times the last two, in pixels east and south.</param>
 /// <param name="Effects">From the ground up. The light the tile set itself gives off comes last.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapEffectsDto(IReadOnlyList<int> Step, IReadOnlyList<MapLaidEffectDto> Effects);
 
 /// <summary>One effect, or lights of the tile set that are alike. It lies everywhere when it has neither places nor points.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapLaidEffectDto(IReadOnlyList<MapPartDto> Parts)
 {
 	/// <summary>The places it lies on, three numbers for each run of them: x and y of the first, and how many eastward.</summary>
@@ -410,6 +432,7 @@ public sealed record MapLaidEffectDto(IReadOnlyList<MapPartDto> Parts)
 /// <summary>One thing an effect draws.</summary>
 /// <param name="Draw">How: the id of a <see cref="MapDrawing"/>.</param>
 /// <param name="Settings">Every setting of that drawing, by id.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSetting> Settings)
 {
 	/// <summary>The picture its <c>sprite</c> names.</summary>
@@ -427,6 +450,7 @@ public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSett
 /// <param name="Width">The width of one frame, in pixels.</param>
 /// <param name="Height">The height of one frame; each is below the one before it.</param>
 /// <param name="Speed">Frames a second.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPartPictureDto(string Address, int Width, int Height, int Frames, double Speed);
 
 /// <summary>A picture of something in the air.</summary>
@@ -436,6 +460,7 @@ public sealed record MapPartPictureDto(string Address, int Width, int Height, in
 /// <param name="Motion">How it moves: <c>fly</c>, <c>flutter</c> or <c>fall</c>.</param>
 /// <param name="Speed">Tiles a second.</param>
 /// <param name="Height">Tiles above the ground.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, string Motion, double Speed, double Height);
 
 /// <summary>The effects a builder is trying on one level of a map (<c>POST api/maps/{dbref}/effects</c>).</summary>
@@ -444,6 +469,7 @@ public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, str
 /// <param name="Effects">Every effect the plan leaves on the map, by name, as written.</param>
 /// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
 /// <param name="Reality">The reality the map is drawn in; null for the one the viewer last chose.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Effects, int? Seed = null,
 	string? Reality = null)
 {
@@ -474,6 +500,7 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 /// as the GET address of <see cref="MapPicturesDto"/>, and what the plan paints, which can be too long for an address.
 /// </summary>
 /// <param name="Ground">The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>; null when it paints none.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Ground = null)
 {
 	/// <summary>The tile set in the plan; null for the map's own.</summary>

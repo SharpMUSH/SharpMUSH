@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>The part a place has in the land, such as woods or a river, whatever the map's terrain types are called.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public enum LandRole
 {
 	Water,
@@ -24,6 +27,7 @@ public enum LandRole
 }
 
 /// <summary>The terrain type used for each part of the land on one map. A part without a type is left out.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed class LandTypes
 {
 	private readonly Dictionary<LandRole, string> _types;

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 
@@ -32,6 +33,7 @@ public interface IWorldMapSource
 /// realities are layers of <c>@reality</c>; the World map names only those the viewer perceives the map in, and null for the
 /// ordinary land.
 /// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public interface IWorldMapRealitySource : IWorldMapSource
 {
 	/// <summary><see cref="IWorldMapSource.SpaceAsync"/>, reaching over what <paramref name="reality"/> adds.</summary>

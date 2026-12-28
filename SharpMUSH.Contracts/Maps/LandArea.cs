@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
@@ -6,6 +7,7 @@ namespace SharpMUSH.Library.Maps;
 /// A rectangle of places to make land on, starting from its southwest corner. On a hex map its rows or columns zigzag, as they do on the map.
 /// </summary>
 /// <param name="Space">A square or hex kind from <see cref="MapSpaces"/>; graph maps have no rectangles.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record LandArea(string Space, int X, int Y, int Width, int Height)
 {
 	/// <summary>The number of places. Land can be made on at most <see cref="LandMaker.MostPlaces"/> at once.</summary>

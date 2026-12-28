@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.API;
@@ -40,9 +41,15 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms", "solid");
+	/// <summary>
+	/// The key under which a set, and each of its grounds, ways and pictures, holds what other packages have to say about it: one entry per
+	/// package id. The server keeps the entries with the set and gives them no meaning.
+	/// </summary>
+	private const string TileExtensions = "extensions";
+
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms", "solid", TileExtensions);
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall", TileExtensions);
 	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "diagonal", "water", "joins", "of", "part");
 	private static readonly IReadOnlySet<string> KnownTileWallPictureKeys = Keys("file", "depth", "light");
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
@@ -53,13 +60,13 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "solid", "roof", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring", TileExtensions);
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "solid", "roof", "light", "flame", "smoke", TileExtensions);
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
-	private static readonly IReadOnlySet<string> KnownTileSkyKeys = Keys("id", "name", "file", "variants", "frames", "motion", "speed", "height");
-	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "on", "joins", "tiles", "width", "rim", "edges", "turn", "wide");
+	private static readonly IReadOnlySet<string> KnownTileSkyKeys = Keys("id", "name", "file", "variants", "frames", "motion", "speed", "height", TileExtensions);
+	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "on", "joins", "tiles", "width", "rim", "edges", "turn", "wide", TileExtensions);
 	private static readonly IReadOnlySet<string> KnownTilePaletteKeys = Keys("id", "name", "colours", "night", "grade", "light");
 	private static readonly IReadOnlySet<string> KnownTileLightKeys = Keys("glow", "clouds", "mist", "blur");
 
@@ -144,6 +151,7 @@ public partial class PackageManifestService
 	/// The set that <paramref name="source"/> describes (<see cref="PackageTileMapSpec.Source"/>), read as this server reads a manifest,
 	/// or every mistake this server finds in it.
 	/// </summary>
+	[Experimental(PluginContractDiagnostics.Maps)]
 	public static Result<PackageTileMapSpec> ReadTileMap(string source)
 	{
 		if (Read(JsonNode.Parse(source)) is not Dictionary<object, object> entry) return new Error<string>("It is not a tile set.");
@@ -186,6 +194,7 @@ public partial class PackageManifestService
 		{
 			var id = Id(entry, path);
 			var name = Name(entry, path);
+			Extensions(entry, path);
 			_size = Number(entry, "size", path, 16, 16, MaxTileSize);
 			if (_size % 8 != 0) Error($"{path}.size", $"'size' is a multiple of 8, from 16 to {MaxTileSize}.");
 			var style = Style(entry, path);
@@ -894,9 +903,32 @@ public partial class PackageManifestService
 			IReadOnlySet<string> known, int most, bool required = false)
 		{
 			var node = entry.GetValueOrDefault(key);
-			if (node is List<object> list && list.Count <= most && (list.Count > 0 || !required)) return Entries(entry, key, path, known, issues);
+			if (node is List<object> list && list.Count <= most && (list.Count > 0 || !required)) return Entries(entry, key, path, known, issues).Select(found =>
+			{
+				if (known.Contains(TileExtensions)) Extensions(found.Entry, found.Path);
+				return found;
+			});
 			if (node is not null || required) Error(path, $"'{key}' must be a list of {(required ? 1 : 0)} to {most}.");
 			return [];
+		}
+
+		/// <summary>Checks that <see cref="TileExtensions"/> has a mapping for each package id. What is in one is that package's own.</summary>
+		private void Extensions(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault(TileExtensions) is not { } node) return;
+			var at = $"{path}.{TileExtensions}";
+			if (node is not Dictionary<object, object> packages)
+			{
+				Error(at, $"'{TileExtensions}' is a mapping with an entry for each package, such as {{ tabletop: {{ cover: half }} }}.");
+				return;
+			}
+
+			foreach (var (key, given) in packages)
+			{
+				var id = key.ToString() ?? "";
+				if (!PackageSlugRegex().IsMatch(id)) Error($"{at}.{id}", $"'{id}' is not a package id: lower-case letters, digits and hyphens, starting with a letter.");
+				else if (given is not Dictionary<object, object>) Error($"{at}.{id}", $"What '{id}' keeps here is a mapping, such as {{ cover: half }}.");
+			}
 		}
 
 		private Dictionary<string, object?> Map(Dictionary<string, object?> entry, string key, string path, IReadOnlySet<string> known)

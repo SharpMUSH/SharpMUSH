@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>The kinds of land.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class LandKinds
 {
 	/// <summary>Sea, rivers, woods and mountains, with villages and the roads between them.</summary>
@@ -16,6 +18,7 @@ public static class LandKinds
 }
 
 /// <summary>Where the sea is. This only affects edges of the area that have no painted land outside.</summary>
+[Experimental(PluginContractDiagnostics.Maps)]
 public static class LandShapes
 {
 	/// <summary>One island with sea at every edge.</summary>
@@ -35,6 +38,7 @@ public static class LandShapes
 
 /// <summary>The settings for making land. The same settings on the same area, with the same land around it, always give the same land.</summary>
 /// <param name="Seed">The number that decides the details. Another seed gives different land with the same settings.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
 public sealed record LandRecipe(int Seed)
 {
 	/// <summary>The highest value of the settings that go from 0 to 100.</summary>
