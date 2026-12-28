@@ -48,15 +48,21 @@ think tabletop(5/2/7,place)
 
 ## Rules
 
-The tabletop knows no game system. With none, a token goes 6 squares a turn, acts in the order of a 1d20, and has the hit points
+The tabletop knows no game system. With none, a token goes 6 squares a turn, acts in the order of a 1d20, and has the bars
 and conditions the storyteller gives it. A package for a game system changes that by filling these slots:
 
 | Slot | What it does |
 |---|---|
-| `tabletop/system` | answers questions: speed, the cost of land, corner steps, turn order, sight, hit points and conditions |
+| `tabletop/system` | answers questions: speed, the cost of land, corner steps, turn order, sight, and what a token's bars and conditions are |
 | `tabletop/check` | refuses what a player does, with the reason |
 | `tabletop/event` | runs commands when something happened |
 | `tabletop/action` | gives the chosen token buttons, such as an attack |
+| `tabletop/bars` | adds bars to those that tokens are offered, such as hit points or stress |
+| `tabletop/conditions` | adds conditions to those that tokens are offered, such as poisoned |
+
+This package fills the last two itself, with HP and common conditions, for a game that has no system. Turn them off with
+`+config tabletop/bars=0` and `+config tabletop/conditions=0` (package `tabletop-config`), or change the JSON in ``DATA`BASICS``
+on the Tabletop object.
 
 A builder does the same for one map with attributes on it, such as ``TABLETOP`CHECK`MOVE``, and a storyteller for a whole tabletop with an
 object of house rules. `help tabletop rules` has each with an example.

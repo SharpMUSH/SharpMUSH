@@ -1377,7 +1377,9 @@
     {
         foreach (var host in _overlayHosts) host.Dispose();
         var actions = new MapOverlayActions(ReadForViewAsync, room => ShowAsync(ChooseInViewAsync(room)), place => ShowAsync(ChooseInViewAsync(place)),
-            level => ShowAsync(ShowLevelAsync(level)), reality => ShowAsync(ShowRealityAsync(reality)), InvokeAsync, LevelName);
+            level => ShowAsync(ShowLevelAsync(level)), reality => ShowAsync(ShowRealityAsync(reality)), InvokeAsync, LevelName,
+            // Once the render that drew the icon is over.
+            async () => { await Task.Yield(); StateHasChanged(); });
         _overlayHosts = _layout is null ? [] : [.. _overlays.Select(overlay => new MapOverlayHost(overlay, actions, Play, Http))];
 
         // An overlay calls these itself, not as an event of the page, so nothing else draws the page afterwards.
@@ -2567,7 +2569,8 @@
         @* The map icons are CC BY 3.0: whoever drew the ones shown is credited beside them. *@
         var authors = MapLegendStyle.Authors(kinds.Select(kind => kind.Icon)
             .Concat(View is not null ? _viewIcons : _cells?.Level == _level ? _cells.Cells.Select(place => place.Icon) : [])
-            .Concat(signs.Select(sign => MapLegendStyle.Glyph(sign.Icon) is null && MapLegendStyle.Svg(sign.Icon) is null ? MapLegendStyle.PlainSign : sign.Icon)));
+            .Concat(signs.Select(sign => MapLegendStyle.Glyph(sign.Icon) is null && MapLegendStyle.Svg(sign.Icon) is null ? MapLegendStyle.PlainSign : sign.Icon))
+            .Concat(_overlayHosts.Where(ShownOverlay).SelectMany(host => host.Icons)));
         @if (authors.Count > 0)
         {
             <p class="map-credit">

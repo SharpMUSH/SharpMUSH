@@ -67,6 +67,23 @@ public class TabletopTextTests
 	}
 
 	[Test]
+	public async Task BarsAndConditionsOnOfferAreReadAsWhoeverBringsThemWritesThem()
+	{
+		var bars = TabletopJson.Bars("""[{"name":"HP","max":"30","tone":"green","steps":"5 1 x -2 1","new":1},{"name":"Stress","max":9,"value":0,"steps":[2],"command":"+stress <token>=<change>"},"Luck",{"max":3}]""");
+		await Assert.That(bars).IsEquivalentTo([
+			new TabletopOfferedBar(new TabletopBar("HP", 30, 30, "green") { Steps = "1 5" }, true),
+			new TabletopOfferedBar(new TabletopBar("Stress", 0, 9) { Steps = "2", Command = "+stress <token>=<change>" }, false),
+			new TabletopOfferedBar(new TabletopBar("Luck", 10, 10), false),
+		]);
+		await Assert.That(TabletopJson.Conditions("Dazed| Hexed ||")).IsEquivalentTo([new TabletopCondition("Dazed"), new TabletopCondition("Hexed")]);
+		await Assert.That(TabletopJson.Conditions("""[{"name":"Dazed","icon":"/a.png","hint":"Loses a turn.","command":"+daze <address>=<state>"}]"""))
+			.IsEquivalentTo([new TabletopCondition("Dazed", "/a.png") { Hint = "Loses a turn.", Command = "+daze <address>=<state>" }]);
+		await Assert.That(TabletopJson.Bars("[]")).IsEmpty();
+		await Assert.That(() => TabletopJson.Bars("HP")).Throws<JsonException>();
+		await Assert.That(() => TabletopJson.Bars("""{"name":"HP"}""")).Throws<JsonException>();
+	}
+
+	[Test]
 	[Arguments("https://example.com/a.png", true)]
 	[Arguments("/api/media/a.png", true)]
 	[Arguments("//example.com/a.png", false)]

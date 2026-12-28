@@ -1,0 +1,21 @@
+@inherits TabletopPart
+
+@* What a token can do now, as buttons: what the map, the house rules and the game system's package offer. *@
+<div class="ttop-buttons">
+    @foreach (var action in Actions)
+    {
+        var aimless = action.NeedsTarget && Token.Targets.Count == 0;
+        <button type="button" class="ttop-button ttop-action" style="@Tone(action.Tone)" disabled="@(aimless || Busy)" title="@(aimless ? Text("needsTarget") : action.Hint)" @onclick="() => DoAsync(() => Table.RunAsync(action.Command))">
+            @if (Host.IconSvg(action.Icon) is { } icon)
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)icon)</svg>
+            }
+            @action.Label
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TokenView Token { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<ActionView> Actions { get; set; } = [];
+}

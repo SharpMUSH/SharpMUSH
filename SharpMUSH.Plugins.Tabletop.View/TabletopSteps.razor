@@ -1,0 +1,25 @@
+@inherits TabletopPart
+
+@* What takes from a bar and adds to it: a button for each of its steps, and in the middle what it has. *@
+@foreach (var change in Bar.Steps.Reverse().Select(step => -step))
+{
+    <button type="button" class="@Class" role="@Role" disabled="@Busy" aria-label="@Text("less", Bar.Name, N(-change))" @onclick="() => DoAsync(() => Table.BarAsync(Tokens, Bar.Name, change))">−@N(-change)</button>
+}
+<strong>@Amount</strong>
+@foreach (var change in Bar.Steps)
+{
+    <button type="button" class="@Class" role="@Role" disabled="@Busy" aria-label="@Text("more", Bar.Name, N(change))" @onclick="() => DoAsync(() => Table.BarAsync(Tokens, Bar.Name, change))">+@N(change)</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public BarView Bar { get; set; } = default!;
+
+    /// <summary>The ids of the tokens whose bar it is.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Tokens { get; set; } = [];
+
+    [Parameter] public string Class { get; set; } = "ttop-button";
+    [Parameter] public string? Role { get; set; }
+
+    /// <summary>What the bar has: the numbers of one token, or of several when they all have the same.</summary>
+    private string Amount => Tokens.Select(Table.Token).OfType<TokenView>().SelectMany(token => token.Bars).Where(bar => TabletopTable.Same(bar.Name, Bar.Name)).Select(bar => $"{N(bar.Value)}/{N(bar.Max)}").Distinct().ToList() is [var same] ? same : "…";
+}

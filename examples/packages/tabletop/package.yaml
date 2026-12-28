@@ -62,7 +62,7 @@ slots:
     since: 1.0.0
     object: rules
     attribute: SLOT`SYSTEM
-    description: "Answers what a game system knows. %<act> is the question: speed, cost, diagonal, order, sight or token. %<tabletop>, %<stage> and %<token> are addresses, %<character> whose token it is, %<storyteller> who runs the stage, and %<land> the kind of land for cost. It returns the answer, or nothing when it has none. One package answers for a tabletop: the one its system setting names, else the first."
+    description: "Answers what a game system knows. %<act> is the question: speed, cost, diagonal, order, sight, token, bars or conditions. %<tabletop>, %<stage> and %<token> are addresses, %<character> whose token it is, %<storyteller> who runs the stage, and %<land> the kind of land for cost. It returns the answer, or nothing when it has none. One package answers for a tabletop: the one its system setting names, else the first."
   - name: check
     kind: list
     since: 1.0.0
@@ -81,6 +81,18 @@ slots:
     object: rules
     attribute: SLOT`ACTION
     description: "Gives a token buttons. The names are those of check, without its details. It returns a JSON list of {\"label\", \"command\", \"icon\", \"tone\", \"hint\", \"target\"}: the command is typed for the player, with <token> and <targets> the names of the token and its targets, <address> and <stage> their addresses, and target 1 keeps the button off until there is a target."
+  - name: bars
+    kind: list
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`BARS
+    description: "Adds bars that tokens are offered, such as hit points or stress. It returns a JSON list of {\"name\", \"max\", \"value\", \"tone\", \"steps\", \"command\", \"new\"}: steps are the amounts of its buttons, 1 5, command changes it in place of +tabletop/bar, with <change> the amount, and new 1 gives it to every new token. %<rules> is 1 when the tabletop has a game system, or a rule that says which bars there are. The names of system are there too. Every package is asked. This package fills it with hit points, unless %<rules> is 1 or staff turned that off."
+  - name: conditions
+    kind: list
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`CONDITIONS
+    description: "Adds conditions that tokens are offered. It returns a JSON list of {\"name\", \"icon\", \"tone\", \"hint\", \"command\"}: the icon is a map icon or the address of a picture, and command gives it or takes it away in place of +tabletop/condition, with <state> 1 or 0. The rest is as in bars. This package fills it with common conditions, unless %<rules> is 1 or staff turned that off."
   - name: people
     kind: list
     since: 1.0.0
@@ -92,6 +104,12 @@ contributes:
   - slot: tabletop/people
     object: tabletop
     attribute: FUN`PEOPLE
+  - slot: tabletop/bars
+    object: tabletop
+    attribute: FUN`BASICS`BARS
+  - slot: tabletop/conditions
+    object: tabletop
+    attribute: FUN`BASICS`CONDITIONS
 
 objects:
   # The command object, in the master room. WIZARD because @tabletop is a wizard's command: it does what it is told, for the
@@ -109,7 +127,7 @@ objects:
       # The settings +config shows and changes (plus-config). Code reads each with v(DATA`CONFIG`<NAME>).
       DATA`CONFIG:
         value: |-
-          How many tabletops a person may run.
+          How many tabletops a person may run, and what tokens are offered in a game without a system of its own.
         flags: [no_command]
       DATA`CONFIG`LABEL: |-
         Tabletop
@@ -129,6 +147,33 @@ objects:
         Tabletops per person
       DATA`CONFIG`MOST`EXAMPLE: |-
         3
+      DATA`CONFIG`BARS: |-
+        1
+      DATA`CONFIG`BARS`TYPE: |-
+        boolean
+      DATA`CONFIG`BARS`DEFAULT: |-
+        1
+      DATA`CONFIG`BARS`LABEL: |-
+        Offer hit points
+      DATA`CONFIG`BARS`DESCRIPTION: |-
+        Whether tokens are offered an HP bar at a tabletop without a game system. The bars are the JSON in DATA`BASICS`BARS on the Tabletop object. Other packages bring theirs through the slot tabletop/bars.
+      DATA`CONFIG`CONDITIONS: |-
+        1
+      DATA`CONFIG`CONDITIONS`TYPE: |-
+        boolean
+      DATA`CONFIG`CONDITIONS`DEFAULT: |-
+        1
+      DATA`CONFIG`CONDITIONS`LABEL: |-
+        Offer common conditions
+      DATA`CONFIG`CONDITIONS`DESCRIPTION: |-
+        Whether tokens are offered common conditions, such as Prone, at a tabletop without a game system. They are the JSON in DATA`BASICS`CONDITIONS on the Tabletop object. Other packages bring theirs through the slot tabletop/conditions.
+      # What this package puts in its own slots tabletop/bars and tabletop/conditions, by FUN`BASICS.
+      DATA`BASICS: |-
+        What tokens are offered in a game without a system of its own.
+      DATA`BASICS`BARS: |-
+        [{"name":"HP","max":10,"tone":"green","steps":"1 5"}]
+      DATA`BASICS`CONDITIONS: |-
+        [{"name":"Blinded","icon":"blindfold"},{"name":"Frightened","icon":"terror"},{"name":"Grappled","icon":"grab"},{"name":"Poisoned","icon":"poison-bottle","tone":"green"},{"name":"Prone","icon":"falling"},{"name":"Restrained","icon":"manacles"},{"name":"Stunned","icon":"knocked-out-stars","tone":"yellow"},{"name":"Unconscious","icon":"sleepy","tone":"red"}]
       # What each switch takes, for whoever left it out.
       DATA`USAGE: |-
         One leaf per switch that needs something after it.
@@ -159,19 +204,23 @@ objects:
       DATA`USAGE`PING: |-
         <x>,<y>
       DATA`USAGE`ADD: |-
-        <name, or *character>=<x>,<y>
+        <name, or *character>=<x>,<y>[ <x>,<y>...]
       DATA`USAGE`MOVE: |-
-        [<token>=]<x>,<y>, or directions such as n e
+        [<tokens>=]<x>,<y>, or directions such as n e
       DATA`USAGE`SEND: |-
         <token>=<stage>,<x>,<y>
       DATA`USAGE`BAR: |-
-        [<token>/]<bar>=<number>, such as HP=7/12
+        [<tokens>/]<bar>=<number>, such as HP=7/12
       DATA`USAGE`CONDITION: |-
-        [<token>/]<condition>[=off]
+        [<tokens>/]<condition>[=off]
       DATA`USAGE`SET: |-
-        [<stage or token>/]<setting>=<value>
+        [<stage or tokens>/]<setting>=<value>
       DATA`USAGE`REMOVE: |-
-        <token or stage>
+        <tokens or stage>
+      DATA`USAGE`MEASURE: |-
+        [<token or x,y>=]<token or x,y>
+      DATA`USAGE`AS: |-
+        <person>
       # What a player types: %1 the switches and %2 what follows them.
       CMD`TABLETOP:
         value: |-
@@ -220,6 +269,16 @@ objects:
       FUN`AWAY:
         value: |-
           cand(strlen(u(%!/FUN`PLAYS,%0)),not(strmatch(u(%!/FUN`PLAYS,%0),%1)))
+        flags: [funsyntax]
+      # Fills the slot tabletop/bars: hit points, for a tabletop without rules that bring bars of their own.
+      FUN`BASICS`BARS:
+        value: |-
+          if(cand(v(DATA`CONFIG`BARS),not(%<rules>)),v(DATA`BASICS`BARS))
+        flags: [funsyntax]
+      # Fills the slot tabletop/conditions, in the same way.
+      FUN`BASICS`CONDITIONS:
+        value: |-
+          if(cand(v(DATA`CONFIG`CONDITIONS),not(%<rules>)),v(DATA`BASICS`CONDITIONS))
         flags: [funsyntax]
       # Fills the slot tabletop/people. @tabletop asks it who is on a stage, for the lines it tells them, and the map page which stage its
       # reader is on. Whoever only looks on at an open tabletop is counted while they are connected.
@@ -321,6 +380,22 @@ objects:
         value: |-
           think setq(token,u(%!/FUN`FIND`TOKEN,%0)); @assert u(%!/FUN`FOUND,%q<token>)=@pemit %#=u(%!/FUN`NO,if(strlen(%0),You see no token called %0.,if(strlen(%q<own>),You have no token on this stage.,You are on no stage. +tabletop/go <stage> takes you to one.))); think setq(stage,extract(%q<token>,1,2,/))
         flags: [cmdsyntax]
+      # %0 one token or several with commas between, all of one stage: The Lower Crypt/Ghoul,Wraith. Sets tokens, their addresses, the first of them as
+      # token, and stage, or stops the command.
+      INC`NEED`TOKENS:
+        value: |-
+          think setqm(within,u(%!/FUN`HEAD,%0),tokens,if(strlen(%0),iter(last(%0,/),u(%!/FUN`FIND`TOKEN,[if(strlen(%q<within>),%q<within>/)][trim(%i0)]),%,,%b),u(%!/FUN`FIND`TOKEN))); @break cand(match(%q<tokens>,#-*),not(strmatch(%0,*%,*)))={@include %!/INC`NEED`TOKEN=%0}; @break match(%q<tokens>,#-*)=@pemit %#=u(%!/FUN`NO,You see no token called [itemize(squish(iter(last(%0,/),if(not(u(%!/FUN`FOUND,u(%!/FUN`FIND`TOKEN,[if(strlen(%q<within>),%q<within>/)][trim(%i0)]))),trim(%i0)),%,,|),|),|,or)].); think setqm(tokens,setunion(%q<tokens>,%q<tokens>,%b,2),token,first(%q<tokens>),stage,extract(%q<token>,1,2,/)); @assert strlen(%q<stage>)
+        flags: [cmdsyntax]
+      # Stops the command unless all the tokens are the player's to move, or they are a storyteller there.
+      INC`NEED`OURS:
+        value: |-
+          @assert cor(tabletop(%q<stage>,runs),not(words(squish(iter(%q<tokens>,if(not(tabletop(%i0,yours)),%i0))))))=@pemit %#=u(%!/FUN`NO,[itemize(squish(iter(%q<tokens>,if(not(tabletop(%i0,yours)),tabletop(%i0)),,|),|),|)] [if(eq(words(%q<tokens>),1),isn't your token,aren't your tokens)].)
+        flags: [cmdsyntax]
+      # %0 the name of a function: what it says of each token, as one sentence.
+      FUN`EACH:
+        value: |-
+          itemize(iter(%q<tokens>,u(%!/%0,%i0),,|),|)
+        flags: [funsyntax]
       # %0 an address. Stops the command unless the player is a storyteller there.
       INC`NEED`RUNS:
         value: |-
@@ -475,15 +550,45 @@ objects:
         value: |-
           @include %!/INC`NEED`STAGE=u(%!/FUN`HEAD,%q<argument>); think setq(spot,last(%q<argument>,/)); @assert u(%!/FUN`IS`PLACE,%q<spot>)=@pemit %#=u(%!/FUN`HOW); @tabletop/ping/quiet %q<stage>=%#,%q<spot>; @include/args %!/INC`SAY=done,%>,text,You point at %q<spot>.
         flags: [cmdsyntax]
-      # +tabletop/add[/hidden] [<stage>/]<name, or *character>=<x>,<y>
+      # %0 squares as typed, 4 , 7 5,7: with spaces between them alone.
+      FUN`PLACES:
+        value: |-
+          edit(squish(%0),%b%,,%,,%,%b,%,)
+        flags: [funsyntax]
+      # %0 squares with spaces between: whether every one is a square.
+      FUN`IS`PLACES:
+        value: |-
+          cand(words(%0),not(words(squish(iter(%0,if(not(u(%!/FUN`IS`PLACE,%i0)),x))))))
+        flags: [funsyntax]
+      # +tabletop/add[/hidden] [<stage>/]<name, or *character>=<x>,<y>, with more squares after it for more of the same. A new one looks like the last of its name.
       INC`TABLETOP`ADD:
         value: |-
-          @include %!/INC`NEED`STAGE=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<stage>; think setqm(name,last(%q<left>,/),character,not(comp(left(last(%q<left>,/),1),*)),person,); @assert u(%!/FUN`IS`PLACE,%q<right>)=@pemit %#=u(%!/FUN`HOW); @if %q<character>={@include %!/INC`NEED`PERSON=after(%q<name>,*)}; @assert cor(not(%q<character>),isdbref(%q<person>)); @if %q<hidden>={@tabletop/addtoken/quiet/hidden %q<stage>=%#,%q<person>,%q<right>,%q<name>},{@tabletop/addtoken/quiet %q<stage>=%#,%q<person>,%q<right>,%q<name>}; think setq(token,%>); @break strmatch(%q<token>,#-*); think setq(at,first(%q<stage>,/)); @if %q<character>={@if cor(%q<hidden>,strlen(u(%!/FUN`STAGE,%q<person>,%q<at>)))={@include %!/INC`JOIN=%q<person>},{@include/args %!/INC`PUT=who,%q<person>,stage,%q<stage>,stay,[u(%!/FUN`AWAY,%q<person>,%q<at>)]}; @tabletop/refresh/quiet %q<at>}; @include/args %!/INC`SAY=text,[tabletop(%q<token>)] is at [tabletop(%q<token>,place)]%, token [last(%q<token>,/)].[if(%q<hidden>,%bPlayers don't see it.)]
+          @include %!/INC`NEED`STAGE=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<stage>; think setqm(name,last(%q<left>,/),character,not(comp(left(last(%q<left>,/),1),*)),person,,spots,u(%!/FUN`PLACES,%q<right>),tokens,); @assert cand(strlen(%q<name>),u(%!/FUN`IS`PLACES,%q<spots>))=@pemit %#=u(%!/FUN`HOW); @if %q<character>={@include %!/INC`NEED`PERSON=after(%q<name>,*)}; @assert cor(not(%q<character>),isdbref(%q<person>)); @assert cor(not(%q<character>),eq(words(%q<spots>),1))=@pemit %#=u(%!/FUN`NO,[name(%q<person>)] can stand on one square.); think setq(first,if(cand(gt(words(%q<spots>),1),not(regmatch(%q<name>, %[0-9%]+$)),not(words(squish(iter(tabletoptokens(%q<stage>),if(strmatch(tabletop(%i0),%q<name>*),x)))))),%q<name> 1,%q<name>)); @dolist/inline %q<spots>={@include %!/INC`ADD=##}; think setq(at,first(%q<stage>,/)); @assert words(%q<tokens>); @if %q<character>={@if cor(%q<hidden>,strlen(u(%!/FUN`STAGE,%q<person>,%q<at>)))={@include %!/INC`JOIN=%q<person>},{@include/args %!/INC`PUT=who,%q<person>,stage,%q<stage>,stay,[u(%!/FUN`AWAY,%q<person>,%q<at>)]}; @tabletop/refresh/quiet %q<at>}; @include/args %!/INC`SAY=text,[u(%!/FUN`EACH,FUN`EACH`PLACE)][if(eq(words(%q<tokens>),1),%, token [last(%q<tokens>,/)])].[if(%q<hidden>,%bPlayers don't see [if(eq(words(%q<tokens>),1),it,them)].)]
         flags: [cmdsyntax]
-      # +tabletop/move [<token>=]<x>,<y>, or directions. A player's token walks there by the rules, and a storyteller puts any token anywhere. Directions are walked by both.
+      # %0 a square: puts a token there.
+      INC`ADD:
+        value: |-
+          @if %q<hidden>={@tabletop/addtoken/quiet/hidden %q<stage>=%#,%q<person>,%0,%q<first>},{@tabletop/addtoken/quiet %q<stage>=%#,%q<person>,%0,%q<first>}; think setqm(made,%>,first,%q<name>); @break strmatch(%q<made>,#-*); think setq(tokens,squish(%q<tokens> %q<made>))
+        flags: [cmdsyntax]
+      FUN`EACH`PLACE:
+        value: |-
+          [tabletop(%0)] is at [tabletop(%0,place)]
+        flags: [funsyntax]
+      # +tabletop/move [<tokens>=]<x>,<y>, or directions. A player's token walks there by the rules, and a storyteller puts any token anywhere. Of several the
+      # first goes to the square, and the others keep their places beside it. Directions are walked by everyone.
       INC`TABLETOP`MOVE:
         value: |-
-          @include %!/INC`NEED`TOKEN=if(%q<given>,%q<left>); @include %!/INC`NEED`MINE=; think setq(to,if(%q<given>,%q<right>,%q<left>)); @assert strlen(%q<to>)=@pemit %#=u(%!/FUN`HOW); @if cand(tabletop(%q<stage>,runs),u(%!/FUN`IS`PLACE,%q<to>))={@tabletop/place/quiet %q<token>=%#,%q<to>},{@tabletop/move/quiet %q<token>=%#,%q<to>}; @include/args %!/INC`SAY=done,%>,text,[tabletop(%q<token>)] is at [tabletop(%q<token>,place)].
+          @include %!/INC`NEED`TOKENS=if(%q<given>,%q<left>); @assert words(%q<tokens>); @include %!/INC`NEED`OURS; think setqm(to,if(%q<given>,%q<right>,%q<left>),place,u(%!/FUN`IS`PLACE,%q<to>),runs,tabletop(%q<stage>,runs)); @assert strlen(%q<to>)=@pemit %#=u(%!/FUN`HOW); @assert cor(%q<runs>,not(%q<place>),eq(words(%q<tokens>),1))=@pemit %#=u(%!/FUN`NO,Only one token can stand there. Move them one by one%, or all of them by directions.); think setqm(was,tabletop(%q<token>,place),east,if(%q<place>,sub(trim(first(%q<to>,%,)),first(%q<was>,%,))),north,if(%q<place>,sub(trim(last(%q<to>,%,)),last(%q<was>,%,)))); @if cand(%q<runs>,%q<place>)={@dolist/inline %q<tokens>={@include %!/INC`PLACE=##}},{@dolist/inline %q<tokens>={@include %!/INC`WALK=##}}; @include/args %!/INC`SAY=done,[if(eq(words(%q<tokens>),1),%q<done>)],text,[u(%!/FUN`EACH,FUN`EACH`PLACE)].
+        flags: [cmdsyntax]
+      # %0 the address of a token: puts it as far from where it is as the first of them goes.
+      INC`PLACE:
+        value: |-
+          think setq(spot,[add(first(tabletop(%0,place),%,),%q<east>)]%,[add(last(tabletop(%0,place),%,),%q<north>)]); @tabletop/place/quiet %0=%#,%q<spot>; think setq(done,%>)
+        flags: [cmdsyntax]
+      # %0 the address of a token: walks it there by the rules.
+      INC`WALK:
+        value: |-
+          @tabletop/move/quiet %0=%#,%q<to>; think setq(done,%>)
         flags: [cmdsyntax]
       # +tabletop/send <token>=<stage>,<x>,<y>: to another stage of the tabletop. Its player goes along when they were on its stage.
       INC`TABLETOP`SEND:
@@ -500,31 +605,73 @@ objects:
         value: |-
           @include %!/INC`NEED`TOKEN=if(%q<given>,%q<left>); @include %!/INC`NEED`MINE=; think setq(names,if(%q<given>,%q<right>,%q<left>)); think setq(targets,if(strlen(%q<names>),u(%!/FUN`TARGETS))); @break match(%q<targets>,#-*)=@pemit %#=u(%!/FUN`NO,You don't see all of them: %q<names>.); @tabletop/target/quiet %q<token>=%#,%q<targets>; @include/args %!/INC`SAY=done,%>,text,[tabletop(%q<token>)] [if(words(%q<targets>),targets [itemize(iter(%q<targets>,tabletop(%i0),,|),|)],has no target)].
         flags: [cmdsyntax]
-      # +tabletop/bar [<token>/]<bar>=<number>: 7/12, 7, +3 or -3. Nothing takes the bar away.
+      FUN`EACH`BAR:
+        value: |-
+          [tabletop(%0)] has [if(setr(now,tabletop(%0,bar/%q<bar>)),%q<bar> %q<now>,no %q<bar>)]
+        flags: [funsyntax]
+      # +tabletop/bar [<tokens>/]<bar>=<number>: 7/12, 7, +3 or -3. Nothing takes the bar away.
       INC`TABLETOP`BAR:
         value: |-
-          @assert cor(strmatch(%q<left>,*/*),u(%!/FUN`FOUND,u(%!/FUN`FIND`TOKEN)))=@pemit %#=u(%!/FUN`HOW); @include %!/INC`NEED`TOKEN=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<stage>; @assert %q<given>=@pemit %#=u(%!/FUN`HOW); think setq(bar,last(%q<left>,/)); @tabletop/bar/quiet %q<token>/%q<bar>=%#,%q<right>; @include/args %!/INC`SAY=done,%>,text,[tabletop(%q<token>)] has [if(setr(now,tabletop(%q<token>,bar/%q<bar>)),%q<bar> %q<now>,no %q<bar>)].
+          @assert cor(strmatch(%q<left>,*/*),u(%!/FUN`FOUND,u(%!/FUN`FIND`TOKEN)))=@pemit %#=u(%!/FUN`HOW); @include %!/INC`NEED`TOKENS=u(%!/FUN`HEAD,%q<left>); @assert words(%q<tokens>); @include %!/INC`NEED`OURS; @assert %q<given>=@pemit %#=u(%!/FUN`HOW); think setq(bar,last(%q<left>,/)); @dolist/inline %q<tokens>={@tabletop/bar/quiet ##/%q<bar>=%#,%q<right>; think setq(done,%>)}; @include/args %!/INC`SAY=done,%q<done>,text,[u(%!/FUN`EACH,FUN`EACH`BAR)].
         flags: [cmdsyntax]
-      # +tabletop/condition [<token>/]<condition>[=off]
+      # +tabletop/condition [<tokens>/]<condition>[=off]
       INC`TABLETOP`CONDITION:
         value: |-
-          @assert cor(strmatch(%q<left>,*/*),u(%!/FUN`FOUND,u(%!/FUN`FIND`TOKEN)))=@pemit %#=u(%!/FUN`HOW); @include %!/INC`NEED`TOKEN=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<stage>; think setqm(condition,last(%q<left>,/),has,not(match(off no none 0,%q<right>))); @tabletop/condition/quiet %q<token>/%q<condition>=%#,%q<has>; @include/args %!/INC`SAY=done,%>,text,[tabletop(%q<token>)] is [if(%q<has>,,no longer%b)]%q<condition>.
+          @assert cor(strmatch(%q<left>,*/*),u(%!/FUN`FOUND,u(%!/FUN`FIND`TOKEN)))=@pemit %#=u(%!/FUN`HOW); @include %!/INC`NEED`TOKENS=u(%!/FUN`HEAD,%q<left>); @assert words(%q<tokens>); @include %!/INC`NEED`OURS; think setqm(condition,last(%q<left>,/),has,not(match(off no none 0,%q<right>))); @dolist/inline %q<tokens>={@tabletop/condition/quiet ##/%q<condition>=%#,%q<has>; think setq(done,%>)}; @include/args %!/INC`SAY=done,%q<done>,text,[itemize(iter(%q<tokens>,tabletop(%i0),,|),|)] [if(eq(words(%q<tokens>),1),is,are)] [if(%q<has>,,no longer%b)]%q<condition>.
         flags: [cmdsyntax]
-      # What a setting is about: what is named before it, else the player's token for its colour and picture, and the stage they are on for the rest.
+      # %0 a square or a token as typed: its address.
+      FUN`SPOT:
+        value: |-
+          if(u(%!/FUN`IS`PLACE,last(%0,/)),[u(%!/FUN`FIND`STAGE,u(%!/FUN`HEAD,%0))]/[edit(last(%0,/),%b,)],u(%!/FUN`FIND`TOKEN,%0))
+        flags: [funsyntax]
+      # %0 the address of a square or a token: what it is called.
+      FUN`SPOT`NAME:
+        value: |-
+          if(u(%!/FUN`IS`PLACE,last(%0,/)),last(%0,/),tabletop(%0))
+        flags: [funsyntax]
+      # +tabletop/measure [<token or x,y>=]<token or x,y>: how far it is, from the player's own token when only one is named.
+      INC`TABLETOP`MEASURE:
+        value: |-
+          think setqm(from,u(%!/FUN`SPOT,if(%q<given>,%q<left>)),to,u(%!/FUN`SPOT,if(%q<given>,%q<right>,%q<left>))); @assert cor(%q<given>,u(%!/FUN`FOUND,%q<from>))=@pemit %#=u(%!/FUN`NO,You have no token here to measure from. Name two: +tabletop/measure <token or square>=<token or square>); @assert u(%!/FUN`FOUND,%q<from>)=@pemit %#=u(%!/FUN`NO,There is no token or square %q<left>.); @assert u(%!/FUN`FOUND,%q<to>)=@pemit %#=u(%!/FUN`NO,There is no token or square [if(%q<given>,%q<right>,%q<left>)].); think setqm(far,tabletopdistance(%q<from>,%q<to>),stage,extract(%q<from>,1,2,/)); @assert u(%!/FUN`FOUND,%q<far>)=@pemit %#=u(%!/FUN`NO,%q<far>); @pemit %#=notice(capstr(tabletop(%q<stage>)),[u(%!/FUN`SPOT`NAME,%q<from>)] and [u(%!/FUN`SPOT`NAME,%q<to>)] are %q<far> [if(eq(%q<far>,1),square,squares)] apart.,info)
+        flags: [cmdsyntax]
+      # +tabletop/as [<stage>/]<person>: the stage as that person sees it.
+      INC`TABLETOP`AS:
+        value: |-
+          @include %!/INC`NEED`STAGE=u(%!/FUN`HEAD,%q<argument>); @include %!/INC`NEED`RUNS=%q<stage>; @include %!/INC`NEED`PERSON=last(%q<argument>,/); @assert u(%!/FUN`FOUND,tabletop(%q<stage>,address,%q<person>))=@pemit %#=u(%!/FUN`NO,[name(%q<person>)] can't open this stage. +tabletop/call brings them here.); @tabletop/show %q<stage>=%#,%q<person>
+        flags: [cmdsyntax]
+      # +tabletop/undo [<stage>]: takes back the last thing the player did there as a storyteller. What others did since stays.
+      INC`TABLETOP`UNDO:
+        value: |-
+          @include %!/INC`NEED`STAGE=%q<argument>; @include %!/INC`NEED`RUNS=%q<stage>; @tabletop/undo/quiet %q<stage>=%#; think setq(done,%>); @include/args %!/INC`SAY=done,%q<done>,text,%q<done>
+        flags: [cmdsyntax]
+      # What a setting is about: what is named before it, which may be several tokens, else the player's token for what players set of their own, and the stage
+      # they are on for the rest.
       FUN`SET`ON:
         value: |-
-          if(strmatch(%q<left>,*/*),u(%!/FUN`FIND`ANY,u(%!/FUN`HEAD,%q<left>),not(match(system rules,%q<key>))),
-          if(match(tone picture,%q<key>),u(%!/FUN`FIND`TOKEN),u(%!/FUN`FIND`STAGE)))
+          if(strmatch(%q<left>,*/*),
+          if(strmatch(last(u(%!/FUN`HEAD,%q<left>),/),*%,*),iter(last(u(%!/FUN`HEAD,%q<left>),/),u(%!/FUN`FIND`TOKEN,[if(strmatch(u(%!/FUN`HEAD,%q<left>),*/*),u(%!/FUN`HEAD,u(%!/FUN`HEAD,%q<left>))/)][trim(%i0)]),%,,%b),
+          u(%!/FUN`FIND`ANY,u(%!/FUN`HEAD,%q<left>),not(match(system rules,%q<key>)))),
+          if(match(v(DATA`OWN),%q<key>),u(%!/FUN`FIND`TOKEN),u(%!/FUN`FIND`STAGE)))
         flags: [funsyntax]
-      # +tabletop/set [<address or name>/]<setting>=<value>
+      # What players set of their own token.
+      DATA`OWN:
+        value: |-
+          tone picture cutout scale
+        flags: [no_command]
+      # +tabletop/set [<address or names>/]<setting>=<value>
       INC`TABLETOP`SET:
         value: |-
-          think setq(key,lcstr(last(%q<left>,/))); @assert cand(%q<given>,strlen(%q<key>))=@pemit %#=u(%!/FUN`HOW); think setq(on,u(%!/FUN`SET`ON)); @assert u(%!/FUN`FOUND,%q<on>)=@pemit %#=u(%!/FUN`NO,There is nothing called [firstof(u(%!/FUN`HEAD,%q<left>),that)] here to set.); @assert cor(tabletop(extract(%q<on>,1,2,/),runs),cand(match(tone picture,%q<key>),tabletop(%q<on>,yours)))=@pemit %#=u(%!/FUN`NO,Only a storyteller of [tabletop(first(%q<on>,/))] does that. You set the tone and the picture of your own token.); think setq(value,if(cand(strmatch(%q<key>,rules),strlen(%q<right>)),locate(%#,%q<right>,*),%q<right>)); @assert cor(not(strmatch(%q<key>,rules)),not(strlen(%q<right>)),controls(%#,%q<value>))=@pemit %#=u(%!/FUN`NO,The house rules are an object of yours. [firstof(name(%q<value>),%q<right>)] isn't.); @tabletop/set/quiet %q<on>/%q<key>=%q<value>; @include/args %!/INC`SAY=done,%>,text,[tabletop(%q<on>)]: %q<key> is [if(strlen(%q<right>),%q<right>,not set)].
+          think setq(key,lcstr(last(%q<left>,/))); @assert cand(%q<given>,strlen(%q<key>))=@pemit %#=u(%!/FUN`HOW); think setqm(on,u(%!/FUN`SET`ON),any,first(%q<on>)); @break match(%q<on>,#-*)=@pemit %#=u(%!/FUN`NO,There is nothing called [firstof(u(%!/FUN`HEAD,%q<left>),that)] here to set.); @assert strlen(%q<any>)=@pemit %#=u(%!/FUN`NO,There is nothing called [firstof(u(%!/FUN`HEAD,%q<left>),that)] here to set.); @assert cor(tabletop(extract(%q<any>,1,2,/),runs),cand(match(v(DATA`OWN),%q<key>),not(words(squish(iter(%q<on>,if(not(tabletop(%i0,yours)),x)))))))=@pemit %#=u(%!/FUN`NO,Only a storyteller of [tabletop(first(%q<any>,/))] does that. You set the tone and the picture of your own token.); think setq(value,if(cand(strmatch(%q<key>,rules),strlen(%q<right>)),locate(%#,%q<right>,*),%q<right>)); @assert cor(not(strmatch(%q<key>,rules)),not(strlen(%q<right>)),controls(%#,%q<value>))=@pemit %#=u(%!/FUN`NO,The house rules are an object of yours. [firstof(name(%q<value>),%q<right>)] isn't.); @dolist/inline %q<on>={@tabletop/set/quiet ##/%q<key>=%q<value>; think setq(done,%>)}; @include/args %!/INC`SAY=done,%q<done>,text,[itemize(iter(%q<on>,tabletop(%i0),,|),|)]: %q<key> is [if(strlen(%q<right>),%q<right>,not set)].
         flags: [cmdsyntax]
-      # +tabletop/remove <token or stage>
+      # +tabletop/remove <tokens or stage>
       INC`TABLETOP`REMOVE:
         value: |-
-          think setq(on,u(%!/FUN`FIND`ANY,%q<argument>,1)); @assert u(%!/FUN`FOUND,%q<on>)=@pemit %#=u(%!/FUN`NO,There is no token or stage called %q<argument>.); @assert strmatch(%q<on>,*/*)=@pemit %#=u(%!/FUN`NO,%q<argument> is a tabletop. +tabletop/end %q<argument> ends it.); @include %!/INC`NEED`RUNS=extract(%q<on>,1,2,/); think setqm(name,tabletop(%q<on>),stage,if(eq(words(%q<on>,/),3),extract(%q<on>,1,2,/))); @tabletop/delete/quiet %q<on>; @include/args %!/INC`SAY=done,%>,text,%q<name> is gone.
+          think setq(on,if(strmatch(%q<argument>,*%,*),several,u(%!/FUN`FIND`ANY,%q<argument>,1))); @break strmatch(%q<on>,several)={@include %!/INC`REMOVE`TOKENS}; @assert u(%!/FUN`FOUND,%q<on>)=@pemit %#=u(%!/FUN`NO,There is no token or stage called %q<argument>.); @assert strmatch(%q<on>,*/*)=@pemit %#=u(%!/FUN`NO,%q<argument> is a tabletop. +tabletop/end %q<argument> ends it.); @include %!/INC`NEED`RUNS=extract(%q<on>,1,2,/); think setqm(name,tabletop(%q<on>),stage,if(eq(words(%q<on>,/),3),extract(%q<on>,1,2,/))); @tabletop/delete/quiet %q<on>; @include/args %!/INC`SAY=done,%>,text,%q<name> is gone.
+        flags: [cmdsyntax]
+      # Several tokens at once.
+      INC`REMOVE`TOKENS:
+        value: |-
+          @include %!/INC`NEED`TOKENS=%q<argument>; @assert words(%q<tokens>); @include %!/INC`NEED`RUNS=%q<stage>; think setq(name,itemize(iter(%q<tokens>,tabletop(%i0),,|),|)); @dolist/inline %q<tokens>={@tabletop/delete/quiet ##}; @include/args %!/INC`SAY=text,%q<name> are gone.
         flags: [cmdsyntax]
       # +tabletop/rules [<tabletop>]: whose rules are asked, and what went wrong with them.
       INC`TABLETOP`RULES:
@@ -561,7 +708,9 @@ objects:
         - `+tabletop/target Ghoul,Wraith` chooses targets, and `+tabletop/target` alone none.
         - `+tabletop/next` ends your turn.
         - `+tabletop/ping 3,1` shows everyone on the stage that square.
-        - `+tabletop/set tone=blue` gives your token a colour, and `+tabletop/set picture=<address>` a picture.
+        - `+tabletop/measure Ghoul` tells how far away it is, and `/measure Ghoul=3,1` how far that is from a square.
+        - `+tabletop/bar <bar>=-3` and `+tabletop/condition <condition>` change what your token was given, but not what your character's sheet says of it.
+        - `+tabletop/set tone=blue` colours the ring of your token, and `+tabletop/set picture=<address>` puts a picture in it. With `cutout=1` the picture stands out of the ring, and `scale=120` makes it larger.
 
         Walls, shut doors and other tokens stop you, and when there are turns you go as far as your token's speed. You see what your token can see.
 
@@ -596,15 +745,17 @@ objects:
 
         Output: `\[The Lower Crypt\] You call Anna and Bob here.`
       HELP`TABLETOP`TOKENS: |-
-        For storytellers. A token is written by its name or its number. For one on another stage, put the stage before it: `The Lower Crypt/Ghoul`.
+        For storytellers. A token is written by its name or its number. Several go together with commas: `Ghoul,Ghoul 2`. For one on another stage, put the stage before it: `The Lower Crypt/Ghoul`.
 
-        - `+tabletop/add Ghoul=3,1` puts a token on that square, and `+tabletop/add *Anna=0,0` one that Anna moves. With `/add/hidden` players don't see it.
+        - `+tabletop/add Ghoul=3,1` puts a token on that square, and `=3,1 4,1` one on each. The next Ghoul looks like the last. `+tabletop/add *Anna=0,0` adds one that Anna moves. With `/add/hidden` players don't see it.
         - `+tabletop/move Ghoul=5,2` puts it anywhere. With directions it walks.
         - `+tabletop/send Anna=The Lower Crypt,4,7` takes it to another stage. Its player goes along when they were on the token's stage.
-        - `+tabletop/bar Ghoul/HP=7/12` sets a bar, `=-3` takes 3 off, and `=` removes it.
+        - `+tabletop/bar Ghoul/HP=7/12` sets a bar, `=-3` takes 3 off, and `=` removes it. A token can have several bars, of any name.
         - `+tabletop/condition Ghoul/prone` gives it a condition, and `=off` takes it away.
-        - `+tabletop/set Ghoul/<setting>=<value>` changes its `name`, `character`, `tone`, `picture`, `hidden`, `size`, `speed`, `sight` or `order`.
+        - `+tabletop/set Ghoul/<setting>=<value>` changes its `name`, `character`, `tone`, `picture`, `cutout`, `scale`, `hidden`, `size`, `speed`, `sight` or `order`.
         - `+tabletop/remove Ghoul` takes it off the stage.
+        - `+tabletop/undo` takes back the last thing you did with the tokens, the doors or the turns.
+        - `+tabletop/as Anna` shows you what Anna sees.
 
         For example:
 
@@ -645,6 +796,8 @@ objects:
         Whoever has the permission `softcode.tabletop.start` may start tabletops. Everyone has it until you take it from the `everyone` role.
 
         `+config tabletop/most` is how many tabletops one person may run. 5.
+
+        A game without a system of its own is offered an HP bar and common conditions, such as Prone. `+config tabletop/bars=0` and `+config tabletop/conditions=0` turn them off. Packages bring others: `help tabletop offers`.
 
         Where someone plays is kept on them, in the attributes `TABLETOPS`: the tabletop they are at, and their stage at each one.
 

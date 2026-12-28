@@ -111,8 +111,8 @@ public static class TabletopFunctions
 	/// <summary>The keys of a tabletop, of a stage and of a token, as <c>@tabletop/get</c> lists them.</summary>
 	public static readonly IReadOnlyList<string>
 		GameKeys = ["name", "address", "storytellers", "system", "rules", "open", "runs"],
-		StageKeys = ["name", "address", "tabletop", "map", "level", "reality", "storyteller", "people", "scene", "round", "turn", "order", "sight", "range", "open", "runs"],
-		TokenKeys = ["name", "address", "stage", "character", "yours", "place", "land", "size", "speed", "moved", "left", "range", "order", "targets", "bars", "conditions", "tone", "picture", "hidden", "json"];
+		StageKeys = ["name", "address", "tabletop", "map", "level", "reality", "storyteller", "people", "scene", "round", "turn", "order", "sight", "range", "open", "undo", "bars", "conditions", "runs"],
+		TokenKeys = ["name", "address", "stage", "character", "yours", "place", "land", "size", "speed", "moved", "left", "range", "order", "targets", "bars", "conditions", "tone", "picture", "cutout", "scale", "hidden", "json"];
 
 	/// <summary>One value of what an address names, as <paramref name="reader"/> may see it.</summary>
 	public static async ValueTask<string> ReadAsync(IServiceProvider services, TabletopReader reader, TabletopNamed named, string key)
@@ -155,6 +155,10 @@ public static class TabletopFunctions
 		"order" => Seen(stage, await reader.SeenAsync(stage), stage.Order()),
 		"sight" => Flag(stage.Sight),
 		"range" => Number(stage.Range),
+		// What the reader did there that they can take back.
+		"undo" => Flag(reader.Who is { } who && services.GetRequiredService<TabletopService>().Undoes(who, stage)),
+		"conditions" => string.Join('|', (await services.GetRequiredService<TabletopRuleBook>().OfferedAsync(stage)).Select(condition => condition.Name)),
+		"bars" => string.Join('|', (await services.GetRequiredService<TabletopRuleBook>().OfferedBarsAsync(stage)).Select(offered => offered.Bar.Name)),
 		"open" => Flag(stage.Open),
 		"runs" => Flag(await reader.RunsAsync(stage)),
 		_ => BadKey,
@@ -186,6 +190,8 @@ public static class TabletopFunctions
 			"conditions" => string.Join('|', (await rules.ConditionsAsync(stage, token)).Select(condition => condition.Name)),
 			"tone" => token.Tone ?? "",
 			"picture" => token.Picture ?? (await rules.SheetAsync(stage, token)).Picture ?? "",
+			"cutout" => Flag(token.Cutout ?? (await rules.SheetAsync(stage, token)).Cutout ?? false),
+			"scale" => Number(token.Scale ?? (await rules.SheetAsync(stage, token)).Scale ?? 100),
 			"hidden" => Flag(token.Hidden),
 			"json" => (await services.GetRequiredService<TabletopViews>().StageAsync(stage, reader)).Tokens.FirstOrDefault(each => each.Id == token.Id) is { } view ? JsonSerializer.Serialize(view, Json) : "",
 			_ => BadKey,
@@ -265,12 +271,30 @@ public static class TabletopFunctions
 		return token is null ? TabletopParts.NoToken : await TabletopScreen.DrawAsync(parser.ServiceProvider, stage, asked.Reader, token.X, token.Y, radius);
 	});
 
-	/// <summary>tabletopdistance(&lt;token&gt;, &lt;token&gt;[, &lt;reader&gt;]): how many squares apart two tokens are, counted as the rules count corner steps.</summary>
-	[SharpFunction(Name = "tabletopdistance", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["token", "token", "reader"])]
-	public static ValueTask<CallState> Distance(IMUSHCodeParser parser, SharpFunctionAttribute _2) => BetweenAsync(parser, async (asked, stage, one, other) =>
-		await asked.AroundAsync(stage, one) is { } board
-			? TabletopBoard.Text(TabletopBoard.Distance(board.Ground.Space, await asked.Get<TabletopRuleBook>().DiagonalAsync(stage), one, other))
-			: TabletopParts.BadPlace);
+	/// <summary>
+	/// tabletopdistance(&lt;token or square&gt;, &lt;token or square&gt;[, &lt;reader&gt;]): how many squares apart two tokens or squares are, counted as the
+	/// rules count corner steps. A square is its stage and its place: <c>5/2/4,7</c>.
+	/// </summary>
+	[SharpFunction(Name = "tabletopdistance", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["from", "to", "reader"])]
+	public static ValueTask<CallState> Distance(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 2, async asked =>
+	{
+		var (from, to) = (await SpotAsync(0), await SpotAsync(1));
+		if (from.Stage is not { } stage || to.Stage is not { } there) return (from.Why ?? to.Why)!;
+		if (stage.Address != there.Address) return "#-1 NOT ON ONE STAGE";
+		return await asked.AroundAsync(stage, from.At) is { } board
+			? TabletopBoard.Text(TabletopBoard.Distance(board.Ground.Space, await asked.Get<TabletopRuleBook>().DiagonalAsync(stage), from.At, to.At))
+			: TabletopParts.BadPlace;
+
+		// A token with the squares it stands on, or a square as if a token of one square stood there.
+		async ValueTask<(TabletopStage? Stage, TabletopToken At, string? Why)> SpotAsync(int index)
+		{
+			var nothing = new TabletopToken("", "", 0, 0);
+			var named = await asked.FindAsync(index);
+			if (named.Why is { } why) return (null, nothing, why);
+			if (named is { Stage: { } on, Token: { } token }) return (on, await asked.Service.SizedAsync(on, token), null);
+			return named.Stage is { } at && named.Rest.Split(',') is [var across, var up] && TabletopParts.Place(across, up) is var (x, y) ? (at, nothing with { X = x, Y = y }, null) : (null, nothing, TabletopParts.NoToken);
+		}
+	});
 
 	/// <summary>tabletopsees(&lt;token&gt;, &lt;token&gt;[, &lt;reader&gt;]): whether the first token sees the second: past walls and shut doors, and as far as it sees.</summary>
 	[SharpFunction(Name = "tabletopsees", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["token", "token", "reader"])]

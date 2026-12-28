@@ -13,7 +13,8 @@
     {"id": "tabletop-members", "heading": "Who may open a stage", "lookup": "@tabletop members", "aliases": []},
     {"id": "tabletop-tokens", "heading": "Tokens", "lookup": "@tabletop tokens", "aliases": ["@tabletop/addtoken", "@tabletop/move", "@tabletop/place", "@tabletop/open", "@tabletop/close", "@tabletop/target", "@tabletop/bar", "@tabletop/condition"]},
     {"id": "tabletop-turns", "heading": "Turns", "lookup": "@tabletop turns", "aliases": ["@tabletop/turns", "@tabletop/turn"]},
-    {"id": "tabletop-settings", "heading": "Settings", "lookup": "@tabletop settings", "aliases": ["@tabletop/set"]}
+    {"id": "tabletop-settings", "heading": "Settings", "lookup": "@tabletop settings", "aliases": ["@tabletop/set"]},
+    {"id": "tabletop-undo", "heading": "Taking something back", "lookup": "@tabletop undo", "aliases": ["@tabletop/undo"]}
   ]
 }
 -->
@@ -32,6 +33,7 @@ An address is written in numbers. `5` is a tabletop, `5/2` is a stage of it (a m
 - [@tabletop tokens]: put them down, move them, and the rest
 - [@tabletop turns]: `/turns` and `/turn`
 - [@tabletop settings]: `/set`
+- [@tabletop undo]: `/undo`
 
 Messages go to `%#`. `/quiet` leaves out all but the errors. What a command makes is its output, `%>`: the address of a new stage, say. After an error it begins with `#-1`.
 
@@ -41,10 +43,10 @@ See Also: [tabletop functions], [tabletop rules]
 
 - `@tabletop/list [<person>]`
 - `@tabletop <address>`
-- `@tabletop/show <address>=<person>`
+- `@tabletop/show <address>=<person>[,<whose view>]`
 - `@tabletop/get <address>[/<key>]`
 
-`/list` shows every tabletop, or those `<person>` belongs to. An address alone shows all there is of a tabletop, a stage or a token. `/show` shows it to `<person>`, with only what they may see: a hidden token is left out, and so is what their tokens don't see.
+`/list` shows every tabletop, or those `<person>` belongs to. An address alone shows all there is of a tabletop, a stage or a token. `/show` shows it to `<person>`, with only what they may see: a hidden token is left out, and so is what their tokens don't see. With `<whose view>`, `<person>` is shown what that person sees.
 
 `/get` shows one value, or all of them. The keys are those of [tabletop()].
 
@@ -131,7 +133,7 @@ Output: `[The Old Crypt] Anna may open this stage.`
 
 `/move` walks: walls, shut doors, other tokens and rules can stop it, and on its turn the token's speed. `/place` puts the token on a square whatever is between, also on another stage of the tabletop.
 
-`/open` and `/close` work a door beside the token. `/target` takes numbers with spaces between, and none takes the targets away. A bar is `7/12`, `7`, `+3` or `-3`; no number takes it away.
+`/open` and `/close` work a door beside the token. `/target` takes numbers with spaces between, and none takes the targets away. A bar is `7/12`, `7`, `+3` or `-3`; no number takes it away. Any name will do, and [tabletop offers] has those a game offers.
 
 ```sharp
 > @tabletop/addtoken 5/1=Mira,,3,1,Ghoul
@@ -168,10 +170,22 @@ Output:
 
 - A tabletop has `name`, `open` (1 lets anyone look at it), `rules`, the object with its house rules, and `system`, the package whose rules it uses.
 - A stage has `name`, `storyteller`, `open` (1 lets everyone at the tabletop open it), `sight` (0 shows players everything), `range` (how many squares far a token sees) and `scene`, the number of the scene played on it.
-- A token has `name`, `character`, `tone`, `picture`, `hidden`, `size`, `speed`, `sight` and `order`, its place in the turn order. An empty value leaves it to the rules.
+- A token has `name`, `character`, `tone`, `picture`, `cutout` (1 lets the picture stand out of the ring), `scale` (the picture's size, 50 to 200 percent), `hidden`, `size`, `speed`, `sight` and `order`, its place in the turn order. An empty value leaves it to the rules.
 
 ```sharp
 > @tabletop/set 5/1/sight=0
 ```
 
 Output: `[The Old Crypt] This stage: sight is 0.`
+
+## Taking something back
+
+`@tabletop/undo <stage>=<who>`
+
+Takes back the last thing `<who>` did on the stage as its storyteller, to its tokens, its doors or its turns. Run again, it takes back the one before. What others did since stays, and when they changed the same thing the undo is refused. A restart of the game forgets what there was to take back.
+
+```sharp
+> @tabletop/undo 5/1=Mira
+```
+
+Output: `[The Old Crypt] Ghoul is at 3,1 again.`

@@ -1,0 +1,23 @@
+@* A token's ring and what is in it: its picture, or the first letters of its name. A picture that stands out is drawn over the ring: all of it
+   above the ring's middle, and below that only what is inside. *@
+<span class="ttop-ring"></span>
+@if (Token.Picture is { } picture)
+{
+    <img class="@(Token.Cutout ? "ttop-art ttop-art--out" : "ttop-art")" style="--art: @TabletopShapes.Text(Token.Scale / 100d)" src="@picture" alt="" draggable="false" />
+}
+else
+{
+    <span class="ttop-letters">@Letters(Token.Name)</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public TokenView Token { get; set; } = default!;
+
+    /// <summary>The first letters of the first two words of a name.</summary>
+    public static string Letters(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => StringInfo.GetNextTextElement(word)));
+
+    /// <summary>A token's colour, or one that goes with its number, so that tokens without one can be told apart.</summary>
+    public static string ToneOf(TokenView token) => token.Tone ?? Tones[int.TryParse(token.Id, out var number) ? number % Tones.Length : 0];
+
+    public static readonly string[] Tones = ["purple", "blue", "orange", "red", "green", "pink", "cyan", "yellow"];
+}

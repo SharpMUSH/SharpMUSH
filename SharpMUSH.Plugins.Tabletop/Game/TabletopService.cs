@@ -5,8 +5,10 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.Tabletop.Rules;
+using SharpMUSH.Plugins.Tabletop.View;
 using SharpMUSH.Plugins.World;
 
 namespace SharpMUSH.Plugins.Tabletop.Game;
@@ -16,7 +18,7 @@ namespace SharpMUSH.Plugins.Tabletop.Game;
 /// asks to know: <c>@tabletop</c> is a wizard's command, and the softcode <c>+tabletop</c> checks before it uses that. The changes to one
 /// tabletop go one after another.
 /// </summary>
-public sealed partial class TabletopService(TabletopStore store, TabletopRuleBook rules, TabletopGrounds grounds, TabletopSight sight, TabletopLive live,
+public sealed partial class TabletopService(TabletopStore store, TabletopRuleBook rules, TabletopGrounds grounds, TabletopSight sight, TabletopLive live, TabletopUndo undo,
 	IWorldMaps maps, IPermissionService permissions, IPackageRegistryService packages) : ITabletops
 {
 	/// <summary>The bundled package that turns the tabletop on, and whose slots other packages bring their rules to.</summary>
@@ -114,16 +116,10 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		return false;
 	}
 
-	/// <summary>
-	/// What a token's name can't hold. A button types the names of its token and targets into a command as the player who presses it,
-	/// and someone else gave the token its name: none of these may run as softcode there, or end one part of the command.
-	/// </summary>
-	private const string NotInTokenNames = @"[]{}()%\;$,=/";
-
-	private static readonly string BadTokenName = $"A name can't hold any of {string.Join(' ', NotInTokenNames.ToCharArray())}.";
+	private static readonly string BadTokenName = $"A name can't hold any of {string.Join(' ', TabletopNames.Without.ToCharArray())}.";
 
 	/// <summary>A token's name as a button types it.</summary>
-	public static string Typed(string name) => string.Concat(name.Where(letter => !NotInTokenNames.Contains(letter) && !char.IsControl(letter)));
+	public static string Typed(string name) => TabletopNames.Typed(name);
 
 	private static string? Name(string? text) => text?.Trim() is { Length: > 0 } name ? name.Length <= MostName ? name : name[..MostName] : null;
 
@@ -156,6 +152,9 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 
 		/// <summary>What happened, for the rules to hear once it has.</summary>
 		public List<TabletopAct> Happened { get; } = [];
+
+		/// <summary>What this change takes back; null when it is one of its own.</summary>
+		public TabletopUndo.Step? Undoes { get; set; }
 
 		/// <summary>Only the storytellers can see that anything changed.</summary>
 		public bool Secret { get; set; }
@@ -256,10 +255,16 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 			before = game;
 			change = new Change(this, actor, game, stage, await RunsAsync(actor, game));
 			if (await make(change) is { } error) return error;
-			if (change.Over) rules.Drop(id);
+			if (change.Over)
+			{
+				rules.Drop(id);
+				undo.Drop(id);
+			}
 			else if (change.Game != before)
 			{
 				await store.PutAsync(change.Game);
+				if (change.Undoes is { } undone) undo.Remove(id, undone);
+				else if (change.Runs) undo.Add(change.Doer, ExecutionBudget.Current, change.Secret, before, change.Game);
 				// Rules asked about a new token while it was put down found none: token() reads what is stored.
 				foreach (var each in change.Game.Stages)
 				{

@@ -20,11 +20,14 @@ namespace SharpMUSH.Tests.BUnit.Components;
 /// <summary>The tabletop on the World map, against a server that answers what a test gives it.</summary>
 public partial class TabletopOverlayTests : TrackingBunitContext
 {
-	private static readonly TokenView Ann = new("1", "Ann Vale", 0, 0, 1, true, false, null, "blue", 6, [new("HP", 7, 10, null)], [new("Prone", null, null)], ["2"]);
-	private static readonly TokenView Goblin = new("2", "Goblin", 2, 0, 1, false, false, null, null, null, [], [], []);
+	private static readonly TokenView Ann = new("1", "Ann Vale", 0, 0, 1, true, false, null, false, 100, null, "blue", 6, [new("Stress", 7, 10, null, true, [1, 5])], [new("Dazed", null, null, true)], ["2"]);
+	private static readonly TokenView Goblin = new("2", "Goblin", 2, 0, 1, false, false, null, false, 100, null, null, null, [], [], []);
 
 	private static readonly StageView Crypt = new("4/1", "The Old Crypt", "#50", 0, null, false, "Mira", ["Ann"], 0, null, MapSpaces.Square, "one", true, false,
-		[Ann, Goblin], [], [new(1, 0, 1, 0, "e", "closed", false)], [[0, 0, 2]], [], []);
+		[Ann, Goblin], [], [new(1, 0, 1, 0, "e", "closed", false)], [[0, 0, 2]], [], [], [new("Stress", 0, 10, "red", true, [1, 5]), new("Armour", 2, 2, null, true, [1])], [new("Dazed", null, null, true, "It loses its next turn."), new("Hexed", "eye", "purple", true)], false);
+
+	/// <summary>The crypt as Mira sees it: every token is hers to move.</summary>
+	private static readonly StageView MirasCrypt = Crypt with { Runs = true, Undo = true, Seen = null, Tokens = [Ann with { Character = "#9:1" }, Goblin with { Yours = true }] };
 
 	private static readonly PersonView
 		Mira = new("#5:1", "Mira", "storyteller", "4/1", null, false),
@@ -103,6 +106,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		host.Answers["GET api/tabletops/4"] = Json(game ?? (view.Runs ? MirasThursday : Thursday));
 		host.Answers["GET api/tabletops/4/stages/1"] = Json(view);
 		host.Answers["GET api/tabletops/4/stages/1/tokens/1"] = Json(AnnsChoice);
+		foreach (var other in new[] { "1/tokens/2", "2/tokens/" }) host.Answers["GET api/tabletops/4/stages/" + other] = Json(new ChoiceView("2", [[2, 0, 0, 0]], [], []));
 		return host;
 	}
 
@@ -236,33 +240,31 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 	public async Task ATokenSaysWhatItIsAndWhereToAScreenReader()
 	{
 		var page = Open(Game(Crypt));
-		await Assert.That(page.Find("[data-token='1']").GetAttribute("aria-label")).IsEqualTo("Ann Vale at 0, 0, HP 7/10, Prone");
-		await Assert.That(page.Find("[data-token='1'] .ttop-face").TextContent.Trim()).IsEqualTo("AV");
+		await Assert.That(page.Find("[data-token='1']").GetAttribute("aria-label")).IsEqualTo("Ann Vale at 0, 0, Stress 7/10, Dazed");
+		await Assert.That(page.Find("[data-token='1'] .ttop-letters").TextContent.Trim()).IsEqualTo("AV");
 		await Assert.That(page.FindAll(".ttop-dark").Count).IsEqualTo(1).Because("what her token doesn't see is dark");
 		await Assert.That(page.FindAll("button").Select(button => button.TextContent.Trim())).DoesNotContain("Start turns").And.DoesNotContain("Doors")
 			.Because("those are the storyteller's");
 	}
 
 	[Test]
-	public async Task AChosenTokenShowsItsTargetsAndButtons()
+	public async Task AReadersOnlyTokenIsChosenAndShowsItsTargetsAndButtons()
 	{
 		var host = Game(Crypt);
 		host.Answers["POST api/commands"] = Json(new PortalCommandResponse(["Ann hits for 4."], null, false));
 		var page = Open(host);
-		await page.Find("[data-token='1']").ClickAsync(new MouseEventArgs());
 		await Assert.That(page.Find("[data-token='1']").GetAttribute("aria-pressed")).IsEqualTo("true");
 		await Assert.That(page.FindAll(".ttop-reach").Count).IsEqualTo(1);
 		await Assert.That(page.FindAll(".ttop-aim").Count).IsEqualTo(1);
 		await page.Find(".ttop-action").ClickAsync(new MouseEventArgs());
 		await Assert.That(host.Asked.Single(asked => asked.Address == "api/commands").Json).Contains("attack Goblin");
-		await Assert.That(page.Find(".ttop-said").TextContent).IsEqualTo("Ann hits for 4.");
+		await Assert.That(page.Find(".ttop-says").TextContent).IsEqualTo("Ann hits for 4.");
 	}
 
 	[Test]
 	public async Task AnActionThatNeedsATargetWaitsForOne()
 	{
 		var page = Open(Game(Crypt with { Tokens = [Ann with { Targets = [] }, Goblin] }));
-		await page.Find("[data-token='1']").ClickAsync(new MouseEventArgs());
 		await Assert.That(page.Find(".ttop-action").HasAttribute("disabled")).IsTrue();
 		await Assert.That(page.Find(".ttop-action").GetAttribute("title")).IsEqualTo("Choose a target first.");
 	}
@@ -275,7 +277,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		var page = Open(host);
 		await page.Find("[data-token='1']").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowUp" });
 		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/move 4/1/1=0,1");
-		await Assert.That(page.Find(".ttop-said").TextContent).IsEqualTo("There is a wall in the way.");
+		await Assert.That(page.Find(".ttop-says").TextContent).IsEqualTo("There is a wall in the way.");
 		var asked = host.Asked.Count;
 		await page.Find("[data-token='2']").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowUp" });
 		await Assert.That(host.Asked.Count).IsEqualTo(asked).Because("the goblin isn't theirs to move");
@@ -309,6 +311,183 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		await Button(page, "Doors").ClickAsync(new MouseEventArgs());
 		await page.Find(".ttop-door").ClickAsync(new MouseEventArgs());
 		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/door 4/1/1,0,e=none");
+	}
+
+	private static TabletopOverlay Overlay(IRenderedComponent<IComponent> page) => page.FindComponent<TabletopOverlay>().Instance;
+
+	/// <summary>Right-clicks a token, a door, or a point of the ground when both are null.</summary>
+	private static Task Ask(IRenderedComponent<IComponent> page, string? token = null, string? door = null, double x = 0, double y = 0) =>
+		page.InvokeAsync(() => Overlay(page).Asked(token, door, x, y, 10, 10));
+
+	private static IElement Item(IRenderedComponent<IComponent> page, string text) => page.FindAll(".ttop-item").Single(item => item.QuerySelector(".ttop-item-name")?.TextContent.Trim() == text);
+
+	private static IEnumerable<string> Items(IRenderedComponent<IComponent> page) => page.FindAll(".ttop-items:not(.ttop-items--sub) .ttop-item-name").Select(item => item.TextContent.Trim());
+
+	[Test]
+	public async Task ConditionsAreAMenuOfTheirOwnThatStaysOpen()
+	{
+		var host = Game(MirasCrypt);
+		var page = Open(host);
+		await Ask(page, "2");
+		await Item(page, "Conditions").ClickAsync(new MouseEventArgs());
+		await Assert.That(page.FindAll(".ttop-items--sub [role=menuitemcheckbox]").Select(item => item.QuerySelector(".ttop-item-name")!.TextContent)).IsEquivalentTo(["Dazed", "Hexed"]).Because("the page knows none but those it is given");
+		await Assert.That(Item(page, "Dazed").GetAttribute("title")).IsEqualTo("It loses its next turn.");
+		await Item(page, "Hexed").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/condition 4/1/2/Hexed");
+		await Assert.That(page.FindAll(".ttop-items--sub").Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task ATokenWithoutABarIsGivenOneFromTheMenuAndOneThatHasItChangesIt()
+	{
+		var host = Game(MirasCrypt);
+		var page = Open(host);
+		await Ask(page, "2");
+		await Item(page, "Bars").ClickAsync(new MouseEventArgs());
+		await Assert.That(Item(page, "Armour").GetAttribute("aria-checked")).IsEqualTo("false");
+		await Item(page, "Armour").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/bar 4/1/2/Armour=2/2");
+
+		await page.InvokeAsync(() => Overlay(page).Escaped());
+		await page.Find("[data-token='1']").ClickAsync(new MouseEventArgs());
+		await Assert.That(page.FindAll(".ttop-card-bar button").Select(button => button.TextContent.Trim())).IsEquivalentTo(["−5", "−1", "+1", "+5"]);
+		await page.FindAll(".ttop-card-bar button")[0].ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/bar 4/1/1/Stress=-5");
+	}
+
+	[Test]
+	public async Task ABarAndAConditionOfTheRulesAreChangedWithTheirOwnCommands()
+	{
+		var ruled = Goblin with
+		{
+			Yours = true,
+			Bars = [new("Wounds", 1, 3, null, false, [1], "+wound <token>=<change>"), new("Shield", 1, 1, null, false, [1])],
+			Conditions = [new("Bound", null, null, false)],
+		};
+		var host = Game(MirasCrypt with { Tokens = [Ann, ruled], Conditions = [new("Hexed", null, null, true, null, "+hex <address>=<state>")] });
+		var page = Open(host);
+		await page.Find("[data-token='2']").ClickAsync(new MouseEventArgs());
+		await Assert.That(page.FindAll(".ttop-card-bar").Count).IsEqualTo(1).Because("nobody said how the shield is changed");
+		await page.FindAll(".ttop-card-bar button")[1].ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+wound Goblin=+1");
+
+		await Ask(page, "2");
+		await Item(page, "Conditions").ClickAsync(new MouseEventArgs());
+		await Assert.That(Item(page, "Bound").HasAttribute("disabled")).IsTrue();
+		await Item(page, "Hexed").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+hex 4/1/2=1");
+	}
+
+	[Test]
+	public async Task WithNothingOnOfferThereIsNoMenuForIt()
+	{
+		var page = Open(Game(MirasCrypt with { Bars = [], Conditions = [], Tokens = [Goblin with { Yours = true }] }));
+		await Ask(page, "2");
+		await Assert.That(Items(page)).IsEquivalentTo(["Picture and ring", "Hidden from players", "Remove"]);
+	}
+
+	[Test]
+	public async Task SeveralTokensMoveTogetherAndTheMenuIsAboutAllOfThem()
+	{
+		var host = Game(MirasCrypt);
+		var page = Open(host);
+		await page.InvokeAsync(() => Overlay(page).Boxed(-1000, -1000, 1000, 1000));
+		await Assert.That(page.FindAll("[data-picked]").Count).IsEqualTo(2);
+		await page.InvokeAsync(() => Overlay(page).Held("2"));
+		var (x, y) = new TabletopShapes(MapSpaces.Square).Centre(2, 1);
+		await page.InvokeAsync(() => Overlay(page).Dropped("2", x, y));
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/move 4/1/2,1=2,1").Because("the dragged one goes first");
+		await Ask(page, "1");
+		await Assert.That(page.Find(".ttop-menu-head").TextContent).IsEqualTo("2 tokens");
+		await Item(page, "Remove").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/remove 4/1/2,1").Or.IsEqualTo("+tabletop/quiet/remove 4/1/1,2");
+		await Assert.That(page.FindAll(".ttop-menu")).IsEmpty();
+	}
+
+	[Test]
+	public async Task TheGroundOffersMoreOfWhatStandsThereToTheStorytellerAlone()
+	{
+		var host = Game(MirasCrypt);
+		var page = Open(host);
+		var (x, y) = new TabletopShapes(MapSpaces.Square).Centre(3, 2);
+		await Ask(page, x: x, y: y);
+		await Assert.That(Items(page)).Contains("Add Goblin").And.Contains("Point here").And.Contains("Measure from here");
+		await Item(page, "Add Goblin").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/add 4/1/Goblin=3,2");
+
+		var players = Open(Game(Crypt));
+		await Ask(players, x: x, y: y);
+		await Assert.That(Items(players)).DoesNotContain("Add Goblin").And.Contains("Point here");
+	}
+
+	[Test]
+	public async Task ADoorsMenuLocksItForTheStorytellerAlone()
+	{
+		var host = Game(MirasCrypt);
+		var page = Open(host);
+		await Ask(page, door: "1,0,e");
+		await Assert.That(Items(page)).IsEquivalentTo(["Open", "Locked", "Secret", "Take the door away"]);
+		await Item(page, "Locked").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/door 4/1/1,0,e=locked");
+
+		var players = Open(Game(Crypt));
+		await Ask(players, door: "1,0,e");
+		await Assert.That(Items(players)).IsEquivalentTo(["Open"]);
+	}
+
+	[Test]
+	public async Task TheStorytellerSeesTheStageAsAPlayerAndChangesNothingMeanwhile()
+	{
+		var host = Game(MirasCrypt);
+		host.Answers["GET api/tabletops/4/stages/1?as="] = Json(MirasCrypt with { Runs = false, Undo = false, Tokens = [Ann] });
+		var page = Open(host);
+		await page.Find(".ttop-as select").ChangeAsync(new ChangeEventArgs { Value = "#6:1" });
+		await Assert.That(host.Asked[^1].Address).Contains("as=%236%3A1");
+		await Assert.That(page.FindAll("[data-token]").Count).IsEqualTo(1);
+		await Assert.That(page.Find(".ttop-says").TextContent).IsEqualTo("This is what Ann sees.");
+		await Assert.That(page.FindAll(".ttop-tool")).IsEmpty();
+		await Ask(page, "1");
+		await Assert.That(page.FindAll(".ttop-menu")).IsEmpty();
+		await page.Find(".ttop-as select").ChangeAsync(new ChangeEventArgs { Value = "" });
+		await Assert.That(page.FindAll("[data-token]").Count).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task UndoIsOfferedWhenThereIsSomethingToTakeBack()
+	{
+		var host = Game(MirasCrypt);
+		var page = Open(host);
+		await Button(page, "Undo").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/undo 4/1");
+		await Assert.That(Button(Open(Game(MirasCrypt with { Undo = false })), "Undo").HasAttribute("disabled")).IsTrue();
+		await Assert.That(Open(Game(Crypt)).FindAll(".ttop-tool").Select(tool => tool.TextContent.Trim())).IsEquivalentTo(["Select", "Point", "Measure"]);
+	}
+
+	[Test]
+	public async Task TheMeasureToolSaysHowFarItIs()
+	{
+		var page = Open(Game(Crypt));
+		await Button(page, "Measure").ClickAsync(new MouseEventArgs());
+		var shapes = new TabletopShapes(MapSpaces.Square);
+		foreach (var (x, y) in new[] { shapes.Centre(0, 0), shapes.Centre(3, 1) }) await page.InvokeAsync(() => Overlay(page).Pressed(x, y));
+		await Assert.That(page.Find(".ttop-note-tag").TextContent).IsEqualTo("3 squares");
+	}
+
+	[Test]
+	public async Task ATokenIsDressedWithAPictureThatIsInUseAndStandsOutOfItsRing()
+	{
+		var host = Game(MirasCrypt with { Tokens = [Ann with { Picture = "/ann.png" }, Goblin with { Yours = true }] });
+		var page = Open(host);
+		await Ask(page, "2");
+		await Item(page, "Picture and ring").ClickAsync(new MouseEventArgs());
+		await Assert.That(page.FindAll(".ttop-upload")).IsEmpty().Because("the reader may not add to the image library");
+		await page.Find(".ttop-pictures button[title='The picture of Ann Vale']").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/set 4/1/2/picture=/ann.png");
+		await page.Find(".ttop-swatches button[title=Green]").ClickAsync(new MouseEventArgs());
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/set 4/1/2/tone=green");
+
+		var dressed = Open(Game(MirasCrypt with { Tokens = [Ann with { Picture = "/ann.png", Cutout = true, Scale = 130 }] }));
+		await Assert.That(dressed.Find("[data-token='1'] .ttop-art--out").GetAttribute("style")).Contains("1.3");
 	}
 
 	[Test]

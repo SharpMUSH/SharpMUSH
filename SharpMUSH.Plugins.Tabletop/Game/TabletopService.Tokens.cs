@@ -24,7 +24,7 @@ public sealed partial class TabletopService
 		stage.InTurns ? Math.Max(0, await SpeedAsync(stage, token) - token.Moved) : TabletopBoard.FurthestWalk;
 
 	/// <summary>
-	/// Adds a token: a character's, or one the storyteller plays. While tokens take turns it is given its place among them. A character who
+	/// Adds a token: a character's, or one the storyteller plays, which looks like the last one of its kind and is unhurt. While tokens take turns it is given its place among them. A character who
 	/// has no part in the tabletop becomes a player of it.
 	/// </summary>
 	public ValueTask<Result<TabletopStage>> AddAsync(AnySharpObject actor, TabletopStage at, string name, AnySharpObject? character, int x, int y, bool hidden = false) =>
@@ -37,7 +37,10 @@ public sealed partial class TabletopService
 			if (who is not null && change.Stage.Tokens.FirstOrDefault(each => each.Character == who) is { } there) return change.Refuse($"{there.Name} is already on this stage.");
 			if (await grounds.AroundAsync(change.Stage, x, y) is not { } board || board.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
 
-			var token = NewToken(change, new TabletopToken("", Numbered(change.Stage, called), x, y) { Character = who, Hidden = hidden });
+			var token = NewToken(change, new TabletopToken("", who is null ? Next(change.Stage, called) : Numbered(change.Stage.Tokens, called), x, y) { Character = who, Hidden = hidden });
+			if (who is null && change.Stage.Tokens.LastOrDefault(each => each.Character is null && Family(each.Name).Name.Equals(Family(called).Name, StringComparison.OrdinalIgnoreCase)) is { } like)
+				token = token with { Size = like.Size, Speed = like.Speed, Range = like.Range, Picture = like.Picture, Cutout = like.Cutout, Scale = like.Scale, Tone = like.Tone, Bars = [.. like.Bars.Select(bar => bar with { Value = bar.Max })] };
+			else token = token with { Bars = await FirstBarsAsync(change.Stage, token) };
 			change.Stage = change.Stage with { Tokens = change.Stage.Tokens.Add(token) };
 			if (change.Stage.InTurns) change.Stage = change.Stage.With(token = token with { Order = await OrderAsync(change.Stage, token) });
 			change.Secret = hidden;
@@ -47,6 +50,16 @@ public sealed partial class TabletopService
 			return change.Stage;
 		});
 
+	/// <summary>The bars a new token starts with: those on offer for every one, but for what the rules have a bar for.</summary>
+	private async ValueTask<ImmutableArray<TabletopBar>> FirstBarsAsync(TabletopStage stage, TabletopToken token)
+	{
+		var given = (await rules.OfferedBarsAsync(stage)).Where(offered => offered.New).Select(offered => offered.Bar).ToList();
+		if (given.Count == 0) return [];
+		var ruled = (await rules.SheetAsync(stage with { Tokens = stage.Tokens.Add(token) }, token)).Bars.Select(bar => bar.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		// How a bar is changed is asked of whoever offers it, and isn't kept.
+		return [.. given.Where(bar => !ruled.Contains(bar.Name)).Take(MostOfEach).Select(bar => bar with { Steps = null, Command = null })];
+	}
+
 	/// <summary>The token with the next number of the tabletop.</summary>
 	private static TabletopToken NewToken(Change change, TabletopToken token)
 	{
@@ -55,13 +68,28 @@ public sealed partial class TabletopService
 	}
 
 	/// <summary>A name no other token has, so that everyone can tell two goblins apart: <c>Goblin</c>, <c>Goblin 2</c>.</summary>
-	private static string Numbered(TabletopStage stage, string name)
+	public static string Numbered(IEnumerable<TabletopToken> tokens, string name)
 	{
-		var taken = stage.Tokens.Select(token => token.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var taken = tokens.Select(token => token.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		if (!taken.Contains(name)) return name;
 		var number = 2;
 		while (taken.Contains($"{name} {number}")) number++;
 		return $"{name} {number}";
+	}
+
+	/// <summary>A name without the number after it, and that number: <c>Goblin 2</c> is the second Goblin.</summary>
+	private static (string Name, int? Number) Family(string name) =>
+		name.LastIndexOf(' ') is > 0 and var space && int.TryParse(name.AsSpan(space + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? (name[..space], number) : (name, null);
+
+	/// <summary>
+	/// The name of a new foe. After <c>Goblin</c>, or <c>Goblin 1</c>, comes <c>Goblin 2</c>, and a number that was given to one of them is
+	/// not given again while a later one is there. A name that is typed with a number keeps it when it is free.
+	/// </summary>
+	private static string Next(TabletopStage stage, string name)
+	{
+		if (Family(name).Number is not null) return Numbered(stage.Tokens, name);
+		var numbers = stage.Tokens.Select(token => Family(token.Name)).Where(token => token.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Select(token => token.Number ?? 1).ToList();
+		return numbers.Count == 0 ? name : Numbered(stage.Tokens, $"{name} {numbers.Max() + 1}");
 	}
 
 	/// <summary>Takes a token off its stage.</summary>
@@ -129,7 +157,7 @@ public sealed partial class TabletopService
 
 		await change.TellAsync($"{found.Name} leaves.", found, drawn: true);
 		await TakeOffAsync(change, found);
-		var sent = found with { Name = Numbered(there, found.Name), X = x, Y = y, Moved = 0, Order = null, Targets = [] };
+		var sent = found with { Name = Numbered(there.Tokens, found.Name), X = x, Y = y, Moved = 0, Order = null, Targets = [] };
 		if (there.InTurns) sent = sent with { Order = await OrderAsync(there with { Tokens = there.Tokens.Add(sent) }, sent) };
 		there = there with { Tokens = there.Tokens.Add(sent) };
 		change.Game = change.Game.With(there);
@@ -209,10 +237,13 @@ public sealed partial class TabletopService
 
 	/// <summary>Sets a bar of a token, or takes it away when <paramref name="bar"/> has a most of 0.</summary>
 	public ValueTask<Result<TabletopStage>> BarAsync(AnySharpObject actor, TabletopStage at, string token, TabletopBar bar) =>
-		WithTokenAsync(actor, at, token, false, (change, found) =>
+		WithTokenAsync(actor, at, token, false, async (change, found) =>
 		{
 			var at = Array.FindIndex([.. found.Bars], each => each.Name.Equals(bar.Name, StringComparison.OrdinalIgnoreCase));
-			if (at < 0 && found.Bars.Length >= MostOfEach) return ValueTask.FromResult<Result<TabletopStage>>(change.Refuse($"A token has {MostOfEach} bars at most."));
+			// A new one is written, and coloured, as whoever offers it has it.
+			if (at < 0 && (await rules.OfferedBarsAsync(change.Stage)).FirstOrDefault(each => each.Bar.Name.Equals(bar.Name, StringComparison.OrdinalIgnoreCase)) is { } offered)
+				bar = bar with { Name = offered.Bar.Name, Tone = bar.Tone ?? offered.Bar.Tone };
+			if (at < 0 && found.Bars.Length >= MostOfEach) return change.Refuse($"A token has {MostOfEach} bars at most.");
 			var bars = (at, bar.Max) switch
 			{
 				( < 0, <= 0) => found.Bars,
@@ -220,21 +251,24 @@ public sealed partial class TabletopService
 				(_, <= 0) => found.Bars.RemoveAt(at),
 				_ => found.Bars.SetItem(at, bar with { Tone = bar.Tone ?? found.Bars[at].Tone }),
 			};
-			return ValueTask.FromResult<Result<TabletopStage>>(change.Stage.With(found with { Bars = bars }));
+			return change.Stage.With(found with { Bars = bars });
 		});
 
 	/// <summary>Gives a token a condition, or with <paramref name="has"/> false takes it away.</summary>
 	public ValueTask<Result<TabletopStage>> ConditionAsync(AnySharpObject actor, TabletopStage at, string token, TabletopCondition condition, bool has) =>
-		WithTokenAsync(actor, at, token, false, (change, found) =>
+		WithTokenAsync(actor, at, token, false, async (change, found) =>
 		{
 			var at = Array.FindIndex([.. found.Conditions], each => each.Name.Equals(condition.Name, StringComparison.OrdinalIgnoreCase));
-			if (has == at >= 0) return ValueTask.FromResult<Result<TabletopStage>>(change.Stage);
-			if (has && found.Conditions.Length >= MostOfEach) return ValueTask.FromResult<Result<TabletopStage>>(change.Refuse($"A token has {MostOfEach} conditions at most."));
-			return ValueTask.FromResult<Result<TabletopStage>>(change.Stage.With(found with { Conditions = has ? found.Conditions.Add(condition) : found.Conditions.RemoveAt(at) }));
+			if (has == at >= 0) return change.Stage;
+			if (has && found.Conditions.Length >= MostOfEach) return change.Refuse($"A token has {MostOfEach} conditions at most.");
+			// It is written, and drawn, as the rules have it.
+			if (has && (await rules.OfferedAsync(change.Stage)).FirstOrDefault(each => each.Name.Equals(condition.Name, StringComparison.OrdinalIgnoreCase)) is { } offered)
+				condition = offered with { Hint = null, Command = null };
+			return change.Stage.With(found with { Conditions = has ? found.Conditions.Add(condition) : found.Conditions.RemoveAt(at) });
 		});
 
 	/// <summary>What <see cref="SetTokenAsync"/> sets.</summary>
-	public static readonly IReadOnlyList<string> TokenSettings = ["tone", "picture", "name", "hidden", "size", "speed", "sight", "order", "character"];
+	public static readonly IReadOnlyList<string> TokenSettings = ["tone", "picture", "cutout", "scale", "name", "hidden", "size", "speed", "sight", "order", "character"];
 
 	/// <summary>Sets one thing about a token; an empty value goes back to what the rules or the character say.</summary>
 	public ValueTask<Result<TabletopStage>> SetTokenAsync(AnySharpObject actor, TabletopStage at, string token, string setting, string value, AnySharpObject? character = null) =>
@@ -247,6 +281,11 @@ public sealed partial class TabletopService
 				case "tone": found = found with { Tone = none ? null : value }; break;
 				case "picture" when none || TabletopJson.Picture(value) is not null: found = found with { Picture = TabletopJson.Picture(value) }; break;
 				case "picture": return change.Refuse("A picture is an address that begins with https:// or with /.");
+				case "cutout" when none: found = found with { Cutout = null }; break;
+				case "cutout" when Yes(value) is { } cutout: found = found with { Cutout = cutout }; break;
+				case "cutout": return change.Refuse("A picture stands out of the ring, 1, or it doesn't, 0.");
+				case "scale" when none || number is >= TabletopJson.LeastScale and <= TabletopJson.MostScale: found = found with { Scale = (int?)number }; break;
+				case "scale": return change.Refuse($"A picture is {TabletopJson.LeastScale} to {TabletopJson.MostScale} percent of its size.");
 				case "name" when Unusable(value) is { } why: return change.Refuse(why);
 				case "name" when Name(value) is { } name:
 					if (change.Stage.Tokens.Any(each => each.Id != found.Id && each.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return change.Refuse($"Another token is called {name}.");

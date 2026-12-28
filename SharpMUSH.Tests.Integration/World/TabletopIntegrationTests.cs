@@ -207,8 +207,62 @@ public class TabletopIntegrationTests
 		await Assert.That(await Eval($"tabletop({table.Stage}/3,conditions) [tabletop({table.Stage}/3,bar/HP)]")).IsEqualTo("bound 9/20");
 		await RunAsync(table.Storyteller, "+tabletop/condition Wraith/bound=off");
 		await Assert.That(await Eval($"tabletop({table.Stage}/3,conditions)")).IsEqualTo("");
-		await Assert.That(await RunAsync(table.Ann, "+tabletop/bar Wraith/HP=0")).Contains("Only a storyteller");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/bar Wraith/HP=0")).Contains("Wraith isn't your token.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/condition Tired")).Contains($"{table.Ann.Name} is Tired.").Because("their own token is theirs to mark");
 		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/add Bob\\[pi()\\]=0,1")).Contains("A name can't hold any of");
+	}
+
+	[Test]
+	public async Task AStorytellerPutsDownAndMovesSeveralTokensAtOnceAndTakesOneCommandBack()
+	{
+		var table = await SetUpAsync();
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/add Goblin=0,2 1,2")).Contains("Goblin 1 is at 0,2 and Goblin 2 is at 1,2.");
+		await RunAsync(table.Storyteller, "+tabletop/set Goblin 1,Goblin 2/speed=7");
+		await RunAsync(table.Storyteller, "+tabletop/bar Goblin 2/HP=7/7");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/add Goblin=2,2")).Contains("Goblin 3 is at 2,2, token 5.").Because("the next of a kind takes the next number");
+		await Assert.That(await Eval($"tabletop({table.Stage}/5,speed) [tabletop({table.Stage}/5,bar/HP)]")).IsEqualTo("7 7/7").Because("it is like the last of its kind");
+
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/bar Goblin 1,Goblin 2,Goblin 3/HP=4/7")).Contains("Goblin 1 has HP 4/7, Goblin 2 has HP 4/7, and Goblin 3 has HP 4/7.");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/condition {table.Stage}/3,4/Prone")).Contains("Goblin 1 and Goblin 2 are Prone.");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/move Goblin 1,Goblin 2=2,1")).Contains("Goblin 1 is at 2,1 and Goblin 2 is at 3,1.").Because("the others keep their places beside the first");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/move Goblin 1,Nobody=2,1")).Contains("You see no token called Nobody.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/undo")).Contains("Only a storyteller");
+		await GodAsync($"@tabletop/place {table.Stage}/1=#{table.Storyteller.DbRef.Number},0,1");
+
+		// The last command first, all of what it did, and nothing of what others did since.
+		await RunAsync(table.Ann, "+tabletop/move 1,1");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/undo")).Contains("has moved since.");
+		await RunAsync(table.Ann, "+tabletop/move 0,1");
+		await RunAsync(table.Storyteller, "+tabletop/undo");
+		await RunAsync(table.Ann, "+tabletop/move 1,1");
+		await RunAsync(table.Storyteller, "+tabletop/undo");
+		await Assert.That($"{await PlaceAsync(table, "3")} {await PlaceAsync(table, "4")} {await PlaceAsync(table, "1")}").IsEqualTo("0,2 1,2 1,1");
+		await RunAsync(table.Storyteller, "+tabletop/undo");
+		await Assert.That(await Eval($"tabletop({table.Stage}/3,conditions)/[tabletop({table.Stage}/4,conditions)]/[tabletop({table.Stage}/3,bar/HP)]")).IsEqualTo("//4/7");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/remove Goblin 1,Goblin 3")).Contains("Goblin 1 and Goblin 3 are gone.");
+		await RunAsync(table.Storyteller, "+tabletop/undo");
+		await Assert.That(await Eval($"words(tabletoptokens({table.Stage}))")).IsEqualTo("5");
+	}
+
+	[Test]
+	public async Task DistancesAreMeasuredBetweenTokensAndSquares()
+	{
+		var table = await SetUpAsync();
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/measure 4,1")).Contains($"{table.Ann.Name} and 4,1 are 4 squares apart.");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/measure {table.Ann.Name}={table.Bob.Name}")).Contains("are 3 squares apart.");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/measure 0,0=0,1")).Contains("0,0 and 0,1 are 1 square apart.");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/measure 0,1")).Contains("You have no token here to measure from.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/measure Nobody")).Contains("There is no token or square Nobody.");
+		await Assert.That(await Eval($"tabletopdistance({table.Stage}/1,{table.Stage}/4%,2)")).IsEqualTo("4").Because("a comma in a square is escaped, as in any argument");
+	}
+
+	[Test]
+	public async Task AStorytellerSeesTheStageAsAPlayerSeesIt()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, "+tabletop/add/hidden Wraith=1,0");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/as {table.Ann.Name}")).Contains(table.Ann.Name).And.DoesNotContain("Wraith");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/as {table.Storyteller.Name}")).Contains("Only a storyteller");
 	}
 
 	[Test]
@@ -227,6 +281,38 @@ public class TabletopIntegrationTests
 		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/set 2/character={table.Ann.Name}")).Contains($"{table.Ann.Name} is already ");
 		await Assert.That(await RunAsync(table.Ann, "+tabletop/set tone=red")).DoesNotContain("Only a storyteller");
 		await Assert.That(await RunAsync(table.Ann, "+tabletop/set 1/speed=99")).Contains("Only a storyteller");
+	}
+
+	[Test]
+	public async Task BarsAndConditionsComeFromPackagesAndRulesAlone()
+	{
+		var table = await SetUpAsync();
+		var offered = $"think <[tabletop({table.Stage},bars)]/[tabletop({table.Stage},conditions)]>";
+		await Assert.That(await RunAsync(table.Storyteller, offered)).StartsWith("<HP/Blinded|").Because("the package fills its own slots for a game without a system");
+		await RunAsync(table.Storyteller, "+tabletop/add Goblin=1,1");
+		await RunAsync(table.Storyteller, "+tabletop/bar Goblin/hp=-3");
+		await Assert.That(await Eval($"tabletop({table.Stage}/3,bars) [tabletop({table.Stage}/3,bar/HP)]")).IsEqualTo("HP 7/10").Because("a bar the token hasn't is counted from how it is offered");
+
+		var package = (await Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("tabletop")).Single(each => each.Ref == "tabletop").Objid;
+		try
+		{
+			await GodAsync($"&DATA`CONFIG`BARS {package}=0");
+			await GodAsync($"&DATA`CONFIG`CONDITIONS {package}=0");
+			await GodAsync($"@tabletop/refresh {table.Id}");
+			await Assert.That(await RunAsync(table.Storyteller, offered)).IsEqualTo("</>").Because("the tabletop has none of its own");
+		}
+		finally
+		{
+			await GodAsync($"&DATA`CONFIG`BARS {package}=1");
+			await GodAsync($"&DATA`CONFIG`CONDITIONS {package}=1");
+		}
+
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`BARS {table.Map}=lit([{{\"name\":\"Stress\",\"max\":9,\"value\":0,\"new\":1}},{{\"name\":\"Armour\",\"max\":2,\"steps\":\"1\",\"command\":\"+mark <token>=<change>\"}}])");
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`CONDITIONS {table.Map}=Vulnerable|Hidden");
+		await GodAsync($"@tabletop/refresh {table.Id}");
+		await Assert.That(await RunAsync(table.Storyteller, offered)).IsEqualTo("<Stress|Armour/Vulnerable|Hidden>").Because("the basic ones stay out of the way of rules");
+		await RunAsync(table.Storyteller, "+tabletop/add Skeleton=0,1");
+		await Assert.That(await Eval($"tabletop({table.Stage}/4,bars) [tabletop({table.Stage}/4,bar/Stress)]")).IsEqualTo("Stress 0/9").Because("a new token gets the bars that every new one has");
 	}
 
 	[Test]

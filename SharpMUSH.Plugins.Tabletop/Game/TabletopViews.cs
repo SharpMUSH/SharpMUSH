@@ -37,6 +37,7 @@ public sealed partial class TabletopViews(TabletopService service, TabletopSight
 	{
 		var runs = await reader.RunsAsync(stage);
 		var seen = await reader.SeenAsync(stage, cancellationToken);
+		var (bars, conditions) = (await rules.OfferedBarsAsync(stage, cancellationToken), await rules.OfferedAsync(stage, cancellationToken));
 		var tokens = new List<TokenView>();
 		foreach (var token in stage.Tokens.Where(token => seen.Tokens.Contains(token.Id))) tokens.Add(await TokenAsync(token));
 
@@ -59,18 +60,34 @@ public sealed partial class TabletopViews(TabletopService service, TabletopSight
 			seen.Tokens.Contains(stage.Turn ?? "") ? stage.Turn : null, space, (await rules.DiagonalAsync(stage, cancellationToken)).ToString().ToLowerInvariant(),
 			stage.Sight, stage.Open, tokens, [.. stage.Order().Where(token => seen.Tokens.Contains(token.Id)).Select(token => token.Id)], [.. doors.Values],
 			seen.Squares is { } squares ? Runs(squares) : null, [.. walls.Where(wall => !doors.ContainsKey((wall.X, wall.Y, wall.Dx, wall.Dy)))],
-			runs ? rules.Problems(stage.Tabletop) : []);
+			runs ? rules.Problems(stage.Tabletop) : [], runs || tokens.Any(token => token.Yours) ? [.. bars.Select(offered => Bar(offered.Bar, true, true))] : [],
+			runs || tokens.Any(token => token.Yours) ? [.. conditions.Select(condition => Condition(condition, true, true))] : [],
+			runs && reader.Who is { } storyteller && service.Undoes(storyteller, stage));
 
 		async ValueTask<TokenView> TokenAsync(TabletopToken token)
 		{
 			var sheet = await rules.SheetAsync(stage, token, cancellationToken);
 			var sized = await service.SizedAsync(stage, token);
 			var yours = runs || await reader.PlaysAsync(token);
-			return new TokenView(token.Id, token.Name, token.X, token.Y, sized.Size ?? 1, yours, token.Hidden, token.Picture ?? sheet.Picture ?? await (token.Character is { } played ? rules.PortraitAsync(played, cancellationToken) : ValueTask.FromResult<string?>(null)), token.Tone,
+			return new TokenView(token.Id, token.Name, token.X, token.Y, sized.Size ?? 1, yours, token.Hidden, token.Picture ?? sheet.Picture ?? await (token.Character is { } played ? rules.PortraitAsync(played, cancellationToken) : ValueTask.FromResult<string?>(null)),
+				token.Cutout ?? sheet.Cutout ?? false, token.Scale ?? sheet.Scale ?? 100, runs ? token.Character : null, token.Tone,
 				stage.InTurns && yours ? await service.LeftAsync(stage, token) : null,
-				[.. (await rules.BarsAsync(stage, token, cancellationToken)).Select(bar => new BarView(bar.Name, bar.Value, bar.Max, bar.Tone))],
-				[.. (await rules.ConditionsAsync(stage, token, cancellationToken)).Select(condition => new ConditionView(condition.Name, condition.Icon, condition.Tone))],
+				[.. (await rules.BarsAsync(stage, token, cancellationToken)).Select(bar => Bar(bar, token.Bars.Contains(bar), yours))],
+				[.. (await rules.ConditionsAsync(stage, token, cancellationToken)).Select(condition => Condition(condition, token.Conditions.Contains(condition), yours))],
 				[.. token.Targets.Where(seen.Tokens.Contains)]);
+		}
+
+		// How one is changed, and what it means, is said by the token's own, else by whoever offers one of that name.
+		BarView Bar(TabletopBar bar, bool own, bool changes)
+		{
+			var offered = bars.FirstOrDefault(each => each.Bar.Name.Equals(bar.Name, StringComparison.OrdinalIgnoreCase))?.Bar;
+			return new BarView(bar.Name, bar.Value, bar.Max, bar.Tone ?? offered?.Tone, own, Steps(bar.Steps ?? offered?.Steps), changes ? bar.Command ?? offered?.Command : null);
+		}
+
+		ConditionView Condition(TabletopCondition condition, bool own, bool changes)
+		{
+			var offered = conditions.FirstOrDefault(each => each.Name.Equals(condition.Name, StringComparison.OrdinalIgnoreCase));
+			return new ConditionView(condition.Name, condition.Icon ?? offered?.Icon, condition.Tone ?? offered?.Tone, own, condition.Hint ?? offered?.Hint, changes ? condition.Command ?? offered?.Command : null);
 		}
 
 		void Doors(TabletopBoard board)
@@ -135,6 +152,11 @@ public sealed partial class TabletopViews(TabletopService service, TabletopSight
 			}), action.Icon, action.Tone, action.Hint, action.NeedsTarget));
 		return new ChoiceView(token.Id, [.. squares.Select(step => (int[])[step.Key.X, step.Key.Y, (int)Math.Round(step.Value.Cost * 100), index[step.Value.From]])], others, [.. actions]);
 	}
+
+	/// <summary>The amounts one press changes a bar by, when whoever brings it names none.</summary>
+	private static readonly double[] UsualSteps = [1, 5];
+
+	private static double[] Steps(string? steps) => steps is null ? UsualSteps : [.. steps.Split(' ').Select(step => double.Parse(step, System.Globalization.CultureInfo.InvariantCulture))];
 
 	/// <summary>What stands for names and addresses in a button's command. All are filled in at once, so a name that holds one is left as it is.</summary>
 	[GeneratedRegex("<token>|<targets>|<stage>|<address>")]

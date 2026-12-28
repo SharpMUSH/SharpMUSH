@@ -1,0 +1,188 @@
+@inherits TabletopPart
+
+@* The menu of a right-click, the menu key or a long press: of a token, a door or the ground. A menu within it opens beside it, or in its place on a
+   narrow page, and stays open while conditions are ticked. tabletop.js puts it at the pointer, and moves through it with the arrow keys. *@
+<div class="ttop-menu" popover="auto" data-ttop-menu data-sub="@(Menu.Sub is null ? null : "")">
+    <div class="ttop-items" role="menu" aria-label="@Title">
+        <p class="ttop-menu-head" aria-hidden="true">@Title</p>
+        @foreach (var item in Items)
+        {
+            <button @key="item.Label" type="button" class="@(item.Bad ? "ttop-item ttop-item--bad" : "ttop-item")" role="@(item.Ticked is null ? "menuitem" : "menuitemcheckbox")" aria-checked="@(item.Ticked is { } ticked ? ticked ? "true" : "false" : null)"
+                    aria-haspopup="@(item.Sub is null ? null : "menu")" aria-expanded="@(item.Sub is null ? null : Menu.Sub == item.Sub ? "true" : "false")" disabled="@Busy" @onclick="() => PickAsync(item)">
+                <span class="ttop-item-name">@item.Label</span>
+                <span class="ttop-item-more" aria-hidden="true">@(item.Sub is not null ? "›" : item.Ticked == true ? "✓" : null)</span>
+            </button>
+        }
+    </div>
+    @if (Menu.Sub is not null)
+    {
+        <div class="ttop-items ttop-items--sub" role="menu" aria-label="@Text(Menu.Sub)">
+            <button type="button" class="ttop-item ttop-back" role="menuitem" @onclick="() => Open(null)"><span aria-hidden="true">‹</span> @Text("backTo")</button>
+            @if (Menu.Sub == "conditions")
+            {
+                @foreach (var condition in Offered)
+                {
+                    var state = Has(condition.Name);
+                    <button @key="condition.Name" type="button" class="ttop-item" role="menuitemcheckbox" aria-checked="@(state ? "true" : "false")" disabled="@(Busy || !condition.Changes)" title="@(condition.Hint ?? (condition.Changes ? null : Text("fromRules")))"
+                            @onclick="() => DoAsync(() => Table.ConditionAsync(Ids, condition.Name, !state))">
+                        <span class="ttop-item-mark" style="@Tone(condition.Tone, "--mark-tone")"><TabletopConditionMark Host="Host" Condition="condition" /></span>
+                        <span class="ttop-item-name">@condition.Name</span>
+                        <span class="ttop-item-more" aria-hidden="true">@(state ? "✓" : null)</span>
+                    </button>
+                }
+            }
+            else
+            {
+                @foreach (var bar in OfferedBars)
+                {
+                    var had = Tokens.All(token => token.Bars.Any(has => TabletopTable.Same(has.Name, bar.Name)));
+                    <button @key="bar.Name" type="button" class="ttop-item" role="menuitemcheckbox" aria-checked="@(had ? "true" : "false")" disabled="@(Busy || (had && !bar.Own))" title="@(had && !bar.Own ? Text("fromRules") : null)"
+                            @onclick="() => DoAsync(() => had ? Table.DropBarAsync(Ids, bar.Name) : Table.GiveBarAsync(Ids, bar))">
+                        <span class="ttop-item-dot" style="@Tone(bar.Tone, "--bar-tone")" aria-hidden="true"></span>
+                        <span class="ttop-item-name">@bar.Name</span>
+                        <span class="ttop-item-more" aria-hidden="true">@(had ? "✓" : null)</span>
+                    </button>
+                    @if (had && bar.Changes)
+                    {
+                        <div @key="@(bar.Name + "+")" class="ttop-steps"><TabletopSteps Host="Host" Table="Table" Words="Words" Bar="bar" Tokens="Ids" Class="ttop-step" Role="menuitem" /></div>
+                    }
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TabletopMenu Menu { get; set; } = default!;
+
+    /// <summary>The menu was drawn, and can be put at the pointer.</summary>
+    [Parameter] public EventCallback OnReady { get; set; }
+
+    /// <param name="Act">What it does; null for one that opens <paramref name="Sub"/>.</param>
+    /// <param name="Ticked">Whether it has a tick; null for one that is none to be ticked.</param>
+    /// <param name="Bad">Whether it takes something away.</param>
+    private sealed record Item(string Label, Func<Task>? Act, bool? Ticked = null, string? Sub = null, bool Bad = false);
+
+    private TabletopMenu? _shown;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shown == Menu) return Task.CompletedTask;
+        _shown = Menu;
+        return OnReady.InvokeAsync();
+    }
+
+    private TokenView? Asked => Menu.Of == TabletopMenuOf.Token ? Table.Token(Menu.Id) : null;
+
+    private DoorView? Door => Menu.Of == TabletopMenuOf.Door ? Table.View?.Doors.FirstOrDefault(door => $"{door.X},{door.Y},{door.Side}" == Menu.Id) : null;
+
+    /// <summary>What the menu is about: every chosen token when it was opened on one of them, else that one alone.</summary>
+    private IReadOnlyList<TokenView> Tokens => Asked is not { } token ? [] : Table.Picked.Contains(token.Id) ? Table.PickedTokens : [token];
+
+    private IReadOnlyList<string> Ids => [.. Tokens.Select(token => token.Id)];
+
+    private string Title => Menu.Of switch
+    {
+        TabletopMenuOf.Token => Tokens is [var one] ? one.Name : Text("several", Tokens.Count),
+        TabletopMenuOf.Door => Text("door-" + (Door?.State ?? "closed")),
+        _ => Text("square-at", Menu.X, Menu.Y),
+    };
+
+    private IEnumerable<Item> Items => Menu.Of switch
+    {
+        TabletopMenuOf.Token => Asked is { } token ? ForToken(token) : [],
+        TabletopMenuOf.Door => Door is { } door ? ForDoor(door) : [],
+        _ => ForGround(),
+    };
+
+    /// <summary>The reader's one chosen token, when it is another than this: what can aim and be measured from.</summary>
+    private TokenView? Other(TokenView token) => Table.ChosenToken is { Yours: true } chosen && chosen.Id != token.Id ? chosen : null;
+
+    private IEnumerable<Item> ForToken(TokenView token)
+    {
+        var (view, ids) = (Table.View!, Ids);
+        if (Other(token) is { } mine)
+        {
+            yield return new Item(Text("aimAt", mine.Name), () => Table.AimAsync(mine, token.Id), mine.Targets.Contains(token.Id));
+            yield return new Item(Text("measureTo"), () => Measure(mine.X, mine.Y));
+        }
+        if (token.Yours)
+        {
+            if (Offered.Any()) yield return new Item(Text("conditions"), null, Sub: "conditions");
+            if (OfferedBars.Any()) yield return new Item(Text("bars"), null, Sub: "bars");
+            if (ids.Count == 1)
+            {
+                yield return new Item(Text("dress"), () => { Table.Dressed = token.Id; return Task.CompletedTask; });
+            }
+        }
+        if (!view.Runs) yield break;
+        if (view.Order.Count > 0 && ids.Count == 1 && view.Turn != token.Id) yield return new Item(Text("giveTurn"), () => Table.DoAsync($"turn {view.Id}/{token.Id}"));
+        var hidden = Tokens.All(each => each.Hidden);
+        yield return new Item(Text("newHidden"), () => Table.SetAsync(ids, "hidden", hidden ? "0" : "1"), hidden);
+        yield return new Item(Text("remove"), () => Table.RemoveAsync(ids), Bad: true);
+    }
+
+    private IEnumerable<Item> ForDoor(DoorView door)
+    {
+        yield return new Item(Text(door.State == "open" ? "door-shut" : "door-swing"), () => Table.SwingAsync(door));
+        if (!Table.View!.Runs) yield break;
+        yield return new Item(Text("door-lock"), () => Table.DoorAsync(door, door.State == "locked" ? "closed" : "locked"), door.State == "locked");
+        yield return new Item(Text("door-hide"), () => Table.DoorAsync(door, door.State == "secret" ? "closed" : "secret"), door.State == "secret");
+        if (!door.Map) yield return new Item(Text("door-remove"), () => Table.DoorAsync(door, "none"), Bad: true);
+    }
+
+    private IEnumerable<Item> ForGround()
+    {
+        if (Table.View!.Runs)
+        {
+            foreach (var kind in Table.Kinds)
+                yield return new Item(Text("addKind", kind), () => { Table.NewName = kind; return Table.AddAsync(Menu.X, Menu.Y); });
+            yield return new Item(Text("addOther"), () => { if (Table.Tool != TabletopTool.Add) Table.Take(TabletopTool.Add); return Task.CompletedTask; });
+            if (Menu.Wall is { } wall) yield return new Item(Text("addDoor"), () => Table.DoorAsync(wall));
+        }
+        if (Table.PickedTokens is { Count: > 0 } picked && picked.All(token => token.Yours))
+            yield return new Item(picked is [var one] ? Text("moveHere", one.Name) : Text("moveAllHere", picked.Count), () => Table.MoveAsync(Table.Picked, Menu.X, Menu.Y));
+        yield return new Item(Text("pointHere"), () => Table.PingAsync(Menu.X, Menu.Y));
+        yield return new Item(Text("measureHere"), () => Measure(Menu.X, Menu.Y));
+    }
+
+    private Task Measure(int x, int y)
+    {
+        if (Table.Tool != TabletopTool.Measure) Table.Take(TabletopTool.Measure);
+        Table.MeasuredFrom = (x, y);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The conditions there are to tick, those on offer and what the tokens have besides: each as the tokens have it, when one does.</summary>
+    private IEnumerable<ConditionView> Offered => Known(Table.View?.Conditions ?? [], Tokens.SelectMany(token => token.Conditions), condition => condition.Name, condition => condition.Own);
+
+    /// <summary>The bars there are to give and change, put together as the conditions are.</summary>
+    private IEnumerable<BarView> OfferedBars => Known(Table.View?.Bars ?? [], Tokens.SelectMany(token => token.Bars), bar => bar.Name, bar => bar.Own);
+
+    private static IEnumerable<T> Known<T>(IEnumerable<T> offered, IEnumerable<T> had, Func<T, string> name, Func<T, bool> own)
+    {
+        // What the rules gave one of them is theirs, whatever the others were given here.
+        var each = had.OrderBy(own).ToList();
+        return offered.Select(one => each.Find(has => TabletopTable.Same(name(has), name(one))) ?? one).Concat(each).DistinctBy(name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private bool Has(string condition) => Tokens.Count > 0 && Tokens.All(token => token.Conditions.Any(has => TabletopTable.Same(has.Name, condition)));
+
+    private void Open(string? sub)
+    {
+        Table.Menu = Menu with { Sub = sub };
+        Table.Tell();
+    }
+
+    private async Task PickAsync(Item item)
+    {
+        if (item.Act is null)
+        {
+            Open(Menu.Sub == item.Sub ? null : item.Sub);
+            return;
+        }
+        // The menu goes first: what it does may take a moment.
+        Table.Menu = null;
+        await DoAsync(item.Act);
+    }
+}

@@ -1,0 +1,18 @@
+@* A condition's icon, as whoever brings the condition names it: one of the map's, or a picture by its address. Without one, its first letters. *@
+@if (Condition.Icon is { } address && (address.StartsWith('/') || address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+{
+    <img src="@address" alt="" draggable="false" />
+}
+else if (Host.IconSvg(Condition.Icon) is { } icon)
+{
+    <svg viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)icon)</svg>
+}
+else
+{
+    @TabletopFace.Letters(Condition.Name)
+}
+
+@code {
+    [Parameter, EditorRequired] public IMapOverlayHost Host { get; set; } = default!;
+    [Parameter, EditorRequired] public ConditionView Condition { get; set; } = default!;
+}

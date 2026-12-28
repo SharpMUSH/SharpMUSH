@@ -1,9 +1,17 @@
-// The pointer's side of the tabletop overlay: dragging tokens, and saying which point of the map was pressed.
+// The pointer's side of the tabletop: dragging tokens, drawing a box round them, opening menus, and saying which point of the map was pressed.
 // A point is told in the units the map is drawn in, which the drawing's own matrix gives at any zoom.
 export function open(root, dotNet) {
     const slack = 5;
+    const longPress = 500;
+    const frame = root.closest(".map-frame") ?? root;
     let drag = null;
+    let box = null;
+    let press = null;
     let over = 0;
+
+    const on = (event, selector) => event.target instanceof Element ? event.target.closest(selector) : null;
+    const menu = () => root.querySelector("[data-ttop-menu]");
+    const card = () => root.querySelector("[data-ttop-card]");
 
     function point(event) {
         const ground = root.querySelector("svg");
@@ -11,33 +19,92 @@ export function open(root, dotNet) {
         return matrix && new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
     }
 
-    function tell(name, at, ...more) {
-        if (at) dotNet.invokeMethodAsync(name, ...more, at.x, at.y).catch(() => { });
+    function call(name, ...given) {
+        return dotNet.invokeMethodAsync(name, ...given).catch(() => { /* The page is going away. */ });
     }
 
     function hover(at, token) {
         const now = performance.now();
-        if (now - over < 60) return;
+        if (!at || now - over < 60) return;
         over = now;
-        tell("Over", at, token);
+        call("Over", token, at.x, at.y);
+    }
+
+    /** The click that ends a drag or a long press is no press on what is under it. */
+    function swallow() {
+        const eat = (click) => { click.stopPropagation(); click.preventDefault(); };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 350);
+    }
+
+    function ask(event, token, door) {
+        const at = point(event) ?? { x: 0, y: 0 };
+        call("Asked", token, door, at.x, at.y, event.clientX, event.clientY);
+    }
+
+    // A phone that has no right-click: a finger that stays where it is opens the menu.
+    function wait(event, token, door) {
+        if (event.pointerType !== "touch") return;
+        stopWaiting();
+        const { clientX, clientY } = event;
+        press = { pointer: event.pointerId, x: clientX, y: clientY, timer: setTimeout(() => {
+            press = null;
+            giveUp();
+            swallow();
+            ask({ clientX, clientY }, token, door);
+        }, longPress) };
+    }
+
+    function stopWaiting() {
+        if (press) clearTimeout(press.timer);
+        press = null;
     }
 
     function down(event) {
-        const token = event.target.closest("[data-token]");
-        if (!token || event.button !== 0) return;
-        // The map would take the press for the start of its own drag.
-        event.stopPropagation();
-        // A second finger takes nothing from the first.
-        if (drag || token.dataset.movable !== "true") return;
-        const at = point(event);
-        if (!at) return;
-        drag = { token, id: token.dataset.token, pointer: event.pointerId, x: event.clientX, y: event.clientY, offX: Number(token.dataset.x) - at.x, offY: Number(token.dataset.y) - at.y, moved: false };
-        token.setPointerCapture(event.pointerId);
+        // A second finger is a pinch, and ends whatever the first began.
+        if (event.pointerType === "touch" && !event.isPrimary) {
+            stopWaiting();
+            return;
+        }
+        if (event.button !== 0 || root.contains(event.target) && on(event, "[popover]")) return;
+        const token = on(event, "[data-token]");
+        if (token) {
+            // The map would take the press for the start of its own drag.
+            event.stopPropagation();
+            wait(event, token.dataset.token, null);
+            if (drag || token.dataset.movable !== "true") return;
+            const at = point(event);
+            if (!at) return;
+            const others = "picked" in token.dataset ? [...root.querySelectorAll("[data-token][data-picked]")].filter((other) => other !== token) : [];
+            drag = { token, all: [token, ...others], id: token.dataset.token, pointer: event.pointerId, x: event.clientX, y: event.clientY, offX: Number(token.dataset.x) - at.x, offY: Number(token.dataset.y) - at.y, moved: false };
+            token.setPointerCapture(event.pointerId);
+            return;
+        }
+        const door = on(event, "[data-door]");
+        wait(event, null, door ? door.dataset.door : null);
+        if (event.shiftKey && root.dataset.box && !door) {
+            const at = point(event);
+            if (!at) return;
+            event.stopPropagation();
+            event.preventDefault();
+            const drawn = document.createElement("div");
+            drawn.className = "ttop-box";
+            root.append(drawn);
+            box = { drawn, at, x: event.clientX, y: event.clientY, pointer: event.pointerId, frame: root.getBoundingClientRect() };
+            frame.setPointerCapture(event.pointerId);
+        }
     }
 
     function move(event) {
+        if (press && event.pointerId === press.pointer && Math.hypot(event.clientX - press.x, event.clientY - press.y) > slack) stopWaiting();
+        if (box && event.pointerId === box.pointer) {
+            event.stopPropagation();
+            const [left, top] = [Math.min(box.x, event.clientX), Math.min(box.y, event.clientY)];
+            box.drawn.style.cssText = `left:${left - box.frame.left}px;top:${top - box.frame.top}px;width:${Math.abs(event.clientX - box.x)}px;height:${Math.abs(event.clientY - box.y)}px`;
+            return;
+        }
         if (!drag) {
-            if (event.target.closest("[data-reach]")) hover(point(event), null);
+            if (on(event, "[data-reach], [data-press], [data-token]")) hover(point(event), null);
             return;
         }
         if (event.pointerId !== drag.pointer) return;
@@ -45,45 +112,186 @@ export function open(root, dotNet) {
         if (!drag.moved && Math.hypot(east, south) < slack) return;
         if (!drag.moved) {
             drag.moved = true;
-            drag.token.classList.add("ttop-token--held");
-            dotNet.invokeMethodAsync("Held", drag.id).catch(() => { });
+            for (const token of drag.all) token.classList.add("ttop-token--held");
+            root.classList.add("ttop--dragging");
+            call("Held", drag.id);
         }
-        drag.token.style.translate = `calc(-50% + ${east}px) calc(-50% + ${south}px)`;
+        for (const token of drag.all) token.style.translate = `calc(-50% + ${east}px) calc(-50% + ${south}px)`;
         const at = point(event);
         if (at) hover({ x: at.x + drag.offX, y: at.y + drag.offY }, drag.id);
     }
 
-    async function up(event) {
-        if (!drag || event.pointerId !== drag.pointer) return;
+    function letGo(held) {
+        root.classList.remove("ttop--dragging");
+        for (const token of held.all) {
+            token.classList.remove("ttop-token--held");
+            token.style.translate = "";
+        }
+    }
+
+    /** Puts what is dragged back where it was. */
+    function giveUp() {
         const held = drag;
         drag = null;
+        if (!held?.moved) return;
+        letGo(held);
+        call("Dropped", held.id, null, null);
+    }
+
+    async function up(event) {
+        if (press?.pointer === event.pointerId) stopWaiting();
+        if (box && event.pointerId === box.pointer) {
+            const [drawn, from, to] = [box.drawn, box.at, point(event)];
+            box = null;
+            drawn.remove();
+            swallow();
+            if (to && event.type === "pointerup") call("Boxed", Math.min(from.x, to.x), Math.min(from.y, to.y), Math.max(from.x, to.x), Math.max(from.y, to.y));
+            return;
+        }
+        if (!drag || event.pointerId !== drag.pointer) return;
+        const held = drag;
+        const at = event.type === "pointerup" ? point(event) : null;
+        if (!at) {
+            giveUp();
+            return;
+        }
+        drag = null;
         if (!held.moved) return;
-        // The click that ends a drag is no choice of the token.
-        const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
-        window.addEventListener("click", swallow, { capture: true, once: true });
-        setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
-        const at = event.type === "pointerup" && point(event);
-        try {
-            if (at) await dotNet.invokeMethodAsync("Dropped", held.id, at.x + held.offX, at.y + held.offY);
-        } catch { /* The page is going away. */ }
-        held.token.classList.remove("ttop-token--held");
-        held.token.style.translate = "";
+        swallow();
+        await call("Dropped", held.id, at.x + held.offX, at.y + held.offY);
+        letGo(held);
     }
 
     function click(event) {
-        if (event.target.closest("[data-press]")) tell("Pressed", point(event));
+        if (!on(event, "[data-press]")) return;
+        const at = point(event);
+        if (at) call("Pressed", at.x, at.y);
     }
 
     function touch(event) {
-        if (event.target.closest("[data-token]")) event.stopPropagation();
+        if (on(event, "[data-token]")) event.stopPropagation();
+    }
+
+    /** With Shift the browser's own menu opens, as everywhere in the portal. */
+    function context(event) {
+        if (event.shiftKey || !event.target.isConnected || on(event, "[popover]")) return;
+        const row = on(event, "[data-token-row]");
+        if (!row && !frame.contains(event.target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        // A long press asked already.
+        if (!press && event.pointerType === "touch") return;
+        stopWaiting();
+        giveUp();
+        const token = on(event, "[data-token]");
+        ask(event, row ? row.dataset.tokenRow : token ? token.dataset.token : null, on(event, "[data-door]")?.dataset.door ?? null);
     }
 
     function key(event) {
         // The page would scroll.
-        if (event.key.startsWith("Arrow") && event.target.closest("[data-token]") || event.key === " " && event.target.closest(".ttop-door")) event.preventDefault();
+        if (event.key.startsWith("Arrow") && on(event, "[data-token]") || event.key === " " && on(event, ".ttop-door")) event.preventDefault();
     }
 
-    const listeners = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["click", click], ["touchstart", touch], ["touchmove", touch], ["keydown", key]];
-    for (const [name, listener] of listeners) root.addEventListener(name, listener, { passive: name !== "keydown" && name !== "pointerdown" });
-    return { dispose() { for (const [name, listener] of listeners) root.removeEventListener(name, listener); } };
+    function shortcut(event) {
+        const typing = on(event, "input, textarea, select, [contenteditable]");
+        if (event.defaultPrevented || typing || menu()?.matches(":popover-open") || document.querySelector("[role=dialog]")) return;
+        if (event.key === "Escape") {
+            if (drag?.moved) giveUp();
+            else call("Escaped");
+        } else if (event.key.toLowerCase() === "z" && (event.ctrlKey || event.metaKey) && !event.shiftKey && root.dataset.undo) {
+            event.preventDefault();
+            call("Undone");
+        }
+    }
+
+    function steer(event) {
+        const list = on(event, "[role=menu]");
+        const opened = menu();
+        if (!opened || !list || !opened.contains(list)) return;
+        const items = [...list.querySelectorAll("button:not(:disabled)")].filter((item) => item.offsetParent);
+        const at = items.indexOf(document.activeElement);
+        const go = (index) => { event.preventDefault(); items[(index + items.length) % items.length]?.focus(); };
+        if (event.key === "ArrowDown") go(at + 1);
+        else if (event.key === "ArrowUp") go(at - 1);
+        else if (event.key === "Home") go(0);
+        else if (event.key === "End") go(items.length - 1);
+        else if (event.key === "ArrowRight" && document.activeElement?.getAttribute("aria-haspopup")) { event.preventDefault(); document.activeElement.click(); }
+        else if (event.key === "ArrowLeft" && list.classList.contains("ttop-items--sub")) { event.preventDefault(); opened.querySelector("[aria-expanded=true]")?.focus(); }
+    }
+
+    // The card follows what Blazor says of it. One that comes while a menu is open waits, so it never covers the menu.
+    function settle() {
+        const at = card();
+        if (!at?.isConnected || !at.showPopover) return;
+        const wanted = at.dataset.open === "true";
+        if (at.matches(":popover-open") !== wanted && !(wanted && menu()?.matches(":popover-open"))) at.togglePopover(wanted);
+    }
+    const watcher = new MutationObserver(settle);
+    watcher.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-open"] });
+    settle();
+
+    const listeners = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["touchstart", touch], ["touchmove", touch], ["keydown", key]];
+    // Before the map's own listeners, which are on the same element.
+    for (const [name, listener] of listeners) frame.addEventListener(name, listener, { capture: true, passive: name !== "keydown" && name !== "pointerdown" });
+    root.addEventListener("click", click);
+    root.addEventListener("keydown", steer);
+    document.addEventListener("contextmenu", context, { capture: true });
+    window.addEventListener("keydown", shortcut);
+
+    return {
+        /** Shows the menu that was just drawn at a point of the window, and wholly in it. */
+        menu(key, left, top) {
+            const shown = menu();
+            if (!shown?.showPopover) return;
+            const fresh = !shown.matches(":popover-open");
+            if (fresh) {
+                const closed = (event) => {
+                    if (event.newState !== "closed") return;
+                    shown.removeEventListener("toggle", closed);
+                    call("MenuClosed", key);
+                    settle();
+                };
+                shown.addEventListener("toggle", closed);
+                shown.showPopover();
+            }
+            const { width, height } = shown.getBoundingClientRect();
+            shown.style.left = `${Math.max(8, Math.min(left, innerWidth - width - 8))}px`;
+            shown.style.top = `${Math.max(8, Math.min(top, innerHeight - height - 8))}px`;
+            const lists = shown.querySelectorAll("[role=menu]");
+            if (fresh || lists.length > 1 && !lists[1].contains(document.activeElement)) [...lists[lists.length - 1].querySelectorAll("button:not(:disabled)")].find((item) => item.offsetParent)?.focus({ preventScroll: true });
+        },
+        /** Where a menu goes that the card opens. */
+        under() {
+            const at = card()?.getBoundingClientRect();
+            return at ? [at.left, at.bottom + 4] : null;
+        },
+        dispose() {
+            stopWaiting();
+            watcher.disconnect();
+            for (const [name, listener] of listeners) frame.removeEventListener(name, listener, { capture: true });
+            root.removeEventListener("click", click);
+            root.removeEventListener("keydown", steer);
+            document.removeEventListener("contextmenu", context, { capture: true });
+            window.removeEventListener("keydown", shortcut);
+        },
+    };
+}
+
+/** The picture chosen in a file input, no larger than a token ever needs, as { name, data } in base 64; null when it is none. */
+export async function picture(input) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return null;
+    try {
+        const drawn = await createImageBitmap(file);
+        const scale = Math.min(1, 640 / Math.max(drawn.width, drawn.height));
+        const canvas = new OffscreenCanvas(Math.max(1, Math.round(drawn.width * scale)), Math.max(1, Math.round(drawn.height * scale)));
+        canvas.getContext("2d").drawImage(drawn, 0, 0, canvas.width, canvas.height);
+        const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/webp", quality: .9 })).arrayBuffer());
+        let text = "";
+        for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768));
+        return { name: file.name, data: btoa(text) };
+    } catch {
+        return null;
+    }
 }

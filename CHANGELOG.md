@@ -16,7 +16,9 @@ Two version numbers matter:
   session. Players move their tokens by dragging, with the arrow keys or with `+tabletop/move`, round walls and through doors, on
   their turn when there are turns, and see what their characters can see. Install the bundled Tabletop package to have it. It has no
   rules of its own: a game system's package, attributes on the map, the tabletop's house rules or a C# plugin bring speed, turn
-  order, hit points, checks and buttons. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
+  order, bars such as hit points, conditions, checks and buttons. On the map a right-click opens the menu of a token, a door or the
+  ground, any token can have a picture that stands out of its ring, and storytellers move several tokens at once, take things
+  back and see the stage as a player does. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
   `+help tabletop`, `help @tabletop` and `help tabletop rules`.
 - C# plugins: a plugin can draw on the flat World map, hear live messages there and ask its own addresses, through the slot
   `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.

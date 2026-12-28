@@ -17,7 +17,18 @@ namespace SharpMUSH.Plugins.Tabletop.Rules;
 public sealed record TabletopSheet(ImmutableArray<TabletopBar> Bars, ImmutableArray<TabletopCondition> Conditions, int? Size, string? Picture)
 {
 	public static readonly TabletopSheet Empty = new([], [], null, null);
+
+	/// <summary>Whether the picture stands out of the ring, and how large it is there, in percent.</summary>
+	public bool? Cutout { get; init; }
+
+	/// <inheritdoc cref="Cutout"/>
+	public int? Scale { get; init; }
 }
+
+/// <summary>A bar tokens may be given.</summary>
+/// <param name="Bar">The bar, as a token gets it.</param>
+/// <param name="New">Whether every new token gets it that has no such bar from the rules.</param>
+public sealed record TabletopOfferedBar(TabletopBar Bar, bool New);
 
 /// <summary>
 /// Everyone who has a say in a tabletop's rules, asked in one order: an attribute on the stage's map, one on the object with the
@@ -33,13 +44,15 @@ public sealed record TabletopSheet(ImmutableArray<TabletopBar> Bars, ImmutableAr
 ///   <item><term><c>tabletop/check</c></term><description>May refuse what someone does. Every package is asked, after the attributes <c>TABLETOP`CHECK`&lt;verb&gt;</c>, until one refuses.</description></item>
 ///   <item><term><c>tabletop/event</c></term><description>Runs commands when something happened, after the attributes <c>TABLETOP`EVENT`&lt;verb&gt;</c>.</description></item>
 ///   <item><term><c>tabletop/action</c></term><description>Gives the chosen token buttons, after the attributes <c>TABLETOP`ACTION</c>.</description></item>
+///   <item><term><c>tabletop/bars</c>, <c>tabletop/conditions</c></term><description>Add to what tokens are offered. Every package is asked, after the question of the same name, and the first to bring a name says what it is.</description></item>
 ///   <item><term><c>tabletop/people</c></term><description>Says who is on which stage: the tabletop keeps nothing of it. It is given <c>act</c>, <c>who</c> and <c>tabletop</c> alone.</description></item>
 /// </list>
 /// The C# plugins are asked for late, because their rules are free to read the tabletops, which are made with this.
 /// </remarks>
 public sealed class TabletopRuleBook(TabletopStore store, ISoftcodeSlots slots, IMediator mediator, IAttributeService attributes, Lazy<IEnumerable<ITabletopRules>> plugins, TimeProvider clock, ILogger<TabletopRuleBook> logger)
 {
-	public const string SystemSlot = "tabletop/system", CheckSlot = "tabletop/check", EventSlot = "tabletop/event", ActionSlot = "tabletop/action", PeopleSlot = "tabletop/people";
+	public const string SystemSlot = "tabletop/system", CheckSlot = "tabletop/check", EventSlot = "tabletop/event", ActionSlot = "tabletop/action", PeopleSlot = "tabletop/people",
+		BarsSlot = "tabletop/bars", ConditionsSlot = "tabletop/conditions";
 
 	/// <summary>How long an answer about a token or a kind of land is good for, when nothing says it changed.</summary>
 	private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(10);
@@ -256,6 +269,62 @@ public sealed class TabletopRuleBook(TabletopStore store, ISoftcodeSlots slots, 
 	/// <summary>A token's conditions, put together as its bars are.</summary>
 	public async ValueTask<IEnumerable<TabletopCondition>> ConditionsAsync(TabletopStage stage, TabletopToken token, CancellationToken cancellationToken = default) =>
 		Merged((await SheetAsync(stage, token, cancellationToken)).Conditions, token.Conditions, condition => condition.Name);
+
+	/// <summary>The conditions there are to give on a stage: those the rules and the packages offer, and any other that a token there has.</summary>
+	public async ValueTask<IReadOnlyList<TabletopCondition>> OfferedAsync(TabletopStage stage, CancellationToken cancellationToken = default) =>
+		[.. (await OffersAsync(TabletopQuestions.Conditions, ConditionsSlot, stage, TabletopJson.Conditions, cancellationToken)).Concat(stage.Tokens.SelectMany(token => token.Conditions))
+			.DistinctBy(condition => condition.Name, StringComparer.OrdinalIgnoreCase)];
+
+	/// <summary>The bars there are to give on a stage, as a token gets them.</summary>
+	public async ValueTask<IReadOnlyList<TabletopOfferedBar>> OfferedBarsAsync(TabletopStage stage, CancellationToken cancellationToken = default) =>
+		[.. (await OffersAsync(TabletopQuestions.Bars, BarsSlot, stage, TabletopJson.Bars, cancellationToken)).DistinctBy(offered => offered.Bar.Name, StringComparer.OrdinalIgnoreCase)];
+
+	/// <summary>What everyone offers: the answer to the question, and after it what each package in the slot adds. The tabletop itself offers nothing.</summary>
+	private async ValueTask<IReadOnlyList<T>> OffersAsync<T>(string question, string slot, TabletopStage stage, Func<string, IReadOnlyList<T>> read, CancellationToken cancellationToken)
+	{
+		var offered = new List<T>();
+		var answer = await AskAsync(question, stage, cancellationToken: cancellationToken);
+		foreach (var text in (answer is null ? [] : new[] { answer }).Concat(await AddedAsync(question, slot, stage, answer is not null, cancellationToken)))
+		{
+			try
+			{
+				offered.AddRange(read(text));
+			}
+			catch (JsonException problem)
+			{
+				Problem(stage.Tabletop, $"The {question} on offer are JSON that can't be read: {problem.Message}");
+			}
+		}
+		return offered;
+	}
+
+	/// <summary>
+	/// What the packages in a slot answer, kept for as long as any answer is. They read <c>%&lt;rules&gt;</c>: 1 when the tabletop has a
+	/// game system, or a rule that answered the question already, which is when a list for every game stays out of the way.
+	/// </summary>
+	private async ValueTask<IReadOnlyList<string>> AddedAsync(string question, string slot, TabletopStage stage, bool answered, CancellationToken cancellationToken)
+	{
+		(string Game, string Stage, string Question, string? Token, string? Detail) key = (stage.Tabletop, stage.Id, slot, null, answered ? "answered" : null);
+		if (_answers.TryGetValue(key, out var known) && known.Until > clock.GetUtcNow()) return JsonSerializer.Deserialize<string[]>(known.Answer!)!;
+		if (AskedNow.Any(each => (each.Game, each.Stage, each.Question, each.Token, each.Detail) == key)) return [];
+		Asked.Value = new Asking(stage.Tabletop, stage.Id, slot, null, key.Detail, Asked.Value);
+		var game = store.Get(stage.Tabletop) ?? new TabletopGame(stage.Tabletop, "");
+		var added = new List<string>();
+		if (await PlayerAsync(stage, null, cancellationToken) is { } player)
+		{
+			var arguments = Arguments(question, player, game, stage, null, [new("rules", answered || await SystemAsync(game, cancellationToken) is not null ? "1" : "")]);
+			await foreach (var answer in slots.RunAsync(slot, player, arguments, cancellationToken: cancellationToken))
+			{
+				switch (answer.Answer)
+				{
+					case string { Length: > 0 } text: added.Add(text); break;
+					case Error<string> error: Problem(stage.Tabletop, error.Value); break;
+				}
+			}
+		}
+		_answers[key] = (clock.GetUtcNow() + Fresh, JsonSerializer.Serialize(added));
+		return added;
+	}
 
 	private static IEnumerable<T> Merged<T>(IEnumerable<T> rules, IEnumerable<T> own, Func<T, string> name)
 	{

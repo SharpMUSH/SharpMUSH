@@ -55,8 +55,20 @@ public static class TabletopQuestions
 	/// <summary>How many squares far a token sees.</summary>
 	public const string Sight = "sight";
 
-	/// <summary>A token's <c>bars</c>, <c>conditions</c>, <c>size</c> and <c>picture</c>, as a JSON object.</summary>
+	/// <summary>A token's <c>bars</c>, <c>conditions</c>, <c>size</c>, <c>picture</c>, <c>cutout</c> and <c>scale</c>, as a JSON object.</summary>
 	public const string Token = "token";
+
+	/// <summary>
+	/// The conditions tokens are offered: names with <c>|</c> between them, or a JSON list of objects with <c>name</c>, <c>icon</c>,
+	/// <c>tone</c>, <c>hint</c> and <c>command</c>. Packages add to them in the slot <c>tabletop/conditions</c>.
+	/// </summary>
+	public const string Conditions = "conditions";
+
+	/// <summary>
+	/// The bars tokens are offered: a JSON list of objects with <c>name</c>, <c>max</c>, <c>value</c>, <c>tone</c>, <c>steps</c>,
+	/// <c>command</c>, and <c>new</c>, 1 for one that every new token gets. Packages add to them in the slot <c>tabletop/bars</c>.
+	/// </summary>
+	public const string Bars = "bars";
 }
 
 /// <summary>Something someone does on a tabletop.</summary>

@@ -37,6 +37,7 @@ public sealed class TabletopPlugin : PluginBase, IServiceRegistrar, IMapOverlayS
 		services.AddSingleton<TabletopGrounds>();
 		services.AddSingleton<TabletopSight>();
 		services.AddSingleton<TabletopLive>();
+		services.AddSingleton<TabletopUndo>();
 		services.AddSingleton<TabletopService>();
 		services.AddSingleton<ITabletops>(provider => provider.GetRequiredService<TabletopService>());
 		services.AddSingleton<TabletopViews>();

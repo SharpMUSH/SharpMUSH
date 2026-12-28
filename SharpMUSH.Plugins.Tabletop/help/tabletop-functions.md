@@ -70,6 +70,8 @@ A stage has:
 - `turn`: the token whose turn it is
 - `order`: the tokens in turn order
 - `sight`, `range`, `open`, `scene`: its settings
+- `bars` and `conditions`: the names of those on offer there, with `|` between them
+- `undo`: 1 when the reader has something to take back (see [@tabletop undo])
 - `runs`: 1 when the reader is a storyteller of it
 
 ```sharp
@@ -85,7 +87,7 @@ Output:
 
 `tabletop(<token>[, <key>[, <reader>]])`
 
-- `name`, `address`, `stage`, `hidden`, `size`, `tone`, `picture`
+- `name`, `address`, `stage`, `hidden`, `size`, `tone`, `picture`, `cutout`, `scale`
 - `character`: whose it is; nothing for the storyteller's
 - `yours`: 1 when the reader plays it
 - `place`: `<x>,<y>`, and `land`, the type of land there
@@ -143,11 +145,11 @@ Anna|Bob|Ghoul
 
 ## tabletopdistance(), tabletopnear() and tabletopsees()
 
-`tabletopdistance(<token>, <token>[, <reader>])`<br>
+`tabletopdistance(<token or square>, <token or square>[, <reader>])`<br>
 `tabletopnear(<token>, <squares>[, <reader>])`<br>
 `tabletopsees(<token>, <token>[, <reader>])`
 
-`tabletopdistance()` is how many squares apart two tokens of one stage are, whatever is between them. Corner steps count as the rules have them. `tabletopnear()` lists the other tokens within that many squares, the nearest first. `tabletopsees()` is 1 when the first token sees the second, past walls and shut doors.
+`tabletopdistance()` is how many squares apart two tokens of one stage are, whatever is between them. Corner steps count as the rules have them. A square is written `5/1/3%,1`. `tabletopnear()` lists the other tokens within that many squares, the nearest first. `tabletopsees()` is 1 when the first token sees the second, past walls and shut doors.
 
 ```sharp
 > think tabletopdistance(5/1/1,5/1/3) [tabletopsees(5/1/1,5/1/3)]

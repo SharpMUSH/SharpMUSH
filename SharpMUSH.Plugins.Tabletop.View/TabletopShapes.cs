@@ -56,6 +56,36 @@ public sealed class TabletopShapes(string space)
 		return ((int)nearX, (int)nearY);
 	}
 
+	/// <summary>The squares under a token of that size.</summary>
+	public static IEnumerable<(int X, int Y)> Under(int x, int y, int size) => Enumerable.Range(0, size * size).Select(at => (x + at % size, y + at / size));
+
+	/// <summary>How many squares apart two are, with corner steps counted as the stage counts them: <c>one</c>, <c>alternate</c> or <c>none</c>.</summary>
+	public double Distance((int X, int Y) from, (int X, int Y) to, string diagonal)
+	{
+		var (across, along) = (Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+		if (IsHex) return (across + along + Math.Abs(to.X - from.X + to.Y - from.Y)) / 2d;
+		return diagonal switch
+		{
+			"none" => across + along,
+			"alternate" => Math.Max(across, along) + Math.Floor(Math.Min(across, along) / 2d),
+			_ => Math.Max(across, along),
+		};
+	}
+
+	/// <summary>The wall nearest to a point; null when none is within a third of a square.</summary>
+	public WallView? Wall(double pointX, double pointY, IReadOnlyList<WallView> walls)
+	{
+		var near = walls.Select(wall => (Wall: wall, Off: Off(Side(wall.X, wall.Y, wall.Dx, wall.Dy)))).DefaultIfEmpty((null!, double.MaxValue)).MinBy(each => each.Item2);
+		return near.Item2 < Cell / 3 ? near.Item1 : null;
+
+		double Off((double X1, double Y1, double X2, double Y2) line)
+		{
+			var (east, south) = (line.X2 - line.X1, line.Y2 - line.Y1);
+			var along = Math.Clamp(((pointX - line.X1) * east + (pointY - line.Y1) * south) / (east * east + south * south), 0, 1);
+			return Math.Sqrt(Math.Pow(pointX - line.X1 - along * east, 2) + Math.Pow(pointY - line.Y1 - along * south, 2));
+		}
+	}
+
 	/// <summary>The outlines of squares, as one path.</summary>
 	public string Outlines(IEnumerable<(int X, int Y)> squares)
 	{

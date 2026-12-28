@@ -39,7 +39,8 @@ public static class TabletopCommand
 		["TURN"] = (Kind.Token, "<token>=<who>"),
 		["BAR"] = (Kind.Token, "<token>/<bar>=<who>,<value>"),
 		["CONDITION"] = (Kind.Token, "<token>/<condition>=<who>,<1 or 0>"),
-		["SHOW"] = (Kind.Any, "<address>=<person>"),
+		["SHOW"] = (Kind.Any, "<address>=<person>[,<whose view>]"),
+		["UNDO"] = (Kind.Stage, "<stage>=<who>"),
 		["GET"] = (Kind.Any, "<address>[/<key>]"),
 		["SET"] = (Kind.Any, "<address>/<key>=<value>"),
 		["DELETE"] = (Kind.Any, "<address>"),
@@ -52,7 +53,7 @@ public static class TabletopCommand
 
 	[SharpCommand(Name = "@TABLETOP", Output = CommandOutput.Value, CommandLock = "FLAG^WIZARD",
 		Switches = ["LIST", "CREATE", "MEMBER", "UNMEMBER", "ADDSTAGE", "COPYSTAGE", "ALL", "TURNS", "DOOR", "PING", "ADDTOKEN", "HIDDEN", "MOVE", "PLACE", "OPEN", "CLOSE",
-			"TARGET", "TURN", "BAR", "CONDITION", "SHOW", "GET", "SET", "DELETE", "RULES", "REFRESH", "QUIET"],
+			"TARGET", "TURN", "BAR", "CONDITION", "SHOW", "GET", "SET", "DELETE", "RULES", "REFRESH", "UNDO", "QUIET"],
 		Behavior = CB.Default | CB.EqSplit, MinArgs = 0, MaxArgs = 2, ParameterNames = ["address", "value"])]
 	public static async ValueTask<Option<CallState>> Tabletop(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -92,8 +93,10 @@ public static class TabletopCommand
 				return await reply.ShowAsync(await TabletopScreen.ListAsync(services, left.Length > 0 ? await PersonAsync(left) : null));
 			case null: return await reply.ShowAsync(await TabletopScreen.OfAsync(services, named, null));
 			case "SHOW":
-				if (await PersonAsync(right ?? "") is not { } reader) return await NobodyAsync(right ?? "");
-				return await reply.ShowAsync(await TabletopScreen.OfAsync(services, named, reader), reader);
+				var shown = Parts(right ?? "", 2);
+				if (await PersonAsync(shown[0]) is not { } reader) return await NobodyAsync(shown[0]);
+				if (shown.Length == 1) return await reply.ShowAsync(await TabletopScreen.OfAsync(services, named, reader), reader);
+				return await PersonAsync(shown[1]) is { } other ? await reply.ShowAsync(await TabletopScreen.OfAsync(services, named, other), reader) : await NobodyAsync(shown[1]);
 			case "GET": return await GetAsync();
 			case "RULES": return await reply.ShowAsync(await TabletopScreen.RulesAsync(services, named.Game!));
 			case "REFRESH": return await RefreshAsync();
@@ -141,6 +144,7 @@ public static class TabletopCommand
 			"OPEN" or "CLOSE" => UseDoorAsync(action == "OPEN"),
 			"TARGET" => TargetAsync(),
 			"TURN" => TurnAsync(),
+			"UNDO" => UndoAsync(),
 			"BAR" => BarAsync(),
 			_ => ConditionAsync(),
 		});
@@ -243,6 +247,12 @@ public static class TabletopCommand
 
 		async ValueTask<Option<CallState>> TurnAsync() => await reply.DoneAsync(await service.GiveTurnAsync(who, named.Stage!, named.Token!.Id));
 
+		async ValueTask<Option<CallState>> UndoAsync() => await service.UndoAsync(who, named.Stage!) switch
+		{
+			Error<string> error => await reply.WarnAsync(error.Value, $"#-1 {error.Value}"),
+			string done => await reply.SayAsync(done, done),
+		};
+
 		// <x>,<y>,<side>[,<state>]
 		async ValueTask<(int X, int Y, int Dx, int Dy)?> SideAsync(string[] at)
 		{
@@ -326,7 +336,9 @@ public static class TabletopCommand
 			var (stage, token, name) = (named.Stage!, named.Token!, named.Rest);
 			if (name.Length is 0 or > TabletopParts.MostBarName) return await HowAsync();
 			if (rest.Length == 0) return await reply.DoneAsync(await service.BarAsync(who, stage, token.Id, new TabletopBar(name, 0, 0)), _ => ($"{token.Name} has no {name} bar.", ""));
-			if (TabletopParts.Bar(await services.GetRequiredService<TabletopRuleBook>().BarsAsync(stage, token), name, rest) is not { } bar) return await reply.WarnAsync("Give a bar as numbers, such as 12/20.", "#-1 BAD BAR");
+			var rules = services.GetRequiredService<TabletopRuleBook>();
+			// A bar the token hasn't is counted from how it is offered.
+			if (TabletopParts.Bar((await rules.BarsAsync(stage, token)).Concat((await rules.OfferedBarsAsync(stage)).Select(offered => offered.Bar)), name, rest) is not { } bar) return await reply.WarnAsync("Give a bar as numbers, such as 12/20.", "#-1 BAD BAR");
 			return await reply.DoneAsync(await service.BarAsync(who, stage, token.Id, bar), _ => ($"{token.Name} has {bar.Name} {TabletopBoard.Text(bar.Value)}/{TabletopBoard.Text(bar.Max)}.", ""));
 		}
 

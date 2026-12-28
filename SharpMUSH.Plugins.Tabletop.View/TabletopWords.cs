@@ -31,6 +31,9 @@ public static class TabletopWords
 		return All.Value.GetProperty("en");
 	}
 
+	/// <summary>A text by its name, with what it is given put in.</summary>
+	public static string Text(JsonElement words, string name, params object[] given) => string.Format(CultureInfo.CurrentCulture, words.GetProperty(name).GetString()!, given);
+
 	private static string File(string name)
 	{
 		using var stream = typeof(TabletopWords).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"This assembly was built without {name}.");

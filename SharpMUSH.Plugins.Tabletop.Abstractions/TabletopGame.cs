@@ -137,6 +137,12 @@ public sealed record TabletopToken(string Id, string Name, int X, int Y)
 	/// <summary>The address of its picture; null for the character's own, or its letters.</summary>
 	public string? Picture { get; init; }
 
+	/// <summary>Whether the picture has a see-through ground and stands out over the top of the token's ring; null to go by the rules, or no.</summary>
+	public bool? Cutout { get; init; }
+
+	/// <summary>How large the picture is in its ring, in percent; null to go by the rules, or 100.</summary>
+	public int? Scale { get; init; }
+
 	/// <summary>The name of its colour, as <c>tone()</c> takes it.</summary>
 	public string? Tone { get; init; }
 
@@ -180,13 +186,33 @@ public sealed record TabletopToken(string Id, string Name, int X, int Y)
 /// <param name="Value">How much there is.</param>
 /// <param name="Max">How much there can be.</param>
 /// <param name="Tone">The name of its colour; null for the portal's own choice.</param>
-public sealed record TabletopBar(string Name, double Value, double Max, string? Tone = null);
+public sealed record TabletopBar(string Name, double Value, double Max, string? Tone = null)
+{
+	/// <summary>The amounts one press changes it by, with spaces between: <c>1 5 10</c>. Null for the portal's own choice.</summary>
+	public string? Steps { get; init; }
+
+	/// <summary>
+	/// The command that changes it, when that isn't <c>+tabletop/bar</c>: <c>+heal &lt;token&gt;=&lt;change&gt;</c>, with the names a button's
+	/// command has and <c>&lt;change&gt;</c>, a number with its sign. A bar of the rules that has none is only shown.
+	/// </summary>
+	public string? Command { get; init; }
+}
 
 /// <summary>Something that holds for a token until it is taken away.</summary>
 /// <param name="Name">What it is: <c>prone</c>.</param>
-/// <param name="Icon">The name of a map icon; null to show its first letter.</param>
+/// <param name="Icon">The name of a map icon, or the address of a picture; null to show its first letters.</param>
 /// <param name="Tone">The name of its colour; null for the portal's own choice.</param>
-public sealed record TabletopCondition(string Name, string? Icon = null, string? Tone = null);
+public sealed record TabletopCondition(string Name, string? Icon = null, string? Tone = null)
+{
+	/// <summary>What it means, for whoever points at it.</summary>
+	public string? Hint { get; init; }
+
+	/// <summary>
+	/// The command that gives it and takes it away, when that isn't <c>+tabletop/condition</c>: <c>+afflict &lt;token&gt;=&lt;condition&gt;,&lt;state&gt;</c>,
+	/// with the names a button's command has, and <c>&lt;state&gt;</c>, 1 to give it. One of the rules that has none is only shown.
+	/// </summary>
+	public string? Command { get; init; }
+}
 
 /// <summary>How a door stands.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<TabletopDoorState>))]
