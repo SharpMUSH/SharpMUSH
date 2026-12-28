@@ -1238,6 +1238,18 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ATownRoomOnAnUpperFloorHasAllOfItsPaving()
+	{
+		var map = Map([(0, 0, 0, null), (0, 0, 1, null)], (0, 1));
+		var set = await TownAsync();
+		var square = (from y in Enumerable.Range(-Cell / 2, Cell + 1) from x in Enumerable.Range(-Cell / 2, Cell + 1) select (x, y)).ToList();
+
+		// The seed decides which places lose their paving, so one seed could pass by chance.
+		foreach (var seed in Enumerable.Range(0, 20))
+			await Assert.That(square.Where(at => Plan(set, map, 1, seed).At(at.x, at.y) is null)).IsEmpty().Because($"nothing would be drawn there, with seed {seed}");
+	}
+
+	[Test]
 	public async Task OnlyTheFillAroundTheRoomsOfACellarIsRock()
 	{
 		var set = await FloorsAsync();
