@@ -335,8 +335,13 @@ public sealed partial class TabletopTable(IMapOverlayHost host)
 	public Task UndoAsync() => DoAsync($"undo {View!.Id}");
 
 	/// <summary>Has a token aim at another, or no longer.</summary>
-	public Task AimAsync(TokenView token, string other) => DoAsync($"target {Of([token.Id])}="
-		+ string.Join(',', (token.Targets.Contains(other) ? token.Targets.Where(each => each != other) : token.Targets.Append(other)).Select(each => $"{View!.Id}/{each}")));
+	public Task AimAsync(TokenView token, string other)
+	{
+		// Its card opens, with what it can do to a target.
+		Handed = false;
+		return DoAsync($"target {Of([token.Id])}="
+			+ string.Join(',', (token.Targets.Contains(other) ? token.Targets.Where(each => each != other) : token.Targets.Append(other)).Select(each => $"{View!.Id}/{each}")));
+	}
 
 	public Task PingAsync(int x, int y) => DoAsync($"ping {View!.Id}/{x},{y}");
 

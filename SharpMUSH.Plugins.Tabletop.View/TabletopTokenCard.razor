@@ -46,5 +46,5 @@
     /// <summary>Whether the one token aims at another, so everything it can do can be done.</summary>
     private bool Aims => Tokens is [{ Targets.Count: > 0 }];
 
-    private bool Shown => Tokens.Count > 0 && (Aims || !Table.Handed) && Tokens.All(token => token.Yours) && Table is { OnShow: true, As: null, Tool: TabletopTool.None, Dressed: null };
+    private bool Shown => Tokens.Count > 0 && !Table.Handed && Tokens.All(token => token.Yours) && Table is { OnShow: true, As: null, Tool: TabletopTool.None, Dressed: null };
 }
