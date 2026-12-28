@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Mediator;
+using MarkupString;
+using SharpMUSH.Library.Softcode;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library;
@@ -16,7 +18,7 @@ namespace SharpMUSH.Implementation.Services;
 
 /// <summary><inheritdoc cref="ISoftcodeSlots"/></summary>
 public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator mediator, IAttributeService attributes,
-	Lazy<IMUSHCodeParser> parser, IOptionsWrapper<SharpMUSHOptions> options, ILogger<SoftcodeSlots> logger) : ISoftcodeSlots
+	Lazy<IMUSHCodeParser> parser, Lazy<ITaskScheduler> scheduler, IOptionsWrapper<SharpMUSHOptions> options, ILogger<SoftcodeSlots> logger) : ISoftcodeSlots
 {
 	/// <summary>
 	/// How deep softcode may ask a plugin that runs softcode again: a check of a move that itself moves something, whose own check runs.
@@ -52,6 +54,28 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 			return new NotFound();
 		using var budget = NewBudget(cancellationToken);
 		return await RunAsync(holder, attribute, enactor, arguments, budget);
+	}
+
+	public async ValueTask QueueAsync(string slot, AnySharpObject enactor, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+	{
+		foreach (var (_, holder, attribute) in await Fillers(slot).ListAsync(cancellationToken))
+			await QueueAttributeAsync(holder, attribute, enactor, arguments, cancellationToken);
+	}
+
+	public async ValueTask QueueAttributeAsync(AnySharpObject holder, string attribute, AnySharpObject enactor,
+		IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+	{
+		if (await attributes.GetAttributeAsync(holder, holder, attribute, IAttributeService.AttributeMode.Execute) is not SharpAttribute[] path
+			|| path[^1] is not { Value.Length: > 0 } code) return;
+		var executor = holder.Object().DBRef;
+		// As an event handler's attribute is queued: plain text, so stored markup can't get in the way of the commands.
+		var admission = await QueueHold.AdmitAsync(scheduler.Value, MarkupText.Plain(code.Value.ToPlainText()),
+			ParserState.RootFor(executor).ForAttributeArguments(ArgumentList.Of(arguments.Select(text => new CallState(text)).ToArray())) with
+			{
+				Enactor = enactor.Object().DBRef,
+				CurrentEvaluation = new DBAttribute(executor, attribute) { Dialect = SoftcodeDialects.Of(code) },
+			});
+		if (!admission.Accepted) logger.LogInformation("{Attribute} on {Holder} was not queued: {Why}", attribute, executor, admission.Reason);
 	}
 
 	private ExecutionBudget NewBudget(CancellationToken cancellationToken)

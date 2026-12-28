@@ -3,6 +3,7 @@ extern alias DiscordPlugin;
 extern alias LspPlugin;
 extern alias McpPlugin;
 extern alias WorldPlugin;
+extern alias TabletopPlugin;
 
 using SharpMUSH.Documentation;
 using SharpMUSH.Library.Plugins;
@@ -21,7 +22,8 @@ public class PluginHelpParityTests
 		new DiscordPlugin::SharpMUSH.Plugins.Discord.DiscordPlugin(),
 		new LspPlugin::SharpMUSH.Plugins.Lsp.LspPlugin(),
 		new McpPlugin::SharpMUSH.Plugins.Mcp.McpPlugin(),
-		new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin()
+		new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin(),
+		new TabletopPlugin::SharpMUSH.Plugins.Tabletop.TabletopPlugin()
 	];
 
 	private static Helpfiles Engine()

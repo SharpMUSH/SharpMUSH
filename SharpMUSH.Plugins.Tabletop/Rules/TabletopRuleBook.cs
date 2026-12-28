@@ -27,12 +27,12 @@ public sealed record TabletopSheet(ImmutableArray<TabletopBar> Bars, ImmutableAr
 /// <list type="table">
 ///   <item><term><c>tabletop/system</c></term><description>Answers questions (<see cref="TabletopQuestions"/>). One package does, the tabletop's own; a map's <c>TABLETOP`SYSTEM`&lt;question&gt;</c> answers before it.</description></item>
 ///   <item><term><c>tabletop/check</c></term><description>May refuse what someone does. Every package is asked, after the map's <c>TABLETOP`CHECK`&lt;verb&gt;</c>, until one refuses.</description></item>
-///   <item><term><c>tabletop/event</c></term><description>Hears what happened, after the map's <c>TABLETOP`EVENT`&lt;verb&gt;</c>.</description></item>
+///   <item><term><c>tabletop/event</c></term><description>Runs commands when something happened, after the map's <c>TABLETOP`EVENT`&lt;verb&gt;</c>.</description></item>
 ///   <item><term><c>tabletop/action</c></term><description>Gives the chosen token buttons, after the map's <c>TABLETOP`ACTION</c>.</description></item>
 /// </list>
 /// The C# plugins are asked for late, because their rules are free to read the tabletops, which are made with this.
 /// </remarks>
-public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, Lazy<IEnumerable<ITabletopRules>> plugins, TimeProvider clock, ILogger<TabletopRuleBook> logger)
+public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, IAttributeService attributes, Lazy<IEnumerable<ITabletopRules>> plugins, TimeProvider clock, ILogger<TabletopRuleBook> logger)
 {
 	public const string SystemSlot = "tabletop/system", CheckSlot = "tabletop/check", EventSlot = "tabletop/event", ActionSlot = "tabletop/action";
 
@@ -46,6 +46,13 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, L
 
 	/// <summary>What went wrong with the rules of a tabletop lately, the newest first.</summary>
 	public IReadOnlyList<string> Problems(string game) => _problems.GetValueOrDefault(game) ?? [];
+
+	/// <summary>The attributes on the tabletop's map that bring rules of its own, by name.</summary>
+	public async ValueTask<IReadOnlyList<string>> OnMapAsync(TabletopGame game, CancellationToken cancellationToken = default) =>
+		await ObjectAsync(game.Map, cancellationToken) is { } map
+			&& await attributes.GetAttributePatternAsync(map, map, "TABLETOP`**", false, IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] found
+			? [.. found.Where(attribute => attribute.Value.Text.Length > 0).Select(attribute => attribute.LongName!).Order(StringComparer.Ordinal)]
+			: [];
 
 	/// <summary>The package that answers for a tabletop: its own choice, or the first in the slot; null when none does.</summary>
 	public async ValueTask<string?> SystemAsync(TabletopGame game, CancellationToken cancellationToken = default)
@@ -203,11 +210,9 @@ public sealed class TabletopRuleBook(ISoftcodeSlots slots, IMediator mediator, L
 	public async ValueTask HappenedAsync(TabletopAct act, CancellationToken cancellationToken = default)
 	{
 		var arguments = Arguments(act);
-		if (await MapAsync(act.Game, $"TABLETOP`EVENT`{act.Verb.ToUpperInvariant()}", act.Actor, arguments, cancellationToken) is Error<string> own) Problem(act.Game, own.Value);
-		await foreach (var answer in slots.RunAsync(EventSlot, act.Actor, arguments, cancellationToken: cancellationToken))
-		{
-			if (answer.Answer is Error<string> error) Problem(act.Game, error.Value);
-		}
+		if (await ObjectAsync(act.Game.Map, cancellationToken) is { } map)
+			await slots.QueueAttributeAsync(map, $"TABLETOP`EVENT`{act.Verb.ToUpperInvariant()}", act.Actor, arguments, cancellationToken);
+		await slots.QueueAsync(EventSlot, act.Actor, arguments, cancellationToken);
 		foreach (var rules in plugins.Value)
 		{
 			try

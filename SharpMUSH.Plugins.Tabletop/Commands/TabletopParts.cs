@@ -26,14 +26,8 @@ public static class TabletopParts
 	public static async ValueTask<TabletopGame?> GameAsync(TabletopService service, AnySharpObject reader, string id)
 	{
 		if (id.Length > 0) return service.Get(id) is { } named && await service.MayLookAsync(reader, named) ? named : null;
-		TabletopGame? run = null;
 		var who = reader.Object().DBRef.ToString();
-		foreach (var game in service.List())
-		{
-			if (game.Tokens.Any(token => token.Character == who)) return game;
-			if (run is null && game.Storyteller == who) run = game;
-		}
-		return run;
+		return service.List().FirstOrDefault(game => game.Storyteller == who || game.Tokens.Any(token => token.Character == who));
 	}
 
 	/// <summary>

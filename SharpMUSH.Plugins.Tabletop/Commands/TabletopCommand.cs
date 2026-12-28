@@ -121,12 +121,15 @@ public static class TabletopCommand
 			{
 				if (await TabletopParts.GameAsync(service, executor, left) is not { } game) return await reply.WarnAsync($"There is no tabletop {left}.", TabletopParts.NoTabletop);
 				await service.RefreshAsync(game);
-				return new CallState("");
+				return await RefreshedAsync(game.Name);
 			}
 			if (await services.GetRequiredService<ILocateService>().LocateAndNotifyIfInvalid(parser, executor, executor, left.Length == 0 ? "me" : left, LocateFlags.All) is not AnySharpObject character)
 				return new CallState("#-1 NO MATCH");
 			await service.RefreshAsync(character.Object().DBRef);
-			return new CallState("");
+			return await RefreshedAsync(character.Object().Name);
+
+			ValueTask<Option<CallState>> RefreshedAsync(string name) =>
+				reply.ShowAsync(TabletopNotice.Of($"The rules about {name} are asked again.", NoticeKind.Ok));
 		}
 	}
 }

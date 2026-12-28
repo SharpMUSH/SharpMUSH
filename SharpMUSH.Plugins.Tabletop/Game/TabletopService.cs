@@ -158,18 +158,19 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 			}
 		}
 
-		/// <summary>Writes a line to everyone in the game; about a token, only to those who see it.</summary>
+		/// <summary>Writes a line to everyone in the game and to whoever does it; about a token, only to those who see it.</summary>
 		/// <param name="text">The line.</param>
 		/// <param name="token">The token it is about.</param>
 		/// <param name="drawn">Whether the browser shows the same, so whoever looks at the tabletop there needs no line.</param>
 		public async ValueTask TellAsync(string text, TabletopToken? token = null, bool drawn = false)
 		{
-			foreach (var objid in Game.Tokens.Select(each => each.Character).Append(Game.Storyteller).OfType<string>().Distinct())
+			var doer = actor.Object().DBRef.ToString();
+			foreach (var objid in Game.Tokens.Select(each => each.Character).Append(Game.Storyteller).Append(doer).OfType<string>().Distinct())
 			{
 				if (!DBRef.TryParse(objid, out var who)) continue;
 				// Whoever does it is answered by what they did it with.
-				if (drawn && objid == actor.Object().DBRef.ToString()) continue;
-				if (token is not null && objid != Game.Storyteller && !(await service.Sees(Game, who!.Value, token))) continue;
+				if (drawn && objid == doer) continue;
+				if (token is not null && objid != Game.Storyteller && !(runs && objid == doer) && !(await service.Sees(Game, who!.Value, token))) continue;
 				_lines.Add((who!.Value, text, drawn));
 			}
 		}

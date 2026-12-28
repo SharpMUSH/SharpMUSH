@@ -36,10 +36,12 @@
     <Compile Include="../tools/WikiSemantics.NativeProbe/CategoryCommitStack.cs" Link="Database/Lightning/CategoryCommitStack.cs" />
     <ProjectReference Include="../SharpMUSH.Plugins.Scene/SharpMUSH.Plugins.Scene.csproj" Aliases="ScenePlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.World/SharpMUSH.Plugins.World.csproj" Aliases="WorldPlugin" />
+    <ProjectReference Include="../SharpMUSH.Plugins.Tabletop/SharpMUSH.Plugins.Tabletop.csproj" Aliases="TabletopPlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.Map3D/SharpMUSH.Plugins.Map3D.csproj" Aliases="Map3DPlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.Discord/SharpMUSH.Plugins.Discord.csproj" Aliases="DiscordPlugin" />
     <!-- The plugins take their interface assemblies privately; the tests load them as a dependent would. -->
     <ProjectReference Include="../SharpMUSH.Plugins.World.Abstractions/SharpMUSH.Plugins.World.Abstractions.csproj" Aliases="WorldPlugin" />
+    <ProjectReference Include="../SharpMUSH.Plugins.Tabletop.Abstractions/SharpMUSH.Plugins.Tabletop.Abstractions.csproj" Aliases="TabletopPlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.Discord.Abstractions/SharpMUSH.Plugins.Discord.Abstractions.csproj" Aliases="DiscordPlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.Lsp/SharpMUSH.Plugins.Lsp.csproj" Aliases="LspPlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.Mcp/SharpMUSH.Plugins.Mcp.csproj" Aliases="McpPlugin" />

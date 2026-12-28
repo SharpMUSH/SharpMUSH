@@ -117,12 +117,14 @@ public class TabletopIntegrationTests
 	{
 		var table = await SetUpAsync();
 		await RunAsync(table.Storyteller, $"&TABLETOP`CHECK`MOVE {table.Map}=if(not(comp(%4,1%,0)),A pit opens before %N.)");
-		await RunAsync(table.Storyteller, $"&TABLETOP`EVENT`MOVE {table.Map}=attrib_set(%!/HEARD,%0 %2 %3 %4 %5 %6 %#)");
+		await RunAsync(table.Storyteller, $"&TABLETOP`EVENT`MOVE {table.Map}=&HEARD %!=%0 %2 %3 %4 %5 %6 %#");
 		await Assert.That(await RunAsync(table.Ann, "@token/move 1,0")).Contains($"A pit opens before {table.Ann.Name}.");
 		await Assert.That(await PlaceAsync(table, "1")).IsEqualTo("0,0");
 		await Assert.That(await RunAsync(table.Ann, "@token/move 1,1")).Contains("is at 1,1.");
 		await Assert.That(await Eval($"get({table.Map}/HEARD)")).IsEqualTo($"move 1 0,0 1,1 1 floor #{table.Ann.DbRef.Number}");
 		await Assert.That(await RunAsync(table.Storyteller, $"@token/move {table.Id}/1=1,0")).Contains("is at 1,0.").Because("nobody asks when the storyteller does it");
+
+		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/rules {table.Id}")).Contains("TABLETOP`CHECK`MOVE, TABLETOP`EVENT`MOVE");
 
 		// The halted map's rules don't run, and the storyteller is told.
 		await RunAsync(table.Storyteller, $"@set {table.Map}=halt");

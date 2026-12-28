@@ -711,6 +711,11 @@ packages:
     package: world-map
     version: 1.7.2
     description: The World map, in the portal and in the game with +map — maps marked with MAP`KIND, each drawn from the rooms zoned to it, as a coordinate grid, by compass exits, or as a free graph
+  - path: tabletop/
+    name: Tabletop
+    package: tabletop
+    version: 1.0.0
+    description: Games with tokens on the World map — a storyteller puts tokens on a painted map, and players move theirs round walls and through doors, in the portal and with @token (requires world-map)
   - path: scene-map/
     name: Scenes on the World map
     package: scene-map

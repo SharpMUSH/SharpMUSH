@@ -90,8 +90,10 @@ public static class TabletopScreen
 	{
 		var rules = services.GetRequiredService<TabletopRuleBook>();
 		var slots = services.GetRequiredService<ISoftcodeSlots>();
+		var own = await rules.OnMapAsync(game);
 		var about = ServerLayout.KeyValues(
 		[
+			("On the map", MarkupText.Plain(own.Count == 0 ? "none" : string.Join(", ", own))),
 			("Game system", MarkupText.Plain(await rules.SystemAsync(game) ?? "none")),
 			("Checks", MarkupText.Plain(await FilledAsync(TabletopRuleBook.CheckSlot))),
 			("Events", MarkupText.Plain(await FilledAsync(TabletopRuleBook.EventSlot))),

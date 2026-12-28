@@ -6,7 +6,7 @@ authors: [SharpMUSH]
 description: "Games with tokens on the World map. A storyteller starts a tabletop on a painted map and puts tokens on it; players move theirs round walls and through doors, on their turn, and see what their characters can see, in the portal and with @token. It has no rules of its own: a game system's package, a map's builder or a plugin brings them."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-keywords: [tabletop, tokens, map, combat, turns, dice, vtt]
+keywords: [tabletop, tokens, map, combat, vtt]
 category: Roleplay
 requires_server: ">=1.3"
 
@@ -42,7 +42,7 @@ slots:
     since: 1.0.0
     object: rules
     attribute: SLOT`EVENT
-    description: "Hears what happened: %0 what it is, as for check, or turn or stop; %1 the tabletop, %2 the token, %3 and on its details."
+    description: "Runs as commands when something happened: %0 what it is, as for check, or turn or stop; %1 the tabletop, %2 the token, %3 and on its details."
   - name: action
     kind: list
     since: 1.0.0
