@@ -27,7 +27,7 @@ public static class TabletopJson
 			Number(root, "size") is { } size ? (int)Math.Clamp(size, 1, MostSize) : null, Picture(Text(root, "picture")));
 	}
 
-	/// <summary><c>[{"label": "Attack", "command": "+attack {targets}", "icon": "sword", "target": 1}]</c>.</summary>
+	/// <summary><c>[{"label": "Attack", "command": "+attack &lt;targets&gt;", "icon": "sword", "target": 1}]</c>.</summary>
 	public static IEnumerable<TabletopAction> Actions(string text)
 	{
 		using var json = JsonDocument.Parse(text);

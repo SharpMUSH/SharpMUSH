@@ -15,7 +15,7 @@ namespace SharpMUSH.Server.Services;
 /// the flat map (<see cref="IMapOverlaySource"/>). A shipped plugin's component is the server's own code and is always
 /// offered; an installed plugin's is offered while <c>allow_browser_code</c> is on, as its other browser components are.
 /// </summary>
-public sealed class MapViewCatalog(PluginCatalog plugins, IOptionsWrapper<SharpMUSHOptions> options, ILogger<MapViewCatalog> logger)
+public sealed class MapViewCatalog(PluginCatalog plugins, IPackageRegistryService registry, IOptionsWrapper<SharpMUSHOptions> options, ILogger<MapViewCatalog> logger)
 {
 	/// <summary>A component of a plugin, in the file that holds it.</summary>
 	/// <param name="Offer">What the browser is told of it.</param>
@@ -23,20 +23,30 @@ public sealed class MapViewCatalog(PluginCatalog plugins, IOptionsWrapper<SharpM
 	/// <param name="ShippedFile">The assembly on disk, for a plugin the server ships; null for an installed one.</param>
 	private sealed record Entry<T>(T Offer, string Folder, string Assembly, string? ShippedFile);
 
+	private sealed record OfferedOverlay(MapOverlayDto Overlay, string? Requires);
+
 	private readonly Lazy<IReadOnlyList<Entry<MapViewDto>>> _views = new(() => Read(plugins, logger, plugins.MapViewSources,
 		source => source.GetMapViews(), view => view.Assembly,
 		(plugin, view, address) => new MapViewDto($"{plugin}/{view.Key}", view.Label, address, view.ComponentType)));
 
-	private readonly Lazy<IReadOnlyList<Entry<MapOverlayDto>>> _overlays = new(() => Read(plugins, logger, plugins.MapOverlaySources,
+	private readonly Lazy<IReadOnlyList<Entry<OfferedOverlay>>> _overlays = new(() => Read(plugins, logger, plugins.MapOverlaySources,
 		source => source.GetMapOverlays(), overlay => overlay.Assembly,
-		(plugin, overlay, address) => new MapOverlayDto($"{plugin}/{overlay.Key}", overlay.Label, address, overlay.ComponentType,
-			[.. overlay.Packages.Where(PlayPackageNames.IsPattern)])));
+		(plugin, overlay, address) => new OfferedOverlay(new MapOverlayDto($"{plugin}/{overlay.Key}", overlay.Label, address, overlay.ComponentType,
+			[.. overlay.Packages.Where(PlayPackageNames.IsPattern)]), overlay.Requires)));
 
 	/// <summary>The views to offer a reader now.</summary>
 	public IReadOnlyList<MapViewDto> Offered => OfferedOf(_views.Value);
 
-	/// <summary>What to draw on a reader's flat map now.</summary>
-	public IReadOnlyList<MapOverlayDto> Overlays => OfferedOf(_overlays.Value);
+	/// <summary>What to draw on a reader's flat map now: the overlays whose package, when they name one, is installed.</summary>
+	public async Task<IReadOnlyList<MapOverlayDto>> OverlaysAsync()
+	{
+		var offered = new List<MapOverlayDto>();
+		foreach (var (overlay, requires) in OfferedOf(_overlays.Value))
+		{
+			if (requires is null || await registry.GetInstalledPackageAsync(requires) is InstalledPackageRecord) offered.Add(overlay);
+		}
+		return offered;
+	}
 
 	/// <summary>The path of the assembly a shipped plugin's view or overlay names, or null when none names it.</summary>
 	public string? ShippedAssembly(string plugin, string assembly) =>

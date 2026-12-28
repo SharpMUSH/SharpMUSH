@@ -23,6 +23,9 @@ public sealed record MapOverlay(string Key, string Label, string Assembly, strin
 	/// delivers no others.
 	/// </summary>
 	public IReadOnlyList<string> Packages { get; init; } = [];
+
+	/// <summary>The softcode package that turns it on, <c>my-package</c>: it is offered only while the game has that installed. Null offers it always.</summary>
+	public string? Requires { get; init; }
 }
 
 /// <summary>

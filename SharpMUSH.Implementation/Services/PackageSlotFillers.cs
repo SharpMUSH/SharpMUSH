@@ -1,3 +1,4 @@
+using SharpMUSH.Library;
 using Mediator;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -9,7 +10,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Implementation.Services;
 
 /// <summary>The softcode that installed packages fill a slot of the engine's or a plugin's with, <paramref name="slot"/> by its full name.</summary>
-/// <param name="packageManager">For a plugin's slot, the package manager's player, which keeps the administrator's order; null for the engine's.</param>
+/// <param name="packageManager">The package manager's player, which keeps the administrator's order of a plugin's slot; null for the engine's slots.</param>
 /// <remarks>The list is kept until the installed packages change, which their ids, revisions and dates tell, or their order does.</remarks>
 public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediator mediator, string slot, Func<DBRef>? packageManager = null)
 {
@@ -40,7 +41,7 @@ public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediat
 	{
 		var installed = await registry.GetInstalledPackagesAsync();
 		var signature = Signature(installed.Where(package => package.Contributions is not null));
-		var order = await OrderAsync();
+		var order = await OrderAsync(installed);
 		if (_known is { } known && known.Signature == signature && known.Order == order) return known.Fillers;
 
 		var fillers = installed.SelectMany(package => (package.Contributions ?? []).Where(contribution => contribution.Slot == slot)
@@ -57,10 +58,20 @@ public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediat
 		return current;
 	}
 
-	private async ValueTask<string> OrderAsync()
+	/// <summary>
+	/// The administrator's order: on the package manager for the slot of a plugin's own package, and on the slot's object when a
+	/// softcode package declares the slot for a plugin that comes with the server.
+	/// </summary>
+	private async ValueTask<string> OrderAsync(IEnumerable<InstalledPackageRecord> installed)
 	{
 		if (packageManager is null) return "";
 		var at = slot.IndexOf(PackageSlotNames.Separator);
-		return await PackageSlotListing.ReadListAsync(mediator, packageManager(), PackageSlotNames.ListAttribute(slot[..at], slot[(at + 1)..])) ?? "";
+		var (host, name) = (slot[..at], slot[(at + 1)..]);
+		if (installed.FirstOrDefault(package => package.Id == host) is not { } declares || declares.Slots?.FirstOrDefault(spec => spec.Name == name) is not { } spec) return "";
+		if (spec.KeptByServer) return await PackageSlotListing.ReadListAsync(mediator, packageManager(), PackageSlotNames.ListAttribute(host, name)) ?? "";
+		return spec is { Ref: { } kept, Attribute: { } attribute }
+			&& HelperFunctions.ParseDbRef((await PackageSlotListing.ObjidsByRefAsync(registry, declares)).GetValueOrDefault(kept) ?? "") is DBRef store
+				? await PackageSlotListing.ReadListAsync(mediator, store, attribute) ?? ""
+				: "";
 	}
 }

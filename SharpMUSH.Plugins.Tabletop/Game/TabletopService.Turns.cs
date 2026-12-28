@@ -52,6 +52,23 @@ public sealed partial class TabletopService
 		return change.Game;
 	});
 
+	/// <summary>
+	/// The turn goes to a token out of order, as when a game system's own turn order moves on. At or before the place of the one whose
+	/// turn it is, that is a new round. The rules of ending a turn are not asked.
+	/// </summary>
+	public ValueTask<Result<TabletopGame>> GiveTurnAsync(AnySharpObject actor, string id, string token) => ChangeAsync(actor, id, async change =>
+	{
+		if (!change.Runs) return change.Refuse(NotYours);
+		if (!change.Game.InTurns) return change.Refuse("Nobody takes turns.");
+		if (change.Game.Token(token) is not { } next) return change.Refuse("There is no such token on this tabletop.");
+		if (next.Id == change.Game.Turn) return change.Game;
+		var order = change.Game.Order().Select(each => each.Id).ToList();
+		var round = change.Game.Round + (order.IndexOf(next.Id) <= order.IndexOf(change.Game.Turn ?? "") ? 1 : 0);
+		change.Game = (change.Game with { Turn = next.Id, Round = round }).With(next with { Moved = 0 });
+		await TurnAsync(change);
+		return change.Game;
+	});
+
 	/// <summary>Whose turn it is now is told to everyone who sees them.</summary>
 	private static async ValueTask TurnAsync(Change change)
 	{

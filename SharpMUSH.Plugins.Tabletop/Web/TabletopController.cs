@@ -29,8 +29,9 @@ public sealed class TabletopController(TabletopService service, TabletopViews vi
 {
 	private const string CharacterClaim = "character_dbref";
 
+	/// <summary>The character the reader acts as; null for a visitor, and while the game has no tabletop.</summary>
 	private async ValueTask<AnySharpObject?> ReaderAsync(CancellationToken cancellationToken) =>
-		DBRef.TryParse(User.FindFirstValue(CharacterClaim) ?? "", out var who) && await mediator.Send(new GetObjectNodeQuery(who!.Value), cancellationToken) is AnySharpObject reader ? reader : null;
+		await service.IsOnAsync() && DBRef.TryParse(User.FindFirstValue(CharacterClaim) ?? "", out var who) && await mediator.Send(new GetObjectNodeQuery(who!.Value), cancellationToken) is AnySharpObject reader ? reader : null;
 
 	private async ValueTask<AnySharpObject?> MapAsync(string map, CancellationToken cancellationToken) =>
 		DBRef.TryParse(map, out var dbref) && await mediator.Send(new GetObjectNodeQuery(dbref!.Value), cancellationToken) is AnySharpObject found ? found : null;

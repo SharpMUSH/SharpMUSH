@@ -36,7 +36,7 @@ public static class TabletopFunctions
 		var services = parser.ServiceProvider;
 		var service = services.GetRequiredService<TabletopService>();
 		var reader = await TabletopParts.ExecutorAsync(parser);
-		if (await TabletopParts.GameAsync(service, reader, id) is not { } game) return new CallState(TabletopParts.NoTabletop);
+		if (!await service.IsOnAsync() || await TabletopParts.GameAsync(service, reader, id) is not { } game) return new CallState(TabletopParts.NoTabletop);
 		var runs = await service.RunsAsync(reader, game);
 		var seen = await services.GetRequiredService<TabletopSight>().SeenAsync(game, reader.Object().DBRef, runs);
 		return new CallState(await read(new Reading(services, service, reader, game, seen, runs)));
@@ -47,6 +47,7 @@ public static class TabletopFunctions
 	public static async ValueTask<CallState> Tabletops(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var service = parser.ServiceProvider.GetRequiredService<TabletopService>();
+		if (!await service.IsOnAsync()) return new CallState("");
 		var reader = await TabletopParts.ExecutorAsync(parser);
 		DBRef? about = null;
 		if (Arg(parser, 0) is { Length: > 0 } name)

@@ -32,6 +32,7 @@ public sealed partial class TabletopService
 			var game = change.Game;
 			if (game.Tokens.Length >= MostTokens) return change.Refuse($"A tabletop holds {MostTokens} tokens.");
 			if (Name(character?.Object().Name ?? name) is not { } called) return change.Refuse("What is the token called?");
+			if (character is null && Typed(called) != called) return change.Refuse(BadTokenName);
 			if (character is not null && game.Tokens.FirstOrDefault(each => each.Character == character.Object().DBRef.ToString()) is { } there)
 				return change.Refuse($"{there.Name} is already on this tabletop.");
 			if (await grounds.AroundAsync(game, x, y) is not { } board || board.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
@@ -200,6 +201,7 @@ public sealed partial class TabletopService
 				case "tone": found = found with { Tone = none ? null : value }; break;
 				case "picture" when none || TabletopJson.Picture(value) is not null: found = found with { Picture = TabletopJson.Picture(value) }; break;
 				case "picture": return change.Refuse("A picture is an address that begins with https:// or with /.");
+				case "name" when Typed(value) != value: return change.Refuse(BadTokenName);
 				case "name" when Name(value) is { } name:
 					if (change.Game.Tokens.Any(each => each.Id != found.Id && each.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return change.Refuse($"Another token is called {name}.");
 					found = found with { Name = name };

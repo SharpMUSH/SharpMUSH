@@ -24,6 +24,7 @@ public static class TokenCommand
 		var service = services.GetRequiredService<TabletopService>();
 		var executor = await TabletopParts.ExecutorAsync(parser);
 		var reply = new TabletopReply(services.GetRequiredService<INotifyService>(), executor);
+		if (!await service.IsOnAsync()) return await reply.WarnAsync(TabletopParts.Off, TabletopParts.NoTabletop);
 		var (left, right) = TabletopReply.Arguments(parser);
 		var switches = parser.CurrentState.Switches.ToHashSet();
 		if (switches.Contains("ADD")) return await AddAsync();

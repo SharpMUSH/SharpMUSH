@@ -1,0 +1,61 @@
+format: "1.28"
+package: tabletop
+title: "Tabletop"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Games with tokens on the World map. A storyteller starts a tabletop on a painted map and puts tokens on it; players move theirs round walls and through doors, on their turn, and see what their characters can see, in the portal and with @token. It has no rules of its own: a game system's package, a map's builder or a plugin brings them."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [tabletop, tokens, map, combat, turns, dice, vtt]
+category: Roleplay
+requires_server: ">=1.3"
+
+# The Tabletop plugin keeps the games, moves the tokens and draws them. Without this package it does nothing, and without the
+# plugin running the package does not install.
+plugins: [tabletop]
+
+depends:
+  - package: world-map
+    version: ">=1.7"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+
+# Where other packages bring their rules. Each runs as its own object, with %# whoever plays. An attribute on a map does the
+# same for that map alone, and is asked first: help tabletop rules.
+slots:
+  - name: system
+    kind: list
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`SYSTEM
+    description: "Answers what a game system knows. %0 the question (speed, cost, diagonal, order, sight or token), %1 the tabletop, %2 the token, %3 the kind of land for cost. It returns the answer, or nothing when it has none. One package answers for a tabletop: the one @tabletop/set <tabletop>=system:<package> names, else the first."
+  - name: check
+    kind: list
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`CHECK
+    description: "May refuse what a player does. %0 what it is (move, add, remove, door, target, start or end-turn), %1 the tabletop, %2 the token, %3 and on its details. It returns the reason to refuse, or nothing to allow it. The storyteller is never refused."
+  - name: event
+    kind: listener
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`EVENT
+    description: "Hears what happened: %0 what it is, as for check, or turn or stop; %1 the tabletop, %2 the token, %3 and on its details."
+  - name: action
+    kind: list
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`ACTION
+    description: "Gives a token buttons. %0 the tabletop, %1 the token. It returns a JSON list of {\"label\", \"command\", \"icon\", \"tone\", \"hint\", \"target\"}: the command is typed for the player, with <token> and <targets> the names of the token and its targets, and target 1 keeps the button off until there is a target."
+
+objects:
+  # Holds the lists of what other packages bring. The package manager writes them.
+  - ref: rules
+    type: thing
+    name: Tabletop Rules
+    flags: [no_command, visual]
+    attributes:
+      ABOUT: |-
+        Which packages bring rules to tabletops, in the order they are asked. @package/slot tabletop/system shows one list.

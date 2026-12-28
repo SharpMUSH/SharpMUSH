@@ -26,6 +26,7 @@ public static class TabletopCommand
 		var service = services.GetRequiredService<TabletopService>();
 		var executor = await TabletopParts.ExecutorAsync(parser);
 		var reply = new TabletopReply(services.GetRequiredService<INotifyService>(), executor);
+		if (!await service.IsOnAsync()) return await reply.WarnAsync(TabletopParts.Off, TabletopParts.NoTabletop);
 		var (left, right) = TabletopReply.Arguments(parser);
 		var switches = parser.CurrentState.Switches.ToHashSet();
 
@@ -40,6 +41,7 @@ public static class TabletopCommand
 		{
 			"END" => await reply.DoneAsync(await service.EndAsync(executor, game.Id)),
 			"TURNS" => await reply.DoneAsync(await service.StartTurnsAsync(executor, game.Id)),
+			"NEXT" when right is { Length: > 0 } => await GiveTurnAsync(game, right),
 			"NEXT" => await reply.DoneAsync(await service.EndTurnAsync(executor, game.Id)),
 			"STOP" => await reply.DoneAsync(await service.StopTurnsAsync(executor, game.Id)),
 			"SET" => await SetAsync(game),
@@ -107,9 +109,20 @@ public static class TabletopCommand
 				_ => (state is null ? "There is no door there but the map's own." : $"The door is {state.ToString()!.ToLowerInvariant()}.", ""));
 		}
 
-		// A character's sheet changed: their tokens show it.
+		async ValueTask<Option<CallState>> GiveTurnAsync(TabletopGame game, string named) =>
+			(await TabletopParts.TokenAsync(service, services.GetRequiredService<TabletopSight>(), executor, $"{game.Id}/{named}")).Token is { } token
+				? await reply.DoneAsync(await service.GiveTurnAsync(executor, game.Id, token.Id))
+				: await reply.WarnAsync($"You see no token called {named} on {game.Name}.", TabletopParts.NoToken);
+
+		// What a sheet says changed: a tabletop's tokens show it, or those of one character.
 		async ValueTask<Option<CallState>> RefreshAsync()
 		{
+			if (left.Length > 0 && left.All(char.IsAsciiDigit))
+			{
+				if (await TabletopParts.GameAsync(service, executor, left) is not { } game) return await reply.WarnAsync($"There is no tabletop {left}.", TabletopParts.NoTabletop);
+				await service.RefreshAsync(game);
+				return new CallState("");
+			}
 			if (await services.GetRequiredService<ILocateService>().LocateAndNotifyIfInvalid(parser, executor, executor, left.Length == 0 ? "me" : left, LocateFlags.All) is not AnySharpObject character)
 				return new CallState("#-1 NO MATCH");
 			await service.RefreshAsync(character.Object().DBRef);

@@ -99,7 +99,7 @@ public static class TabletopVerbs
 /// <summary>A button of a chosen token.</summary>
 /// <param name="Label">What it says.</param>
 /// <param name="Command">
-/// The command it types for the player. <c>{token}</c> and <c>{targets}</c> in it stand for the token's name and its targets' names.
+/// The command it types for the player. <c>&lt;token&gt;</c> and <c>&lt;targets&gt;</c> in it stand for the token's name and its targets' names.
 /// </param>
 public sealed record TabletopAction(string Label, string Command)
 {

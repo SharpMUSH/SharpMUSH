@@ -76,7 +76,7 @@ public class MapsController(
 	public ActionResult<IReadOnlyList<MapViewDto>> GetViews() => Ok(views.Offered);
 
 	[HttpGet("overlays")]
-	public ActionResult<IReadOnlyList<MapOverlayDto>> GetOverlays() => Ok(views.Overlays);
+	public async Task<ActionResult<IReadOnlyList<MapOverlayDto>>> GetOverlays() => Ok(await views.OverlaysAsync());
 
 	[HttpGet("{dbref:int}")]
 	public async Task<IActionResult> Get(int dbref, [FromQuery] string? reality = null, CancellationToken ct = default)

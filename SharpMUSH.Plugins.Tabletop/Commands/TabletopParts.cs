@@ -20,6 +20,9 @@ public static class TabletopParts
 	/// <summary>
 	/// The tabletop <paramref name="id"/> names, when the reader may look at it. Named by nothing, it is the newest one they have a part in.
 	/// </summary>
+	/// <summary>What a command answers in a game that has no tabletop.</summary>
+	public const string Off = "This game has no tabletop. An administrator installs the tabletop package to have one.";
+
 	public static async ValueTask<TabletopGame?> GameAsync(TabletopService service, AnySharpObject reader, string id)
 	{
 		if (id.Length > 0) return service.Get(id) is { } named && await service.MayLookAsync(reader, named) ? named : null;

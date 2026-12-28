@@ -102,9 +102,9 @@ public sealed class TabletopViews(TabletopService service, TabletopSight sight, 
 			others.Add(new OtherView(other.Id, TabletopBoard.Distance(board.Ground.Space, diagonal, sized, there), !game.Sight || there.Squares().Any(from.Contains)));
 		}
 
-		var targets = string.Join(", ", token.Targets.Select(game.Token).OfType<TabletopToken>().Where(each => seen.Tokens.Contains(each.Id)).Select(each => each.Name));
+		var targets = string.Join(", ", token.Targets.Select(game.Token).OfType<TabletopToken>().Where(each => seen.Tokens.Contains(each.Id)).Select(each => TabletopService.Typed(each.Name)));
 		var actions = (await rules.ActionsAsync(game, token, reader, cancellationToken)).Select(action => new ActionView(action.Label,
-			action.Command.Replace("{token}", token.Name).Replace("{targets}", targets), action.Icon, action.Tone, action.Hint, action.NeedsTarget));
+			action.Command.Replace("<token>", TabletopService.Typed(token.Name)).Replace("<targets>", targets), action.Icon, action.Tone, action.Hint, action.NeedsTarget));
 		return new ChoiceView(token.Id, [.. squares.Select(step => (int[])[step.Key.X, step.Key.Y, (int)Math.Round(step.Value.Cost * 100), index[step.Value.From]])], others, [.. actions]);
 	}
 

@@ -25,6 +25,7 @@ public sealed class TabletopPlugin : PluginBase, IServiceRegistrar, IMapOverlayS
 		new("tokens", "Tabletop", "SharpMUSH.Plugins.Tabletop.View.dll", "SharpMUSH.Plugins.Tabletop.View.TabletopOverlay")
 		{
 			Packages = [TabletopLive.ChangedPackage, TabletopLive.PingPackage],
+			Requires = TabletopService.PackageId,
 		},
 	];
 

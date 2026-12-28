@@ -4,6 +4,7 @@ using System.Globalization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.Tabletop.Rules;
 using SharpMUSH.Plugins.World;
@@ -15,10 +16,13 @@ namespace SharpMUSH.Plugins.Tabletop.Game;
 /// and who hears of it. The changes to one tabletop go one after another.
 /// </summary>
 public sealed partial class TabletopService(TabletopStore store, TabletopRuleBook rules, TabletopGrounds grounds, TabletopSight sight, TabletopLive live,
-	IWorldMaps maps, IPermissionService permissions, ILockService locks) : ITabletops
+	IWorldMaps maps, IPermissionService permissions, ILockService locks, IPackageRegistryService packages) : ITabletops
 {
 	/// <summary>The lock on a map that says who else may run a tabletop there: <c>@lock/user:TABLETOP &lt;map&gt;=&lt;key&gt;</c>.</summary>
 	public const string StartLock = "TABLETOP";
+
+	/// <summary>The bundled package that turns the tabletop on, and whose slots other packages bring their rules to.</summary>
+	public const string PackageId = "tabletop";
 
 	/// <summary>The most tokens one tabletop holds.</summary>
 	public const int MostTokens = 200;
@@ -37,10 +41,21 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 	/// </summary>
 	private static readonly AsyncLocal<string?> Asking = new();
 
+	/// <summary>Whether the game has the tabletop: its package is installed. The games in it are kept while it is not.</summary>
+	public async ValueTask<bool> IsOnAsync() => await packages.GetInstalledPackageAsync(PackageId) is InstalledPackageRecord;
+
 	public TabletopGame? Get(string id) => store.Get(id);
 
 	public IReadOnlyList<TabletopGame> List(DBRef? map = null) => [.. store.All().Where(game => map is null || game.Map == map.ToString())];
 
+	/// <summary>What the rules say of every token of a tabletop may have changed: they are asked again.</summary>
+	public async ValueTask RefreshAsync(TabletopGame game, CancellationToken cancellationToken = default)
+	{
+		rules.Forget(game.Id);
+		await live.ChangedAsync(game.Id);
+	}
+
+	/// <summary>What the rules say of a character may have changed: they are asked again about each of its tokens.</summary>
 	public async ValueTask RefreshAsync(DBRef character, CancellationToken cancellationToken = default)
 	{
 		var who = character.ToString();
@@ -89,6 +104,17 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		await change.TellAsync($"{change.Game.Name} is over.");
 		return change.Game;
 	});
+
+	/// <summary>
+	/// What a token's name can't hold. A button types the names of its token and targets into a command as the player who presses it,
+	/// and someone else gave the token its name: none of these may run as softcode there, or end one part of the command.
+	/// </summary>
+	private const string NotInTokenNames = @"[]{}()%\;$,=/";
+
+	private static readonly string BadTokenName = $"A token's name can't hold any of {string.Join(' ', NotInTokenNames.ToCharArray())}.";
+
+	/// <summary>A token's name as a button types it.</summary>
+	public static string Typed(string name) => string.Concat(name.Where(letter => !NotInTokenNames.Contains(letter) && !char.IsControl(letter)));
 
 	private static string? Name(string? text) => text?.Trim() is { Length: > 0 } name ? name.Length <= MostName ? name : name[..MostName] : null;
 
