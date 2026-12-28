@@ -1121,9 +1121,10 @@ public sealed partial class RoomPlan
 					if (AtEdge(x, y)) _fringe.Add((x, y));
 
 		// Whether a place is two from the nearest street, with open land beyond it. More than half of those lose their paving, in runs.
+		// On a floor above the ground, a place with no other land to show keeps its paving: without it there would be a hole in the floor.
 		bool AtEdge(int x, int y)
 		{
-			if (Outside(x, y) != _built || TileNoise.InPatch(_seed, x, y, 2, 0.4, Fringe)) return false;
+			if (Outside(x, y) != _built || TileNoise.InPatch(_seed, x, y, 2, 0.4, Fringe) || Unpaved(x, y) is null) return false;
 			for (var dy = -1; dy <= 1; dy++)
 				for (var dx = -1; dx <= 1; dx++)
 					if (_streets.Contains((x + dx, y + dy)) || RoomAt(x + dx, y + dy) is not null) return false;
