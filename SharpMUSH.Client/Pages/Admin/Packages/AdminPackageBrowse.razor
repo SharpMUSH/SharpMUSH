@@ -468,7 +468,7 @@
 
     private async Task<IReadOnlyList<PackageRepoEntry>> PackagesOfAsync(string remote)
     {
-        if (remote == _snapshot?.RemoteName) return _snapshot.Packages;
+        if (_snapshot is { } shown && remote == shown.RemoteName) return shown.Packages;
         if (!_otherRemotes.TryGetValue(remote, out var packages))
             _otherRemotes[remote] = packages = await Packages.BrowseAsync(remote) is PackageRepoSnapshot snapshot ? snapshot.Packages : [];
         return packages;
