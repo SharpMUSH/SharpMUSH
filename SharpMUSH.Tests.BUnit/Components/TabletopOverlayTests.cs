@@ -52,6 +52,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		public event Action? Changed;
 		public event Action<string>? Centring;
 		public IPlaySession Play => play;
+		public object Bar { get; } = new();
 		public int? Level { get; private set; }
 
 		public void Tell() => Changed?.Invoke();
@@ -98,14 +99,17 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		return host;
 	}
 
-	/// <summary>The overlay, with the place beside the map where its panel goes.</summary>
+	/// <summary>The overlay, with the places beside and over the map where its panel and its bar go.</summary>
 	private IRenderedComponent<IComponent> Open(Host host) => Render(builder =>
 	{
 		builder.OpenComponent<SectionOutlet>(0);
 		builder.AddAttribute(1, nameof(SectionOutlet.SectionId), host);
 		builder.CloseComponent();
-		builder.OpenComponent<TabletopOverlay>(2);
-		builder.AddAttribute(3, nameof(TabletopOverlay.Host), host);
+		builder.OpenComponent<SectionOutlet>(2);
+		builder.AddAttribute(3, nameof(SectionOutlet.SectionId), host.Bar);
+		builder.CloseComponent();
+		builder.OpenComponent<TabletopOverlay>(4);
+		builder.AddAttribute(5, nameof(TabletopOverlay.Host), host);
 		builder.CloseComponent();
 	});
 
@@ -192,16 +196,19 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task ACallTakesTheStorytellerAndTheirOwnPlayersUnlessTheyTickOthers()
+	public async Task ACallTakesTheStorytellerTheirOwnPlayersAndThoseOnNoStageUnlessTheyUntickSome()
 	{
 		var host = Game(Crypt with { Runs = true });
 		var page = Open(host);
+		await Assert.That(Form(page, "Call").QuerySelector("select")!.GetAttribute("value")).IsEqualTo("4/1").Because("the other stage is another storyteller's");
+		await Form(page, "Call").QuerySelector("select")!.ChangeAsync(new ChangeEventArgs { Value = "4/2" });
 		await Form(page, "Call").SubmitAsync();
-		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/call 4/2=#5:1,#6:1").Because("Bob is on no stage and Theo is there already");
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/call 4/2=#5:1,#6:1,#7:1").Because("Theo is there already");
 
-		await Form(page, "Call").QuerySelectorAll("input[type=checkbox]")[2].ChangeAsync(new ChangeEventArgs { Value = true });
+		await Form(page, "Call").QuerySelector("select")!.ChangeAsync(new ChangeEventArgs { Value = "4/2" });
+		await Form(page, "Call").QuerySelectorAll("input[type=checkbox]")[2].ChangeAsync(new ChangeEventArgs { Value = false });
 		await Form(page, "Call").SubmitAsync();
-		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/call 4/2=#5:1,#6:1,#7:1");
+		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/call 4/2=#5:1,#6:1");
 	}
 
 	[Test]

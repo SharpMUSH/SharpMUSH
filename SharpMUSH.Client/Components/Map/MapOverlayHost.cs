@@ -29,6 +29,7 @@ public sealed class MapOverlayHost(MapOverlayDto overlay, MapOverlayActions acti
 	public event Action? Changed;
 	public event Action<string>? Centring;
 	public IPlaySession Play => _play;
+	public object Bar { get; } = new();
 
 	/// <summary>The page shows this now.</summary>
 	public void Tell(MapLayout layout, int level, string? room, (int X, int Y)? place, IReadOnlyList<MapStepDto>? route)

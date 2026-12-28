@@ -472,7 +472,7 @@ It is drawn inside the map, which moves and zooms it. A point stands where the m
 ```
 
 `--map-unit` is the size of one unit on the screen. What the component puts in `<SectionContent SectionId="Host">` appears
-beside the map. The overlay types are experimental; see [below](#experimental-parts-of-the-contract).
+beside the map, and what it puts in `<SectionContent SectionId="Host.Bar">` in a bar over it. The overlay types are experimental; see [below](#experimental-parts-of-the-contract).
 
 The browser can load only what is in the assembly you name and what the portal has already. A plugin whose server half uses
 other libraries keeps the component in an assembly of its own, as `SharpMUSH.Plugins.Tabletop` does.

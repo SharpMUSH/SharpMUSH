@@ -232,6 +232,7 @@
 	gap: var(--space-4);
 }
 
+.map-overlay-bar:empty,
 .map-overlay-panels > section:empty {
 	display: none;
 }

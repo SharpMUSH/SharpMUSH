@@ -624,7 +624,7 @@ An overlay draws on the flat map, where a view replaces it. A plugin adds one th
   plugins give into `GET api/maps/overlays`.
 - **Inside the map.** `MapOverlayLayer` draws the component in the element that pans and zooms, so it places things with
   the map's custom properties (`--map-left`, `--map-top`, `--map-unit`) and never follows the zoom itself. What it gives
-  the `SectionContent` of its host is drawn beside the map.
+  the `SectionContent` of its host is drawn beside the map, and what it gives that of `Host.Bar` in a bar over the map.
 - **`IMapOverlayHost`** is everything a view's host is, with the tab's play session, limited to the packages the overlay
   declared, and `SendAsync`, which asks this server as the signed-in reader and no other.
 - **Shown by a package.** An overlay with `Requires` is offered only while the game has that softcode package. So a plugin

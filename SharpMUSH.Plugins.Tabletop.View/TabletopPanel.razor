@@ -91,7 +91,7 @@
         {
             <section class="ttop-card" aria-label="@chosen.Name">
                 <h3>@chosen.Name</h3>
-                <p class="ttop-note">@Text("at", chosen.X, chosen.Y)@(chosen.Left is { } left ? " · " + Text("left", N(left)) : null)</p>
+                <p class="ttop-note">@Text("at", chosen.X, chosen.Y)@(chosen.Left is { } left && view.Turn == chosen.Id ? " · " + Text("left", N(left)) : null)</p>
                 @foreach (var bar in chosen.Bars)
                 {
                     <div @key="bar.Name" class="ttop-amount"><span>@bar.Name</span><meter min="0" max="@N(bar.Max)" value="@N(bar.Value)" aria-label="@bar.Name"></meter><span>@N(bar.Value)/@N(bar.Max)</span></div>
@@ -434,15 +434,17 @@
 
     private string StageOf(TabletopGameView game, PersonView person) => game.Stages.FirstOrDefault(stage => stage.Id == person.Stage)?.Name ?? Text("onNone");
 
-    /// <summary>The chosen stage; else the one on show, unless the reader is on it and there is another.</summary>
+    /// <summary>The chosen stage; else the one on show, or another that the reader runs, or the one they are on.</summary>
     private string CallTo(TabletopGameView game) => game.Stages.FirstOrDefault(stage => stage.Id == _callTo)?.Id
-        ?? (Table.View?.Id is { } shown && shown != game.Stage ? shown : (game.Stages.FirstOrDefault(stage => stage.Id != game.Stage) ?? game.Stages[0]).Id);
+        ?? (Table.View?.Id is { } shown && shown != game.Stage ? shown : (game.Stages.FirstOrDefault(stage => stage.Id != game.Stage && Mine(game, stage)) ?? game.Stages.FirstOrDefault(stage => stage.Id == game.Stage) ?? game.Stages[0]).Id);
+
+    private static bool Mine(TabletopGameView game, StageEntry stage) => game.People.Any(person => person.You && person.Name == stage.Storyteller);
 
     /// <summary>The reader first, then everyone who isn't there yet. Another storyteller is only called by name, so they are ticked by hand.</summary>
     private IEnumerable<PersonView> Callable(TabletopGameView game) => game.People.Where(person => person.Stage != CallTo(game)).OrderByDescending(person => person.You);
 
     private bool Called(TabletopGameView game, PersonView person) => _called.TryGetValue(person.Id, out var ticked) ? ticked
-        : person.You || (person.Stage is not null && person.Stage == game.Stage && person.Part != "storyteller");
+        : person.You || (person.Part != "storyteller" && (person.Stage is null || person.Stage == game.Stage));
 
     private async Task CallAsync(TabletopGameView game)
     {

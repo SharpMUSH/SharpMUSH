@@ -85,7 +85,7 @@ public class TabletopIntegrationTests
 		await RunAsync(storyteller, "+tabletop/go The Old Crypt");
 		await RunAsync(storyteller, $"+tabletop/add *{ann.Name}=0,0");
 		await RunAsync(storyteller, $"+tabletop/add *{bob.Name}=3,0");
-		await Assert.That(await RunAsync(storyteller, "+tabletop/call=all")).Contains("You call ");
+		await Assert.That(await RunAsync(storyteller, "+tabletop/call The Old Crypt")).Contains("You call ");
 		return new Table(map, id, storyteller, ann, bob);
 	}
 
@@ -311,6 +311,7 @@ public class TabletopIntegrationTests
 		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage {table.Map}=Crypt")).Contains("isn't yours to play on.");
 		await RunAsync(table.Storyteller, $"@lock/user:TABLETOP {table.Map}=#{table.Ann.DbRef.Number}");
 		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage {table.Map}=Crypt")).Contains("This is stage ");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage {await Eval($"name({table.Map})")}=By name")).Contains("This is stage ");
 		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage #{table.Ann.DbRef.Number}=Myself")).Contains("needs a map");
 		await Assert.That(await RunAsync(table.Bob, $"+tabletop/end {table.Id}")).Contains("Only a storyteller of Thursday does that.");
 		await Assert.That(await RunAsync(table.Bob, "+tabletop/leave")).Contains("You are no longer at Thursday.");

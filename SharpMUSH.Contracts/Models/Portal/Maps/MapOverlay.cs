@@ -37,7 +37,8 @@ public sealed record MapOverlay(string Key, string Label, string Assembly, strin
 /// <c>left: calc((x - var(--map-left)) * var(--map-unit)); top: calc((y - var(--map-top)) * var(--map-unit))</c>, and
 /// <c>--map-unit</c> is also the size of one unit.</para>
 ///
-/// <para>What it puts in a <c>&lt;SectionContent SectionId="Host"&gt;</c> is drawn beside the map, or below it on a narrow page.</para>
+/// <para>What it puts in a <c>&lt;SectionContent SectionId="Host"&gt;</c> is drawn beside the map, or below it on a narrow page. What it puts in
+/// a <c>&lt;SectionContent SectionId="Host.Bar"&gt;</c> is a bar over the map, which stays where it is while the map moves.</para>
 ///
 /// <para>Its members never change; a later capability is a new interface the host also implements.</para>
 /// </summary>
@@ -49,6 +50,9 @@ public interface IMapOverlayHost : IMapViewHost
 	/// isn't playing in this tab, so an overlay also reads its state from the server now and then.
 	/// </summary>
 	IPlaySession Play { get; }
+
+	/// <summary>The <c>SectionId</c> of the bar over the map.</summary>
+	object Bar { get; }
 
 	/// <summary>
 	/// Asks the server as the signed-in reader. <paramref name="address"/> begins with <c>api/</c>: another server cannot be asked.

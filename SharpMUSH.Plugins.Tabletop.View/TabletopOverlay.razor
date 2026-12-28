@@ -7,44 +7,6 @@
    who is on each. What there is to read and set is in the panel beside the map (TabletopPanel). tabletop.js drags the tokens. *@
 <style>@((MarkupString)TabletopWords.Style)</style>
 <div class="ttop" @ref="_root" lang="@CultureInfo.CurrentUICulture.Name">
-    @if (Table.Game is { Stages.Count: > 0 } game)
-    {
-        <nav class="ttop-stages" aria-label="@Text("stages")">
-            @foreach (var stage in game.Stages)
-            {
-                var people = game.People.Where(person => person.Stage == stage.Id).ToList();
-                <span @key="stage.Id" class="ttop-stage">
-                    <button type="button" class="ttop-stage-go" aria-current="@(game.Stage == stage.Id ? "true" : null)" aria-pressed="@(Table.View?.Id == stage.Id ? "true" : "false")"
-                            title="@Text("goTo", stage.Name)" aria-label="@StageText(stage, people)" @onclick="() => GoAsync(stage)">
-                        <span class="ttop-stage-name">@stage.Name</span>
-                        @foreach (var person in people.Take(MostFaces))
-                        {
-                            <span @key="person.Id" class="ttop-person" title="@person.Name">
-                                @if (person.Picture is { } portrait)
-                                {
-                                    <img src="@portrait" alt="" />
-                                }
-                                else
-                                {
-                                    @Letters(person.Name)
-                                }
-                            </span>
-                        }
-                        @if (people.Count > MostFaces)
-                        {
-                            <span class="ttop-person">+@(people.Count - MostFaces)</span>
-                        }
-                    </button>
-                    @if (game.Runs)
-                    {
-                        <a class="ttop-stage-look" href="@LinkTo(stage)" target="_blank" title="@Text("look")" aria-label="@($"{stage.Name}: {Text("look")}")">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h5v2H7v10h10v-3h2v5H5z" /></svg>
-                        </a>
-                    }
-                </span>
-            }
-        </nav>
-    }
     @if (Table is { View: { } view, OnShow: true } && Shapes is { } shapes && Box is var (left, top, width, height))
     {
         <svg class="ttop-ground" preserveAspectRatio="none" viewBox="@N(left) @N(top) @N(width) @N(height)" style="@At(left, top) width: calc(@N(width) * var(--map-unit)); height: calc(@N(height) * var(--map-unit));">
@@ -152,6 +114,47 @@
 @if (Table.List is { } list && (list.Tabletops.Count > 0 || list.MayUse))
 {
     <SectionContent SectionId="Host" ChildContent="_panel" />
+}
+
+@if (Table.Game is { Stages.Count: > 0 } game)
+{
+    <SectionContent SectionId="Host.Bar">
+        <nav class="ttop-stages" lang="@CultureInfo.CurrentUICulture.Name" aria-label="@Text("stages")">
+            @foreach (var stage in game.Stages)
+            {
+                var people = game.People.Where(person => person.Stage == stage.Id).ToList();
+                <span @key="stage.Id" class="ttop-stage">
+                    <button type="button" class="ttop-stage-go" aria-current="@(game.Stage == stage.Id ? "true" : null)" aria-pressed="@(Table.View?.Id == stage.Id ? "true" : "false")"
+                            title="@Text("goTo", stage.Name)" aria-label="@StageText(stage, people)" @onclick="() => GoAsync(stage)">
+                        <span class="ttop-stage-name">@stage.Name</span>
+                        @foreach (var person in people.Take(MostFaces))
+                        {
+                            <span @key="person.Id" class="ttop-person" title="@person.Name">
+                                @if (person.Picture is { } portrait)
+                                {
+                                    <img src="@portrait" alt="" />
+                                }
+                                else
+                                {
+                                    @Letters(person.Name)
+                                }
+                            </span>
+                        }
+                        @if (people.Count > MostFaces)
+                        {
+                            <span class="ttop-person">+@(people.Count - MostFaces)</span>
+                        }
+                    </button>
+                    @if (game.Runs)
+                    {
+                        <a class="ttop-stage-look" href="@LinkTo(stage)" target="_blank" title="@Text("look")" aria-label="@($"{stage.Name}: {Text("look")}")">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h5v2H7v10h10v-3h2v5H5z" /></svg>
+                        </a>
+                    }
+                </span>
+            }
+        </nav>
+    </SectionContent>
 }
 
 @code {

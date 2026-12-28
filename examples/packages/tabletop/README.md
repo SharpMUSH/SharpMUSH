@@ -23,7 +23,7 @@ keys, and a bar over the map shows who is on which stage.
 +tabletop/turns
 ```
 
-A stage you prepared is copied for each session: `+tabletop/copy The Barrow=The Barrow, Friday`.
+A stage you prepared is copied for each session: `+tabletop/copy The Barrow=Friday in the Barrow`.
 
 `+help tabletop` has the commands, when the game has `+help` and the `tabletop-help` package.
 

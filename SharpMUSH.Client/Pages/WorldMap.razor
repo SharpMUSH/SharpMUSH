@@ -217,6 +217,13 @@
                                     {
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
+                                    @if (!_editing)
+                                    {
+                                        foreach (var host in _overlayHosts.Where(ShownOverlay))
+                                        {
+                                            <div @key="host" class="map-overlay-bar"><SectionOutlet SectionId="host.Bar" /></div>
+                                        }
+                                    }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
                                     <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" OnFrameResized="FitAgain" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"

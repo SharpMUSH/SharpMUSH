@@ -33,13 +33,13 @@ public static class TabletopScreen
 		};
 	}
 
-	/// <summary>A stage, drawn round the reader's token, else round the one whose turn it is, or the first one there is.</summary>
+	/// <summary>A stage, drawn round the reader's token. Whoever has none there gets all the tokens in it, as far as a line is wide.</summary>
 	private static async ValueTask<MString> StageAsync(IServiceProvider services, TabletopStage stage, TabletopReader reader)
 	{
 		var view = await services.GetRequiredService<TabletopViews>().StageAsync(stage, reader);
 		var who = reader.Who?.Object().DBRef.ToString();
-		var middle = view.Tokens.FirstOrDefault(token => who is not null && stage.Token(token.Id)?.Character == who) ?? view.Tokens.FirstOrDefault(token => token.Id == view.Turn) ?? view.Tokens.FirstOrDefault();
-		return await DrawnAsync(services, stage, reader, middle, Panel(view));
+		var own = view.Tokens.FirstOrDefault(token => who is not null && stage.Token(token.Id)?.Character == who);
+		return await DrawnAsync(services, stage, reader, own is null ? RoundAll(view.Tokens) : new Frame(own.X, own.Y, Radius), Panel(view));
 	}
 
 	/// <summary>One token, drawn in the middle of what is round it.</summary>
@@ -47,7 +47,7 @@ public static class TabletopScreen
 	{
 		var view = await services.GetRequiredService<TabletopViews>().StageAsync(stage, reader);
 		var shown = view.Tokens.First(each => each.Id == token.Id);
-		return await DrawnAsync(services, stage, reader, shown, ServerLayout.Panel(MarkupText.Plain($"{shown.Name} ({stage.AddressOf(token)})"), ServerLayout.KeyValues(
+		return await DrawnAsync(services, stage, reader, new Frame(shown.X, shown.Y, Radius), ServerLayout.Panel(MarkupText.Plain($"{shown.Name} ({stage.AddressOf(token)})"), ServerLayout.KeyValues(
 		[
 			("Stage", MarkupText.Plain(view.Name)),
 			("Place", MarkupText.Plain($"{shown.X},{shown.Y}")),
@@ -56,10 +56,22 @@ public static class TabletopScreen
 		])));
 	}
 
-	private static async ValueTask<MString> DrawnAsync(IServiceProvider services, TabletopStage stage, TabletopReader reader, TokenView? middle, Block about)
+	/// <summary>The part of a map a drawing shows: a square and how far round it.</summary>
+	private readonly record struct Frame(int X, int Y, int Radius);
+
+	private static Frame? RoundAll(IReadOnlyCollection<TokenView> tokens)
+	{
+		if (tokens.Count == 0) return null;
+		var (left, right) = (tokens.Min(token => token.X), tokens.Max(token => token.X));
+		var (bottom, top) = (tokens.Min(token => token.Y), tokens.Max(token => token.Y));
+		var reach = (Math.Max(right - left, top - bottom) + 1) / 2 + 2;
+		return new Frame((left + right) / 2, (bottom + top) / 2, Math.Clamp(reach, Radius, TabletopDrawing.MostRadius));
+	}
+
+	private static async ValueTask<MString> DrawnAsync(IServiceProvider services, TabletopStage stage, TabletopReader reader, Frame? frame, Block about)
 	{
 		var panel = ServerLayout.Build(about, Width, services.GetRequiredService<IHouseLookService>().Look);
-		if (middle is null || await DrawAsync(services, stage, reader, middle.X, middle.Y, Radius) is not { Length: > 0 } drawing) return panel;
+		if (frame is not { } part || await DrawAsync(services, stage, reader, part.X, part.Y, part.Radius) is not { Length: > 0 } drawing) return panel;
 		return MarkupText.Join(MarkupText.NewLine, [MarkupText.Preformatted(MarkupText.Plain(drawing)), panel]);
 	}
 
