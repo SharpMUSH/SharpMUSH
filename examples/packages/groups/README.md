@@ -1,0 +1,41 @@
+![Groups logo](logo.webp)
+
+# Groups
+
+Guilds, factions, crews and clubs. A group has members with ranks and titles, takes invitations and applications, and can
+have subgroups and chat channels only its members can join. Each group is a role, each of its ranks is a role, and each
+power a rank has is a permission, so any lock in the game can ask about them.
+
+![A group with `+group navy`](shots/group.webp)
+
+*A group with `+group navy`.*
+
+![Its ranks and their powers with `+group/ranks`](shots/ranks.webp)
+
+*Its ranks and their powers with `+group/ranks`.*
+
+![Its channel in the web portal](shots/channel.webp)
+
+*Its channel in the web portal, open to its members only.*
+
+## Commands
+
+- `+group` lists the groups, and `+group <group>` shows one.
+- `+group/accept`, `+group/apply` and `+group/leave` join and leave.
+- `+group/invite`, `+group/admit`, `+group/rank`, `+group/title` and `+group/remove` manage members, for the ranks with the
+  power to.
+- `+group/addrank`, `+group/grant` and `+group/set` change ranks, powers and settings.
+- `+group/subgroup` makes a group inside a group.
+- Group staff use `+group/create`, `+group/add`, `+group/channel` and `+group/delete` (`+help groups staff`).
+
+## Locks
+
+- `role^group-navy` passes the members of Navy, and `role^group-navy-r1` its rank 1.
+- `perm^group.navy.moderate` passes those with the `moderate` power. A group can have powers of its own, made with
+  `+group/addpower`.
+
+## Add-ons
+
+- `groups-bboards`
+- `groups-config`
+- `groups-help`

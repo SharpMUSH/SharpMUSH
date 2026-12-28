@@ -1,0 +1,316 @@
+using Mediator;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Controllers;
+using SharpMUSH.Server.Services;
+
+namespace SharpMUSH.Tests.Integration;
+
+/// <summary>
+/// The bundled groups package, and groups-bboards with it, installed from the catalogue and driven with typed commands:
+/// joining and leaving, ranks and powers, subgroups, channels and boards, and members made with <c>@role</c>. Each test
+/// removes what it installed. Not in parallel: <c>+group</c> is global.
+/// </summary>
+[NotInParallel]
+public class GroupsIntegrationTests
+{
+	[ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
+	public required ServerWebAppFactory WebAppFactoryArg { get; init; }
+
+	private IMUSHCodeParser Parser => WebAppFactoryArg.CommandParser;
+	private IConnectionService ConnectionService => WebAppFactoryArg.Services.GetRequiredService<IConnectionService>();
+
+	// Ordinary triggers may enqueue more triggers; command completion includes those descendants.
+	private ValueTask SettleCommandsAsync() => WebAppFactoryArg.Services.GetRequiredService<ITaskScheduler>()
+		.DrainImmediateQueueForTests(TimeSpan.FromSeconds(60));
+	private IMediator Mediator => WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+	private TestHelpers.NotificationRecorder Notifications => WebAppFactoryArg.Notifications;
+	private IPackageInstallService Installer => WebAppFactoryArg.Services.GetRequiredService<IPackageInstallService>();
+
+	private async Task<string> God(string command)
+	{
+		var result = await Parser.CommandParse(1, ConnectionService, MarkupText.Plain(command));
+		await SettleCommandsAsync();
+		return result.Message.ToPlainText()?.Trim() ?? string.Empty;
+	}
+
+	/// <summary>What <paramref name="player"/> was told while <paramref name="command"/> ran.</summary>
+	private async Task<string> As(TestIsolationHelpers.TestPlayer player, string command)
+	{
+		await SettleCommandsAsync();
+		var before = Notifications.CountFor(player.DbRef);
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
+		await SettleCommandsAsync();
+		return string.Join("\n", Notifications.For(player.DbRef).Skip(before));
+	}
+
+	/// <summary>A connected player in a room of its own, holding <paramref name="role"/> when one is named.</summary>
+	private async Task<TestIsolationHelpers.TestPlayer> Player(string prefix, string? role = null)
+	{
+		var god = (await Mediator.Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>().Expect<SharpPlayer>();
+		var home = await Mediator.Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName($"{prefix}Room"), god));
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, prefix, home);
+		if (role is not null) await God($"@role/assign #{player.DbRef.Number}={role}");
+		return player;
+	}
+
+	private async Task ApplyAsync(string package)
+	{
+		var controller = new PackagesController(
+			WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>(),
+			WebAppFactoryArg.Services.GetRequiredService<IPackageSourceService>(),
+			WebAppFactoryArg.Services.GetRequiredService<IPackageManifestService>(),
+			Installer,
+			WebAppFactoryArg.Services.GetRequiredService<IPackageAuthoringService>(),
+			WebAppFactoryArg.Services.GetRequiredService<IPackageOperationRunner>(),
+			WebAppFactoryArg.Services.GetRequiredService<PluginUploadStore>(),
+			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Server.Services.PackageManifestResolver>(),
+			WebAppFactoryArg.Services.GetRequiredService<IAuditLog>(),
+			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Models.Packages.EngineVersion>(),
+			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Services.Interfaces.IBundledPackageBootstrap>());
+		var applied = await controller.Apply(
+			new ApplyRequest(BundledPackages.RemoteName, package, null, null, null), CancellationToken.None);
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue");
+		// AINSTALL is queued after the apply: it adds the commands.
+		await SettleCommandsAsync();
+	}
+
+	private async Task UninstallAsync(params string[] packages)
+	{
+		foreach (var package in packages) await WebAppFactoryArg.Services.UninstallWithBridgesAsync(package);
+	}
+
+	private async Task<bool> Holds(TestIsolationHelpers.TestPlayer player, string role)
+		=> await God($"think hasrole(#{player.DbRef.Number},{role})") == "1";
+
+	private async Task<bool> May(TestIsolationHelpers.TestPlayer player, string permission)
+		=> await God($"think permission(#{player.DbRef.Number},{permission})") == "1";
+
+	/// <summary>A new group led by <paramref name="leader"/>: its name, and the key its roles and permissions carry.</summary>
+	private async Task<string> Group(TestIsolationHelpers.TestPlayer leader)
+	{
+		var key = $"g{Guid.NewGuid().ToString("N")[..10]}";
+		await God($"+group/create {key}={leader.Name}");
+		await Assert.That(await Holds(leader, $"group-{key}-r1")).IsTrue()
+			.Because("the leader is made rank 1");
+		return key;
+	}
+
+	[Test]
+	public async Task APlayerJoinsByInvitationOrApplicationAndLeaves()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var member = await Player("GrpMember");
+			var applicant = await Player("GrpApply");
+			var group = await Group(leader);
+			groups.Add(group);
+
+			await Assert.That(await As(member, "+group/create Nope")).Contains("Permission denied. Only group staff can start a group");
+			await Assert.That(await As(member, $"+group/accept {group}")).Contains("You have no invitation");
+
+			await As(leader, $"+group/invite {group}/{member.Name}");
+			await Assert.That(await As(member, $"+group/accept {group}")).Contains($"You joined {group} as Member.");
+			await Assert.That(await Holds(member, $"group-{group}")).IsTrue();
+			await Assert.That(await Holds(member, $"group-{group}-r4")).IsTrue();
+
+			await Assert.That(await As(applicant, $"+group/apply {group}=Let me in")).Contains("takes no applications");
+			await As(leader, $"+group/set {group}/open=yes");
+			await As(applicant, $"+group/apply {group}=Let me in, please");
+			await Assert.That(await As(member, $"+group/admit {group}/{applicant.Name}")).Contains("You need the invite power");
+			await Assert.That(await As(leader, $"+group/requests {group}")).Contains("Let me in, please");
+			await As(leader, $"+group/admit {group}/{applicant.Name}");
+			await Assert.That(await Holds(applicant, $"group-{group}")).IsTrue();
+
+			await Assert.That(await As(leader, $"+group/leave {group}")).Contains("Give another member that rank first");
+			await Assert.That(await As(member, $"+group/leave {group}")).Contains($"You left {group}.");
+			await Assert.That(await Holds(member, $"group-{group}")).IsFalse();
+			await Assert.That(await Holds(member, $"group-{group}-r4")).IsFalse();
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task ARanksPowersArePermissionsOfThatGroupOnly()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var officer = await Player("GrpOff");
+			var member = await Player("GrpMember");
+			// A key that starts with r, as a rank's number does in the name of its role.
+			var group = $"r{await Group(leader)}";
+			groups.Add(group[1..]);
+			await God($"+group/create {group}={leader.Name}");
+			groups.Add(group);
+			await God($"+group/add {group}/{officer.Name}=officer");
+			await God($"+group/add {group}/{member.Name}");
+
+			await Assert.That(await Holds(officer, $"group-{group}-r3")).IsTrue();
+			await Assert.That(await May(officer, $"group.{group}.invite")).IsTrue();
+			await Assert.That(await May(officer, $"group.{group}.members")).IsFalse();
+			await Assert.That(await May(officer, $"group.{group[1..]}.invite")).IsFalse();
+
+			await Assert.That(await As(officer, $"+group/remove {group}/{member.Name}")).Contains("You need the members power");
+			await As(leader, $"+group/grant {group}/officer=members");
+			await Assert.That(await May(officer, $"group.{group}.members")).IsTrue();
+			await Assert.That(await As(officer, $"+group/remove {group}/{leader.Name}")).Contains("rank is not below yours");
+			await Assert.That(await As(officer, $"+group/rank {group}/{member.Name}=1")).Contains("only ranks below your own");
+			await As(officer, $"+group/remove {group}/{member.Name}=Gone quiet, sadly");
+			await Assert.That(await Holds(member, $"group-{group}")).IsFalse();
+			await Assert.That(string.Join("\n", Notifications.For(member.DbRef))).Contains("Gone quiet, sadly");
+
+			await As(leader, $"+group/addpower {group}/vault=open the vault");
+			await As(leader, $"+group/grant {group}/{officer.Name}=vault");
+			await Assert.That(await May(officer, $"group.{group}.vault")).IsTrue();
+			await As(leader, $"+group/revoke {group}/{officer.Name}=vault");
+			await Assert.That(await May(officer, $"group.{group}.vault")).IsFalse();
+			await Assert.That(await May(leader, $"group.{group}.vault")).IsTrue();
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task ASubgroupsMembersAreInTheGroupAboveIt()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var member = await Player("GrpMember");
+			var group = await Group(leader);
+			var below = $"{group}b";
+			groups.Add(group);
+			await As(leader, $"+group/subgroup {group}={below}");
+			groups.Insert(0, below);
+
+			await God($"+group/add {below}/{member.Name}=2");
+			await Assert.That(await Holds(member, $"group-{below}-r2")).IsTrue();
+			await Assert.That(await Holds(member, $"group-{group}-r4")).IsTrue()
+				.Because("the rank given is for the subgroup; the group above gives its starting rank");
+			await Assert.That(await Holds(member, $"group-{group}-r2")).IsFalse();
+
+			await As(leader, $"+group/remove {group}/{member.Name}");
+			await Assert.That(await Holds(member, $"group-{below}")).IsFalse();
+			await Assert.That(await Holds(member, $"group-{below}-r2")).IsFalse();
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task AGroupsRoleGivenByHandMakesAMember()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var member = await Player("GrpMember");
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/channel {group}={group}");
+
+			await God($"@role/assign #{member.DbRef.Number}=group-{group}");
+			await SettleCommandsAsync();
+			await Assert.That(await Holds(member, $"group-{group}-r4")).IsTrue();
+			await Assert.That(await God($"think channels(#{member.DbRef.Number},on)")).Contains(group);
+
+			await God($"@role/unassign #{member.DbRef.Number}=group-{group}");
+			await SettleCommandsAsync();
+			await Assert.That(await Holds(member, $"group-{group}-r4")).IsFalse();
+			await Assert.That(await God($"think channels(#{member.DbRef.Number},on)")).DoesNotContain(group);
+		}
+		finally
+		{
+			await God($"@channel/delete {groups.FirstOrDefault()}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task AGroupsBoardIsForItsMembersOnly()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			var leader = await Player("GrpLead");
+			var member = await Player("GrpMember");
+			var outsider = await Player("GrpOut");
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/add {group}/{member.Name}");
+			var board = $"{group} news";
+
+			await Assert.That(await As(leader, $"+group/board {group}={board}")).Contains("Permission denied. +group/board is for group staff");
+			await Assert.That(await God($"+group/board {group}={board}")).DoesNotContain("#-1");
+			await Assert.That(await As(member, $"+group {group}")).Contains(board);
+			await Assert.That(await As(member, $"+bbpost {board}/Drill=At noon.")).Contains("Posted");
+			await Assert.That(await As(outsider, $"+bbread {board}")).Contains("There is no board");
+
+			await God($"+group/noboard {group}={board}");
+			await Assert.That(await As(member, $"+bbread {board}")).Contains("There is no board");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards");
+		}
+	}
+
+	/// <summary>Deletes the groups made here, subgroups first: their roles and permissions are the game's, so an
+	/// uninstall leaves them.</summary>
+	private async Task DeleteAsync(IEnumerable<string> groups)
+	{
+		foreach (var group in groups) await God($"+group/delete {group}=confirm");
+	}
+
+	[Test]
+	public async Task DeletingAGroupLeavesNoRoleOrPermission()
+	{
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var group = await Group(leader);
+			await God($"+group/delete {group}=confirm");
+			await Assert.That(await God($"think roles(#{leader.DbRef.Number})")).DoesNotContain(group);
+			await Assert.That(await God($"think hasrole(me,group-{group}-r1,1)")).StartsWith("#-1");
+			await Assert.That(await God($"think permission(me,group.{group}.invite)")).StartsWith("#-1");
+			await Assert.That(await God($"think lattrp(#{leader.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty();
+		}
+		finally
+		{
+			await UninstallAsync("groups");
+		}
+	}
+}

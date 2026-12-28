@@ -9,8 +9,16 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups, and
+  chat channels only their members can join. Each group and rank is a role and each power a permission, so any lock can ask
+  for them. The `groups` package is bundled and not installed by default; `groups-bboards` adds bulletin boards for members
+  only.
+
 ### Changed
 
+- The bulletin boards package answers other packages: they can make a board, find one and set its locks.
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.
 
@@ -18,6 +26,7 @@ Two version numbers matter:
 
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
+- `valid(channel,<name>)` answers 1 or 0 instead of an internal error when no channel to rename is given.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 

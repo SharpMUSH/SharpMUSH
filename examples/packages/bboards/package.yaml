@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.14.0
+version: 1.15.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -862,6 +862,41 @@ objects:
       # empty), last. Sets %q<board_new_object> to its objid. Every hook starts as its comment.
       INC`DO`NEWBOARD: |-
         think setq(board_new_seq,inc(get({{store}}/SEQ)));&SEQ {{store}}=%q<board_new_seq>;think setq(board_new_object,objid(create(%<name>)));@parent %q<board_new_object>={{board_proto}};@set %q<board_new_object>=NO_COMMAND;&KEY %q<board_new_object>=%q<board_new_seq>;&AT %q<board_new_object>=secs();&ACTIVE %q<board_new_object>=secs();&CATEGORY %q<board_new_object>=%<category>;@dolist/inline get({{bboards}}/DATA`HOOKS)=&ON`%i0 %q<board_new_object>=get({{bboards}}/DATA`HOOKDOC`%i0);@tel %q<board_new_object>={{store}};&UP %q<board_new_object>=%<parent>;&ORDER %<parent>=trim(get(%<parent>/ORDER) %q<board_new_object>);&RENUM %<parent>=%q<board_new_seq>
+      # What other packages call, from an admin object: @trigger/inline/nobreak/spoof/args on this object. Neither checks who
+      # asked, so the caller does.
+      # INC`API`CREATE=name,<name>: a new board, last at the top. Sets bboard_object to its objid, and bboard_error to
+      # nothing, or to why there is none.
+      INC`API`CREATE:
+        value: |-
+          think setqm(bboard_object,,
+          bboard_error,u({{bboards}}/FUN`CHECK`BOARDNAME,{{store}},trim(%<name>))); @break strlen(%q<bboard_error>); @assert lt(words(get({{store}}/ORDER)),200)={think setq(bboard_error,A level holds at most 200 boards.)}; @include/args/nobreak {{bboards}}/INC`DO`NEWBOARD=parent,{{store}},category,,name,trim(%<name>); think setq(bboard_object,%q<board_new_object>)
+        flags: [cmdsyntax]
+      # INC`API`LOCK=board,<objid>,read,<lock>,post,<lock>,moderate,<lock>: sets each lock that is given.
+      INC`API`LOCK:
+        value: |-
+          @assert u({{bboards}}/FUN`IS`BOARD,%<board>); @if strlen(%<read>)={@lock/user:bbread %<board>=%<read>}; @if strlen(%<post>)={@lock/user:bbpost %<board>=%<post>}; @if strlen(%<moderate>)={@lock/user:bbmoderate %<board>=%<moderate>}
+        flags: [cmdsyntax]
+      # u(BBoards/FUN`API`BOARDS): every board, as objids.
+      FUN`API`BOARDS:
+        value: |-
+          filterbool({{bboards}}/FUN`IS`BOARD,iter(lcon({{store}}),objid(%i0)))
+        flags: [funsyntax]
+      # u(BBoards/FUN`API`FIND,<text>): the board whose number path, name path or name that is, such as 5/2,
+      # Public/General or General, or nothing. It finds boards nobody asking may read, so say so with care.
+      FUN`API`FIND:
+        value: |-
+          setq(find_text,squish(trim(edit(%0,%b/,/,/%b,/),/)))[first(squish(iter(u({{bboards}}/FUN`API`BOARDS),if(cand(strlen(%q<find_text>),cor(strmatch(name(%i0),%q<find_text>),strmatch(u({{bboards}}/FUN`API`PATH,%i0),%q<find_text>),strmatch(u({{bboards}}/FUN`API`NAMES,%i0),%q<find_text>))),%i0))))]
+        flags: [funsyntax]
+      # u(BBoards/FUN`API`NAMES,<board>): its name path, such as Public/General.
+      FUN`API`NAMES:
+        value: |-
+          edit(stripansi(u({{bboards}}/FUN`DISPLAY`BOARDNAMES,%0)),%b/%b,/)
+        flags: [funsyntax]
+      # u(BBoards/FUN`API`PATH,<board>): its number path, such as 5 or 5/2.
+      FUN`API`PATH:
+        value: |-
+          u({{bboards}}/FUN`PATH`OFBOARD,%0)
+        flags: [funsyntax]
       # Path %<path> must name a post or comment the reader may change, as an author or moderator.
       # Sets the path_ registers and %q<item_moderator_acting> (1 when only a moderator may make the change).
       INC`NEED`ITEM: |-

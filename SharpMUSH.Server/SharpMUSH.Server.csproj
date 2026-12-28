@@ -795,6 +795,22 @@
       <Link>BundledPackages\notifications-app.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.notifications-app.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups\package.yaml">
+      <Link>BundledPackages\groups.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-help\package.yaml">
+      <Link>BundledPackages\groups-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-config\package.yaml">
+      <Link>BundledPackages\groups-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-config.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-bboards\package.yaml">
+      <Link>BundledPackages\groups-bboards.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-bboards.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\roster\package.yaml">
       <Link>BundledPackages\roster.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.roster.package.yaml</LogicalName>
