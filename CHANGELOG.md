@@ -19,6 +19,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
+  with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 
