@@ -37,8 +37,12 @@ minor (`>=4.1`).
 
 A public type or member marked `[Experimental(PluginContractDiagnostics.Maps)]` is not part of the promise: a plugin has to accept
 `SHARPMAP001` in its project to use it. `ExperimentalMapContractTests` fails when a public type in `SharpMUSH.Library.Maps` is
-neither marked nor on its list of settled types. This check does not know the attribute: once such a type is in the baseline,
-changing it fails the check like any other break.
+neither marked nor on its list of settled types.
+
+The check lets such a type or member change or go when the baseline marks it, and prints how many of those changes it found.
+Marking a type that the baseline promises changes nothing: it stays settled until the next major. When the marking is taken
+off, the type becomes part of the promise once `baseline-commit` moves to a release that has it unmarked. A member whose
+overloads are not all marked counts as settled. `experimental-breaks.cs` reads the marks from the baseline package.
 
 ## The baseline
 

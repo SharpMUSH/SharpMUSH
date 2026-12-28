@@ -9,6 +9,11 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
+  experimental in that release may change without failing it.
+
 ## [1.3.1] - 2026-12-28
 
 Painted World maps are the largest part of this release: thirty-nine tile sets for land, towns and the insides of
