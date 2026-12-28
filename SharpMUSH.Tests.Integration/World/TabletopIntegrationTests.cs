@@ -1,5 +1,9 @@
+using System.Security.Claims;
 using Mediator;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
@@ -292,6 +296,31 @@ public class TabletopIntegrationTests
 		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})")).IsEqualTo(hers);
 		await RunAsync(table.Ann, $"+tabletop/play {table.Id}");
 		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})")).IsEqualTo(table.Stage);
+	}
+
+	/// <summary>What the plugin's web address for one token answers a player: over HTTP the test server signs every request in as the administrator.</summary>
+	private async Task<IActionResult> ChoiceAsync(TestIsolationHelpers.TestPlayer who, string id, string stage, string token)
+	{
+		var controllers = new ControllerFeature();
+		Services.GetRequiredService<ApplicationPartManager>().PopulateFeature(controllers);
+		var controller = (ControllerBase)ActivatorUtilities.CreateInstance(Services, controllers.Controllers.Single(type => type.Name == "TabletopController"));
+		var player = (await Mediator.Send(new GetObjectNodeQuery(who.DbRef))).Expect<AnySharpObject>();
+		var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("character_dbref", player.Object().DBRef.ToString())], "test"));
+		controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } };
+		return await (Task<IActionResult>)controller.GetType().GetMethod("Choice")!.Invoke(controller, [id, stage, token, CancellationToken.None])!;
+	}
+
+	[Test]
+	public async Task WhoIsTakenOffTheTabletopReadsNothingMoreOfTheirToken()
+	{
+		var table = await SetUpAsync();
+		var token = (await Eval($"tabletoptokens({table.Stage},#{table.Ann.DbRef.Number})")).Split('/')[^1];
+		await Assert.That(await ChoiceAsync(table.Ann, table.Id, "1", token)).IsTypeOf<OkObjectResult>();
+
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/member {table.Ann.Name}=none")).Contains("no longer");
+
+		await Assert.That(await Eval($"tabletoptokens({table.Stage},#{table.Ann.DbRef.Number})")).IsNotEqualTo("").Because("the token stays for the storyteller");
+		await Assert.That(await ChoiceAsync(table.Ann, table.Id, "1", token)).IsTypeOf<NotFoundResult>();
 	}
 
 	[Test]

@@ -8,7 +8,7 @@ namespace SharpMUSH.Client.Components.Map;
 
 /// <summary>What the World map page does for an overlay that asks: each is the page's own handler, run on its renderer.</summary>
 public sealed record MapOverlayActions(Func<int, int, int, int, int, Task<MapCellsDto?>> Read, Func<string, Task> ChooseRoom,
-	Func<MapViewPlace, Task> ChoosePlace, Func<int, Task> ChooseLevel, Func<Func<Task>, Task> Dispatch, Func<int, string> LevelName);
+	Func<MapViewPlace, Task> ChoosePlace, Func<int, Task> ChooseLevel, Func<string, Task> ChooseReality, Func<Func<Task>, Task> Dispatch, Func<int, string> LevelName);
 
 /// <summary>
 /// One overlay of the open map (the <c>engine/map-overlay</c> slot) and the page as it sees it. A map that is opened, or shown in
@@ -59,6 +59,7 @@ public sealed class MapOverlayHost(MapOverlayDto overlay, MapOverlayActions acti
 	public Task ChooseRoomAsync(string room) => actions.Dispatch(() => actions.ChooseRoom(room));
 	public Task ChoosePlaceAsync(MapViewPlace place) => actions.Dispatch(() => actions.ChoosePlace(place));
 	public Task ChooseLevelAsync(int level) => actions.Dispatch(() => actions.ChooseLevel(level));
+	public Task ChooseRealityAsync(string reality) => actions.Dispatch(() => actions.ChooseReality(reality));
 	public string? ToneToken(string? tone) => Scenes.PoseTypeStyle.ToneToken(tone);
 	public string? IconSvg(string? icon) => MapLegendStyle.Svg(icon);
 

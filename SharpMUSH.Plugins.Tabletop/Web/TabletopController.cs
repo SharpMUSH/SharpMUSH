@@ -73,7 +73,7 @@ public sealed class TabletopController(TabletopService service, TabletopSight si
 	public async Task<IActionResult> Choice(string id, string stage, string token, CancellationToken cancellationToken)
 	{
 		if (await ReaderAsync(cancellationToken) is not { } reader || TabletopParts.Find(service, $"{id}/{stage}/{token}") is not { Stage: { } at, Token: { } found }
-			|| (!await reader.RunsAsync(at) && !await reader.PlaysAsync(found))) return NotFound();
+			|| !await reader.MayLookAsync(at) || (!await reader.RunsAsync(at) && !await reader.PlaysAsync(found))) return NotFound();
 		return await views.ChoiceAsync(at, found, reader, cancellationToken) is { } choice ? Ok(choice) : NotFound();
 	}
 }

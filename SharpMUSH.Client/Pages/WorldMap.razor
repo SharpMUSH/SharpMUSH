@@ -1377,7 +1377,7 @@
     {
         foreach (var host in _overlayHosts) host.Dispose();
         var actions = new MapOverlayActions(ReadForViewAsync, room => ShowAsync(ChooseInViewAsync(room)), place => ShowAsync(ChooseInViewAsync(place)),
-            level => ShowAsync(ShowLevelAsync(level)), InvokeAsync, LevelName);
+            level => ShowAsync(ShowLevelAsync(level)), reality => ShowAsync(ShowRealityAsync(reality)), InvokeAsync, LevelName);
         _overlayHosts = _layout is null ? [] : [.. _overlays.Select(overlay => new MapOverlayHost(overlay, actions, Play, Http))];
 
         // An overlay calls these itself, not as an event of the page, so nothing else draws the page afterwards.

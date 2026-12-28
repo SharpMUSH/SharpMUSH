@@ -54,6 +54,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		public IPlaySession Play => play;
 		public object Bar { get; } = new();
 		public int? Level { get; private set; }
+		public string? Reality { get; private set; }
 
 		public void Tell() => Changed?.Invoke();
 		public void Centre(string room) => Centring?.Invoke(room);
@@ -62,6 +63,12 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		public Task ChoosePlaceAsync(MapViewPlace place) => Task.CompletedTask;
 		public string? ToneToken(string? tone) => tone is null ? null : "--tone-" + tone;
 		public string? IconSvg(string? icon) => null;
+
+		public Task ChooseRealityAsync(string reality)
+		{
+			Reality = reality;
+			return Task.CompletedTask;
+		}
 
 		public Task ChooseLevelAsync(int level)
 		{
@@ -340,13 +347,34 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		await Assert.That(page.FindAll("[data-token]").Count).IsEqualTo(Crypt.Tokens.Count);
 	}
 
+	/// <summary>The crypt's map in two realities, as it is drawn in one of them.</summary>
+	private static MapViewState In(MapViewState state, string reality) =>
+		state with { Map = state.Map with { Realities = [new("normal", "normal"), new("umbra", "The Umbra")], Reality = reality } };
+
+	[Test]
+	[Arguments("umbra", "normal", "umbra")]
+	[Arguments(null, "umbra", "normal")]
+	public async Task AStageInAnotherRealityIsOfferedAndNotDrawnHere(string? played, string shown, string chosen)
+	{
+		var host = Game(Crypt with { Reality = played });
+		host.State = In(host.State, shown);
+		var page = Open(host);
+		await Assert.That(page.FindAll(".ttop-token")).IsEmpty();
+		await Button(page, "Show the stage").ClickAsync(new MouseEventArgs());
+		await Assert.That(host.Reality).IsEqualTo(chosen);
+
+		host.State = In(host.State, chosen);
+		await page.InvokeAsync(host.Tell);
+		await Assert.That(page.FindAll(".ttop-token")).IsNotEmpty();
+	}
+
 	[Test]
 	public async Task AStageOnAnotherLevelIsOfferedAndNotDrawnHere()
 	{
 		var host = Game(Crypt with { Level = 1 });
 		var page = Open(host);
 		await Assert.That(page.FindAll(".ttop-token")).IsEmpty();
-		await Button(page, "Show that level").ClickAsync(new MouseEventArgs());
+		await Button(page, "Show the stage").ClickAsync(new MouseEventArgs());
 		await Assert.That(host.Level).IsEqualTo(1);
 	}
 

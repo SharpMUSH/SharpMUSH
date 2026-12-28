@@ -78,7 +78,22 @@ public sealed class TabletopTable(IMapOverlayHost host)
 	public static string Page(string map) => "map/" + map.TrimStart('#').Split(':')[0];
 
 	/// <summary>Whether what is on show is the stage: its map, its level and its reality.</summary>
-	public bool OnShow => OnMap && View!.Level == host.State.Level && View.Reality == host.State.Map.Reality;
+	public bool OnShow => OnMap && View!.Level == host.State.Level && Reality == host.State.Map.Reality;
+
+	/// <summary>The reality of its map that the stage is drawn in: its own or, for one on the ordinary land, the map's first. Null on a map without realities.</summary>
+	private string? Reality => host.State.Map.Realities is { Count: > 0 } realities
+		? realities.FirstOrDefault(reality => reality.Layer == View?.Reality)?.Layer ?? realities[0].Layer
+		: null;
+
+	/// <summary>Brings the level and the reality of the stage to the front, when its map is open.</summary>
+	public async Task ShowAsync()
+	{
+		if (!OnMap || OnShow) return;
+		var (level, reality) = (View!.Level, Reality);
+		// The reality first: the level may be one that only it has. The page then draws the overlay anew.
+		if (reality is not null && reality != host.State.Map.Reality) await host.ChooseRealityAsync(reality);
+		await host.ChooseLevelAsync(level);
+	}
 
 	public event Action? Changed;
 

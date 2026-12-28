@@ -32,7 +32,7 @@
         }
         else if (!Table.OnShow)
         {
-            <p class="ttop-note">@Text("elsewhere") <button type="button" class="ttop-button" @onclick="() => Host.ChooseLevelAsync(view.Level)">@Text("showLevel")</button></p>
+            <p class="ttop-note">@Text("elsewhere") <button type="button" class="ttop-button" @onclick="Table.ShowAsync">@Text("showStage")</button></p>
         }
         @if (Table.Tool != TabletopTool.None)
         {

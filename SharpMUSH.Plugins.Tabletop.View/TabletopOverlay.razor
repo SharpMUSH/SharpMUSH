@@ -257,14 +257,12 @@
     {
         var link = Linked;
         await Table.OpenAsync(link);
-        // Whoever follows a link to a stage, or is brought to one, sees it at once, whatever level the map opens on.
-        if (link is not null && Table.View is { } view && view.Id == link) await ShowLevelAsync();
+        // Whoever follows a link to a stage, or is brought to one, sees it at once, whatever level and reality the map opens in.
+        if (link is not null && Table.View is { } view && view.Id == link) await Table.ShowAsync();
         Table.Tell();
         _ = RereadAsync();
         await Host.Play.ConnectAsync();
     }
-
-    private Task ShowLevelAsync() => Table is { View: { } view, OnMap: true, OnShow: false } ? Host.ChooseLevelAsync(view.Level) : Task.CompletedTask;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -340,12 +338,12 @@
         Table.Tell();
     }
 
-    /// <summary>Shows the map, and the level, of the stage the reader is on.</summary>
+    /// <summary>Shows the map, the level and the reality of the stage the reader is on.</summary>
     private async Task FollowAsync()
     {
         _way = null;
         if (Table.View is not { } view || Table.Game?.Stages.FirstOrDefault(stage => stage.Id == view.Id) is not { } stage) return;
-        if (Table.OnMap) await ShowLevelAsync();
+        if (Table.OnMap) await Table.ShowAsync();
         // The address of the other map names the stage, for the page to open it on the right level.
         if (!Table.OnMap || Linked is not null) Nav.NavigateTo(LinkTo(stage));
     }

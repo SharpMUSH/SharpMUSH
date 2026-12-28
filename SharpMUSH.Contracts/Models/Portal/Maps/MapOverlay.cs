@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.Models.Portal.Play;
 
 namespace SharpMUSH.Library.Models.Portal.Maps;
@@ -50,6 +51,12 @@ public interface IMapOverlayHost : IMapViewHost
 	/// isn't playing in this tab, so an overlay also reads its state from the server now and then.
 	/// </summary>
 	IPlaySession Play { get; }
+
+	/// <summary>
+	/// Shows the map in another of its realities, a layer of <see cref="MapDto.Realities"/>. The page then draws every overlay anew,
+	/// with a host of its own. The game does not remember it as the reader's choice.
+	/// </summary>
+	Task ChooseRealityAsync(string reality);
 
 	/// <summary>The <c>SectionId</c> of the bar over the map.</summary>
 	object Bar { get; }

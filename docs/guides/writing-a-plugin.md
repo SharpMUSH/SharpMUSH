@@ -462,6 +462,7 @@ The component gets an `IMapOverlayHost`. It has all a view's host has, and also:
 - `Play`: the live messages whose packages the overlay names in `Packages`. None arrive while the reader isn't playing in
   that tab, so read the state from the server now and then too.
 - `SendAsync`: asks this server, as the signed-in reader, at an address of your plugin's own (section 8.5).
+- `ChooseRealityAsync`: shows the map in another of its realities. The page then draws each overlay anew.
 
 It is drawn inside the map, which moves and zooms it. A point stands where the map's own rooms do when its style says so:
 
