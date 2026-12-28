@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "mapdraw-function",
   "lookup": "mapdraw()",
-  "since": "unreleased",
+  "since": "1.4.0",
   "aliases": [
     "mapdraw"
   ],

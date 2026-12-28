@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "world-realities",
   "lookup": "world realities",
-  "since": "unreleased",
+  "since": "1.4.0",
   "aliases": ["map realities", "map`reality"],
   "listedIn": ["@world"],
   "sections": [

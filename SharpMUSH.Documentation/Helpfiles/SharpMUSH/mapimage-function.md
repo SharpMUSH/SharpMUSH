@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "mapimage-function",
   "lookup": "mapimage()",
-  "since": "unreleased",
+  "since": "1.4.0",
   "aliases": [
     "mapimage"
   ],

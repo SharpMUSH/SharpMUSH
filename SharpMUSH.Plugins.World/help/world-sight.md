@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "world-sight",
   "lookup": "world sight",
-  "since": "unreleased",
+  "since": "1.4.0",
   "aliases": ["map sight", "line of sight", "map`sight"],
   "listedIn": ["@world"],
   "sections": [
