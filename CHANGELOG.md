@@ -26,6 +26,8 @@ Two version numbers matter:
 ### Changed
 
 - World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
+- The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
+  experimental in that release may change without failing it.
 
 ## [1.3.1] - 2026-12-28
 
