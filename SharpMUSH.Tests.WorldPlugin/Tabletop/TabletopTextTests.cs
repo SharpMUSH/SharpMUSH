@@ -1,0 +1,91 @@
+using System.Text.Json;
+using SharpMUSH.Library.API;
+using SharpMUSH.Plugins.Tabletop;
+using SharpMUSH.Plugins.Tabletop.Game;
+using SharpMUSH.Plugins.Tabletop.Rules;
+using SharpMUSH.Plugins.World;
+
+namespace SharpMUSH.Tests.WorldPlugin.Tabletop;
+
+/// <summary>What a tabletop writes and reads: its drawing in letters, the JSON of the rules, directions and names.</summary>
+public class TabletopTextTests
+{
+	private static string Draw(WorldGround ground, IEnumerable<TabletopToken> tokens, IReadOnlySet<(int X, int Y)>? seen, bool secrets, params TabletopDoor[] doors) =>
+		TabletopDrawing.Text(new TabletopBoard(ground, doors, new Dictionary<string, double>(), TabletopDiagonal.One), tokens, seen, 1, 1, 1, secrets);
+
+	[Test]
+	public async Task ASquareMapIsDrawnWithItsWallsDoorsAndTokens()
+	{
+		var ground = TabletopBoardTests.Ground(MapSpaces.Square, ["..m", "...", "..."], (0, 0, 0, 1, TabletopBoardTests.Wall), (1, 1, 1, 0, TabletopBoardTests.Wall));
+		TabletopToken[] tokens = [new("1", "Ann", 0, 2), new("12", "Ogre", 1, 0) { Size = 2 }];
+		await Assert.That(Draw(ground, tokens, null, true, new(0, 2, 1, 0, TabletopDoorState.Closed), new(1, 2, 1, 0, TabletopDoorState.Open), new(1, 0, 0, 1, TabletopDoorState.Secret)))
+			.IsEqualTo(" 1+ .' m\n . 12|12\n-- SS\n . 12 12\n\n. Floor   m Mud");
+	}
+
+	[Test]
+	public async Task ASecretDoorIsAWallToAPlayerAndWhatNobodySeesIsBlank()
+	{
+		var ground = TabletopBoardTests.Ground(MapSpaces.Square, ["...", "...", "..."]);
+		var seen = new HashSet<(int X, int Y)> { (0, 0), (1, 0), (0, 1) };
+		var drawn = Draw(ground, [new("1", "Ann", 0, 0)], seen, false, new(0, 0, 1, 0, TabletopDoorState.Secret), new(1, 2, 1, 0, TabletopDoorState.Closed));
+		await Assert.That(drawn).IsEqualTo("""
+			.
+			1| .
+
+			. Floor
+			""");
+	}
+
+	[Test]
+	public async Task SoftcodesJsonIsReadWithNumbersWrittenAsText()
+	{
+		var sheet = TabletopJson.Sheet("""
+			{"bars":[{"name":"HP","value":"7","max":12,"tone":"danger"},{"name":"AP"},{"value":1,"max":2}],
+			 "conditions":["prone",{"name":"asleep","icon":"night-sleep"},"",{"icon":"x"}],"size":"9","picture":"http://example.com/a.png"}
+			""");
+		await Assert.That(sheet.Bars).IsEquivalentTo([new TabletopBar("HP", 7, 12, "danger")]);
+		await Assert.That(sheet.Conditions).IsEquivalentTo([new TabletopCondition("prone"), new TabletopCondition("asleep", "night-sleep")]);
+		await Assert.That((sheet.Size, sheet.Picture)).IsEqualTo((TabletopJson.MostSize, null)).Because("a picture comes from this server or over https");
+		await Assert.That(() => TabletopJson.Sheet("[]")).Throws<JsonException>();
+		await Assert.That(() => TabletopJson.Sheet("HP 7")).Throws<JsonException>();
+
+		var actions = TabletopJson.Actions("""[{"label":"Attack","command":"+attack <targets>","target":1},{"label":"Nothing"},{"label":"Rest","command":"+rest","target":0}]""").ToList();
+		await Assert.That(actions.Select(action => (action.Label, action.Command, action.NeedsTarget))).IsEquivalentTo([("Attack", "+attack <targets>", true), ("Rest", "+rest", false)]);
+	}
+
+	[Test]
+	[Arguments("https://example.com/a.png", true)]
+	[Arguments("/api/media/a.png", true)]
+	[Arguments("//example.com/a.png", false)]
+	[Arguments("javascript:alert(1)", false)]
+	[Arguments("data:image/png;base64,AA", false)]
+	public async Task OnlyThisServersPicturesAndThoseOverHttpsAreShown(string address, bool shown) =>
+		await Assert.That(TabletopJson.Picture(address)).IsEqualTo(shown ? address : null);
+
+	[Test]
+	public async Task DirectionsAreReadByLetterAndByName()
+	{
+		await Assert.That(TabletopSides.Parse(MapSpaces.Square, " NorthEast ")).IsEqualTo((1, 1));
+		await Assert.That(TabletopSides.Parse(MapSpaces.Hex, "ne")).IsEqualTo((1, 0));
+		await Assert.That(TabletopSides.Parse(MapSpaces.Hex, "e")).IsNull();
+		await Assert.That(TabletopSides.Parse(MapSpaces.PointyHex, "e")).IsEqualTo((1, 0));
+		foreach (var space in new[] { MapSpaces.Square, MapSpaces.Hex, MapSpaces.PointyHex })
+			foreach (var side in TabletopBoard.Sides(space))
+				await Assert.That(TabletopSides.Parse(space, TabletopSides.Letter(space, side.Dx, side.Dy))).IsEqualTo(side);
+	}
+
+	/// <summary>A button types a token's name as the player who presses it, so a name brings no softcode along.</summary>
+	[Test]
+	public async Task ANameThatAButtonTypesHoldsNoSoftcode() =>
+		await Assert.That(TabletopService.Typed("Bob[set(me,WIZARD)];@destroy me\u0007=%#")).IsEqualTo("BobsetmeWIZARD@destroy me#");
+
+	[Test]
+	public async Task TheHighestInOrderMovesFirstAndTiesGoToTheOlderToken()
+	{
+		var game = new TabletopGame("1", "#1:1", 0, "Crypt", "#2:2")
+		{
+			Tokens = [new("2", "B", 0, 0) { Order = 12 }, new("10", "J", 0, 0) { Order = 12 }, new("3", "C", 0, 0) { Order = 20 }, new("4", "D", 0, 0)],
+		};
+		await Assert.That(game.Order().Select(token => token.Id)).IsEquivalentTo(["3", "2", "10"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+}

@@ -99,22 +99,45 @@ public sealed class TabletopBoard(WorldGround ground, IEnumerable<TabletopDoor> 
 			: null;
 	}
 
-	/// <summary>Why a mover cannot take the step (dx, dy); null when they can. A corner step goes round the corner one way or the other.</summary>
+	/// <summary>
+	/// Why a mover cannot take the step (dx, dy); null when they can. A corner step goes round the corner one way or the other, and a
+	/// mover of several squares goes that way whole.
+	/// </summary>
 	public string? Blocked(int x, int y, int dx, int dy, int size, bool told, Func<string, bool> passes)
 	{
+		if (Hex || dx == 0 || dy == 0) return Straight(x, y, dx, dy);
+		return (Straight(x, y, dx, 0) ?? Straight(x + dx, y, 0, dy)) is { } why && (Straight(x, y, 0, dy) ?? Straight(x, y + dy, dx, 0)) is not null ? why : null;
+
+		string? Straight(int fromX, int fromY, int stepX, int stepY)
+		{
+			for (var right = 0; right < size; right++)
+				for (var up = 0; up < size; up++)
+					if (Blocked(fromX + right, fromY + up, stepX, stepY, told, passes) is { } refusal) return refusal;
+			return Split(fromX + stepX, fromY + stepY, size) ? "There is no room for it there." : null;
+		}
+	}
+
+	/// <summary>Whether a wall or a shut door would run through a mover of several squares at (x, y).</summary>
+	private bool Split(int x, int y, int size)
+	{
+		if (size == 1) return false;
 		for (var right = 0; right < size; right++)
 		{
 			for (var up = 0; up < size; up++)
 			{
-				var (fromX, fromY) = (x + right, y + up);
-				if ((Hex || dx == 0 || dy == 0 ? Blocked(fromX, fromY, dx, dy, told, passes) : Corner(fromX, fromY)) is { } why) return why;
+				foreach (var (dx, dy) in Sides(ground.Space))
+				{
+					if (right + dx < 0 || right + dx >= size || up + dy < 0 || up + dy >= size) continue;
+					if (Door(x + right, y + up, dx, dy) switch
+					{
+						TabletopDoorState.Open => false,
+						null => ground.Side(x + right, y + up, dx, dy).Kind == WorldGroundSideKind.Wall,
+						_ => true,
+					}) return true;
+				}
 			}
 		}
-		return null;
-
-		string? Corner(int fromX, int fromY) =>
-			Refuses(fromX + dx, fromY + dy, told) ?? ((Blocked(fromX, fromY, dx, 0, told, passes) ?? Blocked(fromX + dx, fromY, 0, dy, told, passes)) is { } one
-				&& (Blocked(fromX, fromY, 0, dy, told, passes) ?? Blocked(fromX, fromY + dy, dx, 0, told, passes)) is not null ? one : null);
+		return false;
 	}
 
 	/// <summary>
