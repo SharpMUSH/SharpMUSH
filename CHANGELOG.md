@@ -9,95 +9,52 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-28
+
+Painted World maps are the largest part of this release: thirty-nine tile sets for land, towns and the insides of
+buildings, light and weather over them, and an Edit map page that makes land and towns for you. It also adds limits on what a
+player may send, and id sets, which remember things such as read posts and explored places.
+
+The first start on 1.3.1 upgrades the world to format 5, and an older server then refuses it. Take a backup (`@backup`) before
+updating if you may want to go back.
+
 ### Added
 
-- A tile set, and each of its grounds, ways and pictures, can have an `extensions` block with an entry for each package that has
-  something to say about it, such as the cover a tabletop gives a wall. The server keeps it with the set, together with any
-  picture from the package that it names, and does nothing else with it.
-- C# plugins: map types that may still change are marked experimental. A plugin that uses one builds only when its project
-  accepts the error `SHARPMAP001`. See `docs/guides/writing-a-plugin.md`.
-- World maps have details that are painted over many places at once, like terrain: the height of the ground, a picture from
-  any tile set, the ground under a road or picture, and whether the tile set's trees and stones are drawn. In Edit map,
-  the Land tab paints them with the brush, the box and the fill, raises or lowers the ground, and can put a picture on
-  only some of the places. The commands are `@world/paint/height`, `/tile`, `/ground` and `/decor`, with `/rows` for
-  places of different values, and `worldrows()` reads a detail back. See `help @world paint details`.
-- Maps can show streets and the insides of buildings together. Rooms indoors that exits join share one roof, and it
-  comes off the building a player is in, or one they click in the portal. Edit map shows every building open. It needs a
-  tile set that draws roofs, such as the new Oak and Thatch in Fantasy Tiles, which draws the insides with Oak and Thatch
-  Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
-  roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
-  `help world tile buildings`.
-- Main Street, a tile set for present-day towns at Room scale, in Modern Tiles. It has houses, shops, offices, workshops
-  and public buildings along paved streets with cars and lamps. Their roofs open, and Main Street Rooms draws the insides:
-  28 kinds of room, such as a diner, a hospital ward, a classroom and a garage. A building in a tile set can have a level
-  roof: write `flat: true` in its entry under `building:`.
-- From Orbit, a tile set for whole planets, in Science Fiction Tiles. It is the first at Planetary scale. One place is
-  about a country: seas, 19 kinds of land, cities, spaceports, a space elevator, volcanoes and storms. The
-  cities light up at night, and four more palettes make a red, a frozen or a poisoned world, or a tactical display.
-- Neon Row, a tile set for the streets of a neon city at Room scale, in Science Fiction Tiles. It has stacked homes, noodle
-  bars, towers, clinics and workshops along wet streets with hover cars. Their roofs open, and Neon Row Rooms draws the
-  insides with furniture of its own, such as sleeping capsules, healing pods and hoverbikes on a stand.
-- Colonnade, a tile set for a city of the ancient world, in Historical Tiles. It has tiled houses, blocks of flats,
-  temples, baths, a theatre and an arena along paved streets, and a wall for a town with a gate. Their roofs open, and
-  Colonnade Rooms draws the insides with mosaic floors and furniture of its own, such as dining couches, oil jars, a loom
-  and a water clock.
-- Candle Lane, a tile set for a town of horror stories, in Horror Tiles. It has crooked houses with slate roofs, a
-  church, graves, a laboratory, an asylum and a circus along foggy streets with gas lamps, and a wall for a town with a
-  gate. Their roofs open, and Candle Lane Rooms draws the insides with furniture of its own, such as an operating table,
-  coffins, a séance table and an attic full of sheets.
-- Tin Town, a tile set for a town built from scrap after the world ended, in Adventure Tiles. It has shacks, buses,
-  containers and old concrete buildings along cracked streets, and a wall of scrap for a town with a gate. Their
-  roofs open, and Tin Town Rooms draws the insides with furniture of its own, such as car seats, stoves made of drums and a
-  bar behind the front of a car.
-- Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. A tile
-  set turns it on: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
-  have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
-  at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
-  picture. See `help world picture shapes`.
-- Most buildings and furniture in the bundled tile sets are solid in the 2.5D and 3D views. Trees, round towers, boats and
-  houses drawn at an angle still face you, and so do most buildings of the Overworld set. Front Line and Oak and Thatch also
-  have alleys and avenues for the exits between rooms.
-- Every tile set for towns and land that comes with the World map draws `boat`, and its streets, alleys and avenues run up to
-  every building. Alleys and avenues in Walled City are cobbled where they cross the town's paving, and the farm fields of the
-  Overworld set lie flat in the 2.5D and 3D views. Dungeon and Oak and Thatch Rooms have stairs up and stairs down to paint.
-  Station and Cavern draw more types of room, such as a kitchen or a library on a station.
-- The Make tab in Edit map can put a wall around the town it makes, with a named gate at the end of each main street, and
-  make the main streets avenues and the side streets alleys. See `help world town streets`.
-- Edit map can set the kind of street for exits that are still in the plan, too.
-- Town walls are solid in the 2.5D and 3D views, with their towers and gates and the joined houses of Walled City. Turn the
-  map and you see their sides and backs.
-- Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
-  map lists tile sets and pictures by it, and the package library lists tile map packages by it. `scale:` is required in a
-  tile map package. See `help world tile scale`.
-- A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens
-  the inner map. See `help world tile inner maps`.
+#### Game and softcode
+
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
   characters from one function, and characters a minute sent to other people. They are set for everyone and for guests in
   `@config`, for a role with `@role/limit`, and for one player with `@throttle`; the portal has them under Configuration,
   Roles and Moderation. Guests, and connections nobody is logged in on, start with a line of 8,192 characters, 120 lines
   a minute and 50,000 characters a minute to other people. `@throttle/recent` and the Moderation page list who went over
   a limit, `throttle()` reads them, and the event ``PLAYER`THROTTLE`` lets softcode act on it. See `help @throttle`.
-- The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
-  browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
 - Id sets keep many whole numbers, or places such as x/y/z, on an object under a name: which posts a player has read,
   which parts of a map they have seen. `@ids` changes them, `ids()` reads one and `idscan()` compares several, with
   ranges (`1:5`), boxes (`60:80/30:40/0`), surroundings (`70~10/37~8/0`) and `all`. They are stored apart from attributes.
   `@ids/define` names a set and the object that owns it, and needs the new `ids.admin` permission, which the wizard role
   allows. Whoever controls the owner uses the set on anyone, so a board marks what players have read without being a
-  wizard, and players see nothing of it. `@ids` and `@ids/list` show owners with their dbref and flags. World
-  format 5: an older server refuses a world this one has opened.
-- MudForge's graphical map shows the game around a player: the people and creatures in the rooms near them, walking as
-  they walk, doors that are locked to them, kinds of building, and the hour and weather where they are. It is the new
-  bundled package `gmcp-mudforge`, which staff install and set up with `+config gmcp-mudforge`. Someone in another room
-  is shown only to those who could find them. Day and night follow the server's clock, or
-  the in-character time when the `time` package is installed.
-  See `+help mudforge`.
+  wizard, and players see nothing of it. `@ids` and `@ids/list` show owners with their dbref and flags.
 - `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
   inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
   Rooms have the colours of the map's legend, show their names on the portal when pointed at, and are links where the
   player may go. It draws around a room or a position, works out the kind of
   map unless you say, and can call attributes of yours to draw each room and exit. `mapinfo()` gives the map, the rooms
   and types drawn and what is left out, as lists or JSON. See `help mapdraw()` and `help mapinfo()`.
+- `timeofday()` returns the time of day in a room, such as `22:30`. A room can have a time of its own in the new standard
+  attribute `ICTIME`, which is watched, so ``WATCH`ICTIME`<name>`` on the event handler runs when it changes. In a scene's
+  room copy the scene's owner sets it with `+scene/room/time 10:30pm`. A package gives the game a time of day in place of the
+  real one by filling the new slot `engine/time-of-day`, as `time` does with its IC time. `+config time/ic-hours` sets how far
+  the IC time is ahead of or behind UTC.
+- MudForge's graphical map shows the game around a player: the people and creatures in the rooms near them, walking as
+  they walk, doors that are locked to them, kinds of building, and the hour and weather where they are. It is the new
+  bundled package `gmcp-mudforge`, which staff install and set up with `+config gmcp-mudforge`. Someone in another room
+  is shown only to those who could find them. Day and night follow the server's clock, or
+  the in-character time when the `time` package is installed.
+  See `+help mudforge`.
+- The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
+  browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+
+#### World maps
 
 - The World map can draw painted maps, square and hex, with pictures: moving water, coasts, forests, mountains, roads
   and towns. A tile map package (`kind: tile_map`, package format 1.33) brings them, as pixel art or as smooth full-colour
@@ -106,127 +63,11 @@ Two version numbers matter:
   ``MAP`PALETTE``, ``MAP`SEED`` and ``MAP`LEGEND`<type>`TILE`` hold the choices; see `help world tiles`.
   `SHARPMUSH_MAP_PICTURES_PATH` and `SHARPMUSH_MAP_PICTURES_MB` say where the drawn pictures are kept and how much space
   they may take. Plugin contract 4.3.0.
-- A map can have palettes of its own, made with sliders and colour pickers in its settings or written as JSON in
-  ``MAP`PALETTE`<name>``. A palette can add light: glow around lamps, cloud shadows, mist, and a blur of near and far.
-  See `help world own palettes` and `help world light`.
-- Effects over tile pictures: lights that reach over the ground and flicker, fog on terrain types or areas, darkness,
-  weather (rain, thunderstorms, snow, hail, sand, ash, embers, fireflies and motes) with a wind of its own, and birds,
-  bats or leaves in the air. Ground can go on past the map to a straight edge, on hex maps too, and a sky of two colours
-  or a picture can show behind it. Each can keep to some levels, and softcode can give one for each player. The
-  map's settings have an editor for them; they are kept in ``MAP`EFFECT`<name>``. A tile set can bring torches, glowing
-  ground and creatures. See `help world tile effects`.
-- Packages can bring map effects. A softcode or tile map package lists kinds of effect of its own under `map_effects:`
-  (package format 1.34), made of light, fog, tints and particles, which can be small moving pictures. An attribute in the
-  slot `engine/map-effect` puts effects on every map, for each player. A plugin draws with a script of its own through
-  `engine/map-effect-kind`. Map settings offers all of them, and a map can leave a package's effects out. See
-  `help world tile effects packages`.
-- Long Highway, a new tile set in Modern Tiles, draws a present-day country at Overworld scale: cities, suburbs, highways,
-  railways, farms, airports, power stations, mountains and desert. See `help world tile list`.
-- Twenty-four tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon,
-  Blossom, Far Shores, Skylands), Modern (City, Manor House, Skyline), Science Fiction (Star Map, Station, Frontier, Neon
-  City, Cloud Colony), Horror (Gothic, Storm Sky), Historical (Middle Sea, Steamworks, Front Line, Air Age) and Adventure
-  (Lost Jungle, Wasteland, Sky Isles). The last set of each package is for maps in the sky: the types `sky` and `cloud`
-  are open air and cloud, land painted over them hangs in the air, and roads across the air are bridges. Together they
-  cover every MSSP genre and subgenre, and a map's settings list the sets for the game's own genre first. The packages also bring fifteen
-  kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
-  `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
-  (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
-- The game keeps everything a tile set package says about its sets, including settings the server does not know yet. After an
-  update the server uses the ones it has learned, and the package need not be installed again.
-- The tile sets that come with the World map have new mountains, hills and grass, deserts with cactuses, bones and rocks, and
-  ruins of many pieces. What stands on wild land no longer stands in rows, large mountains included, and the edge of a
-  `patch:` in a pixel set bends within a tile, as it does in a smooth one.
-- The tile sets that come with the World map have more kinds of tree, bush, flower, mushroom and house, and houses face
-  different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
-  Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with
-  `kinds:`, `clump:` and `scatter:`, and a pixel set can have 127 colours instead of 120 (package format 1.34).
-- The tile set Walled City (`tiles-fantasy/walled-city`), for a map of a whole city where one place is a row of houses. Places
-  painted `houses` join into rows and blocks, with market stalls, a fountain, a well, a statue, street lamps, gardens and a wall round it.
-  On a map of rooms, rows of houses stand along cobbled streets. A tile set of your own can do the same with `rows:` (package format 1.34).
-- The furniture of a tile set can stand along the back wall of a room (`stands: wall`) or away from the walls and
-  from each other (`stands: apart`), so that rooms keep open floor for people (package format 1.34).
-- On tile maps a road goes straight through a gate, or any other picture it leads to from both sides, with no gap in the middle.
-- Tile maps draw water under bridges, roads several places wide, and rivers that turn at a corner. Edit map has **Ground
-  under it** for a place with a road, a bridge or a picture; it is the `ground` of the place's `render` data. A tile set
-  can say which grounds meet without an edge between them (`joins:`), which edge a ground has towards another (`edges:`),
-  that a liquid joins at corners (`diagonal:`), and for ways which ground lies under them (`on:`) and that they fill the
-  space between neighbours (`wide:`), all in package format 1.34. The tile sets that come with the World map use them. See
-  `help world tile bridges`.
-- One-off items on World maps: a castle, a wreck, a portal, from any installed tile set, whichever set draws the map. Edit
-  map has a searchable list of every set's pictures; click to place one, then name, size, move or remove it. A map can have
-  uploaded pictures of its own, in ``MAP`PICTURES`<name>``, and a terrain type can take a picture of another set. Items are
-  the `tile` and `tile_size` of a place's `render` data. See `help world tile items` and `help world own pictures`.
-  An uploaded picture can have a depth, for walls and a roof in the 2.5D and 3D views, a depth picture for another shape,
-  and a height above the ground.
-- A World map can differ between realities (`@reality`): places, walls, names and data painted for one alone, and tile
-  sets, colours, effects and legend of its own under ``MAP`REALITY`<reality>``. The World map draws one reality at a time
-  with a switch between those the player sees, outlines places that differ in another, and fades people who are only
-  there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
-  `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
-- The portal's maps show the connected players you may locate as their character's picture, and a picture walks when its
-  character moves to another room. Rooms can have a sign that says what they offer: ``MAP`MARK``, with ``MAP`MARK`ICON``
-  and ``MAP`MARK`TONE``, set in Edit map or by command. Packages put up signs through the slot `engine/map-mark`, and the
-  new `scene-map` package puts one on each room with a running scene, linked to it. A Map card on the Play page draws the
-  rooms around the character. A game that saved a Play layout of its own adds the card in the layout editor. See
-  `+help map people` and `+help map signs`.
-- Explored land on World maps. With ``MAP`EXPLORE`` set on it, a map shows each character only the places they have seen, in
-  the portal and in the world functions. Places are marked as seen as characters walk. `@world/reveal`, `@world/forget` and
-  `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit
-  map has all of this too. See `help world explored`.
-- Maps with a tile set show how high the ground is. Where two places have different heights, the set draws a cliff between
-  them and a shadow beside it, and the 3D view raises the ground with everything that stands on it. Roads slope from one
-  height to the next, with a gap in the cliff, on square and hex maps. A place can have a height of its own, for a road on
-  a hill or a single rock: set Ground height under Selection in Edit map, or `height` in the `render` data of the place.
-  Copy and paste in Edit map keep it. It also counts for what people can see. See `help world tile heights`.
-- A river that comes to a cliff on a World map falls down it, and a road over a valley at least 2 lower than the road runs on
-  a high bridge, with the land, a river or another road under it. Every tile set draws both, on the flat map and in the
-  2.5D and 3D views, from the heights of the places. See `help world tile high bridges` and `help world tile waterfalls`.
-- Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
-  default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
-  `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from
-  another. Edit map has all these settings and can show the view from a place. See `help world sight`.
-- Edit map has a bar of icons over the World map for drawing walls, windows, locked doors, one-way doors and curtains, and for
-  erasing them. They can be drawn along the lines between places, as a rectangle or an ellipse, or around all joined places
-  of one terrain. Walls can be selected by a click or a box, then changed or erased together. Escape stops, Delete erases and
-  Ctrl+Z undoes. Locked doors have a padlock on the map. `@world/wall`, `@world/lock` and `@world/sight` can set the same side
-  of a whole box of places in one command.
-- A server that has seen more than 1,024 different softcode patterns keeps each new one from its first use, instead of
-  sometimes compiling it again on the next.
-- A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
-  code. A command object that did not transmit their reality answered them with nothing.
-- Edit map has drawing tools for World maps of joined places (`@world/create <map>=graph`). A drag adds a line or a block of
-  places, each joined to the next, with names such as `Farm #`. Another drag joins places that are there. Places move by
-  dragging, one or several together, and keep their ways. Several places chosen together can be named, given a terrain type,
-  joined, hidden or erased in one step. The map shows place names under the places, on as many as fit.
-- `@world/move` moves places of such a map with their terrain, names, data, ways and rooms, in every reality at once. See
-  `help @world move`.
-- Edit map has a form that makes land. It paints the whole map, or an area you choose, with sea, rivers, woods, mountains,
-  villages and roads, or with a cave. You set how much there is of each and see the result on the map before you apply
-  it. Another seed gives different land. New land connects to the land around the area, and named places, items and
-  permanent rooms are kept. After you apply it, you can undo it. The map stores the settings in ``MAP`SEED`LAND``.
-- Edit map makes towns and buildings on compass and coordinates maps. The **Make** tab digs the rooms of a town, with
-  streets, shops, homes and special buildings, or the rooms inside one building, with up to 8 floors and a cellar. You draw
-  the area on the map, and the new rooms are joined to the rooms beside it. You see the rooms before you apply them, and
-  another seed gives a different town. There are 15 kinds of town, from a farming village to a neon district and a space
-  colony, and 22 kinds of building, among them a hospital, a factory and a starship. Any landmark can be a special building,
-  and each one looks for a place that suits it: a harbour by water, a hospital away from the factory. See
-  `help world towns` and `help world town kinds`.
-- On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
-- `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
-  of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
-- `mapimage()` draws part of a World map with the map's tile set and returns the address of the picture, for `image()`,
-  `figure()` and other functions that show pictures. The picture shows only what the player may see. It can use any
-  palette of the map, be up to 1024 by 1024 pixels, and be animated. An attribute can change what each place is drawn
-  as. See `help mapimage()`.
-- A turning crystal shows where your character is on every map in the portal, flat, in 2.5D and in 3D. You can use another
-  marker: a picture from any installed tile set, or your own PNG, GIF or WebP image, which may be animated. On the World
-  map, open the room you are in and choose Change your marker. Only you see your marker. With reduced motion it stands
-  still. The attributes are ``PREF`PORTAL`MAP`MARKER`` and ``PREF`PORTAL`MAP`MARKER_SIZE``. See `help preferences map`.
 - Tile sets draw compass and coordinates maps too. The rooms and exits become a town with streets, houses and gardens, or
   the inside of a cave, a manor or a space station. A room is drawn as the type in its `ENVIRONMENT`, and in Edit map a
   builder can choose another building, ground or picture for it, kept in ``MAP`TILE`` on the room. All the sets that
-  come with the World map can draw rooms, and Overworld has new buildings: an inn, a smithy, shops, a temple, a town hall,
-  a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
+  come with the World map can draw rooms, and Overworld has buildings such as an inn, a smithy, shops, a temple, a town hall,
+  a windmill, and a lighthouse. A tile set says how it draws rooms under `rooms:` (package format 1.34).
   A home or another building joined to the streets of a town belongs to the town, unless its room names a terrain. Every
   house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge,
   straight where the map ends.
@@ -252,6 +93,31 @@ Two version numbers matter:
   Behind a slanted map of a cave, a dungeon or space it is dark. A tile set names that colour with `beyond:`.
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
+- A room on a World map has a terrain, such as `forest`, `snow` or `city`, and may have a landmark on it, such as `inn`,
+  `smithy` or `kitchen`. The terrain is the room's `ENVIRONMENT`, and the landmark is the new attribute ``MAP`LANDMARK``. Tile
+  sets draw the landmark on the terrain, and the `gmcp-mudforge` package sends both to MudForge. Edit map has a list for each.
+- World maps have 78 standard words for terrains and landmarks: those the MUD client MudForge draws, and more for places it
+  has no word for, such as a hospital, an office, a spaceport and a scrapyard. A tile set
+  without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. Edit map lists
+  them first, then the words of the map's own tile set, and says what a word is drawn as when the set has no picture for it.
+  See `help world standard types`.
+- Streets and paths of different widths on compass and coordinates maps drawn with a tile set: an exit's `ENVIRONMENT`
+  makes it an `alley`, an `avenue` or another way the set draws. ``MAP`SPACING`` on a map puts its rooms 4, 6 or 8 tiles
+  apart, and a room indoors can be smaller than its place, with ``MAP`SIZE`W`` and ``MAP`SIZE`H`` down to 0.25. With 6 or 8 tiles
+  between rooms, streets and paths can bend: ``MAP`STREETS`` is `bending` or `straight`, on the map or on the rooms of one part
+  of it. Edit map and the map's settings have choices for all of these. Houses have their front to the street they stand on, in the bundled sets that draw
+  houses; a tile set names its pictures for this with `facing:` under `rooms:` (package format 1.34). See
+  `help world tiles streets`, `help world tiles bends` and `help world tiles sizes`.
+- Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
+  with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
+  transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, and the 3D
+  view shows the levels below. Painted levels above 0 are transparent where nothing is painted. Rooms under the ground
+  floor are in solid rock or wall. All the sets that come with the World map have stairs except Star Map, where the
+  button is in the corner of the room. A tile set names the pictures with `stairs_up` and `stairs_down` under
+  `rooms:` (package format 1.34). See `help world tiles stairs`.
+- Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave
+  below. In Edit map, choose the level under Tile set for. It is stored in ``MAP`LEVEL`<level>`TILES`` on the map. See
+  `help world tiles levels`.
 - Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road
   crosses it. `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the
   type `gatehouse` puts a wall around the whole town, with the gate in it also when the room is at a corner or has no exit
@@ -262,31 +128,19 @@ Two version numbers matter:
   follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and
   `water:` of its wall. In Edit map a wall drawn at a slant is one straight line.
   See `help world tile wall shapes`.
-- Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
-  with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
-  transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, and the 3D
-  view shows the levels below. Painted levels above 0 are transparent where nothing is painted. Rooms under the ground
-  floor are in solid rock or wall. All the sets that come with the World map have stairs except Star Map, where the
-  button is in the corner of the room. A tile set names the pictures with `stairs_up` and `stairs_down` under
-  `rooms:` (package format 1.34). See `help world tiles stairs`.
-- Streets and paths of different widths on compass and coordinates maps drawn with a tile set: an exit's `ENVIRONMENT`
-  makes it an `alley`, an `avenue` or another way the set draws. ``MAP`SPACING`` on a map puts its rooms 4, 6 or 8 tiles
-  apart, and a room indoors can be smaller than its place, with ``MAP`SIZE`W`` and ``MAP`SIZE`H`` down to 0.25. With 6 or 8 tiles
-  between rooms, streets and paths can bend: ``MAP`STREETS`` is `bending` or `straight`, on the map or on the rooms of one part
-  of it. Edit map and the map's settings have choices for all of these. Houses have their front to the street they stand on, in the bundled sets that draw
-  houses; a tile set names its pictures for this with `facing:` under `rooms:` (package format 1.34). See
-  `help world tiles streets`, `help world tiles bends` and `help world tiles sizes`.
-- Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave
-  below. In Edit map, choose the level under Tile set for. It is stored in ``MAP`LEVEL`<level>`TILES`` on the map. See
-  `help world tiles levels`.
-- Pictures and terrain of tile sets have a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or
-  `snow`. In the portal, the list of pictures can be narrowed by category, tags, tile set and words. It is used for items,
-  your own marker, and what a type of the legend or a room is drawn as. Edit map also has a list of terrain pictures to
-  paint with. Tile sets give both under `category:` and `tags:` (package format 1.34), and uploaded pictures of a map can
-  have them too. See `help world tile items` and `help world own pictures`.
-- In Edit map, **Room type** is a list. It has the types in the map's legend, the types of rooms on the map and the types the
-  map's tile set has pictures for, each with its picture. You can still type a type that is not in the list. The (?) beside the
-  field says what a room's type does.
+- Town walls are solid in the 2.5D and 3D views, with their towers and gates and the joined houses of Walled City. Turn the
+  map and you see their sides and backs.
+- Maps can show streets and the insides of buildings together. Rooms indoors that exits join share one roof, and it
+  comes off the building a player is in, or one they click in the portal. Edit map shows every building open. It needs a
+  tile set that draws roofs, such as Oak and Thatch in Fantasy Tiles, which draws the insides with Oak and Thatch
+  Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
+  roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
+  `help world tile buildings`.
+- Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. A tile
+  set turns it on: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
+  have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
+  at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
+  picture. See `help world picture shapes`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
@@ -298,28 +152,199 @@ Two version numbers matter:
   `mapimage()`. The time is the real one, or the IC time that `+time` shows when the `time` package is installed. A map can
   leave it out, and the new `+config world-map` settings hold the hours of sunrise and sunset and turn it off. Builders can
   also add the new effect, Night, to a map by hand. See `help world tile time` and `help world tile night`.
-- `timeofday()` returns the time of day in a room, such as `22:30`. A room can have a time of its own in the new standard
-  attribute `ICTIME`, which is watched, so ``WATCH`ICTIME`<name>`` on the event handler runs when it changes. In a scene's
-  room copy the scene's owner sets it with `+scene/room/time 10:30pm`. A package gives the game a time of day in place of the
-  real one by filling the new slot `engine/time-of-day`, as `time` does with its IC time. `+config time/ic-hours` sets how far
-  the IC time is ahead of or behind UTC.
-- A room on a World map has a terrain, such as `forest`, `snow` or `city`, and may have a landmark on it, such as `inn`,
-  `smithy` or `kitchen`. The terrain is the room's `ENVIRONMENT`, and the landmark is the new attribute ``MAP`LANDMARK``. Tile
-  sets draw the landmark on the terrain, and the `gmcp-mudforge` package sends both to MudForge. Edit map has a list for each.
-- World maps have 78 standard words for terrains and landmarks: those the MUD client MudForge draws, and more for places it
-  has no word for, such as a hospital, an office, a spaceport and a scrapyard. A tile set
-  without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. Edit map lists
-  them first, then the words of the map's own tile set, and says what a word is drawn as when the set has no picture for it.
-  See `help world standard types`.
+- Maps with a tile set show how high the ground is. Where two places have different heights, the set draws a cliff between
+  them and a shadow beside it, and the 3D view raises the ground with everything that stands on it. Roads slope from one
+  height to the next, with a gap in the cliff, on square and hex maps. A place can have a height of its own, for a road on
+  a hill or a single rock: set Ground height under Selection in Edit map, or `height` in the `render` data of the place.
+  Copy and paste in Edit map keep it. It also counts for what people can see. See `help world tile heights`.
+- A river that comes to a cliff on a World map falls down it, and a road over a valley at least 2 lower than the road runs on
+  a high bridge, with the land, a river or another road under it. Every tile set draws both, on the flat map and in the
+  2.5D and 3D views, from the heights of the places. See `help world tile high bridges` and `help world tile waterfalls`.
+- Tile maps draw water under bridges, roads several places wide, and rivers that turn at a corner. Edit map has **Ground
+  under it** for a place with a road, a bridge or a picture; it is the `ground` of the place's `render` data. A tile set
+  can say which grounds meet without an edge between them (`joins:`), which edge a ground has towards another (`edges:`),
+  that a liquid joins at corners (`diagonal:`), and for ways which ground lies under them (`on:`) and that they fill the
+  space between neighbours (`wide:`), all in package format 1.34. The tile sets that come with the World map use them. See
+  `help world tile bridges`.
+- On tile maps a road goes straight through a gate, or any other picture it leads to from both sides, with no gap in the middle.
+- A map can have palettes of its own, made with sliders and colour pickers in its settings or written as JSON in
+  ``MAP`PALETTE`<name>``. A palette can add light: glow around lamps, cloud shadows, mist, and a blur of near and far.
+  See `help world own palettes` and `help world light`.
+- Effects over tile pictures: lights that reach over the ground and flicker, fog on terrain types or areas, darkness,
+  weather (rain, thunderstorms, snow, hail, sand, ash, embers, fireflies and motes) with a wind of its own, and birds,
+  bats or leaves in the air. Ground can go on past the map to a straight edge, on hex maps too, and a sky of two colours
+  or a picture can show behind it. Each can keep to some levels, and softcode can give one for each player. The
+  map's settings have an editor for them; they are kept in ``MAP`EFFECT`<name>``. A tile set can bring torches, glowing
+  ground and creatures. See `help world tile effects`.
+- One-off items on World maps: a castle, a wreck, a portal, from any installed tile set, whichever set draws the map. Edit
+  map has a searchable list of every set's pictures; click to place one, then name, size, move or remove it. A map can have
+  uploaded pictures of its own, in ``MAP`PICTURES`<name>``, and a terrain type can take a picture of another set. Items are
+  the `tile` and `tile_size` of a place's `render` data. See `help world tile items` and `help world own pictures`.
+  An uploaded picture can have a depth, for walls and a roof in the 2.5D and 3D views, a depth picture for another shape,
+  and a height above the ground.
+- A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens
+  the inner map. See `help world tile inner maps`.
+- Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
+  map lists tile sets and pictures by it, and the package library lists tile map packages by it. `scale:` is required in a
+  tile map package. See `help world tile scale`.
+- Pictures and terrain of tile sets have a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or
+  `snow`. In the portal, the list of pictures can be narrowed by category, tags, tile set and words. It is used for items,
+  your own marker, and what a type of the legend or a room is drawn as. Edit map also has a list of terrain pictures to
+  paint with. Tile sets give both under `category:` and `tags:` (package format 1.34), and uploaded pictures of a map can
+  have them too. See `help world tile items` and `help world own pictures`.
+- Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
+  default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
+  `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from
+  another. Edit map has all these settings and can show the view from a place. See `help world sight`.
+- Explored land on World maps. With ``MAP`EXPLORE`` set on it, a map shows each character only the places they have seen, in
+  the portal and in the world functions. Places are marked as seen as characters walk. `@world/reveal`, `@world/forget` and
+  `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit
+  map has all of this too. See `help world explored`.
+- A World map can differ between realities (`@reality`): places, walls, names and data painted for one alone, and tile
+  sets, colours, effects and legend of its own under ``MAP`REALITY`<reality>``. The World map draws one reality at a time
+  with a switch between those the player sees, outlines places that differ in another, and fades people who are only
+  there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
+  `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
+- The portal's maps show the connected players you may locate as their character's picture, and a picture walks when its
+  character moves to another room. Rooms can have a sign that says what they offer: ``MAP`MARK``, with ``MAP`MARK`ICON``
+  and ``MAP`MARK`TONE``, set in Edit map or by command. Packages put up signs through the slot `engine/map-mark`, and the
+  new `scene-map` package puts one on each room with a running scene, linked to it. A Map card on the Play page draws the
+  rooms around the character. A game that saved a Play layout of its own adds the card in the layout editor. See
+  `+help map people` and `+help map signs`.
+- A turning crystal shows where your character is on every map in the portal, flat, in 2.5D and in 3D. You can use another
+  marker: a picture from any installed tile set, or your own PNG, GIF or WebP image, which may be animated. On the World
+  map, open the room you are in and choose Change your marker. Only you see your marker. With reduced motion it stands
+  still. The attributes are ``PREF`PORTAL`MAP`MARKER`` and ``PREF`PORTAL`MAP`MARKER_SIZE``. See `help preferences map`.
+- `mapimage()` draws part of a World map with the map's tile set and returns the address of the picture, for `image()`,
+  `figure()` and other functions that show pictures. The picture shows only what the player may see. It can use any
+  palette of the map, be up to 1024 by 1024 pixels, and be animated. An attribute can change what each place is drawn
+  as. See `help mapimage()`.
+
+#### Tile sets that come with the World map
+
+- Thirty-nine tile sets come with the World map, in six packages:
+  - Fantasy Tiles: Overworld, Painted Land, Walled City, Cavern, Dungeon, Blossom Valley, Far Shores, Skylands, Oak and
+    Thatch, Oak and Thatch Rooms
+  - Modern Tiles: City, Manor House, Skyline, Long Highway, Main Street, Main Street Rooms
+  - Science Fiction Tiles: Star Map, Space Station, Frontier World, Neon City, Cloud Colony, From Orbit, Neon Row, Neon Row
+    Rooms
+  - Horror Tiles: Gothic Moor, Storm Sky, Candle Lane, Candle Lane Rooms
+  - Historical Tiles: Middle Sea, Steamworks, Front Line, Air Age, Colonnade, Colonnade Rooms
+  - Adventure Tiles: Lost Jungle, Wasteland, Sky Isles, Tin Town, Tin Town Rooms
+
+  Together they cover every MSSP genre and subgenre, and a map's settings list the sets for the game's own genre first.
+  Skylands, Skyline, Cloud Colony, Storm Sky, Air Age and Sky Isles are for maps in the sky: the types `sky` and `cloud` are
+  open air and cloud, land painted over them hangs in the air, and roads across the air are bridges. The packages also bring
+  fifteen kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. See `help world tile list`.
+- The tile set Walled City (`tiles-fantasy/walled-city`), for a map of a whole city where one place is a row of houses. Places
+  painted `houses` join into rows and blocks, with market stalls, a fountain, a well, a statue, street lamps, gardens and a wall round it.
+  On a map of rooms, rows of houses stand along cobbled streets. A tile set of your own can do the same with `rows:` (package format 1.34).
+- Long Highway, a tile set in Modern Tiles, draws a present-day country at Overworld scale: cities, suburbs, highways,
+  railways, farms, airports, power stations, mountains and desert. See `help world tile list`.
+- Main Street, a tile set for present-day towns at Room scale, in Modern Tiles. It has houses, shops, offices, workshops
+  and public buildings along paved streets with cars and lamps. Their roofs open, and Main Street Rooms draws the insides:
+  28 kinds of room, such as a diner, a hospital ward, a classroom and a garage. A building in a tile set can have a level
+  roof: write `flat: true` in its entry under `building:`.
+- From Orbit, a tile set for whole planets, in Science Fiction Tiles. It is the only one at Planetary scale. One place is
+  about a country: seas, 19 kinds of land, cities, spaceports, a space elevator, volcanoes and storms. The
+  cities light up at night, and four more palettes make a red, a frozen or a poisoned world, or a tactical display.
+- Neon Row, a tile set for the streets of a neon city at Room scale, in Science Fiction Tiles. It has stacked homes, noodle
+  bars, towers, clinics and workshops along wet streets with hover cars. Their roofs open, and Neon Row Rooms draws the
+  insides with furniture of its own, such as sleeping capsules, healing pods and hoverbikes on a stand.
+- Colonnade, a tile set for a city of the ancient world, in Historical Tiles. It has tiled houses, blocks of flats,
+  temples, baths, a theatre and an arena along paved streets, and a wall for a town with a gate. Their roofs open, and
+  Colonnade Rooms draws the insides with mosaic floors and furniture of its own, such as dining couches, oil jars, a loom
+  and a water clock.
+- Candle Lane, a tile set for a town of horror stories, in Horror Tiles. It has crooked houses with slate roofs, a
+  church, graves, a laboratory, an asylum and a circus along foggy streets with gas lamps, and a wall for a town with a
+  gate. Their roofs open, and Candle Lane Rooms draws the insides with furniture of its own, such as an operating table,
+  coffins, a séance table and an attic full of sheets.
+- Tin Town, a tile set for a town built from scrap after the world ended, in Adventure Tiles. It has shacks, buses,
+  containers and old concrete buildings along cracked streets, and a wall of scrap for a town with a gate. Their
+  roofs open, and Tin Town Rooms draws the insides with furniture of its own, such as car seats, stoves made of drums and a
+  bar behind the front of a car.
+- Most buildings and furniture in the bundled tile sets are solid in the 2.5D and 3D views. Trees, round towers, boats and
+  houses drawn at an angle still face you, and so do most buildings of the Overworld set. Front Line and Oak and Thatch also
+  have alleys and avenues for the exits between rooms.
+- Every tile set for towns and land that comes with the World map draws `boat`, and its streets, alleys and avenues run up to
+  every building. Alleys and avenues in Walled City are cobbled where they cross the town's paving, and the farm fields of the
+  Overworld set lie flat in the 2.5D and 3D views. Dungeon and Oak and Thatch Rooms have stairs up and stairs down to paint.
+  Station and Cavern draw more types of room, such as a kitchen or a library on a station.
+- The tile sets that come with the World map draw mountains, hills and grass, deserts with cactuses, bones and rocks, and
+  ruins of many pieces. What stands on wild land does not stand in rows, large mountains included. The edge of a
+  `patch:` in a pixel set bends within a tile, as it does in a smooth one.
+- The tile sets that come with the World map have many kinds of tree, bush, flower, mushroom and house, and houses face
+  different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
+  Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with
+  `kinds:`, `clump:` and `scatter:`, and a pixel set can have 127 colours (package format 1.34).
+
+#### Edit map
+
+- Edit map makes towns and buildings on compass and coordinates maps. The **Make** tab digs the rooms of a town, with
+  streets, shops, homes and special buildings, or the rooms inside one building, with up to 8 floors and a cellar. You draw
+  the area on the map, and the new rooms are joined to the rooms beside it. You see the rooms before you apply them, and
+  another seed gives a different town. There are 15 kinds of town, from a farming village to a neon district and a space
+  colony, and 22 kinds of building, among them a hospital, a factory and a starship. Any landmark can be a special building,
+  and each one looks for a place that suits it: a harbour by water, a hospital away from the factory. See
+  `help world towns` and `help world town kinds`.
+- The Make tab in Edit map can put a wall around the town it makes, with a named gate at the end of each main street, and
+  make the main streets avenues and the side streets alleys. See `help world town streets`.
+- Edit map can set the kind of street for exits that are still in the plan, too.
+- Edit map has a form that makes land. It paints the whole map, or an area you choose, with sea, rivers, woods, mountains,
+  villages and roads, or with a cave. You set how much there is of each and see the result on the map before you apply
+  it. Another seed gives different land. New land connects to the land around the area, and named places, items and
+  permanent rooms are kept. After you apply it, you can undo it. The map stores the settings in ``MAP`SEED`LAND``.
+- World maps have details that are painted over many places at once, like terrain: the height of the ground, a picture from
+  any tile set, the ground under a road or picture, and whether the tile set's trees and stones are drawn. In Edit map,
+  the Land tab paints them with the brush, the box and the fill, raises or lowers the ground, and can put a picture on
+  only some of the places. The commands are `@world/paint/height`, `/tile`, `/ground` and `/decor`, with `/rows` for
+  places of different values, and `worldrows()` reads a detail back. See `help @world paint details`.
+- `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
+  of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
+- Edit map has drawing tools for World maps of joined places (`@world/create <map>=graph`). A drag adds a line or a block of
+  places, each joined to the next, with names such as `Farm #`. Another drag joins places that are there. Places move by
+  dragging, one or several together, and keep their ways. Several places chosen together can be named, given a terrain type,
+  joined, hidden or erased in one step. The map shows place names under the places, on as many as fit.
+- `@world/move` moves places of such a map with their terrain, names, data, ways and rooms, in every reality at once. See
+  `help @world move`.
 - Edit map can copy, cut and paste. On a painted map a copy has the places with their names, items and walls; on a map
   of joined places, the places and the ways between them; on a map of rooms, new rooms with the same names, terrain,
   signs and exits. A copied alley stays an alley, and an avenue an avenue. While you paste, the map shows where the copy will go, and
   buttons or the keys R, H and V turn and flip it: exits named for a direction, such as `North;n`, get the name of the
   direction they then lead in. A copy can be pasted on another map of the same kind. Ctrl+C, Ctrl+X and Ctrl+V work too.
   Rooms copied do not bring their descriptions.
+- Edit map has a bar of icons over the World map for drawing walls, windows, locked doors, one-way doors and curtains, and for
+  erasing them. They can be drawn along the lines between places, as a rectangle or an ellipse, or around all joined places
+  of one terrain. Walls can be selected by a click or a box, then changed or erased together. Escape stops, Delete erases and
+  Ctrl+Z undoes. Locked doors have a padlock on the map. `@world/wall`, `@world/lock` and `@world/sight` can set the same side
+  of a whole box of places in one command.
+- In Edit map, **Room type** is a list. It has the types in the map's legend, the types of rooms on the map and the types the
+  map's tile set has pictures for, each with its picture. You can still type a type that is not in the list. The (?) beside the
+  field says what a room's type does.
+
+#### Package and plugin authors
+
+- Packages can bring map effects. A softcode or tile map package lists kinds of effect of its own under `map_effects:`
+  (package format 1.34), made of light, fog, tints and particles, which can be small moving pictures. An attribute in the
+  slot `engine/map-effect` puts effects on every map, for each player. A plugin draws with a script of its own through
+  `engine/map-effect-kind`. Map settings offers all of them, and a map can leave a package's effects out. See
+  `help world tile effects packages`.
+- A set in any tile map package can name its `genres`, give the small land on its card in the map settings (`sample:`), draw
+  four places as one large picture (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34.
+- The furniture of a tile set can stand along the back wall of a room (`stands: wall`) or away from the walls and
+  from each other (`stands: apart`), so that rooms keep open floor for people (package format 1.34).
+- The game keeps everything a tile set package says about its sets, including settings the server does not know yet. After an
+  update the server uses the ones it has learned, and the package need not be installed again.
+- A tile set, and each of its grounds, ways and pictures, can have an `extensions` block with an entry for each package that has
+  something to say about it, such as the cover a tabletop gives a wall. The server keeps it with the set, together with any
+  picture from the package that it names, and does nothing else with it.
+- C# plugins: map types that may still change are marked experimental. A plugin that uses one builds only when its project
+  accepts the error `SHARPMAP001`. See `docs/guides/writing-a-plugin.md`.
 
 ### Changed
 
+- World format 5, which keeps id sets, limits and tile sets.
+- On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
 - The World map page gives the map more room. The details of a room or place open over the map, on the side away from what
   you chose, and close with a button or Escape. On a phone they are under the map. The zoom buttons are on the map.
 - Edit map has one bar with the number of changes waiting, **Discard changes** and **Review and apply**. It stays in view as
@@ -363,13 +388,11 @@ Two version numbers matter:
 
 ### Fixed
 
-- A World map drawn with a large painted tile set no longer shows black shapes for houses and trees in the 2.5D and 3D
-  views. The sheet that holds their pictures was too tall for many graphics cards.
+- A server that has seen more than 1,024 different softcode patterns keeps each new one from its first use, instead of
+  sometimes compiling it again on the next.
+- A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
+  code. A command object that did not transmit their reality answered them with nothing.
 - Switching a World map from Flat to 3D right after opening it no longer shows "An unhandled error has occurred".
-- Trees and buildings stay on a World map in 2.5D and 3D when you come close to one drawn with a very large tile set. They
-  went missing in browsers whose graphics card could not hold the set's largest pictures; such a browser gets smaller ones.
-- On World maps drawn with a tile set, a road several places wide that ends at the edge of the map lies on the land beside it.
-  It showed a strip of the set's first ground there, such as beach.
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`
   package now sends 2147483647, as a room and as the room an exit leads to.
 - The portal addresses the reader formally in German, Spanish, Romanian, Croatian, Hungarian, Chinese, Bulgarian, Russian
@@ -381,14 +404,6 @@ Two version numbers matter:
   does not. Updating Materia Epic offers Motion Pack instead of saying it has no available source.
 - A theme and the style pack it uses can be installed in one queue. The theme no longer stays blocked until the pack is in.
 - `+bbscan` puts commas between the numbers of the posts with new comments.
-- The tests of an update of the bulletin boards no longer fail when many players exist: they wait for the move of old read
-  marks that the install starts.
-- The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
-  instead of the real clock.
-- The tests of the terminal's highlight rules no longer fail now and then in CI: they give a rule more time than the
-  10 ms the portal does, which a busy machine can use up before the rule has run.
-- The test of a web client whose connection stops answering no longer fails now and then in CI: it waits until the old
-  connection is dropped.
 - A room that a World map has just given to a place is no longer destroyed by the cleanup of unused rooms, which runs
   every minute and could still count it as unused. Nor is it given to a second place when `@world/sweep` is used while
   that cleanup runs, or when `@world/room` places it to stay during one.
@@ -585,7 +600,8 @@ Two version numbers matter:
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.2...v1.2.3
