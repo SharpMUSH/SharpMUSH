@@ -16,6 +16,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
+  or restarted, on a server with little memory.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 
