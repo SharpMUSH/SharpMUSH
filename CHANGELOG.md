@@ -11,6 +11,11 @@ Two version numbers matter:
 
 ### Added
 
+- A tile set, and each of its grounds, ways and pictures, can have an `extensions` block with an entry for each package that has
+  something to say about it, such as the cover a tabletop gives a wall. The server keeps it with the set, together with any
+  picture from the package that it names, and does nothing else with it.
+- C# plugins: map types that may still change are marked experimental. A plugin that uses one builds only when its project
+  accepts the error `SHARPMAP001`. See `docs/guides/writing-a-plugin.md`.
 - World maps have details that are painted over many places at once, like terrain: the height of the ground, a picture from
   any tile set, the ground under a road or picture, and whether the tile set's trees and stones are drawn. In Edit map,
   the Land tab paints them with the brush, the box and the fill, raises or lowers the ground, and can put a picture on
