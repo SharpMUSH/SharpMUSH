@@ -135,14 +135,19 @@ public class WorldDetailStoreTests
 	}
 
 	[Test]
-	public async Task WhatARealitySetsItselfLeavesOutTheSizeOfTheOrdinaryPicture()
+	public async Task PaintingBackWhatWasReadGivesARealityTheSameLook()
 	{
 		await _store.CreateAsync(Map, "square");
 		await Data(Map, 0, 0, """{"render":{"tile_size":2}}""");
 		await Data(Umbra, 0, 0, $$$"""{"render":{"tile":"{{{Wreck}}}"}}""");
 
 		await Assert.That(Detail(Umbra, 0, 0).Tile).IsEqualTo($"{Wreck}*2");
-		await Assert.That(_store.PaintedDetails(Umbra, 0, 0, 0, 0, 0)[(0, 0)].Tile).IsEqualTo(Wreck);
+		var before = _store.PaintedDetails(Umbra, 0, 0, 0, 0, 0)[(0, 0)].Tile;
+
+		await _store.PaintDetailAsync(Umbra, 0, MapDetail.Tile, [(0, 0, MapDetail.None)]);
+		await Assert.That(Detail(Umbra, 0, 0).Shown(MapDetail.Tile)).IsNull();
+		await _store.PaintDetailAsync(Umbra, 0, MapDetail.Tile, [(0, 0, before)]);
+		await Assert.That(Detail(Umbra, 0, 0).Tile).IsEqualTo($"{Wreck}*2");
 	}
 
 	[Test]

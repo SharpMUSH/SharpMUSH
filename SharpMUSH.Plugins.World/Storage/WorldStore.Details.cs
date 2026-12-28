@@ -112,9 +112,12 @@ public sealed partial class WorldStore
 	public IReadOnlyDictionary<(int X, int Y), WorldDetail> PaintedDetails(WorldLand map, int level, int left, int bottom, int right, int top, bool hidden = true) => _store.Read(tx =>
 	{
 		if (MapIn(tx, map.Map) is not { } record || !KnownIn(tx, map)) return [];
-		var plane = PlanesIn(tx, map)[^1];
+		var planes = PlanesIn(tx, map);
+		var plane = planes[^1];
+		// A picture that a reality sets in its data can take its size from the ordinary data. With that size, painting what was read gives the same look.
+		var under = planes.Count > 1 ? PlanePlaces(tx, planes[0], level, left, bottom, right, top) : null;
 		var details = new Dictionary<(int X, int Y), WorldDetail>();
-		LayDetails(tx, record, plane, level, left, bottom, right, top, PlanePlaces(tx, plane, level, left, bottom, right, top), details);
+		LayDetails(tx, record, plane, level, left, bottom, right, top, PlanePlaces(tx, plane, level, left, bottom, right, top), details, under);
 		if (hidden || details.Count == 0) return details;
 		foreach (var (at, _) in WindowIn(tx, map, level, left, bottom, right, top, true)?.Places.Where(place => WorldPlaceData.Hidden(WorldPlaceData.Parse(place.Value.Data))) ?? []) details.Remove(at);
 		return details;
