@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "world-explored",
   "lookup": "world explored",
-  "since": "unreleased",
+  "since": "1.3.1",
   "aliases": ["explored land", "fog of war", "map`explore"],
   "listedIn": ["@world"],
   "sections": [
