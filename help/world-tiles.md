@@ -173,19 +173,19 @@ A road painted across water is drawn as a bridge if the set has one. The water g
 - A road can be several places wide. All of it is paved, and so is a bridge as wide as the road.
 - A river may turn at a corner: water places that touch only at their corners are joined on a square map, in the sets that come with the map.
 
-A place with a road, a bridge or an item has the ground of the places around it. To choose the ground yourself, write a terrain type under `ground` in the place's `render` data, see [@world data]. In the portal, open Edit map, click the place and choose **Ground under it**. The terrain type of the place stays the same, and so do walking and the text maps.
+A place with a road, a bridge or an item has the ground of the places around it. To choose the ground yourself, use `@world/paint/ground` (see [@world paint details]). In the portal, open Edit map, click the place and choose **Ground under it**. The terrain type of the place stays the same, and so do walking and the text maps.
 
-- `ground`: a terrain type that the set draws, such as `water`, or the `id` of one of the set's grounds. `null` removes it
+Give a terrain type that the set draws, such as `water`, or the `id` of one of the set's grounds. An empty value removes it
 
 ```sharp
-> @world/data/merge Isle/12,8={"render":{"ground":"water"}}
-> @world/data/merge Isle/12,8={"render":{"ground":null}}
+> @world/paint/ground Isle/12,8=water
+> @world/paint/ground Isle/12,8=
 ```
 
 Output:
 ```
-Set the data of 12,8,0.
-Set the data of 12,8,0.
+Set the ground of 1 place.
+Removed the ground setting of 1 place.
 ```
 
 A ground that the set does not draw changes nothing.
@@ -263,11 +263,11 @@ The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and 
 Where two places have different heights, the tile set draws a cliff between them, and high ground throws a shadow to its right. The larger the difference, the taller the cliff. A map whose places are all of one height is drawn with no cliffs.
 
 - `` &MAP`LEGEND`<type>`HEIGHT <map>=<number> ``: how high every place of a type is, from -1000 to 1000. The default is 0
-- `@world/data/merge <map>/<x>,<y>[,<z>]={"render":{"height":<number>}}`: how high one place is, whatever its type. `null` in place of the number removes it, and the type decides again
+- `@world/paint/height <map>/<x>,<y>[,<z>][:<x2>,<y2>]=<number>`: how high places are, whatever their type. With no number, the type decides again
 
 Heights also decide what people can see: see [world sight heights].
 
-In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
+In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. To shape hills and valleys, choose Height under Paint on the Land tab: set, raise or lower the ground with the brush, the box or the fill. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
 
 A road that goes from one height to another climbs there, and the cliff has a gap for it: see [world tile heights roads].
 
@@ -335,8 +335,8 @@ This makes a hill on the island of [world tiles example], with a road that climb
 > &MAP`LEGEND`HILLTOP`TILE Isle=grass
 > &MAP`LEGEND`HILLTOP`HEIGHT Isle=2
 > @world/paint Isle/11,4:15,4=road
-> @world/data/merge Isle/14,4={"render":{"height":1}}
-> @world/data/merge Isle/15,4={"render":{"height":2}}
+> @world/paint/height Isle/14,4=1
+> @world/paint/height Isle/15,4=2
 > think iter(12 13 14 15, worldcell(Isle, ##, 4, 0, height))
 ```
 
@@ -613,26 +613,23 @@ A map inside another map takes the set in the other map's `` MAP`TILES ``, never
 
 ## Items
 
-An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has an Items tab: choose a picture from any set, click the map to place it, then name, size, move or remove it.
+An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has an Items tab: choose a picture from any set, click the map to place it, then name, size, move or remove it. To put a picture on many places, choose Pictures under Paint on the Land tab.
 
 Every picture has a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or `snow`. The portal's list of pictures can be narrowed by category, tags, tile set, scale and words. The game itself adds the tags `moving`, `lit` and `large`. The same list is used to choose terrain for painting, what a type of the legend or a room is drawn as, and the picture of your own marker.
 
-It is kept in the place's data under `render`, see [@world data]. The place needs a terrain.
-
-- `tile`: `<package>/<set>/<picture>`; `:2` after it takes the second variant, and `on sand` after a space its ground. `null` removes it
-- `tile_size`: from 0.25 to 4 times its size
+`@world/paint/tile` (see [@world paint details]) takes `<package>/<set>/<picture>`. After it can come `:2` for the second variant, then ` on sand` for the ground under it, then `*1.5` for its size, from 0.25 to 4. The place needs a terrain.
 
 ```sharp
-> @world/data/merge Isle/12,8={"render":{"tile":"tiles-scifi/frontier/wreck","tile_size":1.5}}
+> @world/paint/tile Isle/12,8=tiles-scifi/frontier/wreck*1.5
 > @world/place Isle/12,8=The Fallen Star
-> @world/data/merge Isle/12,8={"render":{"tile":null,"tile_size":null}}
+> @world/paint/tile Isle/12,8=
 ```
 
 Output:
 ```
-Set the data of 12,8,0.
+Set the picture of 1 place.
 Named 12,8,0 The Fallen Star.
-Set the data of 12,8,0.
+Removed the picture setting of 1 place.
 ```
 
 A picture whose package is gone is not drawn; the place stays as it was.
@@ -652,13 +649,13 @@ In the portal, upload one under Items. Each is a JSON object in `` MAP`PICTURES`
 
 ```sharp
 > &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","category":"vehicles","tags":["flying"],"float":1.25}
-> @world/data/merge Isle/6,4={"render":{"tile":"own/balloon"}}
+> @world/paint/tile Isle/6,4=own/balloon
 ```
 
 Output:
 ```
 Isle/MAP`PICTURES`BALLOON - Set.
-Set the data of 6,4,0.
+Set the picture of 1 place.
 ```
 
 Use a PNG, GIF or WebP with a see-through background. A map can have 100.

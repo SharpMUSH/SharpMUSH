@@ -20725,6 +20725,28 @@
         "since": "1.3.0"
       },
       {
+        "id": "world-paint-details",
+        "lookup": "@world paint details",
+        "heading": "Painting details",
+        "aliases": [
+          "@world/paint/height",
+          "@world/paint/tile",
+          "@world/paint/ground",
+          "@world/paint/decor",
+          "@world paint height"
+        ],
+        "since": "unreleased"
+      },
+      {
+        "id": "world-paint-details-rows",
+        "lookup": "@world paint details rows",
+        "heading": "Painting details in rows",
+        "aliases": [
+          "@world/paint/height/rows"
+        ],
+        "since": "unreleased"
+      },
+      {
         "id": "world-wall",
         "lookup": "@world wall",
         "heading": "Walls and ways",
