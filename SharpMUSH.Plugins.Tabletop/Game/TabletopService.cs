@@ -45,17 +45,22 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 	/// <summary>The tabletop a stage belongs to, as it is now.</summary>
 	private TabletopGame Of(TabletopStage stage) => store.Get(stage.Tabletop) ?? new TabletopGame(stage.Tabletop, "");
 
-	/// <summary>What the rules say of every token of a tabletop may have changed: they are asked again.</summary>
+	/// <summary>What softcode says of a tabletop may have changed, the rules of its tokens or who is on which stage: it is asked again.</summary>
 	public async ValueTask RefreshAsync(TabletopGame game, CancellationToken cancellationToken = default)
 	{
 		rules.Forget(game.Id);
+		await live.ChangedAsync(game.Id);
 		foreach (var stage in game.Stages) await live.ChangedAsync(stage.Address);
 	}
 
-	/// <summary>What the rules say of a character may have changed: they are asked again about each of its tokens.</summary>
+	/// <summary>
+	/// What softcode says of a character may have changed: the rules are asked again about each of its tokens, and its own browsers ask which
+	/// stage it is on.
+	/// </summary>
 	public async ValueTask RefreshAsync(DBRef character, CancellationToken cancellationToken = default)
 	{
 		var who = character.ToString();
+		await live.PlaceAsync(character);
 		foreach (var stage in store.All().SelectMany(game => game.Stages).Where(stage => stage.Tokens.Any(token => token.Character == who)).ToList())
 		{
 			foreach (var token in stage.Tokens.Where(token => token.Character == who)) rules.Forget(stage.Tabletop, token.Id);
@@ -92,8 +97,8 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		game.Open || game.Part(actor.Object().DBRef.ToString()) is not null || await RunsAsync(actor, game);
 
 	/// <summary>
-	/// Whether <paramref name="actor"/> may look at a stage, and so go to it: they run it, or may look at the tabletop and are on the stage,
-	/// were brought to it, or have a token there that they see, or it is open.
+	/// Whether <paramref name="actor"/> may open a stage: they run it, or may look at the tabletop and are a member of the stage, or have a
+	/// token there that they see, or it is open.
 	/// </summary>
 	public async ValueTask<bool> MayLookAsync(AnySharpObject actor, TabletopStage stage)
 	{
@@ -101,7 +106,7 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		if (await RunsAsync(actor, game)) return true;
 		var who = actor.Object().DBRef.ToString();
 		if (!game.Open && game.Part(who) is null) return false;
-		if (stage.Open || stage.Called.Contains(who) || game.Places.GetValueOrDefault(who) == stage.Id) return true;
+		if (stage.Open || stage.Members.Contains(who)) return true;
 		foreach (var token in stage.Tokens)
 		{
 			if (await PlaysAsync(actor, token)) return true;
@@ -152,18 +157,6 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		/// <summary>What happened, for the rules to hear once it has.</summary>
 		public List<TabletopAct> Happened { get; } = [];
 
-		/// <summary>Who plays at this tabletop from now on.</summary>
-		public List<string> Playing { get; } = [];
-
-		/// <summary>Who plays at it from now on, unless they play at another.</summary>
-		public List<string> Joining { get; } = [];
-
-		/// <summary>Who no longer plays at it.</summary>
-		public List<string> Leaving { get; } = [];
-
-		/// <summary>Who is on which stage now, for their browsers to show it.</summary>
-		public List<(string Who, string Stage)> Shown { get; } = [];
-
 		/// <summary>Only the storytellers can see that anything changed.</summary>
 		public bool Secret { get; set; }
 
@@ -181,6 +174,11 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 			if (DBRef.TryParse(who, out var dbref)) _lines.Add(new Line(dbref!.Value, about?.Address, about is null ? null : TabletopNotice.Source(about), text, false));
 		}
 
+		private readonly Dictionary<string, IReadOnlyList<string>> _on = [];
+
+		/// <summary>Those who are on a stage, asked for once.</summary>
+		private async ValueTask<IReadOnlyList<string>> OnAsync(TabletopStage on) => _on.TryGetValue(on.Id, out var known) ? known : _on[on.Id] = await service.OnAsync(on);
+
 		/// <summary>Writes a line to everyone on the stage and to whoever does it; about a token, only to those who see it.</summary>
 		/// <param name="text">The line.</param>
 		/// <param name="token">The token it is about.</param>
@@ -190,7 +188,7 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		public async ValueTask TellAsync(string text, TabletopToken? token = null, bool drawn = false, string? also = null, TabletopStage? at = null)
 		{
 			var on = at ?? Stage;
-			foreach (var objid in service.On(Game, on).Append(Doer).Append(also).OfType<string>().Distinct())
+			foreach (var objid in (await OnAsync(on)).Append(Doer).Append(also).OfType<string>().Distinct())
 			{
 				if (!DBRef.TryParse(objid, out var who)) continue;
 				// Whoever does it is answered by what they did it with.
@@ -209,9 +207,34 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 	/// <param name="Drawn">Whether a browser that shows the stage shows the same.</param>
 	private sealed record Line(DBRef Who, string? Stage, string? Source, string Text, bool Drawn);
 
-	/// <summary>Those who are on a stage, and play at its tabletop at the moment.</summary>
-	public IEnumerable<string> On(TabletopGame game, TabletopStage stage) =>
-		game.Places.Where(place => place.Value == stage.Id && store.Playing(place.Key) == game.Id).Select(place => place.Key);
+	/// <summary>
+	/// The people of a tabletop who are on one of its stages, by objid, as softcode says: the tabletop itself moves nobody. Whoever may not
+	/// open the stage they are said to be on is on none.
+	/// </summary>
+	public async ValueTask<IReadOnlyDictionary<string, TabletopStage>> PlacesAsync(TabletopGame game, CancellationToken cancellationToken = default)
+	{
+		var places = new Dictionary<string, TabletopStage>();
+		foreach (var (who, address) in await rules.PeopleAsync(game, cancellationToken))
+		{
+			if (game.Stages.FirstOrDefault(stage => stage.Address == address) is { } stage && await rules.ObjectAsync(who, cancellationToken) is { } person && await MayLookAsync(person, stage))
+				places[who] = stage;
+		}
+		return places;
+	}
+
+	/// <summary>Those who are on a stage.</summary>
+	public async ValueTask<IReadOnlyList<string>> OnAsync(TabletopStage stage, CancellationToken cancellationToken = default) =>
+		[.. (await PlacesAsync(Of(stage), cancellationToken)).Where(place => place.Value.Id == stage.Id).Select(place => place.Key).Order()];
+
+	/// <summary>The tabletop someone plays at and the stage they are on, as softcode says; null for each when there is none, or they may not look at it.</summary>
+	public async ValueTask<(TabletopGame? Game, TabletopStage? Stage)> WhereAsync(AnySharpObject person, CancellationToken cancellationToken = default)
+	{
+		if (await rules.PlaceAsync(person, cancellationToken) is not { } address || store.Get(address.Split('/')[0]) is not { } game || !await MayLookAsync(person, game)) return (null, null);
+		return (game, game.Stages.FirstOrDefault(stage => stage.Address == address) is { } stage && await MayLookAsync(person, stage) ? stage : null);
+	}
+
+	public async ValueTask<TabletopStage?> StageOfAsync(DBRef character, CancellationToken cancellationToken = default) =>
+		await IsOnAsync() && await rules.ObjectAsync(character.ToString(), cancellationToken) is { } person ? (await WhereAsync(person, cancellationToken)).Stage : null;
 
 	private async ValueTask<bool> Sees(TabletopGame game, TabletopStage stage, string who, TabletopToken token) =>
 		game.Part(who) == TabletopPart.Storyteller
@@ -243,9 +266,6 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 					foreach (var token in each.Tokens.Where(token => before.Stage(each.Id)?.Token(token.Id) is null)) rules.Forget(id, token.Id);
 				}
 			}
-			foreach (var who in change.Playing) await store.PlayAsync(who, id);
-			foreach (var who in change.Joining.Where(who => store.Playing(who) is null)) await store.PlayAsync(who, id);
-			foreach (var who in change.Leaving.Where(who => store.Playing(who) == id)) await store.PlayAsync(who, null);
 		}
 
 		await ShowAsync(before, change);
@@ -268,13 +288,9 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		foreach (var stage in after.Stages.Where(stage => before.Stage(stage.Id) != stage).Concat(before.Stages.Where(stage => after.Stage(stage.Id) is null)))
 			await live.ChangedAsync(stage.Address, only);
 		if (change.Over || before with { Stages = after.Stages } != after || !before.Stages.Select(Outline).SequenceEqual(after.Stages.Select(Outline))) await live.ChangedAsync(after.Id, only);
-		foreach (var (who, stage) in change.Shown)
-		{
-			if (after.Stage(stage) is { } there && DBRef.TryParse(who, out var dbref)) await live.CalledAsync(dbref!.Value, there);
-		}
 
 		// What the list of stages shows of one, and what lets someone open it.
-		static string Outline(TabletopStage stage) => string.Join('\n', [stage.Id, stage.Name, stage.Storyteller, stage.Open.ToString(), .. stage.Called.Order(),
+		static string Outline(TabletopStage stage) => string.Join('\n', [stage.Id, stage.Name, stage.Storyteller, stage.Open.ToString(), .. stage.Members.Order(),
 			.. stage.Tokens.Where(token => token.Character is not null && !token.Hidden).Select(token => token.Character!)]);
 	}
 

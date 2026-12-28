@@ -173,6 +173,9 @@
     private readonly List<Ping> _pings = [];
     private readonly CancellationTokenSource _gone = new();
     private (IReadOnlyList<(int X, int Y)> Squares, double Cost)? _way;
+
+    /// <summary>The stage the page last went to with its reader.</summary>
+    private string? _followed;
     private TabletopTable? _table;
     private JsonElement _words;
     private ElementReference _root;
@@ -250,13 +253,14 @@
         _table.Changed += OnTable;
         _panel = @<TabletopPanel Host="Host" Table="Table" Words="_words" />;
         Host.Changed += OnTable;
-        _heard = Host.Play.Subscribe(new PlaySubscription { Packages = ["tabletop.changed", "tabletop.called", "tabletop.ping"] }, HearAsync);
+        _heard = Host.Play.Subscribe(new PlaySubscription { Packages = ["tabletop.changed", "tabletop.place", "tabletop.ping"] }, HearAsync);
     }
 
     protected override async Task OnInitializedAsync()
     {
         var link = Linked;
         await Table.OpenAsync(link);
+        _followed = Table.View?.Id;
         // Whoever follows a link to a stage, or is brought to one, sees it at once, whatever level and reality the map opens in.
         if (link is not null && Table.View is { } view && view.Id == link) await Table.ShowAsync();
         Table.Tell();
@@ -315,9 +319,10 @@
         if (heard is not PlayPackage { Data.ValueKind: JsonValueKind.Object } package || !package.Data.TryGetProperty("id", out var named) || named.GetString() is not { } id) return;
         switch (package.Package)
         {
-            case "tabletop.called" when !Table.Looking:
+            // The reader's own place: the page goes with them when it is another stage.
+            case "tabletop.place" when !Table.Looking:
                 await Table.FollowAsync();
-                await FollowAsync();
+                if (Table.View?.Id != _followed) await FollowAsync();
                 break;
             case "tabletop.changed" when id == Table.View?.Id: await Table.ReadStageAsync(); break;
             case "tabletop.changed" when id == Table.Game?.Id: await Table.ReadGameAsync(); break;
@@ -342,6 +347,7 @@
     private async Task FollowAsync()
     {
         _way = null;
+        _followed = Table.View?.Id;
         if (Table.View is not { } view || Table.Game?.Stages.FirstOrDefault(stage => stage.Id == view.Id) is not { } stage) return;
         if (Table.OnMap) await Table.ShowAsync();
         // The address of the other map names the stage, for the page to open it on the right level.

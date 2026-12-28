@@ -182,7 +182,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		var page = Open(host);
 		host.Answers["GET api/tabletops/4"] = Json(Thursday with { Stage = "4/2" });
 		host.Answers["GET api/tabletops/4/stages/2"] = Json(Crypt with { Id = "4/2", Map = "#51", Level = 1 });
-		await page.InvokeAsync(() => HearAsync("tabletop.called", new { id = "4/2" }));
+		await page.InvokeAsync(() => HearAsync("tabletop.place", new { id = "#5:1" }));
 		await Assert.That(Services.GetRequiredService<NavigationManager>().Uri).EndsWith("map/51?stage=4%2F2");
 	}
 
@@ -196,7 +196,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		await Assert.That(page.Find(".ttop-head h2").TextContent).IsEqualTo("The Lower Crypt");
 		await Assert.That(page.Find(".ttop-hint").TextContent).Contains("You are looking at a stage without being on it.");
 		var asked = host.Asked.Count;
-		await page.InvokeAsync(() => HearAsync("tabletop.called", new { id = "4/1" }));
+		await page.InvokeAsync(() => HearAsync("tabletop.place", new { id = "#5:1" }));
 		await Assert.That(host.Asked.Count).IsEqualTo(asked);
 		await Button(page, "Back to your stage").ClickAsync(new MouseEventArgs());
 		await Assert.That(page.Find(".ttop-head h2").TextContent).IsEqualTo("The Old Crypt");

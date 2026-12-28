@@ -33,12 +33,13 @@ public sealed record TabletopSheet(ImmutableArray<TabletopBar> Bars, ImmutableAr
 ///   <item><term><c>tabletop/check</c></term><description>May refuse what someone does. Every package is asked, after the attributes <c>TABLETOP`CHECK`&lt;verb&gt;</c>, until one refuses.</description></item>
 ///   <item><term><c>tabletop/event</c></term><description>Runs commands when something happened, after the attributes <c>TABLETOP`EVENT`&lt;verb&gt;</c>.</description></item>
 ///   <item><term><c>tabletop/action</c></term><description>Gives the chosen token buttons, after the attributes <c>TABLETOP`ACTION</c>.</description></item>
+///   <item><term><c>tabletop/people</c></term><description>Says who is on which stage: the tabletop keeps nothing of it. It is given <c>act</c>, <c>who</c> and <c>tabletop</c> alone.</description></item>
 /// </list>
 /// The C# plugins are asked for late, because their rules are free to read the tabletops, which are made with this.
 /// </remarks>
 public sealed class TabletopRuleBook(TabletopStore store, ISoftcodeSlots slots, IMediator mediator, IAttributeService attributes, Lazy<IEnumerable<ITabletopRules>> plugins, TimeProvider clock, ILogger<TabletopRuleBook> logger)
 {
-	public const string SystemSlot = "tabletop/system", CheckSlot = "tabletop/check", EventSlot = "tabletop/event", ActionSlot = "tabletop/action";
+	public const string SystemSlot = "tabletop/system", CheckSlot = "tabletop/check", EventSlot = "tabletop/event", ActionSlot = "tabletop/action", PeopleSlot = "tabletop/people";
 
 	/// <summary>How long an answer about a token or a kind of land is good for, when nothing says it changed.</summary>
 	private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(10);
@@ -67,6 +68,46 @@ public sealed class TabletopRuleBook(TabletopStore store, ISoftcodeSlots slots, 
 	}
 
 	private static IEnumerable<Asking> AskedNow => Asked.Value?.All() ?? [];
+
+	/// <summary>What <see cref="PeopleSlot"/> is asked: who is on which stage of a tabletop, and where one person is.</summary>
+	private const string People = "people", Person = "person";
+
+	/// <summary>
+	/// The people of a tabletop who are on a stage, and its address, as softcode has it: <c>#12:170/5/2</c>, with spaces between. When several
+	/// packages know of one person, the first of them is right.
+	/// </summary>
+	public async ValueTask<IReadOnlyDictionary<string, string>> PeopleAsync(TabletopGame game, CancellationToken cancellationToken = default)
+	{
+		var people = new Dictionary<string, string>();
+		// Softcode that asks who is on a stage while it says so is not told.
+		if (AskedNow.Any(each => each.Question == People) || await ObjectAsync(game.Storytellers.FirstOrDefault() ?? God, cancellationToken) is not { } asker) return people;
+		Asked.Value = new Asking(game.Id, null, People, null, null, Asked.Value);
+		await foreach (var answer in slots.RunAsync(PeopleSlot, asker, [new("act", People), new("who", ""), new("tabletop", game.Id)], cancellationToken: cancellationToken))
+		{
+			if (answer.Answer is Error<string> error) Problem(game.Id, error.Value);
+			foreach (var each in answer.Answer is string text ? text.Split(' ', StringSplitOptions.RemoveEmptyEntries) : [])
+			{
+				if (each.Split('/', 2) is [var who, var stage]) people.TryAdd(who, stage);
+			}
+		}
+		return people;
+	}
+
+	private const string God = "#1";
+
+	/// <summary>The address of the stage someone is on, or of the tabletop they play at without being on a stage, as softcode has it; null for none.</summary>
+	public async ValueTask<string?> PlaceAsync(AnySharpObject person, CancellationToken cancellationToken = default)
+	{
+		await foreach (var answer in slots.RunAsync(PeopleSlot, person, [new("act", Person), new("who", person.Object().DBRef.ToString()), new("tabletop", "")], cancellationToken: cancellationToken))
+		{
+			switch (answer.Answer)
+			{
+				case string { Length: > 0 } text: return text;
+				case Error<string> error: logger.LogInformation("Where {Person} plays: {Problem}", person.Object().DBRef, error.Value); break;
+			}
+		}
+		return null;
+	}
 
 	/// <summary>Whether the code that runs now is a rule being asked about this tabletop.</summary>
 	public bool IsAsked(string stage) => AskedNow.Any(each => each.Game == stage);

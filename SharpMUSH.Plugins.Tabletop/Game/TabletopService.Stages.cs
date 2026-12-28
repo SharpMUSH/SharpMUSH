@@ -26,9 +26,6 @@ public sealed partial class TabletopService
 			Storyteller = change.Game.Part(change.Doer) == TabletopPart.Storyteller ? change.Doer : change.Game.Storytellers.FirstOrDefault() ?? change.Doer,
 		};
 		change.Game = change.Game with { Staged = number, Stages = change.Game.Stages.Add(stage) };
-		// The first stage is where its storyteller begins.
-		if (change.Game.Part(change.Doer) is not null && !change.Game.Places.ContainsKey(change.Doer))
-			change.Game = change.Game with { Places = change.Game.Places.SetItem(change.Doer, stage.Id) };
 		return stage;
 	}
 
@@ -51,7 +48,7 @@ public sealed partial class TabletopService
 		};
 	}
 
-	/// <summary>Sets up a level of a stored map for play. Players don't see it until they are brought there, have a token on it, or it is opened.</summary>
+	/// <summary>Sets up a level of a stored map for play. Players don't see it until they are made members of it, have a token on it, or it is opened.</summary>
 	public ValueTask<Result<TabletopStage>> AddStageAsync(AnySharpObject actor, string id, string name, AnySharpObject map, int level, string? reality) => MadeAsync(actor, id, change => ValueTask.FromResult(Made(change, name, map, level, reality)));
 
 	private Result<TabletopStage> Made(Change change, string name, AnySharpObject map, int level, string? reality)
@@ -66,7 +63,7 @@ public sealed partial class TabletopService
 
 	/// <summary>
 	/// Copies a stage as it is set up, for a session to be played on the copy: its doors, settings and tokens, and with
-	/// <paramref name="characters"/> the characters' tokens too. Nobody has had a turn on the copy, nobody was brought to it, and it isn't
+	/// <paramref name="characters"/> the characters' tokens too. Nobody has had a turn on the copy, it has no members, and it isn't
 	/// open.
 	/// </summary>
 	/// <param name="actor">Who does it, and runs the copy when they are a storyteller of its tabletop.</param>
@@ -95,7 +92,7 @@ public sealed partial class TabletopService
 			Turn = null,
 			Open = false,
 			Scene = null,
-			Called = [],
+			Members = [],
 			Tokens = [.. tokens.Select(token => token with { Targets = [.. token.Targets.Where(numbers.ContainsKey).Select(target => numbers[target])] })],
 		});
 		foreach (var who in made.Tokens.Select(token => token.Character).OfType<string>().Where(who => change.Game.Part(who) is null).Distinct()) Seat(change, who, TabletopPart.Player);
@@ -119,16 +116,12 @@ public sealed partial class TabletopService
 	}
 
 	/// <summary>Takes a stage off the tabletop, with its tokens and doors. The map stays as it is.</summary>
-	public ValueTask<Result<TabletopGame>> RemoveStageAsync(AnySharpObject actor, TabletopStage at) => ChangeAsync(actor, at.Tabletop, at.Id, change =>
+	public ValueTask<Result<TabletopGame>> RemoveStageAsync(AnySharpObject actor, TabletopStage at) => ChangeAsync(actor, at.Tabletop, at.Id, async change =>
 	{
 		var stage = change.Stage;
-		foreach (var who in On(change.Game, stage).Where(who => who != change.Doer)) change.Tell(who, "This stage is gone.", stage);
-		change.Game = change.Game with
-		{
-			Stages = change.Game.Stages.RemoveAll(each => each.Id == stage.Id),
-			Places = change.Game.Places.RemoveRange(change.Game.Places.Where(place => place.Value == stage.Id).Select(place => place.Key)),
-		};
-		return ValueTask.FromResult<Error<string>?>(null);
+		foreach (var who in (await OnAsync(stage)).Where(who => who != change.Doer)) change.Tell(who, "This stage is gone.", stage);
+		change.Game = change.Game with { Stages = change.Game.Stages.RemoveAll(each => each.Id == stage.Id) };
+		return null;
 	});
 
 	/// <summary>What <see cref="SetStageAsync"/> sets.</summary>
@@ -154,7 +147,7 @@ public sealed partial class TabletopService
 			case "range" when int.TryParse(value, out var range) && range is >= 0 and <= TabletopBoard.FurthestSight: return stage with { Range = range };
 			case "range": return change.Refuse($"Tokens see 0 to {TabletopBoard.FurthestSight} squares far.");
 			case "open" when Yes(value) is { } open: return stage with { Open = open };
-			case "open": return change.Refuse("A stage is open for everyone at the tabletop to go to, 1, or it isn't, 0.");
+			case "open": return change.Refuse("A stage is open for everyone at the tabletop, 1, or it isn't, 0.");
 			case "scene" when value.Length == 0: return stage with { Scene = null };
 			case "scene" when value.Length <= 12 && value.All(char.IsAsciiDigit): return stage with { Scene = value };
 			case "scene": return change.Refuse("Give the number of the scene, as +scene lists it.");

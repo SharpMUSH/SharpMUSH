@@ -148,7 +148,7 @@ public static class TabletopFunctions
 		"level" => Number(stage.Level),
 		"reality" => stage.Reality ?? "",
 		"storyteller" => stage.Storyteller,
-		"people" => Spaced((services.GetRequiredService<TabletopService>().Get(stage.Tabletop)?.Places ?? []).Where(place => place.Value == stage.Id).Select(place => place.Key).Order()),
+		"people" => Spaced(await services.GetRequiredService<TabletopService>().OnAsync(stage)),
 		"scene" => stage.Scene ?? "",
 		"round" => Number(stage.Round),
 		"turn" => stage.Token(stage.Turn) is { } turn ? Seen(stage, await reader.SeenAsync(stage), [turn]) : "",
@@ -228,29 +228,18 @@ public static class TabletopFunctions
 		}
 	});
 
-	/// <summary>tabletopmembers(&lt;tabletop&gt;[, &lt;part&gt;[, &lt;reader&gt;]]): the people of a tabletop, or those with one part.</summary>
-	[SharpFunction(Name = "tabletopmembers", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "part", "reader"])]
-	public static ValueTask<CallState> Members(IMUSHCodeParser parser, SharpFunctionAttribute _2) => OfGameAsync(parser, 2, (asked, game) =>
+	/// <summary>tabletopmembers(&lt;tabletop or stage&gt;[, &lt;part&gt;[, &lt;reader&gt;]]): the people of a tabletop, or the members of a stage; those with one part when it is named.</summary>
+	[SharpFunction(Name = "tabletopmembers", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["address", "part", "reader"])]
+	public static ValueTask<CallState> Members(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 2, async asked =>
 	{
+		var named = await asked.FindAsync(0);
+		if (named.Why is { } why) return why;
+		if (named.Token is not null) return TabletopParts.NoStage;
+		var seats = named.Game!.Seats.Where(seat => named.Stage?.Members.Contains(seat.Character) != false);
 		var part = asked.Arg(1);
-		if (part.Length == 0) return ValueTask.FromResult(Spaced(game.Seats.Select(seat => seat.Character)));
-		return ValueTask.FromResult(TabletopParts.Part(part) is { } wanted ? Spaced(game.Seats.Where(seat => seat.Part == wanted).Select(seat => seat.Character)) : "#-1 BAD PART");
+		if (part.Length == 0) return Spaced(seats.Select(seat => seat.Character));
+		return TabletopParts.Part(part) is { } wanted ? Spaced(seats.Where(seat => seat.Part == wanted).Select(seat => seat.Character)) : "#-1 BAD PART";
 	});
-
-	/// <summary>
-	/// tabletopfocus(&lt;person&gt;[, &lt;tabletop&gt;[, &lt;reader&gt;]]): the stage someone is on at the tabletop they play at, or at another; the tabletop
-	/// alone when they are on no stage, or on one you may not look at.
-	/// </summary>
-	[SharpFunction(Name = "tabletopfocus", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["person", "tabletop", "reader"])]
-	public static ValueTask<CallState> Focus(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 2, async asked =>
-	{
-		if (await asked.PersonAsync(asked.Arg(0)) is not { } person) return TabletopParts.NoPerson;
-		var who = person.Object().DBRef;
-		var named = asked.Arg(1).Length > 0;
-		var game = named ? (await asked.FindAsync(1)).Game : asked.Service.PlayingAt(who);
-		if (game is null || !await asked.Reader.MayLookAsync(game)) return named ? TabletopParts.NoTabletop : "";
-		return TabletopService.PlaceOf(who, game) is { } stage && await asked.Reader.MayLookAsync(stage) ? stage.Address : game.Id;
-	}, off: "");
 
 	/// <summary>tabletopstages(&lt;tabletop&gt;[, &lt;reader&gt;]): the stages you may look at.</summary>
 	[SharpFunction(Name = "tabletopstages", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "reader"])]

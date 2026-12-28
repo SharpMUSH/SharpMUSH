@@ -39,9 +39,6 @@ public sealed record TabletopGame(string Id, string Name)
 	/// <summary>Whether anyone may look at it, and not only its people.</summary>
 	public bool Open { get; init; }
 
-	/// <summary>The stage each person is on: its number by their objid.</summary>
-	public ImmutableDictionary<string, string> Places { get; init; } = ImmutableDictionary<string, string>.Empty;
-
 	/// <summary>The number the last stage was given.</summary>
 	public int Staged { get; init; }
 
@@ -90,14 +87,14 @@ public sealed record TabletopStage(string Tabletop, string Id, string Name, stri
 	/// <summary>How many squares far a token sees when the rules don't say.</summary>
 	public int Range { get; init; } = 20;
 
-	/// <summary>Whether everyone at the tabletop may go to it, and not only those who were brought there or have a token on it.</summary>
+	/// <summary>Whether everyone at the tabletop may open it, and not only its members and those with a token on it.</summary>
 	public bool Open { get; init; }
 
 	/// <summary>The number of the scene that is played on it; null for none.</summary>
 	public string? Scene { get; init; }
 
-	/// <summary>The objids of those who were brought to it, and may come back.</summary>
-	public ImmutableHashSet<string> Called { get; init; } = [];
+	/// <summary>The objids of those who may open it without a token on it.</summary>
+	public ImmutableHashSet<string> Members { get; init; } = [];
 
 	/// <summary>The tokens, in the order they were added.</summary>
 	public ImmutableArray<TabletopToken> Tokens { get; init; } = [];

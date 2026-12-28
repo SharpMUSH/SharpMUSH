@@ -50,7 +50,7 @@ public sealed class TabletopController(TabletopService service, TabletopSight si
 		{
 			if (await reader.MayLookAsync(game)) entries.Add(new TabletopEntry(game.Id, game.Name, await reader.RunsAsync(game)));
 		}
-		return Ok(new TabletopList(entries, service.PlayingAt(who.Object().DBRef)?.Id, map is not null && await ObjectAsync(map, cancellationToken) is { } on && await MayUseAsync(who, on)));
+		return Ok(new TabletopList(entries, (await service.WhereAsync(who, cancellationToken)).Game?.Id, map is not null && await ObjectAsync(map, cancellationToken) is { } on && await MayUseAsync(who, on)));
 	}
 
 	[HttpGet("{id}")]

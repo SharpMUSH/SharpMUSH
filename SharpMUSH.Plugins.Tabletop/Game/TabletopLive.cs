@@ -19,8 +19,8 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 	/// <summary>The browser package that says a tabletop, or a stage of one, changed: <c>{"id": "5/2"}</c>.</summary>
 	public const string ChangedPackage = "tabletop.changed";
 
-	/// <summary>The browser package that says its reader was brought to a stage: <c>{"id": "5/2", "map": "#50:1", "level": 0}</c>.</summary>
-	public const string CalledPackage = "tabletop.called";
+	/// <summary>The browser package that says its reader may be on another stage: <c>{"id": "#12:170"}</c>, with their own objid.</summary>
+	public const string PlacePackage = "tabletop.place";
 
 	/// <summary>The browser package of a ping: <c>{"id": "5/2", "x": 4, "y": 7, "name": "Mira", "tone": "ok"}</c>.</summary>
 	public const string PingPackage = "tabletop.ping";
@@ -57,8 +57,8 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 		await SendAsync(Watching(game).Where(who => only?.Contains(who) ?? true).ToList(), package, data);
 	}
 
-	/// <summary>Tells the browsers of <paramref name="who"/> that they are on another stage, whatever they show.</summary>
-	public Task CalledAsync(DBRef who, TabletopStage stage) => SendAsync([who], CalledPackage, new { id = stage.Address, map = stage.Map, level = stage.Level });
+	/// <summary>Tells the browsers of <paramref name="who"/> to ask which stage they are on, whatever they show.</summary>
+	public Task PlaceAsync(DBRef who) => SendAsync([who], PlacePackage, new { id = who.ToString() });
 
 	private async Task SendAsync(IReadOnlyCollection<DBRef> people, string package, object data)
 	{

@@ -93,6 +93,10 @@ public class TabletopIntegrationTests
 		return new Table(map, id, storyteller, ann, bob);
 	}
 
+	/// <summary>The stage someone is on at a tabletop, by who the stages say is on them; empty for none.</summary>
+	private Task<string> StageOfAsync(string tabletop, TestIsolationHelpers.TestPlayer who) =>
+		Eval($"squish(iter(tabletopstages({tabletop}),if(member(tabletop(%i0,people),objid(#{who.DbRef.Number})),%i0)))");
+
 	private Task<string> PlaceAsync(Table table, string token) => Eval($"tabletop({table.Stage}/{token},place)");
 
 	[Test]
@@ -270,10 +274,13 @@ public class TabletopIntegrationTests
 		await Assert.That(await Eval($"tabletoptokens({table.Id}/2)")).IsEqualTo("").Because("the players' tokens stay where they are");
 		await Assert.That(await RunAsync(table.Ann, "+tabletop/go The Lower Crypt")).Contains("There is no stage called The Lower Crypt that you may go to.");
 		await Assert.That(await RunAsync(other, $"+tabletop/call The Lower Crypt={table.Ann.Name}")).Contains($"You call {table.Ann.Name} here.");
-		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number}) [tabletopfocus(#{table.Bob.DbRef.Number})] [tabletopfocus(#{table.Storyteller.DbRef.Number})]")).IsEqualTo($"{table.Id}/2 {table.Stage} {table.Stage}");
+		await Assert.That(await StageOfAsync(table.Id, table.Ann)).IsEqualTo($"{table.Id}/2");
+		await Assert.That(await StageOfAsync(table.Id, table.Bob)).IsEqualTo(table.Stage);
+		await Assert.That(await StageOfAsync(table.Id, table.Storyteller)).IsEqualTo(table.Stage);
+		await Assert.That(await Eval($"tabletopmembers({table.Id}/2)")).IsEqualTo(await Eval($"objid(#{table.Ann.DbRef.Number})"));
 		await RunAsync(other, "+tabletop/go The Lower Crypt");
 		await Assert.That(await RunAsync(other, "+tabletop/call=all")).DoesNotContain(table.Storyteller.Name);
-		await Assert.That(await Eval($"tabletopfocus(#{table.Storyteller.DbRef.Number})")).IsEqualTo(table.Stage).Because("nobody moves another storyteller");
+		await Assert.That(await StageOfAsync(table.Id, table.Storyteller)).IsEqualTo(table.Stage).Because("nobody moves another storyteller");
 		await Assert.That(await RunAsync(other, $"+tabletop/call={table.Storyteller.Name}")).Contains("is a storyteller too, and goes where they choose.");
 
 		// Turns are a stage's own.
@@ -281,6 +288,7 @@ public class TabletopIntegrationTests
 		await Assert.That(await Eval($"tabletop({table.Stage},round)/[tabletop({table.Id}/2,round)]")).IsEqualTo("1/0");
 		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/send {table.Bob.Name}=The Lower Crypt,0,1")).Contains("is here now, at 0,1.");
 		await Assert.That(await Eval($"tabletoptokens({table.Id}/2,#{table.Bob.DbRef.Number})")).IsNotEqualTo("");
+		await Assert.That(await StageOfAsync(table.Id, table.Bob)).IsEqualTo($"{table.Id}/2").Because("a player goes with their token");
 	}
 
 	[Test]
@@ -288,14 +296,46 @@ public class TabletopIntegrationTests
 	{
 		var table = await SetUpAsync();
 		await RunAsync(table.Ann, "+tabletop/new Another");
-		var hers = await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})");
-		await Assert.That(hers).IsNotEqualTo(table.Stage);
+		var hers = await Eval($"get(#{table.Ann.DbRef.Number}/TABLETOPS`NOW)");
+		await Assert.That(hers).IsNotEqualTo(table.Id);
+		await Assert.That(await StageOfAsync(table.Id, table.Ann)).IsEqualTo("");
 		var before = WebAppFactoryArg.Notifications.CountFor(table.Ann.DbRef);
-		await RunAsync(table.Storyteller, "+tabletop/call=all");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/call=all")).Contains($"You call {table.Bob.Name} here. {table.Ann.Name} plays at another tabletop now, and hears that you call.");
 		await Assert.That(string.Join('\n', WebAppFactoryArg.Notifications.For(table.Ann.DbRef).Skip(before))).Contains($"+tabletop/play {table.Id} takes you there.");
-		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})")).IsEqualTo(hers);
+		await Assert.That(await Eval($"get(#{table.Ann.DbRef.Number}/TABLETOPS`NOW)")).IsEqualTo(hers);
 		await RunAsync(table.Ann, $"+tabletop/play {table.Id}");
-		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})")).IsEqualTo(table.Stage);
+		await Assert.That(await StageOfAsync(table.Id, table.Ann)).IsEqualTo(table.Stage);
+	}
+
+	[Test]
+	public async Task TheWizardsCommandLetsPeopleOpenAStageAndMovesNobody()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, "+tabletop/copy The Old Crypt=The Lower Crypt");
+		var lower = $"{table.Id}/2";
+		await Assert.That(await Eval($"tabletop({lower},name,#{table.Ann.DbRef.Number})")).IsEqualTo("#-1 NO SUCH STAGE");
+
+		await GodAsync($"@tabletop/member {lower}=#{table.Ann.DbRef.Number}");
+		await Assert.That(await Eval($"tabletop({lower},name,#{table.Ann.DbRef.Number})")).IsEqualTo("The Lower Crypt");
+		await Assert.That(await StageOfAsync(table.Id, table.Ann)).IsEqualTo(table.Stage).Because("she goes there when she wants to");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/go The Lower Crypt")).Contains("The Lower Crypt (stage ");
+		await Assert.That(await StageOfAsync(table.Id, table.Ann)).IsEqualTo(lower);
+
+		await GodAsync($"@tabletop/unmember {lower}=#{table.Ann.DbRef.Number}");
+		await Assert.That(await StageOfAsync(table.Id, table.Ann)).IsEqualTo("").Because("whoever may not open a stage is not on it");
+		await Assert.That(await RunAsync(table.Ann, $"&TABLETOPS`{table.Id} me={lower}")).DoesNotContain("Set.").Because("only wizards say where someone plays");
+	}
+
+	[Test]
+	public async Task WhoIsOnAStageAndHasNoPartAnyMoreHearsNothingOfIt()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, $"+tabletop/member {table.Ann.Name}=none");
+		await Assert.That(await Eval($"get(#{table.Ann.DbRef.Number}/TABLETOPS`NOW)")).IsEqualTo("");
+		var before = WebAppFactoryArg.Notifications.CountFor(table.Ann.DbRef);
+		await Assert.That(await RunAsync(table.Bob, "+tabletop/move 4,0")).Contains("is at 4,0.");
+		await Assert.That(WebAppFactoryArg.Notifications.CountFor(table.Ann.DbRef)).IsEqualTo(before);
+		await Assert.That(await RunAsync(table.Ann, "+tabletop")).Contains("You play at no tabletop.");
 	}
 
 	/// <summary>What the plugin's web address for one token answers a player: over HTTP the test server signs every request in as the administrator.</summary>

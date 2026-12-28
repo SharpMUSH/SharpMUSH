@@ -25,7 +25,7 @@ public sealed partial class TabletopService
 
 	/// <summary>
 	/// Adds a token: a character's, or one the storyteller plays. While tokens take turns it is given its place among them. A character who
-	/// has no part in the tabletop becomes a player of it, and one who is on none of its stages is on this one from then on.
+	/// has no part in the tabletop becomes a player of it.
 	/// </summary>
 	public ValueTask<Result<TabletopStage>> AddAsync(AnySharpObject actor, TabletopStage at, string name, AnySharpObject? character, int x, int y, bool hidden = false) =>
 		OnStageAsync(actor, at, async change =>
@@ -43,8 +43,7 @@ public sealed partial class TabletopService
 			change.Secret = hidden;
 			change.Happened.Add(change.Act(TabletopVerbs.Add, token, ("to", Text(x, y))));
 			if (who is not null && change.Game.Part(who) is null) Seat(change, who, TabletopPart.Player);
-			if (who is not null && !hidden && !change.Game.Places.ContainsKey(who)) await FocusAsync(change, who, change.Stage, true);
-			await change.TellAsync($"{token.Name} is at {Text(x, y)}.", token, drawn: true);
+			await change.TellAsync($"{token.Name} is at {Text(x, y)}.", token, drawn: true, also: who);
 			return change.Stage;
 		});
 
@@ -93,8 +92,8 @@ public sealed partial class TabletopService
 
 	/// <summary>
 	/// Puts a token on a square, whatever the rules say: past walls, out of turn and beside others. While tokens take turns, what a walk
-	/// there costs is counted when there is one. On another stage of the tabletop it keeps its number, and its player goes with it when they
-	/// were on the stage it leaves.
+	/// there costs is counted when there is one. On another stage of the tabletop it keeps its number, and its player is told
+	/// where it is.
 	/// </summary>
 	/// <returns>The stage it is on then.</returns>
 	public async ValueTask<Result<TabletopStage>> PlaceAsync(AnySharpObject actor, TabletopStage at, string token, int x, int y, string? to = null) =>
@@ -135,8 +134,7 @@ public sealed partial class TabletopService
 		there = there with { Tokens = there.Tokens.Add(sent) };
 		change.Game = change.Game.With(there);
 		change.Happened.Add(new TabletopAct(TabletopVerbs.Place, change.Game, there, sent, change.Actor, [new("from", Text(found.X, found.Y)), new("to", Text(x, y)), new("left", from.Address)]));
-		if (!found.Hidden && found.Character is { } player && change.Game.Places.GetValueOrDefault(player) == from.Id) await FocusAsync(change, player, there, true);
-		await change.TellAsync($"{sent.Name} is at {Text(x, y)}.", sent, drawn: true, at: change.Game.Stage(to));
+		await change.TellAsync($"{sent.Name} is at {Text(x, y)}.", sent, drawn: true, also: sent.Character, at: change.Game.Stage(to));
 		return change.Stage;
 	}
 
@@ -293,7 +291,7 @@ public sealed partial class TabletopService
 			if (await rules.ObjectAsync(each.ToString()) is { } reader && await MayLookAsync(reader, stage)) looking.Add(each);
 		}
 		await live.PingAsync(stage.Address, x, y, actor.Object().Name, stage.Tokens.FirstOrDefault(token => token.Character == who)?.Tone, looking);
-		foreach (var each in On(game, stage))
+		foreach (var each in await OnAsync(stage))
 		{
 			if (each != who && DBRef.TryParse(each, out var dbref)) await live.TellAsync(stage.Address, dbref!.Value, TabletopNotice.Source(stage), $"{actor.Object().Name} points at {Text(x, y)}.", true);
 		}

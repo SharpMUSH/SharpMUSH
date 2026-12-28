@@ -10,7 +10,7 @@
     {"id": "tabletop-reading", "heading": "Reading tabletops", "lookup": "@tabletop reading", "aliases": ["@tabletop/list", "@tabletop/show", "@tabletop/get"]},
     {"id": "tabletop-creating", "heading": "Tabletops and their people", "lookup": "@tabletop creating", "aliases": ["@tabletop/create", "@tabletop/member", "@tabletop/unmember", "@tabletop/delete"]},
     {"id": "tabletop-stages", "heading": "Stages", "lookup": "@tabletop stages", "aliases": ["@tabletop/addstage", "@tabletop/copystage", "@tabletop/door", "@tabletop/ping"]},
-    {"id": "tabletop-focus", "heading": "Where people are", "lookup": "@tabletop focus", "aliases": ["@tabletop/focus"]},
+    {"id": "tabletop-members", "heading": "Who may open a stage", "lookup": "@tabletop members", "aliases": []},
     {"id": "tabletop-tokens", "heading": "Tokens", "lookup": "@tabletop tokens", "aliases": ["@tabletop/addtoken", "@tabletop/move", "@tabletop/place", "@tabletop/open", "@tabletop/close", "@tabletop/target", "@tabletop/bar", "@tabletop/condition"]},
     {"id": "tabletop-turns", "heading": "Turns", "lookup": "@tabletop turns", "aliases": ["@tabletop/turns", "@tabletop/turn"]},
     {"id": "tabletop-settings", "heading": "Settings", "lookup": "@tabletop settings", "aliases": ["@tabletop/set"]}
@@ -28,7 +28,7 @@ An address is written in numbers. `5` is a tabletop, `5/2` is a stage of it (a m
 - [@tabletop reading]: `/list`, `/show` and `/get`
 - [@tabletop creating]: `/create`, `/member`, `/unmember` and `/delete`
 - [@tabletop stages]: `/addstage`, `/copystage`, `/door` and `/ping`
-- [@tabletop focus]: who is on which stage, with `/focus`
+- [@tabletop members]: who may open a stage
 - [@tabletop tokens]: put them down, move them, and the rest
 - [@tabletop turns]: `/turns` and `/turn`
 - [@tabletop settings]: `/set`
@@ -104,21 +104,20 @@ Output:
 [The Old Crypt] The door is closed.
 ```
 
-## Where people are
+## Who may open a stage
 
-`@tabletop/focus[/later] <person>[=<stage or tabletop>]`
+- `@tabletop/member <stage>=<person>`
+- `@tabletop/unmember <stage>=<person>`
 
-Each person is on one stage of each tabletop they belong to, and plays at one tabletop at a time. Two storytellers of a tabletop can be on different stages, and so can two players.
+A person of the tabletop may open a stage when they are a member of it, when they have a token on it that isn't hidden, or when the stage's `open` is 1. A storyteller may open every stage.
 
-`/focus` brings `<person>` to a stage, and has them play there. From then on they may open that stage. With a tabletop, they are back on the stage they were on there. Without either they are on no stage.
-
-`/later` leaves someone who plays at another tabletop there. They find themselves on the stage when they come back.
+`@tabletop` moves nobody to a stage. Which one each person is on is softcode's to say, in the package slot `tabletop/people` ([@package slots]): `+tabletop` keeps it on the person, in the attribute tree `TABLETOPS`. Code that changes it runs `@tabletop/refresh` for the person, whose map page then shows their stage, and for the tabletop, so that others see who is where. That also asks the rules again ([tabletop sheet]).
 
 ```sharp
-> @tabletop/focus Anna=5/1
+> @tabletop/member 5/1=Anna
 ```
 
-Output: `[TABLETOP] Done: Anna is on this stage.`
+Output: `[The Old Crypt] Anna may open this stage.`
 
 ## Tokens
 
@@ -168,7 +167,7 @@ Output:
 `@tabletop/set <address>/<setting>=<value>`
 
 - A tabletop has `name`, `open` (1 lets anyone look at it), `rules`, the object with its house rules, and `system`, the package whose rules it uses.
-- A stage has `name`, `storyteller`, `open` (1 lets its players come on their own), `sight` (0 shows players everything), `range` (how many squares far a token sees) and `scene`, the number of the scene played on it.
+- A stage has `name`, `storyteller`, `open` (1 lets everyone at the tabletop open it), `sight` (0 shows players everything), `range` (how many squares far a token sees) and `scene`, the number of the scene played on it.
 - A token has `name`, `character`, `tone`, `picture`, `hidden`, `size`, `speed`, `sight` and `order`, its place in the turn order. An empty value leaves it to the rules.
 
 ```sharp

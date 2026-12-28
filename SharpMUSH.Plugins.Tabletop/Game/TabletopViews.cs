@@ -22,11 +22,12 @@ public sealed partial class TabletopViews(TabletopService service, TabletopSight
 		foreach (var stage in stages) shown.Add(new StageEntry(stage.Address, stage.Name, stage.Map, stage.Level, stage.Reality, await NameAsync(stage.Storyteller), stage.Round));
 		var people = new List<PersonView>();
 		var me = reader.Who?.Object().DBRef.ToString();
+		var places = await service.PlacesAsync(game, cancellationToken);
 		// Someone who only looks on at an open tabletop is on a stage without a part.
-		foreach (var who in game.Seats.Select(seat => seat.Character).Concat(game.Places.Keys.Where(who => game.Part(who) is null).Order()))
+		foreach (var who in game.Seats.Select(seat => seat.Character).Concat(places.Keys.Where(who => game.Part(who) is null).Order()))
 		{
 			if (await rules.ObjectAsync(who, cancellationToken) is not { } person) continue;
-			people.Add(new PersonView(who, person.Object().Name, TabletopService.Word(game.Part(who)), stages.FirstOrDefault(stage => stage.Id == game.Places.GetValueOrDefault(who))?.Address,
+			people.Add(new PersonView(who, person.Object().Name, TabletopService.Word(game.Part(who)), stages.FirstOrDefault(stage => stage.Id == places.GetValueOrDefault(who)?.Id)?.Address,
 				await rules.PortraitAsync(who, cancellationToken), who == me));
 		}
 		return new TabletopGameView(game.Id, game.Name, await reader.RunsAsync(game), people.FirstOrDefault(person => person.You)?.Stage, people, shown);
@@ -52,11 +53,8 @@ public sealed partial class TabletopViews(TabletopService service, TabletopSight
 		}
 
 		var people = new List<string>();
-		if (service.Get(stage.Tabletop) is { } game)
-		{
-			foreach (var who in service.On(game, stage)) people.Add(await NameAsync(who));
-			people.Sort(StringComparer.CurrentCultureIgnoreCase);
-		}
+		foreach (var who in await service.OnAsync(stage, cancellationToken)) people.Add(await NameAsync(who));
+		people.Sort(StringComparer.CurrentCultureIgnoreCase);
 		return new StageView(stage.Address, stage.Name, stage.Map, stage.Level, stage.Reality, runs, await NameAsync(stage.Storyteller), people, stage.Round,
 			seen.Tokens.Contains(stage.Turn ?? "") ? stage.Turn : null, space, (await rules.DiagonalAsync(stage, cancellationToken)).ToString().ToLowerInvariant(),
 			stage.Sight, stage.Open, tokens, [.. stage.Order().Where(token => seen.Tokens.Contains(token.Id)).Select(token => token.Id)], [.. doors.Values],

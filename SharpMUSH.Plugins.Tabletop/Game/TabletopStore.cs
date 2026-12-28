@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SharpMUSH.Library.Models;
@@ -15,7 +14,6 @@ namespace SharpMUSH.Plugins.Tabletop.Game;
 /// <list type="bullet">
 ///   <item><c>tabletop.game</c>: number → <see cref="TabletopGame"/> JSON without its stages.</item>
 ///   <item><c>tabletop.stage</c>: address, <c>5/2</c> → <see cref="TabletopStage"/> JSON. A stage is written on its own, so a step on one costs no more when there are many.</item>
-///   <item><c>tabletop.playing</c>: a character's objid → the number of the tabletop they play at.</item>
 /// </list>
 /// </summary>
 public sealed class TabletopStore : IFreedObjectCleanup
@@ -24,9 +22,8 @@ public sealed class TabletopStore : IFreedObjectCleanup
 	private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
 	private readonly ILightningStorageAccessor _store;
-	private readonly TableDef _table, _stages, _playing;
+	private readonly TableDef _table, _stages;
 	private readonly ConcurrentDictionary<int, TabletopGame> _games;
-	private readonly ConcurrentDictionary<string, string> _at;
 	private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new();
 	private int _numbered;
 
@@ -35,14 +32,12 @@ public sealed class TabletopStore : IFreedObjectCleanup
 		_store = store;
 		_table = store.OpenTable("tabletop.game", duplicates: false);
 		_stages = store.OpenTable("tabletop.stage", duplicates: false);
-		_playing = store.OpenTable("tabletop.playing", duplicates: false);
 		var stages = store.Read(tx => tx.Range(_stages, []).Select(entry => JsonSerializer.Deserialize<TabletopStage>(entry.Value, Json)).OfType<TabletopStage>()
 			.ToLookup(stage => stage.Tabletop));
 		_games = new(store.Read(tx => tx.Range(_table, [])
 			.Select(entry => JsonSerializer.Deserialize<TabletopGame>(entry.Value, Json))
 			.OfType<TabletopGame>()
 			.ToDictionary(game => Number(game.Id), game => game with { Stages = [.. stages[game.Id].OrderBy(stage => Number(stage.Id))] })));
-		_at = new(store.Read(tx => tx.Range(_playing, []).ToDictionary(entry => Encoding.UTF8.GetString(entry.Key), entry => Encoding.UTF8.GetString(entry.Value))));
 		_numbered = _games.IsEmpty ? 0 : _games.Keys.Max();
 	}
 
@@ -52,22 +47,6 @@ public sealed class TabletopStore : IFreedObjectCleanup
 
 	/// <summary>Every tabletop, the newest first.</summary>
 	public IEnumerable<TabletopGame> All() => _games.OrderByDescending(entry => entry.Key).Select(entry => entry.Value);
-
-	/// <summary>The number of the tabletop someone plays at; null for none.</summary>
-	public string? Playing(string character) => _at.GetValueOrDefault(character);
-
-	public async ValueTask PlayAsync(string character, string? game)
-	{
-		if (Playing(character) == game) return;
-		await _store.WriteAsync(tx =>
-		{
-			if (game is null) tx.Delete(_playing, Keys.Str(character));
-			else tx.Put(_playing, Keys.Str(character), Encoding.UTF8.GetBytes(game));
-			return true;
-		});
-		if (game is null) _at.TryRemove(character, out _);
-		else _at[character] = game;
-	}
 
 	public string NewId() => Interlocked.Increment(ref _numbered).ToString(CultureInfo.InvariantCulture);
 
@@ -104,15 +83,12 @@ public sealed class TabletopStore : IFreedObjectCleanup
 	public async ValueTask RemoveAsync(string id)
 	{
 		if (Get(id) is not { } game) return;
-		var playing = _at.Where(entry => entry.Value == game.Id).Select(entry => entry.Key).ToList();
 		await _store.WriteAsync(tx =>
 		{
 			foreach (var stage in game.Stages) tx.Delete(_stages, Keys.Str(stage.Address));
-			foreach (var character in playing) tx.Delete(_playing, Keys.Str(character));
 			return tx.Delete(_table, Keys.Str(game.Id));
 		});
 		_games.TryRemove(Number(game.Id), out _);
-		foreach (var character in playing) _at.TryRemove(character, out _);
 		// Whoever waits still finds the tabletop gone: its number is not given again.
 		_gates.TryRemove(game.Id, out _);
 	}
@@ -128,7 +104,6 @@ public sealed class TabletopStore : IFreedObjectCleanup
 			using var hold = await HoldAsync(id);
 			if (Get(id) is { } game && Without(game, gone) is var after && after != game) await PutAsync(after);
 		}
-		foreach (var character in gone) await PlayAsync(character, null);
 	}
 
 	private static TabletopGame Without(TabletopGame game, IReadOnlySet<string> gone)
@@ -136,14 +111,12 @@ public sealed class TabletopStore : IFreedObjectCleanup
 		if (game.Stages.Any(stage => gone.Contains(stage.Map))) game = game with { Stages = game.Stages.RemoveAll(stage => gone.Contains(stage.Map)) };
 		if (game.Rules is { } rules && gone.Contains(rules)) game = game with { Rules = null };
 		if (game.Seats.Any(seat => gone.Contains(seat.Character))) game = game with { Seats = game.Seats.RemoveAll(seat => gone.Contains(seat.Character)) };
-		var places = game.Places.RemoveRange(game.Places.Where(place => gone.Contains(place.Key) || game.Stage(place.Value) is null).Select(place => place.Key));
-		if (places != game.Places) game = game with { Places = places };
 		foreach (var stage in game.Stages)
 		{
 			var after = stage;
 			if (stage.Tokens.Any(IsTheirs)) after = after with { Tokens = [.. stage.Tokens.Select(token => IsTheirs(token) ? token with { Character = null } : token)] };
 			if (gone.Contains(stage.Storyteller) && game.Storytellers.FirstOrDefault() is { } next) after = after with { Storyteller = next };
-			if (stage.Called.Overlaps(gone)) after = after with { Called = stage.Called.Except(gone) };
+			if (stage.Members.Overlaps(gone)) after = after with { Members = stage.Members.Except(gone) };
 			if (after != stage) game = game.With(after);
 		}
 		return game;

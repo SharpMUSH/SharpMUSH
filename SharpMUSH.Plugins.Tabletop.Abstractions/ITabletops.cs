@@ -11,12 +11,14 @@ public interface ITabletops
 	/// <summary>Every tabletop, the newest first.</summary>
 	IReadOnlyList<TabletopGame> List();
 
-	/// <summary>The stage <paramref name="character"/> is on at the tabletop they play at; null when they are on none.</summary>
-	TabletopStage? PlaceOf(DBRef character);
+	/// <summary>
+	/// The stage <paramref name="character"/> is on, as the packages in the slot <c>tabletop/people</c> say; null when they are on none.
+	/// </summary>
+	ValueTask<TabletopStage?> StageOfAsync(DBRef character, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// What the rules said of the tokens is out of date, because a character's sheet changed: the bars and conditions of
-	/// <paramref name="character"/>'s tokens are asked for again.
+	/// <paramref name="character"/>'s tokens are asked for again, and so is the stage they are on.
 	/// </summary>
 	ValueTask RefreshAsync(DBRef character, CancellationToken cancellationToken = default);
 }

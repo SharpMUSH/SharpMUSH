@@ -23,9 +23,8 @@ public static class TabletopCommand
 	private static readonly IReadOnlyDictionary<string, (Kind Kind, string Usage)> Usage = new Dictionary<string, (Kind, string)>
 	{
 		["CREATE"] = (Kind.Nothing, "<storyteller>,<name>"),
-		["MEMBER"] = (Kind.Game, "<tabletop>/<storyteller, player or watcher>=<person>"),
-		["UNMEMBER"] = (Kind.Game, "<tabletop>=<person>"),
-		["FOCUS"] = (Kind.Nothing, "<person>[=<stage or tabletop>]"),
+		["MEMBER"] = (Kind.Any, "<tabletop>/<storyteller, player or watcher>=<person>, or <stage>=<person>"),
+		["UNMEMBER"] = (Kind.Any, "<tabletop or stage>=<person>"),
 		["ADDSTAGE"] = (Kind.Game, "<tabletop>=<storyteller>,<map>,<level>,<name>"),
 		["COPYSTAGE"] = (Kind.Stage, "<stage>=<storyteller>,<tabletop>,<name>"),
 		["TURNS"] = (Kind.Stage, "<stage>=<who>,<start, next or stop>"),
@@ -52,7 +51,7 @@ public static class TabletopCommand
 	private enum Kind { Nothing, Any, Game, Stage, Token }
 
 	[SharpCommand(Name = "@TABLETOP", Output = CommandOutput.Value, CommandLock = "FLAG^WIZARD",
-		Switches = ["LIST", "CREATE", "MEMBER", "UNMEMBER", "FOCUS", "LATER", "ADDSTAGE", "COPYSTAGE", "ALL", "TURNS", "DOOR", "PING", "ADDTOKEN", "HIDDEN", "MOVE", "PLACE", "OPEN", "CLOSE",
+		Switches = ["LIST", "CREATE", "MEMBER", "UNMEMBER", "ADDSTAGE", "COPYSTAGE", "ALL", "TURNS", "DOOR", "PING", "ADDTOKEN", "HIDDEN", "MOVE", "PLACE", "OPEN", "CLOSE",
 			"TARGET", "TURN", "BAR", "CONDITION", "SHOW", "GET", "SET", "DELETE", "RULES", "REFRESH", "QUIET"],
 		Behavior = CB.Default | CB.EqSplit, MinArgs = 0, MaxArgs = 2, ParameterNames = ["address", "value"])]
 	public static async ValueTask<Option<CallState>> Tabletop(IMUSHCodeParser parser, SharpCommandAttribute _2)
@@ -73,8 +72,8 @@ public static class TabletopCommand
 		if (!await service.IsOnAsync()) return await reply.WarnAsync(TabletopParts.Off, TabletopParts.NoTabletop);
 
 		var (left, right) = (Given("0") ?? "", Given("1"));
-		// /all, /hidden, /later and /quiet say how.
-		var action = switches.FirstOrDefault(each => each is not ("ALL" or "HIDDEN" or "LATER" or "QUIET"));
+		// /all, /hidden and /quiet say how.
+		var action = switches.FirstOrDefault(each => each is not ("ALL" or "HIDDEN" or "QUIET"));
 		if (action is null && left.Length == 0) action = "LIST";
 		var named = new TabletopNamed(null);
 		if (action != "LIST" && (action is null || Usage[action].Kind != Kind.Nothing))
@@ -106,12 +105,18 @@ public static class TabletopCommand
 					if (await PersonAsync(storyteller) is not { } person) return await NobodyAsync(storyteller);
 					return await reply.DoneAsync(await service.CreateAsync(person, right is null ? name : $"{name}={right}"), made => ($"{made.Name} is tabletop {made.Id}.", made.Id));
 				}
-			case "FOCUS": return await FocusAsync();
 			case "MEMBER" or "UNMEMBER":
 				{
+					// A stage has members; a person of a tabletop has one of three parts.
 					var part = action == "MEMBER" ? TabletopParts.Part(named.Rest) : null;
-					if (right is not { Length: > 0 } || (action == "MEMBER" ? part is null : named.Rest.Length > 0)) return await HowAsync();
+					var complete = named.Stage is null && action == "MEMBER" ? part is not null : named.Rest.Length == 0;
+					if (right is not { Length: > 0 } || named.Token is not null || !complete) return await HowAsync();
 					if (await PersonAsync(right) is not { } person) return await NobodyAsync(right);
+					if (named.Stage is { } on)
+					{
+						return await reply.DoneAsync(await service.StageMemberAsync(enactor, on, person, action == "MEMBER"),
+							_ => ($"{person.Object().Name} {(action == "MEMBER" ? "may open this stage" : "is no longer a member of this stage")}.", ""));
+					}
 					return await reply.DoneAsync(await service.MemberAsync(enactor, named.Game!.Id, person, part),
 						game => (part is null ? $"{person.Object().Name} is no longer at {game.Name}." : $"{person.Object().Name} is a {TabletopService.Word(part)} at {game.Name}.", ""));
 				}
@@ -174,11 +179,11 @@ public static class TabletopCommand
 			if (TabletopParts.Find(service, left) is { Game: { } game, Why: null })
 			{
 				await service.RefreshAsync(game);
-				return await reply.SayAsync($"The rules of {game.Name} are asked again.");
+				return await reply.SayAsync($"The browsers of {game.Name} read it again, and its rules are asked again.");
 			}
 			if (await ObjectAsync(left) is not { } character) return await NobodyAsync(left);
 			await service.RefreshAsync(character.Object().DBRef);
-			return await reply.SayAsync($"The rules about {character.Object().Name} are asked again.");
+			return await reply.SayAsync($"The browsers of {character.Object().Name} read their stage again, and the rules are asked about them again.");
 		}
 
 		async ValueTask<Option<CallState>> DeleteAsync()
@@ -208,17 +213,6 @@ public static class TabletopCommand
 				return await reply.DoneAsync(await service.SetTokenAsync(enactor, stage, token.Id, key, right, about), _ => ($"{token.Name}: {key} is {(value.Length > 0 ? value : "what the rules say")}.", ""));
 			if (named.Stage is { } on) return await reply.DoneAsync(await service.SetStageAsync(enactor, on, key, right, about), _ => ($"This stage: {key} is {(value.Length > 0 ? value : "not set")}.", ""));
 			return await reply.DoneAsync(await service.SetGameAsync(enactor, named.Game!.Id, key, right, about), game => ($"{game.Name}: {key} is {(value.Length > 0 ? value : "not set")}.", ""));
-		}
-
-		async ValueTask<Option<CallState>> FocusAsync()
-		{
-			if (await PersonAsync(left) is not { } person) return await NobodyAsync(left);
-			if (right is not { Length: > 0 }) return await reply.DoneAsync(await service.UnfocusAsync(enactor, person), _ => ($"{person.Object().Name} is on no stage.", ""));
-			var at = TabletopParts.Find(service, right);
-			if (at.Why is not null || at.Rest.Length > 0) return await reply.WarnAsync($"There is no stage or tabletop {right}.", at.Why ?? TabletopParts.NoStage);
-			if (at.Stage is { } stage)
-				return await reply.DoneAsync(await service.FocusAsync(enactor, person, stage, switches.Contains("LATER")), _ => ($"{person.Object().Name} is on this stage.", ""));
-			return await reply.DoneAsync(await service.FocusAsync(enactor, person, at.Game!), game => ($"{person.Object().Name} plays at {game.Name}{(TabletopService.PlaceOf(person.Object().DBRef, game) is { } on ? $", on the stage {on.Name}" : "")}.", ""));
 		}
 
 		// <map>,<level>[/<reality>],<name>

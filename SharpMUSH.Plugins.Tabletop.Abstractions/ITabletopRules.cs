@@ -110,10 +110,10 @@ public static class TabletopVerbs
 	/// <summary>Turns are over: about no token. It only happens.</summary>
 	public const string Stop = "stop";
 
-	/// <summary>Someone is on another stage: <c>person</c>, their objid, and <c>left</c>, the address of the stage they were on, empty for none. About no stage when they are on none now. It only happens.</summary>
-	public const string Focus = "focus";
-
-	/// <summary>Someone's part in the tabletop changes: <c>person</c>, their objid, and <c>part</c>, <c>storyteller</c>, <c>player</c>, <c>watcher</c> or <c>none</c>. About no stage. It only happens.</summary>
+	/// <summary>
+	/// Someone's part in the tabletop changes: <c>person</c>, their objid, and <c>part</c>, <c>storyteller</c>, <c>player</c>, <c>watcher</c> or
+	/// <c>none</c>. About a stage, someone may open it from now on, <c>member</c>, or no longer, <c>none</c>. It only happens.
+	/// </summary>
 	public const string Member = "member";
 }
 

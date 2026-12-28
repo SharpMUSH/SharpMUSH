@@ -10,7 +10,7 @@
     {"id": "tabletops", "heading": "tabletops() and tabletopfind()", "lookup": "tabletops()", "aliases": ["tabletopfind()"]},
     {"id": "tabletop-function", "heading": "tabletop()", "lookup": "tabletop()", "aliases": []},
     {"id": "tabletop-token-keys", "heading": "The keys of a token", "lookup": "tabletop token keys", "aliases": []},
-    {"id": "tabletopmembers", "heading": "tabletopmembers() and tabletopfocus()", "lookup": "tabletopmembers()", "aliases": ["tabletopfocus()"]},
+    {"id": "tabletopmembers", "heading": "tabletopmembers()", "lookup": "tabletopmembers()", "aliases": []},
     {"id": "tabletopstages", "heading": "tabletopstages() and tabletoptokens()", "lookup": "tabletopstages()", "aliases": ["tabletoptokens()"]},
     {"id": "tabletopdistance", "heading": "tabletopdistance(), tabletopnear() and tabletopsees()", "lookup": "tabletopdistance()", "aliases": ["tabletopnear()", "tabletopsees()"]},
     {"id": "tabletopdraw", "heading": "tabletopdraw()", "lookup": "tabletopdraw()", "aliases": []},
@@ -24,7 +24,7 @@ These functions read a tabletop. They take addresses in numbers, `5` for a table
 
 - [tabletops()]: the tabletops, and `tabletopfind()`, the address of a name
 - [tabletop()]: one value of a tabletop, a stage or a token
-- [tabletopmembers()]: its people, and `tabletopfocus()`, the stage each is on
+- [tabletopmembers()]: the people of a tabletop, or of a stage
 - [tabletopstages()]: its stages, and `tabletoptokens()`, the tokens on one
 - [tabletopdistance()]: how far apart tokens are, which are near, and who sees whom
 - [tabletopdraw()]: a stage drawn with letters
@@ -32,7 +32,7 @@ These functions read a tabletop. They take addresses in numbers, `5` for a table
 
 **What you get** is what a reader may see: a hidden token is `#-1 NO SUCH TOKEN` to a player. The reader is the object whose code asks. Code of a wizard asks for `%#`, or for the person in the last argument, `<reader>`, which only wizards may give.
 
-Without the `tabletop` package `tabletops()` and `tabletopfocus()` return nothing, and the others `#-1 NO SUCH TABLETOP`.
+Without the `tabletop` package `tabletops()` returns nothing, and the others `#-1 NO SUCH TABLETOP`.
 
 See Also: [@tabletop], [tabletop rules], [world functions]
 
@@ -107,23 +107,22 @@ Output:
 3,1 7/12
 ```
 
-## tabletopmembers() and tabletopfocus()
+## tabletopmembers()
 
-`tabletopmembers(<tabletop>[, <part>[, <reader>]])`<br>
-`tabletopfocus(<person>[, <tabletop>[, <reader>]])`
+`tabletopmembers(<tabletop or stage>[, <part>[, <reader>]])`
 
-`tabletopmembers()` lists the people of a tabletop, or those who are `storyteller`, `player` or `watcher`.
+Lists the people of a tabletop, or the members of a stage, who may open it without a token there. `<part>` keeps those who are `storyteller`, `player` or `watcher`.
 
-`tabletopfocus()` is the stage someone is on: at the tabletop they play at, or at another one. It is the tabletop alone when they are on no stage, or on one the reader may not open.
+Who is on a stage at the moment is `tabletop(<stage>,people)`.
 
 ```sharp
-> think iter(tabletopmembers(5,player),name(##): [tabletopfocus(##)],,%r)
+> think iter(tabletopmembers(5,player),name(##),,%r)
 ```
 
 Output:
 ```
-Anna: 5/1
-Bob: 5/2
+Anna
+Bob
 ```
 
 ## tabletopstages() and tabletoptokens()

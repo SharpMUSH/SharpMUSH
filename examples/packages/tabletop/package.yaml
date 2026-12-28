@@ -34,6 +34,13 @@ permissions:
 grants:
   everyone: [softcode.tabletop.start]
 
+# Where each person plays, on the person: TABLETOPS`NOW is the tabletop, by number, and TABLETOPS`<tabletop> the address of the
+# stage they are on there. Only wizards write it, so nobody puts themselves on a stage that they may not open.
+attributes:
+  TABLETOPS:
+    flags: [wizard, no_command]
+    retroactive: true
+
 # The command the package adds, hooked with /override/inline/localize/clearregs to an attribute on its object, so what a
 # player types is evaluated as that player, as a built-in command's is. The portal's buttons and drags type it too.
 commands:
@@ -67,13 +74,24 @@ slots:
     since: 1.0.0
     object: rules
     attribute: SLOT`EVENT
-    description: "Runs as commands when something happened. %<act> is what check has, or place, add, remove, start, turn, stop, focus or member; the names are those of check. place has %<from>, %<to> and %<left>, add %<to>, turn %<round>, focus %<person> and %<left>, and member %<person> and %<part>."
+    description: "Runs as commands when something happened. %<act> is what check has, or place, add, remove, start, turn, stop or member; the names are those of check. place has %<from>, %<to> and %<left>, add %<to>, turn %<round>, and member %<person> and %<part>."
   - name: action
     kind: list
     since: 1.0.0
     object: rules
     attribute: SLOT`ACTION
     description: "Gives a token buttons. The names are those of check, without its details. It returns a JSON list of {\"label\", \"command\", \"icon\", \"tone\", \"hint\", \"target\"}: the command is typed for the player, with <token> and <targets> the names of the token and its targets, <address> and <stage> their addresses, and target 1 keeps the button off until there is a target."
+  - name: people
+    kind: list
+    since: 1.0.0
+    object: rules
+    attribute: SLOT`PEOPLE
+    description: "Says who is on which stage. %<act> is people or person. For people it returns those who are on a stage of %<tabletop>, each as <objid>/<stage address>, with spaces between. For person it returns the address of the stage that %<who> is on, or of the tabletop they play at without a stage, or nothing. The first package that knows a person is right. This package fills it with what +tabletop keeps."
+
+contributes:
+  - slot: tabletop/people
+    object: tabletop
+    attribute: FUN`PEOPLE
 
 objects:
   # The command object, in the master room. WIZARD because @tabletop is a wizard's command: it does what it is told, for the
@@ -179,10 +197,54 @@ objects:
           given,gte(pos(=,%q<argument>),1),
           left,trim(before(%q<argument>,=)),
           right,if(%q<given>,trim(after(%q<argument>,=))),
-          here,tabletopfocus(%#),
+          here,u(%!/FUN`HERE,%#),
           game,first(%q<here>,/),
           own,if(strmatch(%q<here>,*/*),%q<here>))
         flags: [funsyntax]
+      # %0 a person: the number of the tabletop they play at, while there is one that they may look at.
+      FUN`PLAYS:
+        value: |-
+          if(u(%!/FUN`FOUND,tabletop(get(%0/TABLETOPS`NOW),address,%0)),get(%0/TABLETOPS`NOW))
+        flags: [funsyntax]
+      # %0 a person and %1 the number of a tabletop: the address of the stage they are on there, while there is one that they may open.
+      FUN`STAGE:
+        value: |-
+          if(u(%!/FUN`FOUND,tabletop(get(%0/TABLETOPS`%1),address,%0)),get(%0/TABLETOPS`%1))
+        flags: [funsyntax]
+      # %0 a person: the address of the stage they are on, else the number of the tabletop they play at.
+      FUN`HERE:
+        value: |-
+          if(strlen(u(%!/FUN`PLAYS,%0)),firstof(u(%!/FUN`STAGE,%0,u(%!/FUN`PLAYS,%0)),u(%!/FUN`PLAYS,%0)))
+        flags: [funsyntax]
+      # %0 a person and %1 the number of a tabletop: whether they play at another one at the moment.
+      FUN`AWAY:
+        value: |-
+          cand(strlen(u(%!/FUN`PLAYS,%0)),not(strmatch(u(%!/FUN`PLAYS,%0),%1)))
+        flags: [funsyntax]
+      # Fills the slot tabletop/people. @tabletop asks it who is on a stage, for the lines it tells them, and the map page which stage its
+      # reader is on. Whoever only looks on at an open tabletop is counted while they are connected.
+      FUN`PEOPLE:
+        value: |-
+          if(strmatch(%<act>,person),u(%!/FUN`HERE,%<who>),
+          squish(iter(setunion(tabletopmembers(%<tabletop>),if(tabletop(%<tabletop>,open),iter(lwhoid(),if(strmatch(get(%i0/TABLETOPS`NOW),%<tabletop>),%i0)))),
+          if(strmatch(setr(place,u(%!/FUN`HERE,%i0)),%<tabletop>/*),%i0/%q<place>))))
+        flags: [funsyntax]
+      # Puts %<who> on %<stage>, and tells the others who are there. With a true %<stay> they stay at the tabletop they play at, and find the stage when
+      # they come back to this one.
+      INC`PUT:
+        value: |-
+          think setq(new,not(strmatch(u(%!/FUN`HERE,%<who>),%<stage>))); &TABLETOPS`[first(%<stage>,/)] %<who>=%<stage>; @if not(%<stay>)={&TABLETOPS`NOW %<who>=[first(%<stage>,/)]; @tabletop/refresh/quiet %<who>}; think setq(there,if(cand(%q<new>,not(%<stay>)),setdiff(tabletop(%<stage>,people),%: [objid(%<who>)]))); @if words(%q<there>)={@pemit/list %q<there>=notice([tabletop(%<stage>)],[name(%<who>)] is here.,info)}
+        flags: [cmdsyntax]
+      # %0 a person of the tabletop: they play at it, unless they play at another.
+      INC`JOIN:
+        value: |-
+          @if not(strlen(u(%!/FUN`PLAYS,%0)))={&TABLETOPS`NOW %0=%q<at>; @tabletop/refresh/quiet %0}
+        flags: [cmdsyntax]
+      # %0 a person who has no part in the tabletop any more.
+      INC`FORGET:
+        value: |-
+          &TABLETOPS`%q<at> %0; @if strmatch(get(%0/TABLETOPS`NOW),%q<at>)={&TABLETOPS`NOW %0}; @tabletop/refresh/quiet %0
+        flags: [cmdsyntax]
       # Why something was not done. A function's #-1 before it is left out.
       FUN`NO:
         value: |-
@@ -292,27 +354,32 @@ objects:
       # +tabletop/new <name>
       INC`TABLETOP`NEW:
         value: |-
-          @assert permission(%#,softcode.tabletop.start)=@pemit %#=u(%!/FUN`NO,You may not start a tabletop here. Ask staff to start one for you.); @assert lt(u(%!/FUN`RUNS),v(DATA`CONFIG`MOST))=@pemit %#=u(%!/FUN`NO,You run [u(%!/FUN`RUNS)] tabletops already%, and that is as many as one person may. +tabletop/end <tabletop> ends one.); think setq(at,tabletopcreate(%#,%q<argument>)); @assert u(%!/FUN`FOUND,%q<at>)=@pemit %#=u(%!/FUN`NO,%q<at>); @include/args %!/INC`SAY=text,[tabletop(%q<at>)] is tabletop %q<at>. Next: +tabletop/member <person>%, and +tabletop/stage <map>=<name>.
+          @assert permission(%#,softcode.tabletop.start)=@pemit %#=u(%!/FUN`NO,You may not start a tabletop here. Ask staff to start one for you.); @assert lt(u(%!/FUN`RUNS),v(DATA`CONFIG`MOST))=@pemit %#=u(%!/FUN`NO,You run [u(%!/FUN`RUNS)] tabletops already%, and that is as many as one person may. +tabletop/end <tabletop> ends one.); think setq(at,tabletopcreate(%#,%q<argument>)); @assert u(%!/FUN`FOUND,%q<at>)=@pemit %#=u(%!/FUN`NO,%q<at>); &TABLETOPS`NOW %#=%q<at>; @tabletop/refresh/quiet %#; @include/args %!/INC`SAY=text,[tabletop(%q<at>)] is tabletop %q<at>. Next: +tabletop/member <person>%, and +tabletop/stage <map>=<name>.
+        flags: [cmdsyntax]
+      # The map pages read again who is where: at the tabletop, and at the one the player leaves.
+      INC`REFRESH:
+        value: |-
+          @tabletop/refresh/quiet %q<at>; @if cand(strlen(%q<game>),not(strmatch(%q<game>,%q<at>)))={@tabletop/refresh/quiet %q<game>}
         flags: [cmdsyntax]
       # +tabletop/play <tabletop>: back to where the player was there.
       INC`TABLETOP`PLAY:
         value: |-
-          @include %!/INC`NEED`TABLETOP=%q<argument>; @tabletop/focus/quiet %#=%q<at>; think setq(stage,tabletopfocus(%#,%q<at>)); @include/args %!/INC`SAY=text,You play at [tabletop(%q<at>)].[if(not(strmatch(%q<stage>,*/*)),%bYou are on none of its stages.)]
+          @include %!/INC`NEED`TABLETOP=%q<argument>; think setq(stage,u(%!/FUN`STAGE,%#,%q<at>)); @if strlen(%q<stage>)={@include/args %!/INC`PUT=who,%#,stage,%q<stage>},{&TABLETOPS`NOW %#=%q<at>; @tabletop/refresh/quiet %#}; @include %!/INC`REFRESH; @include/args %!/INC`SAY=text,You play at [tabletop(%q<at>)].[if(not(strlen(%q<stage>)),%bYou are on none of its stages.)]
         flags: [cmdsyntax]
       # +tabletop/end <tabletop>. Everyone there is told.
       INC`TABLETOP`END:
         value: |-
-          @include %!/INC`NEED`TABLETOP=%q<argument>; @include %!/INC`NEED`RUNS=%q<at>; @tabletop/delete/quiet %q<at>
+          @include %!/INC`NEED`TABLETOP=%q<argument>; @include %!/INC`NEED`RUNS=%q<at>; think setq(people,setunion(tabletopmembers(%q<at>),%:)); @tabletop/delete/quiet %q<at>; @break strmatch(%>,#-*); @dolist/inline %q<people>={@include %!/INC`FORGET=##}
         flags: [cmdsyntax]
       # +tabletop/member [<tabletop>/]<person>[=<part>]: a player without a part named, and none takes them off the tabletop.
       INC`TABLETOP`MEMBER:
         value: |-
-          @include %!/INC`NEED`TABLETOP=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<at>; @include %!/INC`NEED`PERSON=last(%q<left>,/); think setq(part,if(%q<given>,lcstr(%q<right>),player)); @assert match(storyteller player watcher none,%q<part>)=@pemit %#=u(%!/FUN`HOW); @if strmatch(%q<part>,none)={@tabletop/unmember/quiet %q<at>=%q<person>},{@tabletop/member/quiet %q<at>/%q<part>=%q<person>}; @include/args %!/INC`SAY=done,%>,text,[name(%q<person>)] is [if(strmatch(%q<part>,none),no longer,a %q<part>)] at [tabletop(%q<at>)].
+          @include %!/INC`NEED`TABLETOP=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<at>; @include %!/INC`NEED`PERSON=last(%q<left>,/); think setq(part,if(%q<given>,lcstr(%q<right>),player)); @assert match(storyteller player watcher none,%q<part>)=@pemit %#=u(%!/FUN`HOW); @if strmatch(%q<part>,none)={@tabletop/unmember/quiet %q<at>=%q<person>},{@tabletop/member/quiet %q<at>/%q<part>=%q<person>}; @break strmatch(%>,#-*); @if strmatch(%q<part>,none)={@include %!/INC`FORGET=%q<person>},{@include %!/INC`JOIN=%q<person>}; @include/args %!/INC`SAY=text,[name(%q<person>)] is [if(strmatch(%q<part>,none),no longer,a %q<part>)] at [tabletop(%q<at>)].
         flags: [cmdsyntax]
       # +tabletop/leave [<tabletop>]
       INC`TABLETOP`LEAVE:
         value: |-
-          @include %!/INC`NEED`TABLETOP=%q<argument>; think setq(name,tabletop(%q<at>)); @assert member(tabletopmembers(%q<at>),%:)=@pemit %#=u(%!/FUN`NO,You have no part in %q<name>.); @tabletop/unmember/quiet %q<at>=%#; @include/args %!/INC`SAY=done,%>,text,You are no longer at %q<name>.
+          @include %!/INC`NEED`TABLETOP=%q<argument>; think setq(name,tabletop(%q<at>)); @assert member(tabletopmembers(%q<at>),%:)=@pemit %#=u(%!/FUN`NO,You have no part in %q<name>.); @tabletop/unmember/quiet %q<at>=%#; @break strmatch(%>,#-*); @include %!/INC`FORGET=%#; @include/args %!/INC`SAY=text,You are no longer at %q<name>.
         flags: [cmdsyntax]
       # %0 a map: whether the player may set it up as a stage: they control it, or pass @lock/user:TABLETOP on it.
       FUN`MAY`USE:
@@ -327,7 +394,7 @@ objects:
       # +tabletop/stage <map>[/<level>[/<reality>]]=[<tabletop>/]<name>
       INC`TABLETOP`STAGE:
         value: |-
-          @include %!/INC`NEED`TABLETOP=u(%!/FUN`HEAD,%q<right>); @include %!/INC`NEED`RUNS=%q<at>; think setq(name,last(%q<right>,/)); @assert strlen(%q<name>)=@pemit %#=u(%!/FUN`HOW); think setq(map,u(%!/FUN`FIND`MAP,first(%q<left>,/))); @assert isdbref(%q<map>)=@pemit %#=u(%!/FUN`NO,There is no map called [first(%q<left>,/)] that you may play on.); @assert u(%!/FUN`MAY`USE,%q<map>)=@pemit %#=u(%!/FUN`NO,[name(%q<map>)] isn't yours to play on. Its builder lets you with @lock/user:TABLETOP [num(%q<map>)]=<you>.); think setq(stage,tabletopaddstage(%q<at>,%#,%q<map>,firstof(rest(%q<left>,/),0),%q<name>)); @assert u(%!/FUN`FOUND,%q<stage>)=@pemit %#=u(%!/FUN`NO,%q<stage>); @include/args %!/INC`SAY=text,This is stage %q<stage>. Players don't see it yet. +tabletop/go %q<name> takes you there%, and +tabletop/call %q<name> your players with you.
+          @include %!/INC`NEED`TABLETOP=u(%!/FUN`HEAD,%q<right>); @include %!/INC`NEED`RUNS=%q<at>; think setq(name,last(%q<right>,/)); @assert strlen(%q<name>)=@pemit %#=u(%!/FUN`HOW); think setq(map,u(%!/FUN`FIND`MAP,first(%q<left>,/))); @assert isdbref(%q<map>)=@pemit %#=u(%!/FUN`NO,There is no map called [first(%q<left>,/)] that you may play on.); @assert u(%!/FUN`MAY`USE,%q<map>)=@pemit %#=u(%!/FUN`NO,[name(%q<map>)] isn't yours to play on. Its builder lets you with @lock/user:TABLETOP [num(%q<map>)]=<you>.); think setq(stage,tabletopaddstage(%q<at>,%#,%q<map>,firstof(rest(%q<left>,/),0),%q<name>)); @assert u(%!/FUN`FOUND,%q<stage>)=@pemit %#=u(%!/FUN`NO,%q<stage>); @if not(strlen(u(%!/FUN`STAGE,%#,%q<at>)))={@include/args %!/INC`PUT=who,%#,stage,%q<stage>,stay,[u(%!/FUN`AWAY,%#,%q<at>)]; @tabletop/refresh/quiet %q<at>}; @include/args %!/INC`SAY=text,This is stage %q<stage>. Players don't see it yet. +tabletop/go %q<name> takes you there%, and +tabletop/call %q<name> your players with you.
         flags: [cmdsyntax]
       # +tabletop/copy[/all] <stage>[=[<tabletop>/]<name>]: a prepared stage, for a session to be played on the copy. /all takes the players' tokens too.
       INC`TABLETOP`COPY:
@@ -337,17 +404,17 @@ objects:
       # +tabletop/go <stage>: the player goes there, and is shown it.
       INC`TABLETOP`GO:
         value: |-
-          @include %!/INC`NEED`STAGE=%q<argument>; @tabletop/focus/quiet %#=%q<stage>; @break cor(%q<quiet>,strmatch(%>,#-*)); @tabletop/show %q<stage>=%#
+          @include %!/INC`NEED`STAGE=%q<argument>; think setq(at,first(%q<stage>,/)); @include/args %!/INC`PUT=who,%#,stage,%q<stage>; @include %!/INC`REFRESH; @break %q<quiet>; @tabletop/show %q<stage>=%#
         flags: [cmdsyntax]
       # %0 people: those who aren't storytellers. Nobody moves another storyteller.
       FUN`CALL`PLAYERS:
         value: |-
           setdiff(%0,tabletopmembers(%q<at>,storyteller))
         flags: [funsyntax]
-      # Who is called: without names the storyteller, the players on their stage and those who play here and are on none, with all everyone but other storytellers, else those named.
+      # Who is called: without names the storyteller, the players on their stage and those who are on none and play at no other tabletop, with all everyone but other storytellers, else those named.
       FUN`CALL`PEOPLE:
         value: |-
-          if(not(%q<given>),%: [if(strmatch(%q<own>,%q<at>/*),u(%!/FUN`CALL`PLAYERS,tabletop(%q<own>,people)))] [iter(u(%!/FUN`CALL`PLAYERS,tabletopmembers(%q<at>)),if(strmatch(tabletopfocus(%i0),%q<at>),%i0))],
+          if(not(%q<given>),%: [if(strmatch(%q<own>,%q<at>/*),u(%!/FUN`CALL`PLAYERS,tabletop(%q<own>,people)))] [iter(u(%!/FUN`CALL`PLAYERS,tabletopmembers(%q<at>)),if(cor(not(strlen(u(%!/FUN`HERE,%i0))),strmatch(u(%!/FUN`HERE,%i0),%q<at>)),%i0))],
           if(strmatch(%q<right>,all),%: [u(%!/FUN`CALL`PLAYERS,tabletopmembers(%q<at>))],iter(%q<right>,objid(pmatch(trim(%i0))),%,)))
         flags: [funsyntax]
       # Why these people can't be called, or nothing.
@@ -361,12 +428,12 @@ objects:
       # +tabletop/call <stage>[=<people>, or all]
       INC`TABLETOP`CALL:
         value: |-
-          @include %!/INC`NEED`STAGE=%q<left>; @include %!/INC`NEED`RUNS=%q<stage>; think setq(at,first(%q<stage>,/)); think setq(people,squish(u(%!/FUN`CALL`PEOPLE))); think setq(why,u(%!/FUN`CALL`REFUSAL)); @break strlen(%q<why>)=@pemit %#=u(%!/FUN`NO,%q<why>); @dolist/inline %q<people>={@include %!/INC`CALL`ONE=##}; @include/args %!/INC`SAY=text,if(setr(called,setdiff(%q<people>,%:)),You call [itemize(iter(%q<called>,name(%i0),,|),|)] here.,You are on this stage.)
+          @include %!/INC`NEED`STAGE=%q<left>; @include %!/INC`NEED`RUNS=%q<stage>; think setq(at,first(%q<stage>,/)); think setq(people,squish(u(%!/FUN`CALL`PEOPLE))); think setq(why,u(%!/FUN`CALL`REFUSAL)); @break strlen(%q<why>)=@pemit %#=u(%!/FUN`NO,%q<why>); @dolist/inline %q<people>={@include %!/INC`CALL`ONE=##}; @include %!/INC`REFRESH; think setqm(called,setdiff(%q<people>,%:),elsewhere,squish(iter(%q<called>,if(u(%!/FUN`AWAY,%i0,%q<at>),%i0))),called,setdiff(%q<called>,%q<elsewhere>)); @include/args %!/INC`SAY=text,squish(if(words(%q<called>),You call [itemize(iter(%q<called>,name(%i0),,|),|)] here.) [if(words(%q<elsewhere>),[itemize(iter(%q<elsewhere>,name(%i0),,|),|)] [if(eq(words(%q<elsewhere>),1),plays,play)] at another tabletop now%, and [if(eq(words(%q<elsewhere>),1),hears,hear)] that you call.)] [if(strmatch(squish(%q<called> %q<elsewhere>),),You are on this stage.)])
         flags: [cmdsyntax]
-      # %0 whom to call. They are told; the storyteller whose stage they were on is told too when they were called by name; and someone who plays at another tabletop at the moment stays there.
+      # %0 whom to call. From then on they may open the stage. They are told; the storyteller whose stage they were on is told too when they were called by name; and someone who plays at another tabletop at the moment stays there.
       INC`CALL`ONE:
         value: |-
-          think setqm(from,tabletopfocus(%0,%q<at>),plays,first(tabletopfocus(%0,,%0),/),away,cand(%q<plays>,neq(%q<plays>,%q<at>)),before,tabletop(%q<from>,storyteller)); @tabletop/focus/quiet/later %0=%q<stage>; @if strmatch(%0,%:)={@@},{@pemit %0=notice(TABLETOP,[name(%#)] calls you to [tabletop(%q<stage>)][if(%q<away>,%, at [tabletop(%q<at>)]. +tabletop/play %q<at> takes you there)].,info)}; @if cand(%q<given>,strmatch(%q<from>,*/*),strmatch(%q<before>,#*:*),not(strmatch(%q<from>,%q<stage>)),not(strmatch(%q<before>,%:)),not(strmatch(%0,%:)))={@pemit %q<before>=notice(TABLETOP,[name(%#)] calls [name(%0)] from [tabletop(%q<from>)] to [tabletop(%q<stage>)].,info)}
+          think setqm(from,u(%!/FUN`STAGE,%0,%q<at>),away,cand(not(strmatch(%0,%:)),u(%!/FUN`AWAY,%0,%q<at>)),before,if(strlen(%q<from>),tabletop(%q<from>,storyteller))); @if not(member(tabletopmembers(%q<at>,storyteller),%0))={@tabletop/member/quiet %q<stage>=%0}; @include/args %!/INC`PUT=who,%0,stage,%q<stage>,stay,%q<away>; @if strmatch(%0,%:)={@@},{@pemit %0=notice(TABLETOP,[name(%#)] calls you to [tabletop(%q<stage>)][if(%q<away>,%, at [tabletop(%q<at>)]. +tabletop/play %q<at> takes you there)].,info)}; @if cand(%q<given>,strlen(%q<from>),strmatch(%q<before>,#*:*),not(strmatch(%q<from>,%q<stage>)),not(strmatch(%q<before>,%:)),not(strmatch(%0,%:)))={@pemit %q<before>=notice(TABLETOP,[name(%#)] calls [name(%0)] from [tabletop(%q<from>)] to [tabletop(%q<stage>)].,info)}
         flags: [cmdsyntax]
       # +tabletop/turns [<stage>]: turns begin. Everyone on the stage is told whose it is, and so by the next two.
       INC`TABLETOP`TURNS:
@@ -411,7 +478,7 @@ objects:
       # +tabletop/add[/hidden] [<stage>/]<name, or *character>=<x>,<y>
       INC`TABLETOP`ADD:
         value: |-
-          @include %!/INC`NEED`STAGE=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<stage>; think setqm(name,last(%q<left>,/),character,not(comp(left(last(%q<left>,/),1),*)),person,); @assert u(%!/FUN`IS`PLACE,%q<right>)=@pemit %#=u(%!/FUN`HOW); @if %q<character>={@include %!/INC`NEED`PERSON=after(%q<name>,*)}; @assert cor(not(%q<character>),isdbref(%q<person>)); @if %q<hidden>={@tabletop/addtoken/quiet/hidden %q<stage>=%#,%q<person>,%q<right>,%q<name>},{@tabletop/addtoken/quiet %q<stage>=%#,%q<person>,%q<right>,%q<name>}; think setq(token,%>); @break strmatch(%q<token>,#-*); @include/args %!/INC`SAY=text,[tabletop(%q<token>)] is at [tabletop(%q<token>,place)]%, token [last(%q<token>,/)].[if(%q<hidden>,%bPlayers don't see it.)]
+          @include %!/INC`NEED`STAGE=u(%!/FUN`HEAD,%q<left>); @include %!/INC`NEED`RUNS=%q<stage>; think setqm(name,last(%q<left>,/),character,not(comp(left(last(%q<left>,/),1),*)),person,); @assert u(%!/FUN`IS`PLACE,%q<right>)=@pemit %#=u(%!/FUN`HOW); @if %q<character>={@include %!/INC`NEED`PERSON=after(%q<name>,*)}; @assert cor(not(%q<character>),isdbref(%q<person>)); @if %q<hidden>={@tabletop/addtoken/quiet/hidden %q<stage>=%#,%q<person>,%q<right>,%q<name>},{@tabletop/addtoken/quiet %q<stage>=%#,%q<person>,%q<right>,%q<name>}; think setq(token,%>); @break strmatch(%q<token>,#-*); think setq(at,first(%q<stage>,/)); @if %q<character>={@if cor(%q<hidden>,strlen(u(%!/FUN`STAGE,%q<person>,%q<at>)))={@include %!/INC`JOIN=%q<person>},{@include/args %!/INC`PUT=who,%q<person>,stage,%q<stage>,stay,[u(%!/FUN`AWAY,%q<person>,%q<at>)]}; @tabletop/refresh/quiet %q<at>}; @include/args %!/INC`SAY=text,[tabletop(%q<token>)] is at [tabletop(%q<token>,place)]%, token [last(%q<token>,/)].[if(%q<hidden>,%bPlayers don't see it.)]
         flags: [cmdsyntax]
       # +tabletop/move [<token>=]<x>,<y>, or directions. A player's token walks there by the rules, and a storyteller puts any token anywhere. Directions are walked by both.
       INC`TABLETOP`MOVE:
@@ -421,7 +488,7 @@ objects:
       # +tabletop/send <token>=<stage>,<x>,<y>: to another stage of the tabletop. Its player goes along when they were on its stage.
       INC`TABLETOP`SEND:
         value: |-
-          @include %!/INC`NEED`TOKEN=%q<left>; @include %!/INC`NEED`RUNS=%q<stage>; think setqm(count,words(%q<right>,%,),name,tabletop(%q<token>)); @assert gte(%q<count>,3)=@pemit %#=u(%!/FUN`HOW); think setqm(from,%q<stage>,spot,extract(%q<right>,sub(%q<count>,1),2,%,)); @include %!/INC`NEED`STAGE=extract(%q<right>,1,sub(%q<count>,2),%,); @tabletop/place/quiet %q<token>=%#,%q<spot>,%q<stage>; @include/args %!/INC`SAY=done,%>,text,%q<name> is here now%, at %q<spot>.
+          @include %!/INC`NEED`TOKEN=%q<left>; @include %!/INC`NEED`RUNS=%q<stage>; think setqm(count,words(%q<right>,%,),name,tabletop(%q<token>)); @assert gte(%q<count>,3)=@pemit %#=u(%!/FUN`HOW); think setqm(from,%q<stage>,spot,extract(%q<right>,sub(%q<count>,1),2,%,)); @include %!/INC`NEED`STAGE=extract(%q<right>,1,sub(%q<count>,2),%,); think setqm(at,first(%q<stage>,/),person,if(not(tabletop(%q<token>,hidden)),tabletop(%q<token>,character)),along,cand(strlen(%q<person>),strmatch(u(%!/FUN`STAGE,%q<person>,%q<at>),%q<from>))); @tabletop/place/quiet %q<token>=%#,%q<spot>,%q<stage>; @break strmatch(%>,#-*); @if %q<along>={@include/args %!/INC`PUT=who,%q<person>,stage,%q<stage>,stay,[u(%!/FUN`AWAY,%q<person>,%q<at>)]; @tabletop/refresh/quiet %q<at>}; @include/args %!/INC`SAY=text,%q<name> is here now%, at %q<spot>.
         flags: [cmdsyntax]
       # The addresses of the tokens named, which are on the stage of the token.
       FUN`TARGETS:
@@ -559,7 +626,7 @@ objects:
         For storytellers. `+tabletop/set <setting>=<value>` changes the stage you are on:
 
         - `name`, and `storyteller`, who runs it
-        - `open`: with 1, everyone at the tabletop may come on their own
+        - `open`: with 1, everyone at the tabletop may go there on their own. With 0 only storytellers, those you called and those with a token there stay
         - `sight`: with 0, players see everything that isn't hidden
         - `range`: how many squares far a token sees
         - `scene`: the number of the scene that is played on it
@@ -578,6 +645,8 @@ objects:
         Whoever has the permission `softcode.tabletop.start` may start tabletops. Everyone has it until you take it from the `everyone` role.
 
         `+config tabletop/most` is how many tabletops one person may run. 5.
+
+        Where someone plays is kept on them, in the attributes `TABLETOPS`: the tabletop they are at, and their stage at each one.
 
         `+tabletop` is softcode on the Tabletop object in the master room, which checks who may do what and then runs `@tabletop`. Softcode of a wizard can run `@tabletop` for anyone: `help @tabletop`.
 

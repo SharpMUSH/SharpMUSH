@@ -155,7 +155,6 @@ These only happen, and no check is asked:
 - `place`, a token is put down: `from`, `to`, and `left`, the stage it left
 - `add`: `to`. `remove` tells nothing more
 - `turn`, a token's turn begins: `round`. `start` and `stop`, of all turns, tell nothing more
-- `focus`: `person`, and `left`, the stage they left
-- `member`: `person` and `part`. It is about no stage, so no map hears of it
+- `member`: `person` and `part`. About a stage, `part` is `member` or `none`. About the tabletop, no map hears of it
 
 The act is the last part of the attribute's name: `` TABLETOP`EVENT`END-TURN ``.
