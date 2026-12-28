@@ -1,8 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal.Maps;
 using SharpMUSH.Library.Plugins;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services;
 using SharpMUSH.Tests.Server;
 
@@ -50,9 +54,14 @@ public class MapViewCatalogTests
 		return Of(PluginCatalog.Build(new ServiceCollection(), new PluginDirectories(builtIn, installed), NullLogger.Instance), browserCode);
 	}
 
-	private static MapViewCatalog Of(PluginCatalog plugins, bool browserCode) =>
-		new(plugins, new TestSharpMushOptions.FixedWrapper(TestSharpMushOptions.Create(allowBrowserCode: browserCode)),
+	private static MapViewCatalog Of(PluginCatalog plugins, bool browserCode, params string[] installed)
+	{
+		var registry = Substitute.For<IPackageRegistryService>();
+		registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(asked => installed.Contains(asked.Arg<string>())
+			? new InstalledPackageRecord(asked.Arg<string>(), "1.0.0", "bundled", null, "bundled", null, default, 1) : new NotFound());
+		return new(plugins, registry, new TestSharpMushOptions.FixedWrapper(TestSharpMushOptions.Create(allowBrowserCode: browserCode)),
 			NullLogger<MapViewCatalog>.Instance);
+	}
 
 	[Test]
 	[Arguments(true)]
@@ -107,6 +116,29 @@ public class MapViewCatalogTests
 		var views = Of(PluginCatalog.ForPlugins([new Broken(), new Working()]), browserCode: true);
 
 		await Assert.That(views.Offered.Select(view => view.Key)).IsEquivalentTo(["working/plain"]);
+	}
+
+	[Test]
+	public async Task AnOverlayIsDrawnOnlyWhileThePackageItNeedsIsInstalled()
+	{
+		var plugins = PluginCatalog.ForPlugins([new Drawing()]);
+		await Assert.That((await Of(plugins, browserCode: true).OverlaysAsync()).Select(overlay => overlay.Key)).IsEquivalentTo(["drawing/always"]);
+
+		var on = await Of(plugins, browserCode: true, "tokens").OverlaysAsync();
+		await Assert.That(on.Select(overlay => overlay.Key)).IsEquivalentTo(["drawing/always", "drawing/tokens"]);
+		await Assert.That(on.Single(overlay => overlay.Key == "drawing/tokens").Packages).IsEquivalentTo(["drawing.moved"]).Because("a name that is none is left out");
+		await Assert.That(await Of(plugins, browserCode: false, "tokens").OverlaysAsync()).IsEmpty().Because("a plugin an administrator installed needs the setting for browser code");
+	}
+
+	private sealed class Drawing : PluginBase, IMapOverlaySource
+	{
+		public override string Id => "drawing";
+		public override string Version => "1.0.0";
+		public IEnumerable<MapOverlay> GetMapOverlays() =>
+		[
+			new("always", "Always", "Drawing.dll", "Drawing.Always"),
+			new("tokens", "Tokens", "Drawing.dll", "Drawing.Tokens") { Requires = "tokens", Packages = ["drawing.moved", "no name"] },
+		];
 	}
 
 	private sealed class Broken : PluginBase, IMapViewSource

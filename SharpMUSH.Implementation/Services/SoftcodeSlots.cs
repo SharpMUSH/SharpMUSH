@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
@@ -72,6 +73,8 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 		try
 		{
 			budget.ThrowIfExceeded();
+			// A halted object's code is read as plain text, which would pass for an answer.
+			if (await holder.HasFlag("HALT", ExecutionBudget.CurrentToken)) return Failed("belongs to a halted object. @set it !halt to run it again");
 			var context = parser.Value.FromState(ParserState.RootFor(executor) with
 			{
 				Enactor = enactor.Object().DBRef,

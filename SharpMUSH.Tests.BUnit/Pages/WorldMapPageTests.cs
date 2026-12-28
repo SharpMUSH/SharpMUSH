@@ -20,6 +20,7 @@ using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Library.Models.Portal.Maps;
 using SharpMUSH.Library.Models.Portal.Setup;
 using SharpMUSH.Plugins.Map3D;
+using SharpMUSH.Plugins.Tabletop.View;
 using SharpMUSH.Tests.BUnit.Resources;
 
 namespace SharpMUSH.Tests.BUnit.Pages;
@@ -258,6 +259,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>What an <c>@open</c>'s check reads: 1 when both exits were opened and linked.</summary>
 	public string OpenReads { get; set; } = "1";
 
+	/// <summary>What <c>api/maps/overlays</c> answers, and the assembly they are in; none until a test adds one.</summary>
+	public IReadOnlyList<MapOverlayDto> Overlays { get; set; } = [];
+	public byte[]? OverlayAssembly { get; set; }
+
 	/// <summary>The views <c>api/maps/views</c> answers; none until a test adds one.</summary>
 	public IReadOnlyList<MapViewDto> Views { get; set; } = [];
 
@@ -467,6 +472,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/64" => Json(DownsMap with { CanEdit = WildsEditable }),
 			"api/maps/65" => Json(IsleWorksMap),
 			"api/maps/views" => Json(Views),
+			"api/maps/overlays" => Json(Overlays),
+			"api/plugins/tabletop/ui/Tabletop.dll" when OverlayAssembly is { } assembly =>
+				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
+			"api/tabletop" => Json(new TabletopList([], true)),
 			"api/plugins/map-3d/ui/Map3D.dll" when ViewAssembly is { } assembly =>
 				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
 			"api/maps/here" when Here is { } here => Json(here),
@@ -538,6 +547,7 @@ public class WorldMapPageTests : TrackingBunitContext
 			.AddSingleton(sp => new WorldMapService(sp.GetRequiredService<IHttpClientFactory>(), serverInfo))
 			.AddSingleton(sp => new GameCommandService(sp.GetRequiredService<IHttpClientFactory>()))
 			.AddLogging()
+			.AddSingleton(TestPlaySession.Create())
 			.AddSingleton<PluginComponentLoader>()
 			.AddSingleton<WikiAssetService>()
 			.AddSingleton<TimeProvider>(new SkippedTime());
@@ -4352,6 +4362,42 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll("image.map-backdrop")).IsEmpty();
 		await Assert.That(cut.FindAll(".map-room--pin")).IsEmpty();
+	}
+
+	private static readonly MapOverlayDto Overlay = new("tabletop/tokens", "Tabletop", "api/plugins/tabletop/ui/Tabletop.dll", typeof(TabletopOverlay).FullName!, ["tabletop.*"]);
+
+	private static AngleSharp.Dom.IElement OverlayButton(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => cut.Find(".map-overlays button");
+
+	[Test]
+	public async Task APluginsOverlayIsDrawnOnTheFlatMapAndTheReaderMayTakeItAway()
+	{
+		(_api.Overlays, _api.OverlayAssembly) = ([Overlay], await File.ReadAllBytesAsync(typeof(TabletopOverlay).Assembly.Location));
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+
+		cut.WaitForAssertion(() => cut.Find(".map-overlay-panels[class] .ttop-panel"));
+		await Assert.That(cut.FindAll(".map-room").Count).IsGreaterThan(0).Because("the map stays under it");
+		await Assert.That(cut.FindAll(".ttop").Count).IsEqualTo(1);
+		await Assert.That(OverlayButton(cut).GetAttribute("aria-pressed")).IsEqualTo("true");
+
+		await OverlayButton(cut).ClickAsync(new MouseEventArgs());
+
+		cut.WaitForAssertion(() => { if (cut.FindAll(".ttop, .ttop-panel").Count > 0) throw new InvalidOperationException("The overlay is still there."); });
+		await Assert.That(JSInterop.Invocations.Any(call => call.Arguments.Contains("map-overlays-hidden") && call.Arguments.Contains("tabletop/tokens"))).IsTrue();
+	}
+
+	[Test]
+	public async Task AnOverlayThatCannotBeLoadedIsLeftOutAndThePageSaysSo()
+	{
+		_api.Overlays = [Overlay];
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+
+		cut.WaitForAssertion(() => cut.Find(".map-overlays + .map-note, .map-note[role=status]"));
+		await Assert.That(OverlayButton(cut).HasAttribute("disabled")).IsTrue();
+		await Assert.That(cut.FindAll(".map-room").Count).IsGreaterThan(0);
 	}
 
 	private static readonly MapViewDto View = new("map-3d/levels", "3D", "api/plugins/map-3d/ui/Map3D.dll", typeof(Map3DView).FullName!);
