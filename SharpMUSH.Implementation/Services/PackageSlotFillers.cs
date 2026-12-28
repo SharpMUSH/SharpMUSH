@@ -8,11 +8,12 @@ using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Services;
 
-/// <summary>The softcode that installed packages fill one of the engine's list slots with, <paramref name="slot"/> by its full name.</summary>
-/// <remarks>The list is kept until the installed packages change, which their ids, revisions and dates tell.</remarks>
-public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediator mediator, string slot)
+/// <summary>The softcode that installed packages fill a slot of the engine's or a plugin's with, <paramref name="slot"/> by its full name.</summary>
+/// <param name="packageManager">For a plugin's slot, the package manager's player, which keeps the administrator's order; null for the engine's.</param>
+/// <remarks>The list is kept until the installed packages change, which their ids, revisions and dates tell, or their order does.</remarks>
+public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediator mediator, string slot, Func<DBRef>? packageManager = null)
 {
-	private sealed record Known(string Signature, IReadOnlyList<(string Package, DBRef Object, string Attribute)> Fillers);
+	private sealed record Known(string Signature, string Order, IReadOnlyList<(string Package, DBRef Object, string Attribute)> Fillers);
 
 	private volatile Known? _known;
 
@@ -39,7 +40,8 @@ public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediat
 	{
 		var installed = await registry.GetInstalledPackagesAsync();
 		var signature = Signature(installed.Where(package => package.Contributions is not null));
-		if (_known is { } known && known.Signature == signature) return known.Fillers;
+		var order = await OrderAsync();
+		if (_known is { } known && known.Signature == signature && known.Order == order) return known.Fillers;
 
 		var fillers = installed.SelectMany(package => (package.Contributions ?? []).Where(contribution => contribution.Slot == slot)
 			.Select(contribution => (package.Id, contribution))).ToList();
@@ -49,9 +51,16 @@ public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediat
 
 		var placed = await PackageSlotListing.PlacedAsync(registry, installed, fillers);
 		IReadOnlyList<(string, DBRef, string)> current =
-			[.. PackageSlotCheck.Ordered(fillers, [], id => dependencies.GetValueOrDefault(id) ?? []).SelectMany(filler => placed.Where(at => at.Package == filler.Package))];
+			[.. PackageSlotCheck.Ordered(fillers, PackageSlotCheck.ListedPackages(order, placed), id => dependencies.GetValueOrDefault(id) ?? []).SelectMany(filler => placed.Where(at => at.Package == filler.Package))];
 		// While a package is being applied its objects are not known yet: that is read again.
-		if (placed.Count >= fillers.Count) _known = new(signature, current);
+		if (placed.Count >= fillers.Count) _known = new(signature, order, current);
 		return current;
+	}
+
+	private async ValueTask<string> OrderAsync()
+	{
+		if (packageManager is null) return "";
+		var at = slot.IndexOf(PackageSlotNames.Separator);
+		return await PackageSlotListing.ReadListAsync(mediator, packageManager(), PackageSlotNames.ListAttribute(slot[..at], slot[(at + 1)..])) ?? "";
 	}
 }

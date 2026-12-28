@@ -12301,4 +12301,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Changer la hauteur du sol de {0} lieux</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Dessiné sur la carte</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} ne peut pas être affiché sur cette carte.</value>
+  </data>
 </root>

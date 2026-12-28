@@ -422,6 +422,7 @@
                 <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" Walks="@(!_still && _walked)" />
             }
             <MapPeople Figures="_figures" More="_more" Signs="_signs" Size="@FigureSize" SignSize="@SignSize" Still="_still" />
+            @Above
             @if (Selected is { } chosenId && Layout.Rooms.TryGetValue(chosenId, out var chosenRoom) && Resizable(chosenRoom) && chosenRoom.Level == Level)
             {
                 @* The chosen room's corners, for a pointer: drawn small, with room around them to grab. The keyboard resizes
@@ -447,6 +448,9 @@
 </div>
 
 @code {
+    /// <summary>What plugins draw over the rooms and places, moved and zoomed with them.</summary>
+    [Parameter] public RenderFragment? Above { get; set; }
+
     [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
     [Parameter] public int Level { get; set; }
 

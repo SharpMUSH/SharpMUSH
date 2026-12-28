@@ -1,7 +1,9 @@
 using Mediator;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Markup;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
@@ -11,14 +13,16 @@ namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
+	private DBRef PackageManagerRef => new((int)DatabaseOptions.PackageManagerOrSeeded(Configuration.CurrentValue.Database.PackageManager));
+
 	/// <summary>
 	/// <c>@package/slots [&lt;package&gt;]</c>: every slot, or the slots one package declares and the ones it fills, with
 	/// who fills each.
 	/// </summary>
 	private static async ValueTask<MString> PackageSlotsAsync(IMUSHCodeParser parser, IPackageRegistryService registry, IMediator mediator,
-		string packageId)
+		DBRef packageManager, string packageId)
 	{
-		var slots = await PackageSlotListing.ReadAsync(registry, mediator);
+		var slots = await PackageSlotListing.ReadAsync(registry, mediator, packageManager);
 		var title = "Slots";
 
 		if (packageId.Length > 0)
@@ -62,14 +66,14 @@ public partial class Commands
 	/// the list, and its contributions in the order they run.
 	/// </summary>
 	private static async ValueTask<MString> PackageSlotAsync(IMUSHCodeParser parser, IPackageRegistryService registry, IMediator mediator,
-		string name)
+		DBRef packageManager, string name)
 	{
 		if (name.Length == 0)
 		{
 			return MarkupText.Plain("PACKAGE: Usage: @package/slot <package>/<slot>. See @package/slots for the slots there are.");
 		}
 
-		if ((await PackageSlotListing.ReadAsync(registry, mediator)).FirstOrDefault(slot => slot.Name == name.ToLowerInvariant()) is not { } slot)
+		if ((await PackageSlotListing.ReadAsync(registry, mediator, packageManager)).FirstOrDefault(slot => slot.Name == name.ToLowerInvariant()) is not { } slot)
 		{
 			return MarkupText.Plain($"PACKAGE: No slot named '{name}'. See @package/slots.");
 		}

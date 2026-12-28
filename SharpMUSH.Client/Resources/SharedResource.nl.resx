@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Hoogte van de grond van {0} plaatsen veranderen</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Getekend op de kaart</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} kan niet op deze kaart worden getoond.</value>
+  </data>
 </root>

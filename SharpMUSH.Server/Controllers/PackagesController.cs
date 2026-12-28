@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Authorization;
@@ -218,8 +219,9 @@ public class PackagesController(
 	/// <summary>Every slot, the server's and the installed packages', with who fills each in the order they run.</summary>
 	[HttpGet("slots")]
 	public async Task<ActionResult<IReadOnlyList<PackageSlotView>>> GetSlots([FromServices] IMediator mediator,
-		CancellationToken cancellationToken)
-		=> Ok(await PackageSlotListing.ReadAsync(registry, mediator, cancellationToken));
+		[FromServices] IOptionsWrapper<SharpMUSHOptions> options, CancellationToken cancellationToken)
+		=> Ok(await PackageSlotListing.ReadAsync(registry, mediator,
+			new DBRef((int)DatabaseOptions.PackageManagerOrSeeded(options.CurrentValue.Database.PackageManager)), cancellationToken));
 
 	/// <summary>
 	/// Sets the order a slot's fillers run in: the packages named first, in that order, each still after the fillers it

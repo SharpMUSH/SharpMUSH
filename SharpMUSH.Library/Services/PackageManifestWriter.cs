@@ -543,6 +543,7 @@ public static class PackageManifestWriter
 			yaml.Append("  - name: ").AppendLine(Scalar(slot.Name));
 			yaml.Append("    kind: ").AppendLine(slot.Kind.ToString().ToLowerInvariant());
 			yaml.Append("    since: ").AppendLine(Quoted(slot.Since.ToString()));
+			AppendOptional(yaml, "accepts", slot.KeptByServer ? "attribute" : null, "    ");
 			AppendOptional(yaml, "object", slot.Ref, "    ");
 			AppendOptional(yaml, "attribute", slot.Attribute, "    ");
 			AppendOptional(yaml, "interface", slot.Interface, "    ");

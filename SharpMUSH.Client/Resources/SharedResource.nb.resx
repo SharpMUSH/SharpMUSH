@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Endre bakkens høyde på {0} steder</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Tegnet på kartet</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} kan ikke vises på dette kartet.</value>
+  </data>
 </root>

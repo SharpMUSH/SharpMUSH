@@ -31,6 +31,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   POST api/maps/{dbref}/effects — how the effects a builder is trying lie over those pictures
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
 ///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
+///   GET api/maps/overlays — what plugins draw on the flat map (the <c>engine/map-overlay</c> slot)
 ///   GET api/maps/marker?picture=&amp;size= — the picture that marks the character's own room, or how another would look
 ///   GET api/maps/here     — where the character stands, and the map that is on
 ///   GET api/maps/description/{dbref} — the attribute a look shows as a room's description to the character
@@ -73,6 +74,9 @@ public class MapsController(
 
 	[HttpGet("views")]
 	public ActionResult<IReadOnlyList<MapViewDto>> GetViews() => Ok(views.Offered);
+
+	[HttpGet("overlays")]
+	public ActionResult<IReadOnlyList<MapOverlayDto>> GetOverlays() => Ok(views.Overlays);
 
 	[HttpGet("{dbref:int}")]
 	public async Task<IActionResult> Get(int dbref, [FromQuery] string? reality = null, CancellationToken ct = default)

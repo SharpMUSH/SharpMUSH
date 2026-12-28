@@ -576,6 +576,14 @@ public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? 
 /// <param name="ComponentType">The full name of the component that draws it.</param>
 public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);
 
+/// <summary>Something a plugin draws on the flat World map (<c>GET api/maps/overlays</c>).</summary>
+/// <param name="Key">The plugin's id and the overlay's key, <c>tabletop/tokens</c>.</param>
+/// <param name="Label">What the button that shows and hides it says.</param>
+/// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
+/// <param name="ComponentType">The full name of the component that draws it.</param>
+/// <param name="Packages">The packages of the play connection it hears.</param>
+public sealed record MapOverlayDto(string Key, string Label, string AssemblyUrl, string ComponentType, IReadOnlyList<string> Packages);
+
 /// <summary>A map's tile set settings.</summary>
 /// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain. A level may have another: <see cref="At"/>.</param>
 [Experimental(PluginContractDiagnostics.Maps)]

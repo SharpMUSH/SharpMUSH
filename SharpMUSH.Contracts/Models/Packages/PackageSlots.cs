@@ -22,10 +22,10 @@ public enum PackageSlotKind
 	Feed
 }
 
-/// <summary>What a contribution to a slot is; a softcode package's slots take attributes and a plugin's take types.</summary>
+/// <summary>What a contribution to a slot is; a softcode package's slots take attributes, and each of a plugin's takes one or the other.</summary>
 public enum PackageSlotForm
 {
-	/// <summary>An attribute on one of a softcode package's objects, run by the host's softcode.</summary>
+	/// <summary>An attribute on one of a softcode package's objects, run by the host.</summary>
 	Attribute,
 
 	/// <summary>A C# class in a plugin that implements the slot's interface, resolved by the host through DI.</summary>
@@ -36,7 +36,8 @@ public enum PackageSlotForm
 /// A slot a package declares (<c>slots:</c>, format 1.28): a named place other packages contribute to. Its full name is
 /// the package id, a dot, and <see cref="Name"/>, such as <c>scene/card</c>. A softcode package's slot accepts
 /// <see cref="PackageSlotForm.Attribute"/> and names where the package manager keeps the ordered contributions; a
-/// plugin's accepts <see cref="PackageSlotForm.Type"/> and names the interface a contribution implements.
+/// plugin's accepts <see cref="PackageSlotForm.Type"/> and names the interface a contribution implements, or, since format
+/// 1.35, <see cref="PackageSlotForm.Attribute"/>, whose contributions the server keeps in order (<see cref="PackageSlotNames.ListAttribute"/>).
 /// </summary>
 /// <param name="Name">The slot's name within its package, lower case, such as <c>card</c>.</param>
 /// <param name="Kind">What happens when several packages contribute.</param>
@@ -56,7 +57,12 @@ public sealed record PackageSlotSpec(
 	string? Ref = null,
 	string? Attribute = null,
 	string? Interface = null,
-	int? Limit = null);
+	int? Limit = null)
+{
+	/// <summary>Whether it is a plugin's slot that attributes fill: the plugin has no object to keep the list on, so the package manager does.</summary>
+	[JsonIgnore]
+	public bool KeptByServer => Accepts == PackageSlotForm.Attribute && Ref is null && Attribute is null;
+}
 
 /// <summary>
 /// What a package puts in a slot, another package's, its own or the engine's (<c>contributes:</c>, format 1.28): an
@@ -92,6 +98,12 @@ public static class PackageSlotNames
 
 	/// <summary>The full name of <paramref name="host"/>'s slot <paramref name="name"/>.</summary>
 	public static string Full(string host, string name) => $"{host}{Separator}{name}";
+
+	/// <summary>
+	/// Where the package manager keeps the contributions to a plugin's slot, on itself: <c>SLOT`TABLETOP`CHECK</c> for
+	/// <c>tabletop/check</c>.
+	/// </summary>
+	public static string ListAttribute(string host, string name) => $"SLOT`{host}`{name}".ToUpperInvariant();
 }
 
 /// <summary>What happens to one slot or contribution in a plan.</summary>

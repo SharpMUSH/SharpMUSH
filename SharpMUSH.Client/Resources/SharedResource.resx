@@ -18678,4 +18678,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Change the ground height of {0} places</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Drawn on the map</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} can't be shown on this map.</value>
+  </data>
 </root>

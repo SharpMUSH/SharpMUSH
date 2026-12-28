@@ -59,10 +59,9 @@
     private Type? _component;
     private bool _failed;
     private string? _loaded;
-    private MapLayout? _placed;
-    private MapViewState? _state;
+    private MapViewStates? _states;
 
-    public MapViewState State => _state!;
+    public MapViewState State => _states!.State!;
     public event Action? Changed;
     public event Action<string>? Centring;
 
@@ -84,23 +83,9 @@
 
     private void Refresh()
     {
-        var rooms = ReferenceEquals(_placed, Layout) && _state is not null ? _state.Rooms : Rooms(Layout);
-        var levels = ReferenceEquals(_placed, Layout) && _state is not null
-            ? _state.Levels
-            : [.. Layout.Levels.Select(level => new MapViewLevel(level, LevelName(level)))];
-        _placed = Layout;
-        var next = new MapViewState(Layout.Map with { Marker = MapMarker.Resolved(Layout.Map.Marker) }, rooms, levels, Level, Room,
-            Place is var (x, y) ? new MapViewPlace(x, y, Level) : null, Route ?? _noSteps) { Strays = Layout.StrayExits };
-        if (next == _state) return;
-        _state = next;
-        Changed?.Invoke();
+        _states ??= new MapViewStates(LevelName);
+        if (_states.Tell(Layout, Level, Room, Place, Route)) Changed?.Invoke();
     }
-
-    private static readonly IReadOnlyList<MapStepDto> _noSteps = [];
-
-    private static IReadOnlyList<MapViewRoom> Rooms(MapLayout layout) =>
-        [.. layout.Rooms.Values.Where(room => room.Placed).Concat(layout.Levels.SelectMany(layout.Unplaced))
-            .Select(room => new MapViewRoom(room.Room, room.X, room.Y, room.Width, room.Height, room.Level, room.Region, room.Placed))];
 
     private void Failed(Exception error)
     {

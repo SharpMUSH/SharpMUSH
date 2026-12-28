@@ -18,6 +18,8 @@
 @inject IConnectionStateService Hub
 @inject IServiceProvider Services
 @inject TimeProvider Time
+@inject SharpMUSH.Client.Services.Play.PlaySession Play
+@inject IHttpClientFactory Http
 @implements IDisposable
 
 <PageTitle>@(_layout?.Map.Map.Name ?? Loc["NavWorldMap"].Value) — <GameName /></PageTitle>
@@ -216,7 +218,7 @@
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" Presence="_presence"
+                                    <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
@@ -236,6 +238,16 @@
                                 </div>
                                 @Legend()
                             </div>
+                            @if (!_editing && _overlayHosts.Any(ShownOverlay))
+                            {
+                                @* What an overlay has to say beside the map; its component puts it here with SectionContent. *@
+                                <div class="map-work-side map-overlay-panels">
+                                    @foreach (var host in _overlayHosts.Where(ShownOverlay))
+                                    {
+                                        <section @key="host" aria-label="@host.Overlay.Label"><SectionOutlet SectionId="host" /></section>
+                                    }
+                                </div>
+                            }
                             @if (_editing && _plan is not null)
                             {
                                 <div class="map-work-side">
@@ -343,6 +355,7 @@
         if (result is not MapDto map) return false;
         (_layout, _reality, _presence) = (new MapLayout(map), layer, MapPresence.Of(map));
         (_pictures, _picturesOf, _effects) = (null, null, null);
+        HostOverlays();
         _picturesAsked++;
         _viewTypes.Clear();
         _viewIcons.Clear();
@@ -1327,6 +1340,45 @@
         await JS.SetItemAsync(BrowserStore.Local, ViewStorageKey, key);
     }
 
+    /// <summary>What plugins draw on the flat map, those the reader hid in this browser, and the host of each for the map on show.</summary>
+    private IReadOnlyList<MapOverlayDto> _overlays = [];
+    private HashSet<string> _hiddenOverlays = [];
+    private IReadOnlyList<MapOverlayHost> _overlayHosts = [];
+
+    private const string HiddenOverlaysKey = "map-overlays-hidden";
+
+    private bool ShownOverlay(MapOverlayHost host) => !host.Failed && !_hiddenOverlays.Contains(host.Overlay.Key);
+
+    private RenderFragment Overlays => __builder =>
+    {
+        foreach (var host in _overlayHosts.Where(ShownOverlay))
+        {
+            <MapOverlayLayer @key="host" Host="host" Layout="_layout!" Level="_level" Room="@_selected" Place="_place" Route="_route?.Steps" OnFailed="StateHasChanged" />
+        }
+    };
+
+    private async Task LoadOverlaysAsync()
+    {
+        if (await Maps.OverlaysAsync() is not IReadOnlyList<MapOverlayDto> { Count: > 0 } overlays) return;
+        _hiddenOverlays = [.. (await JS.GetItemAsync(BrowserStore.Local, HiddenOverlaysKey) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+        _overlays = overlays;
+        HostOverlays();
+    }
+
+    /// <summary>Gives each overlay a host for the map now on show. One that failed on the last map is tried again on this one.</summary>
+    private void HostOverlays()
+    {
+        foreach (var host in _overlayHosts) host.Dispose();
+        var actions = new MapOverlayActions(ReadForViewAsync, ChooseInViewAsync, ChooseInViewAsync, ShowLevelAsync, InvokeAsync, LevelName);
+        _overlayHosts = _layout is null ? [] : [.. _overlays.Select(overlay => new MapOverlayHost(overlay, actions, Play, Http))];
+    }
+
+    private async Task ToggleOverlayAsync(string key)
+    {
+        if (!_hiddenOverlays.Remove(key)) _hiddenOverlays.Add(key);
+        await JS.SetItemAsync(BrowserStore.Local, HiddenOverlaysKey, string.Join(' ', _hiddenOverlays));
+    }
+
     /// <summary>A room chosen in a view: its level comes to the front with it. A region opens, as its link on the flat map does.</summary>
     private async Task ChooseInViewAsync(string id)
     {
@@ -1409,7 +1461,7 @@
         _ = Hub.ConnectAsync();
         _ = FollowPaletteAsync();
         _ = new MapPresenceFeed(Maps, Services.GetService<IPortalVisibility>(), Time).RunAsync(() => _editing || Id is not { } id || _layout is null ? null : (id, Reality), PresentAsync, _closed.Token);
-        await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync());
+        await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync(), LoadOverlaysAsync());
     }
 
     protected override async Task OnParametersSetAsync()
@@ -1469,6 +1521,7 @@
                     : map.Level is { } level && _layout.Levels.Contains(level) ? level
                     : _layout.Levels.Contains(0) ? 0 : _layout.Levels[0];
                 _view = FirstView(_layout);
+                HostOverlays();
                 await ReadCellsAsync();
                 break;
             case ApiFailure failure:
@@ -1919,13 +1972,27 @@
         var realities = _layout!.Map.Realities.Count > 0;
         var views = _views.Count > 0 && !_editing;
         var levels = Shown.Levels.Count > 1;
-        if (!realities && !views && !levels) return;
+        var overlays = _overlayHosts.Count > 0 && !_editing && View is null;
+        if (!realities && !views && !levels && !overlays) return;
         <div class="map-viewbar">
             @if (views)
             {
                 <div class="map-views">
                     <TypeChips Items="@ViewChips" Selected="@(View?.Key ?? "")" SelectedChanged="ShowViewAsync" AriaLabel="@Loc["NavMapViews"]" />
                 </div>
+            }
+            @if (overlays)
+            {
+                <div class="map-overlays" role="group" aria-label="@Loc["NavMapOverlays"]">
+                    @foreach (var host in _overlayHosts)
+                    {
+                        <CapsuleButton Icon="@Icons.Material.Outlined.Layers" Pressed="ShownOverlay(host)" Disabled="host.Failed" OnClick="() => ToggleOverlayAsync(host.Overlay.Key)">@host.Overlay.Label</CapsuleButton>
+                    }
+                </div>
+                @foreach (var host in _overlayHosts.Where(host => host.Failed))
+                {
+                    <p class="map-note" role="status">@Loc["NavMapOverlayFailed", host.Overlay.Label]</p>
+                }
             }
             @if (levels)
             {
@@ -2229,6 +2296,7 @@
         await Task.Yield();
         if (View is not null) _viewFrame?.Centre(id);
         else if (_canvas is not null) await _canvas.CentreAsync(id);
+        foreach (var host in _overlayHosts) host.Centre(id);
         await LoadRouteAsync(id);
     }
 
@@ -2600,6 +2668,7 @@
     {
         _closed.Cancel();
         _closed.Dispose();
+        foreach (var host in _overlayHosts) host.Dispose();
         AccountAuth.ActiveCharacterChanged -= OnActingChanged;
         Hub.OnCharacterMoved -= OnMoved;
     }

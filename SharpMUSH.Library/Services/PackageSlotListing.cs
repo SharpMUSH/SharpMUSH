@@ -12,8 +12,13 @@ public static class PackageSlotListing
 {
 	private static readonly JsonSerializerOptions SnapshotJson = new(JsonSerializerDefaults.Web);
 
-	public static async Task<IReadOnlyList<PackageSlotView>> ReadAsync(IPackageRegistryService registry, IMediator mediator,
+	public static Task<IReadOnlyList<PackageSlotView>> ReadAsync(IPackageRegistryService registry, IMediator mediator,
 		CancellationToken cancellationToken = default)
+		=> ReadAsync(registry, mediator, null, cancellationToken);
+
+	/// <param name="packageManager">The package manager's player, which keeps the order of what fills plugins' slots; null to leave that order out.</param>
+	public static async Task<IReadOnlyList<PackageSlotView>> ReadAsync(IPackageRegistryService registry, IMediator mediator,
+		DBRef? packageManager, CancellationToken cancellationToken = default)
 	{
 		var installed = await registry.GetInstalledPackagesAsync();
 		var dependencies = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
@@ -29,7 +34,9 @@ public static class PackageSlotListing
 			.Concat(installed.SelectMany(package => (package.Slots ?? []).Select(spec => (package.Id, spec)))))
 		{
 			var name = PackageSlotNames.Full(host, spec.Name);
-			var store = spec.Accepts == PackageSlotForm.Attribute
+			var kept = host != PackageSlotNames.Engine && spec.KeptByServer;
+			var attribute = kept ? PackageSlotNames.ListAttribute(host, spec.Name) : spec.Attribute;
+			var store = kept ? packageManager?.ToString() : spec.Accepts == PackageSlotForm.Attribute
 				? (installed.FirstOrDefault(p => p.Id == host) is { } hostRecord
 					? (await ObjidsByRefAsync(registry, hostRecord)).GetValueOrDefault(spec.Ref ?? "")
 					: null) ?? spec.Ref
@@ -39,9 +46,9 @@ public static class PackageSlotListing
 					.Where(contribution => contribution.Slot == name)
 					.Select(contribution => (package.Id, contribution)))
 				.ToList();
-			var listed = spec.Accepts == PackageSlotForm.Attribute && spec.Attribute is not null
+			var listed = spec.Accepts == PackageSlotForm.Attribute && attribute is not null
 				&& HelperFunctions.ParseDbRef(store ?? "") is DBRef storeRef
-				? PackageSlotCheck.ListedPackages(await ReadListAsync(mediator, storeRef, spec.Attribute, cancellationToken),
+				? PackageSlotCheck.ListedPackages(await ReadListAsync(mediator, storeRef, attribute, cancellationToken),
 					await PlacedAsync(registry, installed, contributions))
 				: [];
 			var needs = PackageSlotCheck.Needs([.. contributions.Select(c => c.Id)], DependenciesOf);
@@ -51,7 +58,7 @@ public static class PackageSlotListing
 					[.. needs[filler.Package].Order(StringComparer.Ordinal)]))
 				.ToList();
 			views.Add(new PackageSlotView(name, host, spec.Kind, spec.Accepts, spec.Since.ToString(), spec.Description,
-				store, spec.Attribute, spec.Interface, spec.Limit, fillers));
+				store, attribute, spec.Interface, spec.Limit, fillers));
 		}
 
 		return views.OrderBy(view => view.Name, StringComparer.Ordinal).ToList();

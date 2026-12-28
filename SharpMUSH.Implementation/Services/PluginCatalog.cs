@@ -32,6 +32,7 @@ public sealed class PluginCatalog
 	private readonly List<IEndpointContributor> _endpointContributors = [];
 	private readonly List<IApplicationSource> _applicationSources = [];
 	private readonly List<(IPlugin Plugin, IMapViewSource Source)> _mapViewSources = [];
+	private readonly List<(IPlugin Plugin, IMapOverlaySource Source)> _mapOverlaySources = [];
 	private readonly List<(IPlugin Plugin, IMapEffectKindSource Source)> _mapEffectKindSources = [];
 	private readonly List<ICommandInterceptor> _commandInterceptors = [];
 	private readonly List<IConnectionHook> _connectionHooks = [];
@@ -70,6 +71,9 @@ public sealed class PluginCatalog
 
 	/// <summary>World map views from plugins implementing <see cref="IMapViewSource"/>, in load order, each with the plugin that adds them.</summary>
 	public IReadOnlyList<(IPlugin Plugin, IMapViewSource Source)> MapViewSources => _mapViewSources;
+
+	/// <summary>What plugins implementing <see cref="IMapOverlaySource"/> draw on the World map, in load order, each with the plugin that adds it.</summary>
+	public IReadOnlyList<(IPlugin Plugin, IMapOverlaySource Source)> MapOverlaySources => _mapOverlaySources;
 
 	/// <summary>Kinds of map effect from plugins implementing <see cref="IMapEffectKindSource"/>, in load order, each with the plugin that adds them.</summary>
 	public IReadOnlyList<(IPlugin Plugin, IMapEffectKindSource Source)> MapEffectKindSources => _mapEffectKindSources;
@@ -145,6 +149,11 @@ public sealed class PluginCatalog
 					catalog._mapViewSources.Add((plugin, mapViewSource));
 				}
 
+				if (plugin is IMapOverlaySource mapOverlaySource)
+				{
+					catalog._mapOverlaySources.Add((plugin, mapOverlaySource));
+				}
+
 				if (plugin is IMapEffectKindSource mapEffectKindSource)
 				{
 					catalog._mapEffectKindSources.Add((plugin, mapEffectKindSource));
@@ -213,6 +222,7 @@ public sealed class PluginCatalog
 			if (plugin is IEndpointContributor endpointContributor) catalog._endpointContributors.Add(endpointContributor);
 			if (plugin is IApplicationSource applicationSource) catalog._applicationSources.Add(applicationSource);
 			if (plugin is IMapViewSource mapViewSource) catalog._mapViewSources.Add((plugin, mapViewSource));
+			if (plugin is IMapOverlaySource mapOverlaySource) catalog._mapOverlaySources.Add((plugin, mapOverlaySource));
 			if (plugin is IMapEffectKindSource mapEffectKindSource) catalog._mapEffectKindSources.Add((plugin, mapEffectKindSource));
 			if (plugin is ICommandInterceptor commandInterceptor) catalog._commandInterceptors.Add(commandInterceptor);
 			if (plugin is IConnectionHook connectionHook) catalog._connectionHooks.Add(connectionHook);
