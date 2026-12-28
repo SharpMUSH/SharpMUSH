@@ -1,0 +1,10 @@
+{
+  "id": "tabletop",
+  "name": "Tabletop",
+  "description": "Games with tokens on the World map: turns, movement round walls and through doors, sight, targets and pings. Softcode and other plugins bring the rules.",
+  "entry": "SharpMUSH.Plugins.Tabletop.dll",
+  "version": "1.0.0",
+  "dependencies": ["world"],
+  "priority": 0,
+  "minServerVersion": ">=4.4.0"
+}

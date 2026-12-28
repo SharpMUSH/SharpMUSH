@@ -257,7 +257,7 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 	}
 
 	/// <summary>Whether sight does not pass a side of the place, whoever asks.</summary>
-	private bool Shut(WorldPosition at, WorldSide side, (string? Wall, string? Lock) rules)
+	internal bool Shut(WorldPosition at, WorldSide side, (string? Wall, string? Lock) rules)
 	{
 		var (x, y, z, owned, _) = WorldGrid.Owner(at.X, at.Y, at.Z, side);
 		var owner = new WorldPosition(x, y, z);

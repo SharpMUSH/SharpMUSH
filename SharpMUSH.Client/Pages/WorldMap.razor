@@ -1986,7 +1986,7 @@
                 <div class="map-overlays" role="group" aria-label="@Loc["NavMapOverlays"]">
                     @foreach (var host in _overlayHosts)
                     {
-                        <CapsuleButton Icon="@Icons.Material.Outlined.Layers" Pressed="ShownOverlay(host)" Disabled="host.Failed" OnClick="() => ToggleOverlayAsync(host.Overlay.Key)">@host.Overlay.Label</CapsuleButton>
+                        <CapsuleButton Icon="@Icons.Material.Outlined.Layers" Primary="ShownOverlay(host)" Pressed="ShownOverlay(host)" Disabled="host.Failed" OnClick="() => ToggleOverlayAsync(host.Overlay.Key)">@host.Overlay.Label</CapsuleButton>
                     }
                 </div>
                 @foreach (var host in _overlayHosts.Where(host => host.Failed))

@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>default</LangVersion>
+		<IsPackable>false</IsPackable>
+		<!-- A dynamically loaded plugin: emits a .deps.json and keeps the shared contract assemblies out of its bin. -->
+		<EnableDynamicLoading>true</EnableDynamicLoading>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<RootNamespace>SharpMUSH.Plugins.Tabletop</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<!-- Host-owned at run time, as in the World plugin. -->
+		<ProjectReference Include="..\SharpMUSH.Library\SharpMUSH.Library.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<ProjectReference Include="..\SharpMUSH.Configuration\SharpMUSH.Configuration.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<ProjectReference Include="..\SharpMUSH.Contracts\SharpMUSH.Contracts.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<ProjectReference Include="..\SharpMUSH.Messaging\SharpMUSH.Messaging.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2" ExcludeAssets="runtime" />
+		<!-- The World plugin shares its copy at run time (plugin.json names it as a dependency). -->
+		<ProjectReference Include="..\SharpMUSH.Plugins.World.Abstractions\SharpMUSH.Plugins.World.Abstractions.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<ProjectReference Include="..\SharpMUSH.Plugins.Tabletop.Abstractions\SharpMUSH.Plugins.Tabletop.Abstractions.csproj" PrivateAssets="all" />
+		<!-- What the browser loads to draw a tabletop, and the shape of what the server sends it. -->
+		<ProjectReference Include="..\SharpMUSH.Plugins.Tabletop.View\SharpMUSH.Plugins.Tabletop.View.csproj" PrivateAssets="all" />
+		<ProjectReference Include="..\SharpMUSH.Implementation.Generated\SharpMUSH.Implementation.Generated.csproj"
+			OutputItemType="Analyzer"
+			ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="help\*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+		<None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

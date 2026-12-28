@@ -587,14 +587,8 @@ public static class WorldFunctions
 	/// </summary>
 	private static Func<string, ValueTask<bool>> Unlock(IMUSHCodeParser parser, AnySharpObject map, AnySharpObject mover)
 	{
-		var keys = parser.ServiceProvider.GetRequiredService<IBooleanExpressionParser>();
-		var locks = parser.ServiceProvider.GetRequiredService<ILockService>();
-		return async key =>
-		{
-			if (string.IsNullOrWhiteSpace(key)) return false;
-			if (keys.IsBound(key)) return await locks.Evaluate(key, map, mover);
-			return await keys.BindAsync(key, map) is string bound && await locks.Evaluate(bound, map, mover);
-		};
+		var ground = parser.ServiceProvider.GetRequiredService<IWorldGround>();
+		return key => ground.PassesAsync(map, key, mover);
 	}
 
 	/// <summary>

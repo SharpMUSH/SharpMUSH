@@ -28,6 +28,7 @@ public sealed class WorldPlugin : PluginBase, IServiceRegistrar
 		services.AddSingleton<IWorldMapSource>(sp => new WorldMapSource(sp.GetRequiredService<WorldStore>(),
 			sp.GetRequiredService<IAttributeService>(), sp.GetRequiredService<IPermissionService>(),
 			sp.GetRequiredService<WorldExplored>()));
+		services.AddSingleton<IWorldGround, WorldGroundReader>();
 		services.AddSingleton<WorldExplored>();
 		services.AddSingleton<IObjectMoveListener>(sp => sp.GetRequiredService<WorldExplored>());
 		services.AddSingleton<IFreedObjectCleanup>(sp => sp.GetRequiredService<WorldExplored>());
