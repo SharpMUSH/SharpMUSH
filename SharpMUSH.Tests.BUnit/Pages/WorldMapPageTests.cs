@@ -4472,6 +4472,32 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task AnOverlayIsDrawnInAViewThatHasRoomForItAndLeftOutOfOneWithout(bool room)
+	{
+		(_api.Views, _api.ViewAssembly) = ([View with { Overlays = room }], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		(_api.Overlays, _api.OverlayAssembly) = ([Overlay], await File.ReadAllBytesAsync(typeof(TabletopOverlay).Assembly.Location));
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Arrange();
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".ttop-panel"));
+
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForState(() => drawing.Invocations["places"].Count == 2, TimeSpan.FromSeconds(5));
+
+		await Assert.That(cut.FindAll("[data-map-plane] .ttop").Count).IsEqualTo(room ? 1 : 0);
+		await Assert.That(cut.FindAll(".ttop-panel, .map-overlays button").Count).IsEqualTo(room ? 2 : 0);
+		await Assert.That(drawing.Invocations["putUp"].First().Arguments.Count).IsEqualTo(1).Because("the walls and doors go to the script as one list");
+
+		await Chip(cut, "NavMapViewFlat").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		cut.WaitForState(() => cut.FindAll(".ttop-panel").Count == 1, TimeSpan.FromSeconds(5));
+	}
+
+	[Test]
 	public async Task The3DViewDrawsTheMapsTilePicturesAndMaySlantOrLeaveThem()
 	{
 		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));

@@ -5,8 +5,8 @@ using SharpMUSH.Library.Models.Portal.Play;
 namespace SharpMUSH.Library.Models.Portal.Maps;
 
 /// <summary>
-/// Something a plugin draws on the flat World map at <c>/map</c>, over its rooms and places: the tokens of a game, a claim
-/// on land. The plugin's entry type gives it through <c>IMapOverlaySource</c>, the interface of the <c>engine/map-overlay</c>
+/// Something a plugin draws on the World map at <c>/map</c>, over its rooms and places: the tokens of a game, a claim
+/// on land. It is on the flat map and in every view with room for it (<see cref="MapView.Overlays"/>). The plugin's entry type gives it through <c>IMapOverlaySource</c>, the interface of the <c>engine/map-overlay</c>
 /// slot, and the page draws <paramref name="ComponentType"/> with the open map as its <see cref="IMapOverlayHost"/>.
 /// </summary>
 /// <param name="Key">The overlay's name within its plugin, in lower case (<c>tokens</c>): what the browser remembers a reader's choice by.</param>
@@ -38,6 +38,9 @@ public sealed record MapOverlay(string Key, string Label, string Assembly, strin
 /// <c>left: calc((x - var(--map-left)) * var(--map-unit)); top: calc((y - var(--map-top)) * var(--map-unit))</c>, and
 /// <c>--map-unit</c> is also the size of one unit.</para>
 ///
+/// <para>A view may look at the map from the side. The overlay then lies on the ground, and what should stand up on it has the style
+/// <c>transform: var(--map-stand, none)</c> with its <c>transform-origin</c> at its foot. <see cref="IMapOverlaidHost"/> lists what else such a view gives.</para>
+///
 /// <para>What it puts in a <c>&lt;SectionContent SectionId="Host"&gt;</c> is drawn beside the map, or below it on a narrow page. What it puts in
 /// a <c>&lt;SectionContent SectionId="Host.Bar"&gt;</c> is a bar over the map, which stays where it is while the map moves.</para>
 ///
@@ -68,6 +71,17 @@ public interface IMapOverlayHost : IMapViewHost
 	/// <param name="address">The address on this server, <c>api/my-plugin/50</c>.</param>
 	/// <param name="json">What to send as the body, or null for none.</param>
 	Task<MapOverlayAnswer> SendAsync(string method, string address, string? json = null);
+}
+
+/// <summary>
+/// For an overlay that has walls and doors of its own, which a view that looks at the map from the side puts up. The page's
+/// <see cref="IMapOverlayHost"/> implements it too: an overlay asks with <c>Host is IMapSolidsHost solids</c>.
+/// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
+public interface IMapSolidsHost
+{
+	/// <summary>Puts these up in the place of those it gave before.</summary>
+	void PutUp(IReadOnlyList<MapSolid> solids);
 }
 
 /// <summary>What the server answered an overlay.</summary>

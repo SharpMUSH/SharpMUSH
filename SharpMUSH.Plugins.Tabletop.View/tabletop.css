@@ -71,6 +71,27 @@
 @keyframes ttop-ping { from { scale: .2; opacity: 1; } to { scale: 1.3; opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .ttop-ping, .ttop-token .ttop-ring { animation: none; } .ttop-token { transition: none; } }
 
+/* In a view of the map from the side: rings lie on the ground, and what is on them stands up. Opacity would flatten a token, so its parts fade instead. */
+[data-map-plane] :is(.ttop, .ttop-token, .ttop-ping) { transform-style: preserve-3d; }
+[data-map-plane] .ttop-token { transform: translateZ(calc(var(--map-lift, 0px) + 1px)); opacity: 1; }
+[data-map-plane] .ttop-ring { background: color-mix(in srgb, var(--tone) 42%, var(--surface-2)); }
+[data-map-plane] .ttop-art { pointer-events: auto; left: 50%; top: auto; bottom: 50%; translate: -50% 0; transform: var(--map-stand); transform-origin: 50% 100%; }
+[data-map-plane] .ttop-art:not(.ttop-art--out), [data-map-plane] .ttop-letters { box-sizing: border-box; width: 92%; height: 92%; border: max(3px, calc(var(--side) * .07)) solid var(--tone); border-radius: 50%; scale: none; clip-path: none; background: color-mix(in srgb, var(--tone) 42%, var(--surface-2)); }
+[data-map-plane] .ttop-art--out { -webkit-mask: none; mask: none; }
+[data-map-plane] .ttop-letters { position: absolute; bottom: 50%; display: grid; place-items: center; transform: var(--map-stand); transform-origin: 50% 100%; }
+[data-map-plane] .ttop-bars { bottom: 50%; transform: var(--map-stand) translateZ(2px); transform-origin: 50% 100%; }
+/* The door itself stands there. What its line tells beside that is that it is locked or secret. */
+[data-map-plane] .ttop-door:not(.ttop-door--locked, .ttop-door--secret, :hover, :focus-visible) > :not(.ttop-door-grip) { opacity: 0; }
+[data-map-plane] .ttop-marks { top: auto; bottom: 50%; transform: var(--map-stand) translateY(calc(var(--side) * -.4)); transform-origin: calc(100% - var(--side) * .6) 100%; }
+[data-map-plane] .ttop-name { --high: 1; top: auto; bottom: 50%; transform: var(--map-stand) translateY(calc(var(--side) * var(--high) * -1)) scale(var(--map-near, 1)); transform-origin: 50% 100%; }
+[data-map-plane] .ttop-token--out .ttop-name { --high: 1.6; }
+[data-map-plane] .ttop-token--held > * { opacity: .8; }
+[data-map-plane] .ttop-token--hidden > :not(.ttop-name) { opacity: .6; }
+[data-map-plane] .ttop-token[data-map-behind] > :not(.ttop-name) { opacity: .5; }
+[data-map-plane] .ttop-note-tag { translate: -50% -100%; transform: var(--map-stand) translateY(calc(96px * -1.6)) scale(var(--map-near, 1)); transform-origin: 50% 100%; }
+[data-map-plane] .ttop-token--held .ttop-name { display: none; }
+[data-map-plane] .ttop-ping-name { transform: var(--map-stand) scale(var(--map-near, 1)); transform-origin: 50% 100%; }
+
 /* The card at the chosen tokens, and the menus: both in the browser's top layer, so the map's frame doesn't cut them off. */
 .ttop-card, .ttop-menu { box-sizing: border-box; margin: 0; color: var(--text); font: 400 var(--text-base)/1.4 var(--font-ui); pointer-events: auto; }
 .ttop-card { inset: auto; gap: var(--space-3); width: 330px; max-width: calc(100vw - 16px); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-pop); }
@@ -112,6 +133,8 @@
 	.ttop-back { display: flex; }
 	.ttop-item { min-height: 44px; }
 }
+
+@media (min-width: 701px) { [data-map-plane] .ttop-card { position: fixed; position-anchor: --ttop-frame; position-area: none; inset: auto 16px 16px auto; right: calc(anchor(right, 4px) + 12px); bottom: calc(anchor(bottom, 4px) + 12px); margin: 0; } }
 
 /* The bar over the map. */
 .ttop-over { display: grid; gap: var(--space-3); padding-bottom: var(--space-3); color: var(--text); font: 400 var(--text-base)/1.4 var(--font-ui); }

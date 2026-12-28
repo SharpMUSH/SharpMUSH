@@ -1,9 +1,13 @@
 // The pointer's side of the tabletop: dragging tokens, drawing a box round them, opening menus, and saying which point of the map was pressed.
-// A point is told in the units the map is drawn in, which the drawing's own matrix gives at any zoom.
+// A point is told in the units the map is drawn in, which the drawing's own matrix gives at any zoom. In a view that looks at the map from the side
+// the drawing lies on a plane (data-map-plane), whose transform says it.
 export function open(root, dotNet) {
     const slack = 5;
     const longPress = 500;
-    const frame = root.closest(".map-frame") ?? root;
+    const plane = root.closest("[data-map-plane]");
+    const frame = root.closest(".map-frame") ?? plane?.parentElement ?? root;
+    // The card stands at the corner of the frame there.
+    if (plane) frame.style.setProperty("anchor-name", "--ttop-frame");
     let drag = null;
     let box = null;
     let press = null;
@@ -14,9 +18,26 @@ export function open(root, dotNet) {
     const card = () => root.querySelector("[data-ttop-card]");
 
     function point(event) {
+        if (plane) return onPlane(event);
         const ground = root.querySelector("svg");
         const matrix = ground && ground.getScreenCTM();
         return matrix && new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    }
+
+    /** The point of the plane that is seen at one of the window; null when none is, as above the horizon. */
+    function onPlane({ clientX, clientY }) {
+        const { left, top } = frame.getBoundingClientRect();
+        const [x, y] = [clientX - left - frame.clientLeft, clientY - top - frame.clientTop];
+        const style = getComputedStyle(plane);
+        const m = new DOMMatrixReadOnly(style.transform);
+        // What a point of the plane is on the screen, as x, y and what both are divided by, set equal to where the pointer is.
+        const [a, b, c] = [m.m11 - x * m.m14, m.m21 - x * m.m24, x * m.m44 - m.m41];
+        const [d, e, f] = [m.m12 - y * m.m14, m.m22 - y * m.m24, y * m.m44 - m.m42];
+        const whole = a * e - b * d;
+        const [east, south] = [(c * e - b * f) / whole, (a * f - c * d) / whole];
+        if (!Number.isFinite(east + south) || m.m14 * east + m.m24 * south + m.m44 <= 0) return null;
+        const read = (name) => parseFloat(style.getPropertyValue(name)) || 0;
+        return new DOMPoint(east / (read("--map-unit") || 1) + read("--map-left"), south / (read("--map-unit") || 1) + read("--map-top"));
     }
 
     function call(name, ...given) {
@@ -76,7 +97,7 @@ export function open(root, dotNet) {
             const at = point(event);
             if (!at) return;
             const others = "picked" in token.dataset ? [...root.querySelectorAll("[data-token][data-picked]")].filter((other) => other !== token) : [];
-            drag = { token, all: [token, ...others], id: token.dataset.token, pointer: event.pointerId, x: event.clientX, y: event.clientY, offX: Number(token.dataset.x) - at.x, offY: Number(token.dataset.y) - at.y, moved: false };
+            drag = { token, all: [token, ...others], id: token.dataset.token, pointer: event.pointerId, x: event.clientX, y: event.clientY, from: at, offX: Number(token.dataset.mapX) - at.x, offY: Number(token.dataset.mapY) - at.y, moved: false };
             token.setPointerCapture(event.pointerId);
             return;
         }
@@ -90,7 +111,7 @@ export function open(root, dotNet) {
             const drawn = document.createElement("div");
             drawn.className = "ttop-box";
             root.append(drawn);
-            box = { drawn, at, x: event.clientX, y: event.clientY, pointer: event.pointerId, frame: root.getBoundingClientRect() };
+            box = { drawn, at, pointer: event.pointerId };
             frame.setPointerCapture(event.pointerId);
         }
     }
@@ -99,8 +120,10 @@ export function open(root, dotNet) {
         if (press && event.pointerId === press.pointer && Math.hypot(event.clientX - press.x, event.clientY - press.y) > slack) stopWaiting();
         if (box && event.pointerId === box.pointer) {
             event.stopPropagation();
-            const [left, top] = [Math.min(box.x, event.clientX), Math.min(box.y, event.clientY)];
-            box.drawn.style.cssText = `left:${left - box.frame.left}px;top:${top - box.frame.top}px;width:${Math.abs(event.clientX - box.x)}px;height:${Math.abs(event.clientY - box.y)}px`;
+            const to = point(event);
+            if (!to) return;
+            const [left, top, unit] = [Math.min(box.at.x, to.x), Math.min(box.at.y, to.y), "var(--map-unit)"];
+            box.drawn.style.cssText = `left:calc((${left} - var(--map-left)) * ${unit});top:calc((${top} - var(--map-top)) * ${unit});width:calc(${Math.abs(to.x - box.at.x)} * ${unit});height:calc(${Math.abs(to.y - box.at.y)} * ${unit})`;
             return;
         }
         if (!drag) {
@@ -116,8 +139,10 @@ export function open(root, dotNet) {
             root.classList.add("ttop--dragging");
             call("Held", drag.id);
         }
-        for (const token of drag.all) token.style.translate = `calc(-50% + ${east}px) calc(-50% + ${south}px)`;
         const at = point(event);
+        if (plane && !at) return;
+        const [right, down] = plane ? [`${at.x - drag.from.x} * var(--map-unit)`, `${at.y - drag.from.y} * var(--map-unit)`] : [`${east}px`, `${south}px`];
+        for (const token of drag.all) token.style.translate = `calc(-50% + ${right}) calc(-50% + ${down})`;
         if (at) hover({ x: at.x + drag.offX, y: at.y + drag.offY }, drag.id);
     }
 

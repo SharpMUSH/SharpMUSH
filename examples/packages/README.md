@@ -1033,7 +1033,8 @@ The engine declares slots of its own. Plugins fill these:
 - `engine/map-effect-kind` (`IMapEffectKindSource`, list; plugin contract 4.3.0) adds
   kinds of map effect that a script of the plugin draws.
 - `engine/map-overlay` (`IMapOverlaySource`, list; plugin contract 4.4.0) draws
-  over the flat World map, such as the tokens of a tabletop.
+  over the World map, such as the tokens of a tabletop. A view draws it too when
+  its `MapView` says `Overlays`, as the 3D view does.
 
 A softcode package fills `engine/map-effect` (list) with an attribute that puts
 effects on maps; see [Map effects](#map-effects-format-134). It fills

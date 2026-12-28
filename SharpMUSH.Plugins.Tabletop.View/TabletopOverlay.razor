@@ -69,7 +69,7 @@
         {
             var (x, y) = shapes.Centre(token.X, token.Y, token.Size);
             <button type="button" @key="token.Id" class="@TokenClass(token)" style="@At(x, y) --token-size: @token.Size; @Tone(TabletopFace.ToneOf(token), "--token-tone") @Tone(_flashes.GetValueOrDefault(token.Id), "--flash")"
-                    data-token="@token.Id" data-movable="@(token.Yours && Table.As is null ? "true" : "false")" data-picked="@(Table.Picked.Contains(token.Id) ? "" : null)" data-x="@N(x)" data-y="@N(y)" title="@token.Name"
+                    data-token="@token.Id" data-movable="@(token.Yours && Table.As is null ? "true" : "false")" data-picked="@(Table.Picked.Contains(token.Id) ? "" : null)" data-map-x="@N(x)" data-map-y="@N(y)" title="@token.Name"
                     aria-label="@TokenText(token)" aria-pressed="@(Table.Picked.Contains(token.Id) ? "true" : "false")"
                     @onclick="press => PressTokenAsync(token, press.ShiftKey)" @onkeydown="press => KeyAsync(token, press)">
                 <TabletopFace Token="token" />
@@ -235,6 +235,8 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // A view of the map from the side puts the doors up; the walls are the map's own.
+        if (Host is IMapSolidsHost solids) solids.PutUp(Table is { View: { } view, OnShow: true } ? [.. view.Doors.Select(door => new MapSolid(door.X, door.Y, door.Dx, door.Dy, view.Level, door.State == "open" ? MapSolidKind.OpenDoor : MapSolidKind.Door))] : []);
         if (!firstRender) return;
         _self = DotNetObjectReference.Create(this);
         try

@@ -18,15 +18,16 @@ Two version numbers matter:
   rules of its own: a game system's package, attributes on the map, the tabletop's house rules or a C# plugin bring speed, turn
   order, bars such as hit points, conditions, checks and buttons. On the map a right-click opens the menu of a token, a door or the
   ground, any token can have a picture that stands out of its ring, and storytellers move several tokens at once, take things
-  back and see the stage as a player does. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
+  back and see the stage as a player does. In 3D and 2.5D the tokens stand on their rings, between walls and doors that stand up. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
   `+help tabletop`, `help @tabletop` and `help tabletop rules`.
-- C# plugins: a plugin can draw on the flat World map, hear live messages there and ask its own addresses, through the slot
+- C# plugins: a plugin can draw over the World map, flat and in 3D, hear live messages there and ask its own addresses, through the slot
   `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
 - Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package
   format 1.35.
 
 ### Changed
 
+- World map: in 3D and 2.5D the walls of a map drawn with tile pictures are masonry in the colours of its tile set.
 - World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.

@@ -437,12 +437,28 @@ public sealed class Plugin : PluginBase, IMapViewSource
 `@world/create` has places as well: read a window of them with `Host.ReadCellsAsync`. `Host.ToneToken` and
 `Host.IconSvg` turn a tone and an icon's name into the portal's own, so the view follows the reader's theme.
 
+A view can also show what other plugins draw over the map, such as a tabletop's tokens. Set `Overlays = true` on the
+`MapView` (plugin contract 4.4.0) and give what they draw a place on the ground:
+
+```razor
+@if (Host is IMapOverlaidHost overlaid)
+{
+    <div data-map-plane @ref="_plane"><SectionOutlet SectionId="overlaid.Overlays" /></div>
+}
+```
+
+Give that element `position: absolute`, no size, `transform-origin: 0 0`, `transform-style: preserve-3d` and
+`pointer-events: none`, and as its CSS transform the whole way from the ground of the level on show to the screen. The
+browser then draws the tokens as the ground is seen, and finds what is under the pointer. `IMapOverlaidHost` lists the CSS
+properties the view sets beside it. Its `Solids` are walls and doors that an overlay wants to stand up. Without `Overlays`
+the page offers no overlay while the view is open.
+
 Installed plugins' views are offered while `allow_browser_code` is on. `SharpMUSH.Plugins.Map3D` is a complete view, with
 a script inside its assembly.
 
 ### Something drawn over the World map
 
-To draw on the flat map instead of replacing it, fill the `engine/map-overlay` slot (plugin contract 4.4.0, so
+To draw over the map instead of replacing it, fill the `engine/map-overlay` slot (plugin contract 4.4.0, so
 `"minServerVersion": ">=4.4.0"` in `plugin.json`). The page gets a button that shows and hides the overlay:
 
 ```csharp
@@ -473,7 +489,19 @@ It is drawn inside the map, which moves and zooms it. A point stands where the m
 ```
 
 `--map-unit` is the size of one unit on the screen. What the component puts in `<SectionContent SectionId="Host">` appears
-beside the map, and what it puts in `<SectionContent SectionId="Host.Bar">` in a bar over it. The overlay types are experimental; see [below](#experimental-parts-of-the-contract).
+beside the map, and what it puts in `<SectionContent SectionId="Host.Bar">` in a bar over it. 
+
+The 3D view shows overlays as well. There the ground is a slanting plane, and what you draw lies on it like a cloth. To make
+something stand up, such as a token's picture, give it `transform: var(--map-stand, none)` and a `transform-origin` at its foot.
+On the flat map the property isn't set, so the same style works on both. An element with `data-map-x` and `data-map-y`, where it
+stands in the map's units, also gets `--map-lift`, how high the ground is there, and the attribute `data-map-behind` while a wall
+hides it. To have walls or doors of your own stand up, ask the host:
+
+```csharp
+if (Host is IMapSolidsHost solids) solids.PutUp([new MapSolid(4, 2, 1, 0, 0, MapSolidKind.Door)]);
+```
+
+That is a door between the places 4,2 and 5,2 on level 0. The overlay types are experimental; see [below](#experimental-parts-of-the-contract).
 
 The browser can load only what is in the assembly you name and what the portal has already. A plugin whose server half uses
 other libraries keeps the component in an assembly of its own, as `SharpMUSH.Plugins.Tabletop` does.

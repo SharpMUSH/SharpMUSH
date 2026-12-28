@@ -1,9 +1,9 @@
 @* A token's ring and what is in it: its picture, or the first letters of its name. A picture that stands out is drawn over the ring: all of it
    above the ring's middle, and below that only what is inside. *@
 <span class="ttop-ring"></span>
-@if (Token.Picture is { } picture)
+@if (Token.Picture is { } picture && picture != _lost)
 {
-    <img class="@(Token.Cutout ? "ttop-art ttop-art--out" : "ttop-art")" style="--art: @TabletopShapes.Text(Token.Scale / 100d)" src="@picture" alt="" draggable="false" />
+    <img class="@(Token.Cutout ? "ttop-art ttop-art--out" : "ttop-art")" style="--art: @TabletopShapes.Text(Token.Scale / 100d)" src="@picture" alt="" draggable="false" @onerror="() => _lost = picture" />
 }
 else
 {
@@ -12,6 +12,9 @@ else
 
 @code {
     [Parameter, EditorRequired] public TokenView Token { get; set; } = default!;
+
+    /// <summary>The picture that couldn't be shown: the token has its letters until it has another.</summary>
+    private string? _lost;
 
     /// <summary>The first letters of the first two words of a name.</summary>
     public static string Letters(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => StringInfo.GetNextTextElement(word)));

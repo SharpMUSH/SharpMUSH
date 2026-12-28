@@ -15,7 +15,14 @@ namespace SharpMUSH.Library.Models.Portal.Maps;
 /// The full name of the Blazor component that draws the view. It declares
 /// <c>[Parameter] public IMapViewHost Host { get; set; }</c>.
 /// </param>
-public sealed record MapView(string Key, string Label, string Assembly, string ComponentType);
+public sealed record MapView(string Key, string Label, string Assembly, string ComponentType)
+{
+	/// <summary>
+	/// Whether it has room for what other plugins draw over the map (<see cref="MapOverlay"/>). Its host is then an
+	/// <see cref="IMapOverlaidHost"/>, which says how to show it. The page offers no overlay over any other view.
+	/// </summary>
+	public bool Overlays { get; init; }
+}
 
 /// <summary>A place of a stored map: a cell and its level.</summary>
 public readonly record struct MapViewPlace(int X, int Y, int Level);
@@ -96,6 +103,59 @@ public interface IMapPicturesHost
 	/// (<c>js/map/view.js</c>, which says how).
 	/// </summary>
 	string PicturesScript { get; }
+}
+
+/// <summary>
+/// What other plugins draw over the open map, for a view that shows it (<see cref="MapView.Overlays"/>): a view asks with
+/// <c>Host is IMapOverlaidHost overlaid</c>.
+///
+/// <para>The view puts <c>&lt;SectionOutlet SectionId="overlaid.Overlays" /&gt;</c> in an element with the attribute <c>data-map-plane</c>, whose
+/// parent is the part of the page that shows the map. That element is the ground of the level on show: its <c>--map-left</c>, <c>--map-top</c>
+/// and <c>--map-unit</c> say where a point is on it, as on the flat map, and its CSS transform puts the ground where the view draws it.
+/// A view that looks at the map from the side also gives it:</para>
+/// <list type="bullet">
+///   <item><c>--map-stand</c>: the transform that turns something on the ground up to face the reader.</item>
+///   <item><c>--map-near</c>: how many of its pixels one pixel of the screen is, at the middle of the view.</item>
+/// </list>
+/// <para>and to each element in it with <c>data-map-x</c> and <c>data-map-y</c>, which are where it stands, <c>--map-lift</c>, how high over the
+/// plane the ground is there, and the attribute <c>data-map-behind</c> while something solid is in front of it.</para>
+/// </summary>
+[Experimental(PluginContractDiagnostics.Maps)]
+public interface IMapOverlaidHost
+{
+	/// <summary>The <c>SectionId</c> of what is drawn over the map.</summary>
+	object Overlays { get; }
+
+	/// <summary>The walls and doors the overlays ask the view to put up besides those of the map (<see cref="IMapSolidsHost"/>).</summary>
+	IReadOnlyList<MapSolid> Solids { get; }
+
+	/// <summary><see cref="Solids"/> changed.</summary>
+	event Action? SolidsChanged;
+}
+
+/// <summary>
+/// Something solid on the edge between two places, which a view that looks at the map from the side puts up. It takes the place of a wall the map has there.
+/// </summary>
+/// <param name="X">The first place.</param>
+/// <param name="Y">The first place.</param>
+/// <param name="Dx">How far east of it the second is.</param>
+/// <param name="Dy">How far north of it the second is.</param>
+/// <param name="Level">The level both are on.</param>
+/// <param name="Kind">What it is.</param>
+[Experimental(PluginContractDiagnostics.Maps)]
+public sealed record MapSolid(int X, int Y, int Dx, int Dy, int Level, MapSolidKind Kind);
+
+[Experimental(PluginContractDiagnostics.Maps)]
+public enum MapSolidKind
+{
+	/// <summary>A wall like the map's own.</summary>
+	Wall,
+
+	/// <summary>A door that is shut.</summary>
+	Door,
+
+	/// <summary>A door that stands open.</summary>
+	OpenDoor,
 }
 
 /// <summary>Pictures and where they go, in the drawing units of <see cref="MapViewRoom"/>.</summary>

@@ -80,6 +80,10 @@ public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IR
 
 public sealed record DrawnName(int X, int Y, string Text);
 public sealed record DrawnWall(int X, int Y, string Side, string Kind);
+
+/// <summary>A wall or a door that another plugin puts up between two places.</summary>
+/// <param name="Is"><c>wall</c>, <c>door</c> or <c>open</c>.</param>
+public sealed record DrawnSolid(int X, int Y, int Dx, int Dy, int Level, string Is);
 public sealed record DrawnLink(int X, int Y, int Tx, int Ty, int Tz, string? Kind);
 
 [Flags]
@@ -97,6 +101,13 @@ public enum PlaceFlags
 /// <summary>Turns the page's map into what the drawing needs, and decides how much of a stored map is read. No UI state.</summary>
 public static class MapDrawing
 {
+	public static DrawnSolid Solid(MapSolid solid) => new(solid.X, solid.Y, solid.Dx, solid.Dy, solid.Level, solid.Kind switch
+	{
+		MapSolidKind.Wall => "wall",
+		MapSolidKind.OpenDoor => "open",
+		_ => "door",
+	});
+
 	/// <summary>The most places drawn at once, over every level.</summary>
 	public const int MostPlaces = 60_000;
 

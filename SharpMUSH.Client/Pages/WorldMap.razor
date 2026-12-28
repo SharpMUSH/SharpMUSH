@@ -171,16 +171,6 @@
                     {
                         <EmptyState Icon="@Icons.Material.Outlined.Map">@Loc["NavMapEmpty"]</EmptyState>
                     }
-                    else if (View is { } view)
-                    {
-                        <div class="map-stage map-stage--view" tabindex="-1" @onkeydown="WallKeyAsync" @ref="_stage">
-                        <MapViewFrame @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
-                                      Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
-                                      Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
-                        @DetailsCard()
-                        </div>
-                        @Legend()
-                    }
                     else
                     {
                         @* While editing, a wide page shows the controls beside the map, and the map stays in view as they scroll. *@
@@ -217,44 +207,41 @@
                                     {
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
-                                    @if (!_editing)
+                                    @OverlayBars()
+                                    @if (View is { } view)
                                     {
-                                        foreach (var host in _overlayHosts.Where(ShownOverlay))
-                                        {
-                                            <div @key="host" class="map-overlay-bar"><SectionOutlet SectionId="host.Bar" /></div>
-                                        }
-                                    }
-                                    <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" OnFrameResized="FitAgain" Presence="_presence"
-                                               Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
-                                               Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
-                                               Draw="@(DrawingArea ? _box : Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
-                                    <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
-                                        <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
-                                                       OnClick="() => ZoomBy(ZoomStep)" />
-                                        <CapsuleButton Icon="@Icons.Material.Outlined.Remove" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
-                                                       OnClick="() => ZoomBy(1 / ZoomStep)" />
-                                        <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
-                                    </div>
-                                    @if (!_editing)
-                                    {
+                                        <div class="map-stage map-stage--view" tabindex="-1" @ref="_stage">
+                                        <MapViewFrame Above="Overlays" OverlayHosts="@(view.Overlays ? _overlayHosts.Where(ShownOverlay).ToList() : [])" @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
+                                                      Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
+                                                      Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
                                         @DetailsCard()
+                                        </div>
                                     }
-                                    </div>
+                                    else
+                                    {
+                                        <div class="map-stage" tabindex="-1" @ref="_stage">
+                                        <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" OnFrameResized="FitAgain" Presence="_presence"
+                                                   Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
+                                                   Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
+                                                   Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
+                                                   Draw="@(DrawingArea ? _box : Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
+                                        <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
+                                            <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
+                                                           OnClick="() => ZoomBy(ZoomStep)" />
+                                            <CapsuleButton Icon="@Icons.Material.Outlined.Remove" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
+                                                           OnClick="() => ZoomBy(1 / ZoomStep)" />
+                                            <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
+                                        </div>
+                                        @if (!_editing)
+                                        {
+                                            @DetailsCard()
+                                        }
+                                        </div>
+                                    }
                                 </div>
                                 @Legend()
                             </div>
-                            @if (!_editing && _overlayHosts.Any(ShownOverlay))
-                            {
-                                @* What an overlay has to say beside the map; its component puts it here with SectionContent. *@
-                                <div class="map-work-side map-overlay-panels">
-                                    @foreach (var host in _overlayHosts.Where(ShownOverlay))
-                                    {
-                                        <section @key="host" aria-label="@host.Overlay.Label"><SectionOutlet SectionId="host" /></section>
-                                    }
-                                </div>
-                            }
+                            @OverlayPanels()
                             @if (_editing && _plan is not null)
                             {
                                 <div class="map-work-side">
@@ -1347,7 +1334,7 @@
         await JS.SetItemAsync(BrowserStore.Local, ViewStorageKey, key);
     }
 
-    /// <summary>What plugins draw on the flat map, those the reader hid in this browser, and the host of each for the map on show.</summary>
+    /// <summary>What plugins draw over the map, those the reader hid in this browser, and the host of each for the map on show.</summary>
     private IReadOnlyList<MapOverlayDto> _overlays = [];
     private HashSet<string> _hiddenOverlays = [];
     private IReadOnlyList<MapOverlayHost> _overlayHosts = [];
@@ -1355,6 +1342,31 @@
     private const string HiddenOverlaysKey = "map-overlays-hidden";
 
     private bool ShownOverlay(MapOverlayHost host) => !host.Failed && !_hiddenOverlays.Contains(host.Overlay.Key);
+
+    /// <summary>Whether there is something for overlays to be drawn over: the flat map, or a view with room for them.</summary>
+    private bool TakesOverlays => !_editing && View is null or { Overlays: true };
+
+    /// <summary>What the overlays have over the map.</summary>
+    private RenderFragment OverlayBars() => __builder =>
+    {
+        if (!TakesOverlays) return;
+        foreach (var host in _overlayHosts.Where(ShownOverlay))
+        {
+            <div @key="host" class="map-overlay-bar"><SectionOutlet SectionId="host.Bar" /></div>
+        }
+    };
+
+    /// <summary>What the overlays have to say beside the map; their components put it here with SectionContent.</summary>
+    private RenderFragment OverlayPanels() => __builder =>
+    {
+        if (!TakesOverlays || !_overlayHosts.Any(ShownOverlay)) return;
+        <div class="map-work-side map-overlay-panels">
+            @foreach (var host in _overlayHosts.Where(ShownOverlay))
+            {
+                <section @key="host" aria-label="@host.Overlay.Label"><SectionOutlet SectionId="host" /></section>
+            }
+        </div>
+    };
 
     private RenderFragment Overlays => __builder =>
     {
@@ -1990,7 +2002,7 @@
         var realities = _layout!.Map.Realities.Count > 0;
         var views = _views.Count > 0 && !_editing;
         var levels = Shown.Levels.Count > 1;
-        var overlays = _overlayHosts.Count > 0 && !_editing && View is null;
+        var overlays = _overlayHosts.Count > 0 && TakesOverlays;
         if (!realities && !views && !levels && !overlays) return;
         <div class="map-viewbar">
             @if (views)

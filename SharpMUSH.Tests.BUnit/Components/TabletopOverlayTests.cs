@@ -45,7 +45,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		[new("Attack", "+attack Goblin", null, null, "Rolls to hit.", true)]);
 
 	/// <summary>The page as the overlay sees it: every request is kept, and answered from <see cref="Answers"/>, the longest address first.</summary>
-	private sealed class Host(IPlaySession play) : IMapOverlayHost
+	private sealed class Host(IPlaySession play) : IMapOverlayHost, IMapSolidsHost
 	{
 		public List<(string Method, string Address, string? Json)> Asked { get; } = [];
 		public Dictionary<string, MapOverlayAnswer> Answers { get; } = [];
@@ -59,6 +59,8 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		public int? Level { get; private set; }
 		public string? Reality { get; private set; }
 
+		public IReadOnlyList<MapSolid> Solids { get; private set; } = [];
+		public void PutUp(IReadOnlyList<MapSolid> solids) => Solids = solids;
 		public void Tell() => Changed?.Invoke();
 		public void Centre(string room) => Centring?.Invoke(room);
 		public Task<MapCellsDto?> ReadCellsAsync(int level, int left, int bottom, int right, int top) => Task.FromResult<MapCellsDto?>(null);
@@ -301,6 +303,23 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/door 4/1/1,0,e=locked");
 		await page.Find(".ttop-wall").ClickAsync(new MouseEventArgs());
 		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/door 4/1/0,1,e=closed");
+	}
+
+	[Test]
+	public async Task AViewOfTheMapFromTheSideIsAskedToPutUpItsDoors()
+	{
+		var host = Game(Crypt with { Doors = [new(1, 0, 1, 0, "e", "open", false), new(2, 1, 0, 1, "n", "locked", true)] });
+		Open(host);
+		await Assert.That(host.Solids).IsEquivalentTo([new MapSolid(1, 0, 1, 0, 0, MapSolidKind.OpenDoor), new MapSolid(2, 1, 0, 1, 0, MapSolidKind.Door)]);
+	}
+
+	[Test]
+	public async Task APictureThatCannotBeShownLeavesTheTokenItsLetters()
+	{
+		var page = Open(Game(Crypt with { Tokens = [Ann with { Picture = "/api/images/gone" }] }));
+		await Assert.That(page.FindAll("[data-token] .ttop-letters")).IsEmpty();
+		await page.Find("[data-token] img").TriggerEventAsync("onerror", new Microsoft.AspNetCore.Components.Web.ErrorEventArgs());
+		await Assert.That(page.Find("[data-token] .ttop-letters").TextContent).IsEqualTo("AV");
 	}
 
 	[Test]

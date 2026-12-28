@@ -613,11 +613,12 @@ disappearing with load/unload. A plugin can also ship compiled Blazor components
 - **Failure.** `MapViewFrame` puts the view inside an error boundary. A view that does not load, or throws, leaves a
   message and a button back to the flat map; the rest of the page goes on working.
 
-`SharpMUSH.Plugins.Map3D` is the shipped example: the 3D view, drawn with WebGL2 by a script inside the assembly.
+`SharpMUSH.Plugins.Map3D` is the shipped example: the 3D view, drawn with WebGL2 by a script inside the assembly. Its 2.5D is the
+same view with the camera at a fixed slant.
 
 ## Drawing over the World map (`IMapOverlaySource`)
 
-An overlay draws on the flat map, where a view replaces it. A plugin adds one through the `engine/map-overlay` slot:
+An overlay draws over the map, where a view replaces it. A plugin adds one through the `engine/map-overlay` slot:
 
 - **`IMapOverlaySource`** gives `MapOverlay` records: a key, the label of the button that shows and hides it, the assembly and
   type of a Blazor component, and the live messages it hears. It is **load-once**. `MapViewCatalog` turns what the loaded
@@ -625,6 +626,12 @@ An overlay draws on the flat map, where a view replaces it. A plugin adds one th
 - **Inside the map.** `MapOverlayLayer` draws the component in the element that pans and zooms, so it places things with
   the map's custom properties (`--map-left`, `--map-top`, `--map-unit`) and never follows the zoom itself. What it gives
   the `SectionContent` of its host is drawn beside the map, and what it gives that of `Host.Bar` in a bar over the map.
+- **In a view.** A `MapView` with `Overlays` shows them too. `MapViewFrame` is then an `IMapOverlaidHost`: it gives the view a
+  section with the overlays, which the view puts on a plane (`data-map-plane`) whose CSS transform is the way from the ground to the
+  screen. So an overlay is one component for the flat map, 2.5D and 3D, the browser does the perspective and finds what is under
+  the pointer, and no view knows what a token is. Walls and doors go the other way: an overlay names them
+  (`IMapSolidsHost.PutUp`) and the view draws them. The browser draws the plane over the view's canvas, so nothing on it can be hidden
+  by a wall; the view marks what is behind one (`data-map-behind`), and the tabletop makes it fainter.
 - **`IMapOverlayHost`** is everything a view's host is, with the tab's play session, limited to the packages the overlay
   declared, `ChooseRealityAsync`, which shows the map in another of its realities, and `SendAsync`, which asks this server
   as the signed-in reader and no other.

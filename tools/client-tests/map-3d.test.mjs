@@ -4,6 +4,7 @@ import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
 import { STEP, byPlace, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { bridgesOver, edgesOf, leadsTo, pierOf } from '../../SharpMUSH.Plugins.Map3D/js/bridges.js';
 import { groundAt, slopesOver } from '../../SharpMUSH.Plugins.Map3D/js/slopes.js';
+import { TALL, boxesOf, corners, edgeKey, edgeOf, hides, masonry, nearestColour } from '../../SharpMUSH.Plugins.Map3D/js/edges.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -394,4 +395,60 @@ test('a pier stands under the road, and the road goes only to the places it lead
     assert.ok(leadsTo(over, [0, 0], [1, 0]) && leadsTo(over, [0, 0], [-1, 0]));
     assert.ok(!leadsTo(over, [0, 0], [0, 1]), 'a road to the north goes under it');
     assert.deepEqual([over.under, over.deck, over.edge, over.pier], [1, 5, 6, 7]);
+});
+
+test('an edge is the same from either of its places, whatever the shape', () => {
+	for (const kind of ['square', 'hex', 'pointy-hex']) {
+		for (const side of ['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se']) {
+			const angle = sideAngle(kind, side);
+			if (angle === null) continue;
+			const edge = edgeOf(kind, [3, -2], angle), back = edgeOf(kind, edge.to, angle + Math.PI);
+			assert.deepEqual(back.to, [3, -2], `${kind} ${side}`);
+			assert.equal(edgeKey(edge.from, edge.to), edgeKey(back.from, back.to));
+			assert.ok(Math.hypot(edge.x - back.x, edge.z - back.z) < 1e-9, 'its middle is where the two places touch');
+		}
+	}
+});
+
+test('a wall closes the corner with the next, and a door stands between posts no wider than the wall', () => {
+	const east = edgeOf('square', [0, 0], 0);
+	const [wall] = boxesOf(east, 'wall');
+	assert.ok(wall.long > 1 && wall.thick < 0.3 && wall.high === TALL);
+	const shut = boxesOf(east, 'door'), open = boxesOf(east, 'open');
+	assert.deepEqual(shut.map(box => box.made), ['stone', 'stone', 'wood']);
+	assert.ok(Math.abs(shut.reduce((sum, box) => sum + box.long, 0) - 1) < 1e-9, 'posts and door fill the edge');
+	assert.notEqual(open[2].angle, shut[2].angle);
+	const far = Math.hypot(open[2].x - shut[2].x, open[2].z - shut[2].z);
+	assert.ok(far > 0.3 && far < 0.7, 'the open door still hangs from a post');
+	const [step] = boxesOf(east, 'wall', 0.5, 1);
+	assert.deepEqual([step.low, step.high], [0.5, 1 + TALL], 'over a step in the ground it goes down to the lower side');
+});
+
+test('the triangles of a wall are whole, and use only the picture', () => {
+	const data = corners(boxesOf(edgeOf('square', [5, 7], Math.PI / 2), 'door', 0, 1.5)), { wide, high } = masonry(null);
+	assert.equal(data.length % 33, 0);
+	for (let i = 0; i < data.length; i += 11) {
+		assert.ok(data[i + 7] >= 0 && data[i + 7] <= wide, `across ${data[i + 7]}`);
+		assert.ok(data[i + 8] >= 0 && data[i + 8] <= high, `down ${data[i + 8]}`);
+		assert.ok(data[i + 9] > 0.7 && data[i + 9] <= 1.05, `light ${data[i + 9]}`);
+	}
+});
+
+test('masonry repeats without a seam and is coloured from the palette', () => {
+	const { pixels, wide, high } = masonry(null), at = (x, y) => [...pixels.slice((y * wide + x) * 4, (y * wide + x) * 4 + 3)].join();
+	assert.equal(pixels.length, wide * high * 4);
+	for (let y = 0; y < 32; y++) for (let x = 0; x < wide / 2; x++) assert.equal(at(x, y), at(x + wide / 2, y));
+	// Every course has as much stone at the seam as anywhere: no column of joints runs from the ground to the top.
+	for (let x = 0; x < wide / 2; x++) assert.ok(new Set(Array.from({ length: 26 }, (_, y) => at(x, y))).size > 1, `column ${x}`);
+	assert.deepEqual(nearestColour([100, 100, 100], '000000ffffff6a6660'), [106, 102, 96]);
+	const two = masonry('102030e0d0c0').pixels;
+	assert.deepEqual([...new Set(Array.from({ length: two.length / 4 }, (_, i) => two.slice(i * 4, i * 4 + 3).join()))].sort(), ['16,32,48', '224,208,192']);
+});
+
+test('a wall hides what is behind it, and not what is before it, beside it or above it', () => {
+	const wall = boxesOf(edgeOf('square', [0, 0], -Math.PI / 2), 'wall'), eye = [0.5, 1.5, 5];
+	assert.ok(hides(wall, eye, [0.5, 0.4, -1.5]));
+	assert.ok(!hides(wall, eye, [0.5, 0.4, 0]));
+	assert.ok(!hides(wall, eye, [4, 0.4, -1.5]));
+	assert.ok(!hides(wall, [0.5, 8, 1], [0.5, 0.4, -1.5]));
 });

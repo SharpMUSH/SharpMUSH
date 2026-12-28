@@ -8,6 +8,7 @@
 import { colourOf } from './colours.js';
 import { HEX, SIDES, STEP, byPlace, clamp, chunks, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
 import { block } from './block.js';
+import { TALL, boxesOf, corners as edgeCorners, edgeKey, edgeOf, hides, masonry } from './edges.js';
 import { BEAM, BEAM_INK, BLOCK, CLIFF, DECAL, DECAL_INK, DECK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, surface, tube } from './shapes.js';
 import { bridgesOver, edgesOf, leadsTo, pierOf, thickness } from './bridges.js';
@@ -94,6 +95,10 @@ class Map3D {
 		this.host = host;
 		this.canvas = canvas;
 		this.overlay = overlay;
+		/** The ground that what other plugins draw lies on; null where the page has none. */
+		this.plane = canvas.parentElement.querySelector('[data-map-plane]');
+		/** The walls and doors they put up. */
+		this.solids = [];
 		/** @type {WebGL2RenderingContext} */
 		this.gl = gl;
 		this.dotnet = dotnet;
@@ -190,6 +195,14 @@ class Map3D {
 		const places = level.cells?.unexplored ?? [];
 		level.unknown = new Set();
 		for (let i = 0; i < places.length; i += 2) level.unknown.add(`${places[i]},${places[i + 1]}`);
+	}
+
+	/** The walls and doors that other plugins put up on edges: each its first place, the way to its second, its level, and whether it is a `wall`, a `door` or an `open` door. */
+	putUp(solids) {
+		this.solids = solids;
+		if (!this.scene || !this.tones) return;
+		for (const level of this.levels) this.buildEdges(level);
+		this.draw();
 	}
 
 	/** What the page has chosen: its level comes to the middle, its room or place is ringed, its route is lit. */
@@ -920,6 +933,7 @@ class Map3D {
 
 	prepare() {
 		const gl = this.gl;
+		this.masonry = null;
 		this.programs = {
 			prism: program(gl, PRISM, PRISM_INK), mark: program(gl, MARK, MARK_INK), beam: program(gl, BEAM, BEAM_INK),
 			decal: program(gl, DECAL, DECAL_INK), picture: program(gl, PICTURE, PICTURE_INK),
@@ -980,7 +994,7 @@ class Map3D {
 				// A room standing on the place carries the icon instead.
 				if (icon && !(flags & 2)) decals.push(x, lift + 0.006, z, 0.46 * size, ...icon, ...mark, 0.8);
 			}
-			for (const wall of cells.walls) this.wall(boxes, level, wall);
+			for (const wall of cells.walls) if (!this.stands(level, wall)) this.wall(boxes, level, wall);
 			// Pictures reach a few places past the land the character has seen; the cover hides that part.
 			if (drawn && cells.unexplored && kind !== 'graph') {
 				const cover = this.colour('color-mix(in srgb, var(--bg) 92%, var(--text))');
@@ -1028,7 +1042,69 @@ class Map3D {
 		level.shadows = instances(gl, this.shapes.flat, shadows, level.shadows);
 		level.decals = instances(gl, this.shapes.flat, decals, level.decals);
 		level.sorted = null;
+		this.buildEdges(level);
 		if (this.stale) this.upload();
+	}
+
+	/** Whether an edge of the map is one of those `buildEdges` puts up: its walls over tile pictures, and any where another plugin has something. */
+	stands(level, { x, y, side, kind }) {
+		const angle = sideAngle(this.kind, side);
+		if (angle === null) return false;
+		const { from, to } = edgeOf(this.kind, [x, y], angle);
+		return kind === 'wall' && Boolean(this.laid(level)) || this.solids.some(solid => solid.level === level.level && edgeKey(from, to) === edgeKey([solid.x, solid.y], [solid.x + solid.dx, solid.y + solid.dy]));
+	}
+
+	/** The walls and doors that stand on the edges of a level: of stone and wood over tile pictures, else in the colours of the page. */
+	buildEdges(level) {
+		const { gl, kind } = this, put = new Map();
+		if (kind === 'graph') return;
+		const add = (edge, is) => put.set(edgeKey(edge.from, edge.to), { edge, is });
+		if (this.laid(level)) for (const { x, y, side, kind: sort } of level.cells?.walls ?? []) {
+			const angle = sort === 'wall' ? sideAngle(kind, side) : null;
+			if (angle !== null) add(edgeOf(kind, [x, y], angle), 'wall');
+		}
+		for (const { x, y, dx, dy, level: on, is } of this.solids) {
+			if (on !== level.level) continue;
+			const [[ax, az], [bx, bz]] = [placeCentre(kind, x, y), placeCentre(kind, x + dx, y + dy)];
+			add(edgeOf(kind, [x, y], Math.atan2(bz - az, bx - ax)), is);
+		}
+		level.barriers = [...put.values()].flatMap(({ edge, is }) => {
+			const sides = [edge.from, edge.to].map(([x, y]) => this.liftOf(level, x, y));
+			return boxesOf(edge, is, Math.min(...sides), Math.max(...sides));
+		});
+		this.forgetEdges(level);
+		if (level.barriers.length === 0) return;
+		if (this.laid(level)) {
+			const of = shape(gl, edgeCorners(level.barriers));
+			level.edges = { of, made: instances(gl, of, [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0]) };
+			return;
+		}
+		const tones = { stone: 'color-mix(in srgb, var(--text) 42%, var(--surface-2))', wood: 'color-mix(in srgb, var(--hue-orange) 55%, var(--surface-2))' };
+		level.plainEdges = instances(gl, this.shapes.box, level.barriers.flatMap(({ x, z, angle, long, thick, low, high, made }) => [x, low, z, angle, long, high - low, thick, 0, ...this.colour(tones[made]), 1]), level.plainEdges);
+	}
+
+	forgetEdges(level) {
+		const { gl } = this;
+		if (level.edges) {
+			for (const buffer of [level.edges.of.buffer, level.edges.made.buffer]) gl.deleteBuffer(buffer);
+			for (const array of [level.edges.of.bare, level.edges.made.array]) gl.deleteVertexArray(array);
+		}
+		level.edges = null;
+		if (level.plainEdges) level.plainEdges.many = 0;
+	}
+
+	/** The masonry in the colours of a level's palette, as a texture. */
+	stonework(level) {
+		const { gl } = this, { colours } = this.tools.seen(level.tiles.palette);
+		if (this.masonry?.colours === colours) return this.masonry;
+		const { pixels, wide, high } = masonry(colours), texture = this.masonry?.texture ?? gl.createTexture();
+		gl.activeTexture(gl.TEXTURE0);
+		gl.bindTexture(gl.TEXTURE_2D, texture);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, wide, high, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		gl.generateMipmap(gl.TEXTURE_2D);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		return this.masonry = { colours, texture };
 	}
 
 	/**
@@ -1478,7 +1554,33 @@ class Map3D {
 		gl.depthMask(true);
 		if (shines && this.lit) this.lit.end(light, Math.min(90, 0.9 * height / this.across()));
 		this.renderLabels(m);
+		this.renderPlane(m);
 		this.ask();
+	}
+
+	/**
+	 * Lays what other plugins draw on the ground of the level on show. The transform of its element is the whole way from a point of that ground to the
+	 * screen, so the browser itself draws it as it is seen from here, and finds what is under the pointer.
+	 */
+	renderPlane(m) {
+		const { plane, canvas } = this, level = this.levels[this.indexOf(this.chosen.level)];
+		if (!plane?.firstElementChild || !level) return;
+		const [w, h] = [canvas.clientWidth, canvas.clientHeight], [left, top] = [this.box.left * UNIT, this.box.top * UNIT];
+		// A row of the matrix for each of the screen's ways: to the right, down, and towards the reader.
+		const rows = [0, 1, 2, 3].map(column => [w / 2 * (m[4 * column] + m[4 * column + 3]), h / 2 * (m[4 * column + 3] - m[4 * column + 1]), -1000 * m[4 * column + 2], m[4 * column + 3]]);
+		const [east, up, south, from] = rows, ground = this.height(level.index), one = 1 / UNIT;
+		const corner = from.map((part, i) => part + east[i] * this.box.left + south[i] * this.box.top + up[i] * ground);
+		const { right, ahead } = this.axes(), lean = this.lean(), flat = (/** @type {number[]} */ of, way = 1) => [of[0] * way, of[2] * way, of[1] * way, 0];
+		const matrix = parts => `matrix3d(${parts.map(part => part.toFixed(7)).join()})`;
+		plane.style.transform = matrix([...east.map(part => part * one), ...south.map(part => part * one), ...up.map(part => part * one), ...corner]);
+		for (const [name, value] of [['left', left], ['top', top], ['unit', '1px'], ['stand', matrix([...flat(right), ...flat(lean, -1), ...flat(ahead, -1), 0, 0, 0, 1])], ['near', (UNIT * this.across() / h).toFixed(3)]]) plane.style.setProperty(`--map-${name}`, value);
+		const eye = this.eye();
+		for (const thing of plane.querySelectorAll('[data-map-x][data-map-y]')) {
+			const [x, z] = [Number(thing.dataset.mapX) / UNIT, Number(thing.dataset.mapY) / UNIT], lift = this.liftAt(level, x, z), high = `${(lift * UNIT).toFixed(1)}px`;
+			if (thing.style.getPropertyValue('--map-lift') !== high) thing.style.setProperty('--map-lift', high);
+			const behind = level.barriers?.length > 0 && hides(level.barriers, [eye[0], eye[1] - ground, eye[2]], [x, lift + TALL / 2, z]);
+			if (behind !== 'mapBehind' in thing.dataset) thing.toggleAttribute('data-map-behind', behind);
+		}
 	}
 
 	/** How many places high the view is, about its middle. */
@@ -1831,7 +1933,7 @@ class Map3D {
 		if (alpha < 1) {
 			// Its nearest faces first, by depth alone, so the faces behind them do not show through as well.
 			gl.colorMask(false, false, false, false);
-			for (const part of [level.places, level.deck, level.covers, level.stands, level.boxes]) this.paint(part);
+			for (const part of [level.places, level.deck, level.covers, level.stands, level.boxes, level.plainEdges]) this.paint(part);
 			gl.colorMask(true, true, true, true);
 		}
 		// Under tile pictures the plain ground is further by a hair, most of all the sides seen edge-on, which would show as slivers.
@@ -1847,7 +1949,7 @@ class Map3D {
 		this.paint(level.deck);
 		gl.disable(gl.POLYGON_OFFSET_FILL);
 		gl.uniform1f(p.laid, 0);
-		for (const part of [level.covers, level.stands, level.boxes]) this.paint(part);
+		for (const part of [level.covers, level.stands, level.boxes, level.plainEdges]) this.paint(part);
 		gl.depthMask(false);
 		const k = this.use('mark', m);
 		gl.uniform1f(k.y, y);
@@ -1873,6 +1975,10 @@ class Map3D {
 		gl.depthMask(true);
 		if (!this.laid(level)) return;
 		this.renderWalls(level, m, alpha);
+		if (level.edges && level.tiles.step) {
+			const cloth = this.stonework(level);
+			this.sprites(level, m, alpha, [cloth, cloth], level.edges.made, null, 'block');
+		}
 		this.renderStanding(level, m, alpha);
 		this.renderFlying(level, m, alpha);
 		this.renderParticles(level, m, alpha);
@@ -2076,18 +2182,29 @@ class Map3D {
 			const box = canvas.getBoundingClientRect();
 			return [event.clientX - box.left, event.clientY - box.top];
 		};
-		let pressed = null;
+		// What other plugins draw lies over the canvas, in the same stage. A press on it moves the map too, unless they keep it.
+		const stage = canvas.parentElement;
+		let pressed = null, panned = false;
 		on(canvas, 'contextmenu', event => event.preventDefault());
-		on(canvas, 'pointerdown', event => {
-			canvas.setPointerCapture(event.pointerId);
+		// The menu comes as the button that moved the map is let go, and nobody asked for one. Those who open menus listen on the document.
+		on(window, 'contextmenu', event => {
+			if (!panned || !stage.contains(event.target)) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}, { capture: true });
+		on(stage, 'pointerdown', event => {
+			const own = event.target === canvas;
+			panned = false;
+			// Were it captured at once, the click would not reach what was pressed.
+			if (own) canvas.setPointerCapture(event.pointerId);
 			this.pointers.set(event.pointerId, at(event));
-			pressed = this.pointers.size === 1 ? { from: at(event), drags: false, pans: event.button === 2 || event.button === 1 || event.shiftKey } : null;
+			pressed = this.pointers.size === 1 ? { own, from: at(event), drags: false, pans: event.button === 2 || event.button === 1 || event.shiftKey } : null;
 			this.hover(null);
 		});
-		on(canvas, 'pointermove', event => {
+		on(stage, 'pointermove', event => {
 			const now = at(event), was = this.pointers.get(event.pointerId);
 			if (!was) {
-				if (event.pointerType === 'mouse') this.hover(this.under(...now));
+				if (event.pointerType === 'mouse') this.hover(event.target === canvas ? this.under(...now) : null);
 				return;
 			}
 			if (this.pointers.size === 2) {
@@ -2101,21 +2218,26 @@ class Map3D {
 			}
 			if (!pressed) return;
 			if (!pressed.drags && Math.hypot(now[0] - pressed.from[0], now[1] - pressed.from[1]) < 5) return;
+			if (!pressed.drags && !pressed.own) canvas.setPointerCapture(event.pointerId);
 			pressed.drags = true;
+			panned = pressed.pans;
 			this.pointers.set(event.pointerId, now);
 			(pressed.pans ? this.pan : this.orbit).call(this, now[0] - was[0], now[1] - was[1]);
 			this.moved();
 		});
 		const lift = event => {
 			this.pointers.delete(event.pointerId);
-			if (event.type === 'pointerup' && pressed && !pressed.drags && event.button === 0) this.pick(this.under(...at(event)));
+			if (event.type === 'pointerup' && pressed?.own && !pressed.drags && event.button === 0) this.pick(this.under(...at(event)));
 			pressed = null;
 		};
-		on(canvas, 'pointerup', lift);
-		on(canvas, 'pointercancel', lift);
-		on(canvas, 'pointerleave', () => this.hover(null));
+		on(stage, 'pointerup', lift);
+		on(stage, 'pointercancel', lift);
+		on(stage, 'pointerleave', event => {
+			this.hover(null);
+			if (!pressed?.own && !pressed?.drags) lift(event);
+		});
 		// The page keeps its own scrolling: the wheel zooms with Ctrl, as on the flat map, or once the drawing has the focus.
-		on(canvas, 'wheel', event => {
+		on(stage, 'wheel', event => {
 			if (!event.ctrlKey && document.activeElement !== canvas) return;
 			event.preventDefault();
 			this.camera.far = this.reach(this.camera.far * Math.exp(clamp(event.deltaY, -80, 80) * 0.0035));
@@ -2126,7 +2248,7 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tops = level.sloped = level.strips = level.cliffs = level.decked = level.carried = level.tiles = null;
+			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tops = level.sloped = level.strips = level.edges = level.plainEdges = level.cliffs = level.decked = level.carried = level.tiles = null;
 			this.detail = 0;
 			if (!this.scene) return;
 			this.loadPicture();
@@ -2136,6 +2258,11 @@ class Map3D {
 		this.watcher = new MutationObserver(() => this.retheme());
 		this.watcher.observe(document.documentElement, { attributes: true });
 		this.watcher.observe(document.head, { childList: true });
+		// What other plugins draw is changed without a word to this view.
+		if (this.plane) {
+			this.laying = new MutationObserver(() => this.draw());
+			this.laying.observe(this.plane, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-map-x', 'data-map-y'] });
+		}
 		this.sizes = new ResizeObserver(() => {
 			if (!this.scene) return;
 			this.refit();

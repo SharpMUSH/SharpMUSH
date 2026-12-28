@@ -15,7 +15,7 @@ public sealed record MapOverlayActions(Func<int, int, int, int, int, Task<MapCel
 /// another reality, has a new one.
 /// </summary>
 public sealed class MapOverlayHost(MapOverlayDto overlay, MapOverlayActions actions, PlaySession play, IHttpClientFactory http)
-	: IMapOverlayHost, IDisposable
+	: IMapOverlayHost, IMapSolidsHost, IDisposable
 {
 	private readonly MapViewStates _states = new(actions.LevelName);
 	private readonly ApplicationPlaySession _play = play.ForApplication(overlay.Key, overlay.Packages, actions.Dispatch);
@@ -30,6 +30,19 @@ public sealed class MapOverlayHost(MapOverlayDto overlay, MapOverlayActions acti
 	public event Action<string>? Centring;
 	public IPlaySession Play => _play;
 	public object Bar { get; } = new();
+
+	/// <summary>The walls and doors it asks for.</summary>
+	public IReadOnlyList<MapSolid> Solids { get; private set; } = [];
+
+	/// <summary><see cref="Solids"/> changed.</summary>
+	public event Action? SolidsChanged;
+
+	public void PutUp(IReadOnlyList<MapSolid> solids)
+	{
+		if (Solids.SequenceEqual(solids)) return;
+		Solids = [.. solids];
+		SolidsChanged?.Invoke();
+	}
 
 	/// <summary>The page shows this now.</summary>
 	public void Tell(MapLayout layout, int level, string? room, (int X, int Y)? place, IReadOnlyList<MapStepDto>? route)

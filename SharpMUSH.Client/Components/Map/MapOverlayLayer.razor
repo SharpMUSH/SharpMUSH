@@ -2,7 +2,7 @@
 @inject PluginComponentLoader Components
 @inject ILogger<MapOverlayLayer> Logger
 
-@* What a plugin draws on the flat map (the engine/map-overlay slot), inside the map that moves and zooms it. One that cannot
+@* What a plugin draws over the map (the engine/map-overlay slot), inside the map that moves and zooms it, or a plugin's view of it. One that cannot
    be loaded, or throws, is left out and the page says so; the map goes on without it. *@
 @if (_component is not null && !Host.Failed)
 {

@@ -574,9 +574,13 @@ public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? 
 /// <param name="Label">What its button says.</param>
 /// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
 /// <param name="ComponentType">The full name of the component that draws it.</param>
-public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);
+public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType)
+{
+	/// <summary>Whether it shows what other plugins draw over the map.</summary>
+	public bool Overlays { get; init; }
+}
 
-/// <summary>Something a plugin draws on the flat World map (<c>GET api/maps/overlays</c>).</summary>
+/// <summary>Something a plugin draws over the World map (<c>GET api/maps/overlays</c>).</summary>
 /// <param name="Key">The plugin's id and the overlay's key, <c>tabletop/tokens</c>.</param>
 /// <param name="Label">What the button that shows and hides it says.</param>
 /// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>

@@ -27,7 +27,7 @@ public sealed class MapViewCatalog(PluginCatalog plugins, IPackageRegistryServic
 
 	private readonly Lazy<IReadOnlyList<Entry<MapViewDto>>> _views = new(() => Read(plugins, logger, plugins.MapViewSources,
 		source => source.GetMapViews(), view => view.Assembly,
-		(plugin, view, address) => new MapViewDto($"{plugin}/{view.Key}", view.Label, address, view.ComponentType)));
+		(plugin, view, address) => new MapViewDto($"{plugin}/{view.Key}", view.Label, address, view.ComponentType) { Overlays = view.Overlays }));
 
 	private readonly Lazy<IReadOnlyList<Entry<OfferedOverlay>>> _overlays = new(() => Read(plugins, logger, plugins.MapOverlaySources,
 		source => source.GetMapOverlays(), overlay => overlay.Assembly,
