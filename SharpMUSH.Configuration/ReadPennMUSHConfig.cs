@@ -496,6 +496,7 @@ public static partial class ReadPennMushConfig
 				&& !name.Equals("mssp", StringComparison.OrdinalIgnoreCase)
 				&& !(dialect != ConfigurationDialect.PennMUSH && RealityDirectives.IsDirective(name))
 				&& !(dialect == ConfigurationDialect.RhostMUSH && name.Equals("totem_add", StringComparison.OrdinalIgnoreCase))
+				&& !(dialect == ConfigurationDialect.RhostMUSH && AttributePermissionDirectives.IsDirective(name))
 				&& !(dialect != ConfigurationDialect.PennMUSH && HookDirectives.IsDirective(name))
 				&& !PennMushConfigImport.SecretDirectives.ContainsKey(name)
 				&& !AliasDirectives.IsDirective(name, dialect)
@@ -513,6 +514,11 @@ public static partial class ReadPennMushConfig
 		var totems = dialect == ConfigurationDialect.RhostMUSH
 			? TotemDirective.Read(text.SelectMany(line => DirectiveName(line) is { } name ? [(name, DirectiveValue(line))] : Array.Empty<(string, string)>()))
 			: [];
+		var attributePermissions = dialect == ConfigurationDialect.RhostMUSH
+			? AttributePermissionDirectives.Read(text.SelectMany(line => DirectiveName(line) is { } name && AttributePermissionDirectives.IsDirective(name)
+				? [(name, DirectiveValue(line))]
+				: Array.Empty<(string, string)>()))
+			: AttributePermissionDirectives.Default;
 		// TinyMUX and RhostMUSH turn their command hooks on from here; the database import reports them.
 		var hooks = dialect != ConfigurationDialect.PennMUSH
 			? HookDirectives.Read(text.SelectMany(line => DirectiveName(line) is { } name && HookDirectives.IsDirective(name)
@@ -528,6 +534,7 @@ public static partial class ReadPennMushConfig
 			NeedsReview = review.ToHashSet(),
 			Reality = reality,
 			Totems = totems,
+			AttributePermissions = attributePermissions,
 			Hooks = hooks
 		};
 
