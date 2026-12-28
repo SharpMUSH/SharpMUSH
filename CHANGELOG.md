@@ -14,6 +14,11 @@ Two version numbers matter:
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.
 
+### Fixed
+
+- A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
+- A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
+
 ## [1.3.1] - 2026-12-28
 
 Painted World maps are the largest part of this release: thirty-nine tile sets for land, towns and the insides of
