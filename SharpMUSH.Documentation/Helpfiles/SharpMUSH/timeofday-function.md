@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "timeofday-function",
   "lookup": "timeofday()",
-  "since": "1.4.0",
+  "since": "1.3.1",
   "aliases": [
     "timeofday",
     "ICTIME"

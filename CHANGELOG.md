@@ -9,13 +9,13 @@ Two version numbers matter:
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-12-28
+## [1.3.1] - 2026-12-28
 
 Painted World maps are the largest part of this release: thirty-nine tile sets for land, towns and the insides of
 buildings, light and weather over them, and an Edit map page that makes land and towns for you. It also adds limits on what a
 player may send, and id sets, which remember things such as read posts and explored places.
 
-The first start on 1.4.0 upgrades the world to format 5, and an older server then refuses it. Take a backup (`@backup`) before
+The first start on 1.3.1 upgrades the world to format 5, and an older server then refuses it. Take a backup (`@backup`) before
 updating if you may want to go back.
 
 ### Added
@@ -600,8 +600,8 @@ updating if you may want to go back.
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.4.0...HEAD
-[1.4.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...v1.4.0
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.2...v1.2.3

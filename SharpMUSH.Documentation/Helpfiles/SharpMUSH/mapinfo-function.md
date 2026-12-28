@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "mapinfo-function",
   "lookup": "mapinfo()",
-  "since": "1.4.0",
+  "since": "1.3.1",
   "aliases": [
     "mapinfo"
   ],

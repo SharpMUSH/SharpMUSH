@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "throttle-command",
   "lookup": "@throttle",
-  "since": "1.4.0",
+  "since": "1.3.1",
   "aliases": ["input limits", "output limits", "abuse limits"],
   "sections": [
     {
