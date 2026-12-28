@@ -153,6 +153,36 @@ public class RhostDatabaseTranslatorTests
 		await Assert.That(database.ImportNotes.Texts()).Contains(n => n.StartsWith("Totem SHINY: imported as the role totem-shiny") && n.Contains("#10"));
 	}
 
+	/// <summary>
+	/// Of the attributes RhostMUSH keeps from players, a name more than one object holds is a standard attribute with a
+	/// write key, and a name one object holds takes the wizard flag. The report names the prefix, and any rule it could
+	/// not carry over.
+	/// </summary>
+	[Test]
+	public async Task AttributesKeptFromPlayersTakeProtectingFlags()
+	{
+		var database = await TranslateAsync();
+		foreach (var dbref in new[] { 3, 10 })
+			foreach (var name in new[] { "SHEET.APPROVED", "_SECRET", "NOTES" })
+				Object(database, dbref).Attributes.Add(new PennMUSHAttribute { Name = name, Value = "yes" });
+		Object(database, 3).Attributes.Add(new PennMUSHAttribute { Name = "VAULT.CODE", Value = "yes" });
+		Object(database, 3).Attributes.Add(new PennMUSHAttribute { Name = "SHEET.ONCE", Value = "yes" });
+
+		RhostDatabaseTranslator.ProtectAttributes(database,
+			AttributePermissionDirectives.Read([("atrperms", "SHEET.:6:1 VAULT.:1:7 NOTES:5:5:12")]));
+
+		string[] Flags(string name) => [.. Object(database, 3).Attributes.First(a => a.Name == name).Flags];
+		await Assert.That(Flags("SHEET.APPROVED")).IsEmpty();
+		await Assert.That(Flags("SHEET.ONCE")).IsEquivalentTo(["wizard"]);
+		await Assert.That(Flags("VAULT.CODE")).IsEquivalentTo(["wizard_dark"]);
+		await Assert.That(Flags("_SECRET")).IsEquivalentTo(["mortal_dark"]);
+		await Assert.That(Flags("NOTES")).IsEmpty();
+		await Assert.That(database.AttributeDefinitions.Select(definition => $"{definition.Name} {definition.WriteKey} {string.Join(' ', definition.Flags)}"))
+			.IsEquivalentTo(["SHEET.APPROVED role^wizard ", "_SECRET role^wizard mortal_dark"]);
+		await Assert.That(database.ImportNotes.Texts()).Contains(n => n.StartsWith("Attributes starting with SHEET.: only wizards may set them."))
+			.And.Contains(n => n.Contains("not imported: NOTES:5:5:12"));
+	}
+
 	/// <summary>Two totems whose names make one slug share its role, and the import says so.</summary>
 	[Test]
 	public async Task TotemsMakingOneSlugShareARole()

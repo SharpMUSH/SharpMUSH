@@ -55,6 +55,30 @@ public class ReadConfigAliasAndAccessTests
 		await Assert.That(import.Unrecognized).IsEmpty();
 	}
 
+	/// <summary>
+	/// RhostMUSH's rules for attribute names: the first entry that matches decides, a prefix named again keeps its place,
+	/// <c>!prefix</c> takes one out, and an entry for one owner is kept apart. Names starting with <c>_</c> belong to
+	/// wizards unless the file says otherwise.
+	/// </summary>
+	[Test]
+	public async Task RhostMushAttributePermissionsAreRead()
+	{
+		var import = await ImportAsync(ConfigurationDialect.RhostMUSH,
+			"atrperms sheet.:6:2 sheet.note:1:1 old.:5:5 log.:9:5 mine.:5:5:12", "atrperms !old. sheet.:5:1", "hackattr_see 1");
+		var permissions = import.AttributePermissions;
+
+		await Assert.That(import.Unrecognized).IsEmpty();
+		await Assert.That(permissions.Prefixes).IsEquivalentTo(new[]
+		{
+			new AttributePrefixDirective("SHEET.", 5, 1), new AttributePrefixDirective("SHEET.NOTE", 1, 1), new AttributePrefixDirective("LOG.", 1, 5)
+		});
+		await Assert.That(permissions.Scoped).IsEquivalentTo(new[] { "MINE.:5:5:12" });
+		await Assert.That(permissions.For("Sheet.Note")).IsEqualTo(new AttributePrefixDirective("SHEET.", 5, 1));
+		await Assert.That(permissions.For("_hidden")).IsEqualTo(new AttributePrefixDirective("_", 5, 0));
+		await Assert.That(permissions.For("old.name")).IsNull();
+		await Assert.That(AttributePermissionDirectives.Default.For("_hidden")).IsEqualTo(new AttributePrefixDirective("_", 5, 5));
+	}
+
 	/// <summary>RhostMUSH has no power_alias, so in its file the line is a directive SharpMUSH does not know.</summary>
 	[Test]
 	public async Task RhostMushHasNoPowerAlias()

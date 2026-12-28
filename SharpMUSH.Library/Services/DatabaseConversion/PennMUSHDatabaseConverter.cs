@@ -1006,6 +1006,11 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 				continue;
 			}
 
+			if (definition.WriteKey is { } key)
+			{
+				await _mediator.Send(new SetAttributeEntryLockCommand(definition.Name, AttributeLockKind.Write, key), cancellationToken);
+			}
+
 			created++;
 		}
 
@@ -2546,7 +2551,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			? new PennMUSHAttributeDefinition
 			{
 				Name = names.Name(definition.Name), Flags = definition.Flags, Creator = definition.Creator, Data = definition.Data,
-				Aliases = definition.Aliases
+				WriteKey = definition.WriteKey, Aliases = definition.Aliases
 			}
 			: definition)];
 

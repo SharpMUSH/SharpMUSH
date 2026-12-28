@@ -98,6 +98,144 @@ public sealed record TotemDirective(string Name, int Slot, uint Value)
 			.Select(words => new TotemDirective(words[0], int.Parse(words[1], CultureInfo.InvariantCulture), RealityDirectives.Mask(words[2]) ?? 0))];
 }
 
+/// <summary>One entry of an <c>atrperms</c> line: who may set and see attributes whose names start with a prefix.</summary>
+/// <param name="Prefix">The start of the attribute names it covers, in upper case.</param>
+/// <param name="Set">Who may set them, by RhostMUSH's level number: 0 and 1 are players, 2 to 7 are staff, 8 asks softcode.</param>
+/// <param name="See">Who may see them, by the same numbers.</param>
+public sealed record AttributePrefixDirective(string Prefix, int Set, int See)
+{
+	/// <summary>The lowest level number that leaves players out.</summary>
+	private const int FirstStaffLevel = 2;
+
+	/// <summary>The level only God holds.</summary>
+	private const int GodLevel = 7;
+
+	/// <summary>The level number that asks softcode instead of naming a level.</summary>
+	private const int SoftcodeLevel = 8;
+
+	/// <summary>Whether a player without a staff level may not set the attributes.</summary>
+	public bool StaffSet => Set >= FirstStaffLevel;
+
+	/// <summary>Whether a player without a staff level may not see the attributes.</summary>
+	public bool StaffSee => See >= FirstStaffLevel;
+
+	/// <summary>Whether only God may see the attributes.</summary>
+	public bool GodSee => See == GodLevel;
+
+	/// <summary>Whether softcode decided who may set or see the attributes.</summary>
+	public bool AsksSoftcode => Set == SoftcodeLevel || See == SoftcodeLevel;
+}
+
+/// <summary>
+/// The attributes a RhostMUSH game keeps from its players by the start of their names: <c>atrperms</c> lines, and the
+/// rule that only wizards set and see a name starting with <c>_</c>, unless <c>hackattr_nowiz</c> and
+/// <c>hackattr_see</c> turn it off.
+/// </summary>
+/// <param name="Prefixes">The entries that hold for the whole game, in the order RhostMUSH tries them: the first match decides.</param>
+/// <param name="Scoped">Entries limited to one owner, object or player, as the file writes them.</param>
+/// <param name="UnderscoreSet">Whether only wizards set a name starting with <c>_</c>.</param>
+/// <param name="UnderscoreSee">Whether only wizards see one.</param>
+public sealed record AttributePermissionDirectives(IReadOnlyList<AttributePrefixDirective> Prefixes, IReadOnlyList<string> Scoped,
+	bool UnderscoreSet, bool UnderscoreSee)
+{
+	/// <summary>What RhostMUSH does when its file says nothing.</summary>
+	public static readonly AttributePermissionDirectives Default = new([], [], true, true);
+
+	/// <summary>The directives this record reads.</summary>
+	public static bool IsDirective(string name)
+		=> name.ToLowerInvariant() is "atrperms" or "hackattr_nowiz" or "hackattr_see";
+
+	/// <summary>
+	/// Reads the directives among <paramref name="lines"/>, each a directive name and its value. An <c>atrperms</c> value
+	/// holds entries written <c>prefix:set:see</c>, separated by spaces. A prefix named again takes the new levels in its
+	/// old place, <c>!prefix</c> takes it out, and a level that is not 0 to 8 is 1.
+	/// </summary>
+	public static AttributePermissionDirectives Read(IEnumerable<(string Name, string Value)> lines)
+	{
+		var prefixes = new List<AttributePrefixDirective>();
+		var scoped = new List<string>();
+		bool underscoreSet = true, underscoreSee = true;
+		foreach (var (name, value) in lines)
+		{
+			switch (name.ToLowerInvariant())
+			{
+				case "hackattr_nowiz":
+					underscoreSet = !IsOn(value);
+					break;
+				case "hackattr_see":
+					underscoreSee = !IsOn(value);
+					break;
+				case "atrperms":
+					foreach (var entry in value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+						ReadEntry(entry.ToUpperInvariant(), prefixes, scoped);
+					break;
+			}
+		}
+
+		return new AttributePermissionDirectives(prefixes, scoped, underscoreSet, underscoreSee);
+	}
+
+	/// <summary>
+	/// The first entry covering <paramref name="attribute"/>, joined with the rule for names starting with <c>_</c>.
+	/// Null when players may set and see it.
+	/// </summary>
+	public AttributePrefixDirective? For(string attribute)
+	{
+		var entry = Prefixes.FirstOrDefault(prefix => attribute.StartsWith(prefix.Prefix, StringComparison.OrdinalIgnoreCase));
+		if (attribute.StartsWith('_') && (UnderscoreSet || UnderscoreSee))
+		{
+			entry = new AttributePrefixDirective(entry?.Prefix ?? "_",
+				Math.Max(entry?.Set ?? 0, UnderscoreSet ? WizardLevel : 0),
+				Math.Max(entry?.See ?? 0, UnderscoreSee ? WizardLevel : 0));
+		}
+
+		return entry is { StaffSet: false, StaffSee: false } ? null : entry;
+	}
+
+	private const int WizardLevel = 5;
+
+	private static void ReadEntry(string entry, List<AttributePrefixDirective> prefixes, List<string> scoped)
+	{
+		var fields = entry.Split(':', StringSplitOptions.RemoveEmptyEntries);
+		if (fields.Length == 0)
+		{
+			return;
+		}
+
+		if (fields[0] is ['!', .. var removed])
+		{
+			prefixes.RemoveAll(prefix => prefix.Prefix == removed);
+			scoped.RemoveAll(other => other.Split(':')[0] == removed);
+			return;
+		}
+
+		if (fields.Skip(3).Any(field => Number(field) != -1))
+		{
+			scoped.Add(entry);
+			return;
+		}
+
+		var directive = new AttributePrefixDirective(fields[0], Level(fields, 1), Level(fields, 2));
+		var earlier = prefixes.FindIndex(prefix => prefix.Prefix == directive.Prefix);
+		if (earlier < 0)
+		{
+			prefixes.Add(directive);
+		}
+		else
+		{
+			prefixes[earlier] = directive;
+		}
+	}
+
+	private static int Level(string[] fields, int index)
+		=> fields.Length <= index ? 0 : Number(fields[index]) is >= 0 and <= 8 and var level ? level : 1;
+
+	private static int Number(string field)
+		=> int.TryParse(field, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : 0;
+
+	private static bool IsOn(string value) => value.Trim().ToLowerInvariant() is "1" or "yes" or "y" or "true" or "on";
+}
+
 /// <summary>One <c>hook_cmd</c> line: a command and the hooks TinyMUX or RhostMUSH turns on for it at startup.</summary>
 /// <param name="Command">The command, as the file names it.</param>
 /// <param name="Hooks">The hook types, lower-cased: <c>before</c>, <c>after</c>, <c>ignore</c>, <c>permit</c>, <c>igswitch</c>, <c>fail</c>.</param>
