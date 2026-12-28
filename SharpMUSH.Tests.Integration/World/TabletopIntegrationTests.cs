@@ -125,8 +125,13 @@ public class TabletopIntegrationTests
 		await Assert.That(await Eval($"tabletop({table.Stage}/1,moved)/[tabletop({table.Stage}/1,left)]")).IsEqualTo("4/0");
 		await Assert.That(await RunAsync(table.Ann, "+tabletop/move w")).Contains("can't move any further this turn");
 		await Assert.That(await RunAsync(table.Bob, "+tabletop/next")).Contains("It isn't your turn.");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/turn {table.Ann.Name}")).Contains("turn already.");
 		await RunAsync(table.Ann, "+tabletop/next");
 		await Assert.That(await Eval($"tabletop({table.Stage},turn)")).IsEqualTo($"{table.Stage}/2");
+		await RunAsync(table.Storyteller, $"+tabletop/turn {table.Ann.Name}");
+		await GodAsync($"@tabletop/set {table.Stage}/2/hidden=1");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/next")).Contains("Your turn is over.").Because("she isn't told of a token that she can't see");
+		await GodAsync($"@tabletop/set {table.Stage}/2/hidden=0");
 		await RunAsync(table.Storyteller, "+tabletop/stop");
 		await Assert.That(await Eval($"tabletop({table.Stage},round)/[tabletop({table.Stage}/1,moved)]")).IsEqualTo("0/0");
 	}

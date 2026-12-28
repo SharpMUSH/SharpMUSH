@@ -518,7 +518,7 @@ objects:
       # +tabletop/next [<stage>]: ends the turn. A player ends their own.
       INC`TABLETOP`NEXT:
         value: |-
-          @include %!/INC`NEED`STAGE=%q<argument>; @assert cor(tabletop(%q<stage>,runs),tabletop(tabletop(%q<stage>,turn),yours))=@pemit %#=u(%!/FUN`NO,It isn't your turn.); @tabletop/turns/quiet %q<stage>=%#,next
+          @include %!/INC`NEED`STAGE=%q<argument>; @assert cor(tabletop(%q<stage>,runs),tabletop(tabletop(%q<stage>,turn),yours))=@pemit %#=u(%!/FUN`NO,It isn't your turn.); think setq(mine,not(tabletop(%q<stage>,runs))); @tabletop/turns/quiet %q<stage>=%#,next; @if cand(%q<mine>,not(strlen(tabletop(%q<stage>,turn))))={@include/args %!/INC`SAY=done,%>,text,Your turn is over.}
         flags: [cmdsyntax]
       # +tabletop/stop [<stage>]
       INC`TABLETOP`STOP:
@@ -528,7 +528,7 @@ objects:
       # +tabletop/turn <token>: the turn goes to it, out of order.
       INC`TABLETOP`TURN:
         value: |-
-          @include %!/INC`NEED`TOKEN=%q<argument>; @include %!/INC`NEED`RUNS=%q<stage>; @tabletop/turn/quiet %q<token>=%#
+          @include %!/INC`NEED`TOKEN=%q<argument>; @include %!/INC`NEED`RUNS=%q<stage>; @assert comp(tabletop(%q<stage>,turn),%q<token>)=@pemit %#=u(%!/FUN`NO,It is [tabletop(%q<token>)]'s turn already.); @tabletop/turn/quiet %q<token>=%#
         flags: [cmdsyntax]
       # +tabletop/door [<stage>/]<x>,<y>,<side>=<state>
       INC`TABLETOP`DOOR:
