@@ -100,12 +100,12 @@ public static class RhostSoftcodeRewriter
 		return output.ToString();
 	}
 
-	/// <summary>The character a code stands for: three decimal digits up to 255, or <c>u</c> and four hex digits.</summary>
+	/// <summary>The character a code stands for: three decimal digits up to 255, or <c>u</c> and four to six hex digits.</summary>
 	private static int? CharacterOf(string inner) => inner switch
 	{
 		{ Length: 3 } when inner.All(char.IsAsciiDigit) && int.Parse(inner, CultureInfo.InvariantCulture) is var code and <= 255 and > 0 => code,
-		{ Length: 5 } when inner[0] is 'u' or 'U' && int.TryParse(inner.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex)
-			&& hex > 0 && !char.IsSurrogate((char)hex) => hex,
+		{ Length: >= 5 and <= 7 } when inner[0] is 'u' or 'U' && int.TryParse(inner.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex)
+			&& hex > 0 && Rune.IsValid(hex) => hex,
 		_ => null
 	};
 
@@ -118,7 +118,7 @@ public static class RhostSoftcodeRewriter
 		' ' => "%b",
 		'%' or '\\' or '[' or ']' or '{' or '}' or '(' or ')' or ',' or ';' or '=' or '$' or '^' or ':' => "\\" + (char)code,
 		< 32 or 127 => $"[chr({code})]",
-		_ => ((char)code).ToString()
+		_ => new Rune(code).ToString()
 	};
 
 	/// <summary>Every <c>timefmt()</c> whose format is a literal, with RhostMUSH's codes written as SharpMUSH's.</summary>
