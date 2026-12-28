@@ -207,10 +207,12 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				switch (edge)
 				{
 					case WorldEdge.Wall:
-						walls.Add(new MapWallDto(ax, ay, WorldGrid.Letter(owned), MapWallKinds.Wall, reason));
+						var secret = examine && read.Places.GetValueOrDefault((x, y))?.Secrets?.Contains(WorldGrid.Letter(owned)) == true;
+						walls.Add(new MapWallDto(ax, ay, WorldGrid.Letter(owned), secret ? MapWallKinds.Secret : MapWallKinds.Wall, reason));
 						break;
 					case WorldEdge.Lock:
-						walls.Add(new MapWallDto(ax, ay, WorldGrid.Letter(owned), MapWallKinds.Lock, reason));
+						var anyone = read.Places.GetValueOrDefault((x, y))?.Keys?.GetValueOrDefault(WorldGrid.Letter(owned)) == WorldGround.AnyoneKey;
+						walls.Add(new MapWallDto(ax, ay, WorldGrid.Letter(owned), anyone ? MapWallKinds.Door : MapWallKinds.Lock, reason));
 						break;
 					case WorldEdge.OneWayOut:
 						walls.Add(new MapWallDto(ax, ay, WorldGrid.Letter(owned), MapWallKinds.OneWay, reason));

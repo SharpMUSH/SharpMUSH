@@ -105,7 +105,7 @@ Output: forest/Old Oak
 - `reason`: why its type is closed
 - `id`: an id that stays the same for that place, for a client's mapper
 - `room`: the room on the place, lent or placed; reading it lends none
-- `walls`: its sides that are not open, as `<side>:<state>` with spaces between. The state is `wall`, `oneway` or `lock`, as [worldway()] gives it. Terrain is not counted
+- `walls`: its sides that are not open, as `<side>:<state>` with spaces between. The state is `wall`, `door`, `oneway` or `lock` (see [@world wall]), or `secret` if you may examine the map. Terrain is not counted
 - `level`: its level
 - `x` and `y`: where it is, and `coords`: the same as `x,y,z`
 - `sight`: how its type affects the view (see [world sight])

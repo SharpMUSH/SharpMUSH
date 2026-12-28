@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>{0} nu poate fi afișat pe această hartă.</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Creează o temniță</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Creează încăperi, coridoare, pereți și uși într-o zonă a hărții. Temnița înlocuiește tot ce se află în zonă. Harta se schimbă doar când aplici planul.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Criptă</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Mină</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>O temniță are între {0} și {1} pătrate în lățime și în înălțime.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Încăperi</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Coridoare suplimentare</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Uși secrete</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Același număr cu aceleași setări creează mereu aceeași temniță.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Adaugă la plan</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>În plan. Încăperi: {0}. Uși: {1}. Uși secrete: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Setul de dale al acestei hărți nu are o imagine pentru podeaua unei temnițe. Alege alt set în fila Hartă.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Creează o temniță. Încăperi: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Ușă</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Ușă secretă</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Oricine poate trece prin ea. Într-un joc cu jetoane începe închisă.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Un perete pentru cine nu poate vedea secretele hărții. Într-un joc cu jetoane, povestitorul o poate deschide.</value>
+  </data>
 </root>

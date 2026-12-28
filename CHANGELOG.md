@@ -20,6 +20,10 @@ Two version numbers matter:
   ground, any token can have a picture that stands out of its ring, and storytellers move several tokens at once, take things
   back and see the stage as a player does. In 3D and 2.5D the tokens stand on their rings, between walls and doors that stand up. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
   `+help tabletop`, `help @tabletop` and `help tabletop rules`.
+- Dungeons on the World map. The Land tab of Edit map and `@world/make/dungeon` make a crypt, a cave or a mine with rooms,
+  passages, walls, doors and secret doors, and a seed makes the same one again. `@world/wall` and the wall tools of Edit map also
+  draw a `door`, which everyone can go through, and a `secret` door, which is a wall to players. On a tabletop these are doors to
+  open and close. See `help @world dungeon`.
 - C# plugins: a plugin can draw over the World map, flat and in 3D, hear live messages there and ask its own addresses, through the slot
   `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
 - Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package

@@ -59,7 +59,10 @@ public sealed class TabletopGrounds(IWorldGround world, TabletopRuleBook rules, 
 		return passed.Contains;
 	}
 
-	/// <summary>Whether <paramref name="opener"/> passes the map's own lock on a side.</summary>
+	/// <summary>
+	/// Whether <paramref name="opener"/> passes the map's own lock on a side. A key that lets everyone through is no lock: when such a door is locked,
+	/// the storyteller locked it.
+	/// </summary>
 	public async ValueTask<bool> UnlocksAsync(TabletopStage stage, WorldGroundSide side, AnySharpObject opener) =>
-		side.Key is { } key && await rules.ObjectAsync(stage.Map) is { } map && await world.PassesAsync(map, key, opener);
+		side.Key is { } key and not WorldGround.AnyoneKey && await rules.ObjectAsync(stage.Map) is { } map && await world.PassesAsync(map, key, opener);
 }

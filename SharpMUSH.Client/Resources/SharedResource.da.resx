@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>{0} kan ikke vises på dette kort.</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Lav en dungeon</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Laver rum, gange, vægge og døre i et område af kortet. Den erstatter alt i området. Kortet ændres først, når du anvender planen.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Krypt</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Området skal være {0} til {1} felter bredt og højt.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Ekstra gange</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Hemmelige døre</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Samme tal og indstillinger giver altid samme resultat.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Føj til planen</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>I planen. Rum: {0}. Døre: {1}. Hemmelige døre: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Kortets flisesæt har intet billede af et gulv. Vælg et andet flisesæt på fanen Kort.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Lav en dungeon. Rum: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Dør</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Hemmelig dør</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Alle kan gå gennem den. Når der spilles med brikker, er den lukket fra start.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>En væg for alle, der ikke må se kortets hemmeligheder. Når der spilles med brikker, kan fortælleren åbne den.</value>
+  </data>
 </root>

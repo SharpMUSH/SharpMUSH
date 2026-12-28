@@ -51,12 +51,18 @@ public sealed class TabletopBoard(WorldGround ground, IEnumerable<TabletopDoor> 
 	public static IReadOnlyList<(int Dx, int Dy)> Sides(string space) => MapSpaces.IsHex(space) ? HexSides : SquareSides;
 
 	/// <summary>
-	/// How the door on a side stands; null when there is none. A side the map locks is a locked door until somebody opens it.
+	/// How the door on a side stands; null when there is none. A side the map locks is a locked door until somebody opens it, or a closed one when its key
+	/// lets everyone through. A secret door of the map is one here too.
 	/// </summary>
 	public TabletopDoorState? Door(int x, int y, int dx, int dy) =>
 		_doors.TryGetValue(TabletopDoor.Key(x, y, dx, dy), out var state) ? state
-			: ground.Side(x, y, dx, dy).Kind == WorldGroundSideKind.Lock ? TabletopDoorState.Locked
-			: null;
+			: ground.Side(x, y, dx, dy) switch
+			{
+				{ Kind: WorldGroundSideKind.Lock, Key: WorldGround.AnyoneKey } => TabletopDoorState.Closed,
+				{ Kind: WorldGroundSideKind.Lock } => TabletopDoorState.Locked,
+				{ Secret: true } => TabletopDoorState.Secret,
+				_ => null,
+			};
 
 	/// <summary>What can be seen: a shut door hides what is behind it, and an open one does not.</summary>
 	public MapSight Sight => _sight ??= ground.Sight((x, y, dx, dy) => Door(x, y, dx, dy) switch

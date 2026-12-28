@@ -59,7 +59,11 @@ public enum WorldGroundSideKind
 /// <param name="Key">The lock's key; null when there is no lock, empty when it has none yet and lets nobody through.</param>
 /// <param name="HidesView">Whether nobody can see through it.</param>
 [Experimental(PluginContractDiagnostics.Maps)]
-public readonly record struct WorldGroundSide(WorldGroundSideKind Kind, string? Reason, string? Key, bool HidesView);
+public readonly record struct WorldGroundSide(WorldGroundSideKind Kind, string? Reason, string? Key, bool HidesView)
+{
+	/// <summary>Whether this wall is a secret door.</summary>
+	public bool Secret { get; init; }
+}
 
 /// <summary>A lock on going from one kind of land into another.</summary>
 /// <param name="Key">The lock's key, as typed into the map's legend.</param>
@@ -83,6 +87,9 @@ public sealed class WorldGround(string space, IReadOnlyDictionary<(int X, int Y)
 {
 	/// <summary>The most places one box holds.</summary>
 	public const int MostPlaces = 128 * 128;
+
+	/// <summary>The key of a side that anyone may go through: a door that is not locked.</summary>
+	public const string AnyoneKey = "#TRUE";
 
 	/// <summary>The space the places are in, one of <see cref="Library.API.MapSpaces"/>.</summary>
 	public string Space => space;

@@ -73,7 +73,8 @@ public sealed class WorldGroundReader(WorldStore store, IAttributeService attrib
 		};
 		var kept = view.Place(owner);
 		return new WorldGroundSide(kind, kind == WorldGroundSideKind.Open ? null : kept?.Reasons?.GetValueOrDefault(letter),
-			kind == WorldGroundSideKind.Lock ? kept?.Keys?.GetValueOrDefault(letter) ?? "" : null, view.Shut(at, side, rules));
+			kind == WorldGroundSideKind.Lock ? kept?.Keys?.GetValueOrDefault(letter) ?? "" : null, view.Shut(at, side, rules))
+		{ Secret = edge == WorldEdge.Wall && kept?.Secrets?.Contains(letter) == true };
 	}
 
 	public async ValueTask<bool> PassesAsync(AnySharpObject map, string key, AnySharpObject mover)

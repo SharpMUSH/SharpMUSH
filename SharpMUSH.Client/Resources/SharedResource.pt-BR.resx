@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>{0} não pode ser exibido neste mapa.</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Criar uma masmorra</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Cria salas, passagens, paredes e portas em uma área do mapa. A masmorra substitui tudo o que há na área. O mapa só muda quando você aplica o plano.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Cripta</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Mina</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Uma masmorra tem de {0} a {1} casas de largura e de altura.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Salas</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Passagens extras</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Portas secretas</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>O mesmo número com as mesmas configurações sempre cria a mesma masmorra.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Adicionar ao plano</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>No plano. Salas: {0}. Portas: {1}. Portas secretas: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>O conjunto de peças deste mapa não tem imagem para o piso de uma masmorra. Escolha outro na aba Mapa.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Criar uma masmorra. Salas: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Porta</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Porta secreta</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Todos podem passar por ela. Em um jogo com peças, começa fechada.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Uma parede para quem não pode ver os segredos do mapa. Em um jogo com peças, quem narra pode abri-la.</value>
+  </data>
 </root>

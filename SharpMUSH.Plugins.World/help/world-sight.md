@@ -99,7 +99,7 @@ Output of the last line: 1/3
 ## Walls and sight
 
 - `` &MAP`SIGHT`WALL <map>=<clear or blocked> ``: whether people can see through walls
-- `` &MAP`SIGHT`LOCK <map>=<clear or blocked> ``: whether people can see through locked sides
+- `` &MAP`SIGHT`LOCK <map>=<clear or blocked> ``: whether people can see through locked sides and doors
 
 The default for both is `blocked`. People can always see through open sides, and through one-way sides in both directions. If the walls of a map are fences, use `clear`:
 

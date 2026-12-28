@@ -2906,6 +2906,38 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-review strong").TextContent).Contains(painted.ToString("N0", CultureInfo.CurrentCulture)).Because("each place is counted once, under its terrain");
 	}
 
+	/// <summary>Opens the form that makes a dungeon and makes one.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> DungeonAsync()
+	{
+		var cut = await LandAsync();
+		await cut.Find("section[aria-labelledby=map-dungeon-title] button").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("#map-dungeon-body"));
+		await Click(cut, "NavMapDungeonMake");
+		cut.WaitForState(() => cut.Find("#map-dungeon-body").TextContent.Contains("NavMapLandTakeOut"));
+		return cut;
+	}
+
+	[Test]
+	public async Task ADungeonIsOneChangeThatEachSettingMakesAgain()
+	{
+		var cut = await DungeonAsync();
+		await Assert.That(cut.FindAll("#map-land-body")).IsEmpty().Because("only one area is outlined at a time");
+		await Assert.That(cut.Find("#map-dungeon-body [role=status]").TextContent).Contains("NavMapDungeonMade(");
+
+		await cut.Find("input[name=dungeon-rooms]").ChangeAsync("5");
+		var command = (await CommandsAsync(cut)).Single();
+		await Assert.That(command).StartsWith("@world/make/dungeon #59/").And.Contains("rooms 5").And.Contains("32x20,crypt");
+		await Assert.That(cut.Find(".map-review").TextContent).Matches(@"NavMapPlanDungeon\([1-5]\)");
+	}
+
+	[Test]
+	public async Task ADungeonCanBeRemovedFromThePlan()
+	{
+		var cut = await DungeonAsync();
+		await Click(cut, "NavMapLandTakeOut");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
+	}
+
 	[Test]
 	public async Task LandCanBeRemovedFromThePlan()
 	{

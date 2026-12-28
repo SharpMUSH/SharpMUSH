@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>{0} nem jeleníthető meg ezen a térképen.</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Kazamata készítése</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Szobákat, folyosókat, falakat és ajtókat készít a térkép egy területén. A kazamata a terület minden elemét lecseréli. A térkép csak a terv alkalmazásakor változik.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Kripta</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Bánya</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Egy kazamata {0}–{1} mező széles és magas.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Szobák</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>További folyosók</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Titkos ajtók</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Ugyanaz a szám ugyanazokkal a beállításokkal mindig ugyanazt a kazamatát adja.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Hozzáadás a tervhez</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>A tervben. Szobák: {0}. Ajtók: {1}. Titkos ajtók: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>A térkép csempekészletében nincs kép a kazamata padlójához. Válassz másikat a Térkép lapon.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Kazamata készítése. Szobák: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Ajtó</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Titkos ajtó</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Mindenki átmehet rajta. A bábus játékban csukva kezd.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Fal mindenkinek, aki nem láthatja a térkép titkait. A bábus játékban a mesélő kinyithatja.</value>
+  </data>
 </root>

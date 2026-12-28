@@ -12,6 +12,7 @@
     {"id": "world-paint-rows", "heading": "Painting rows of places", "lookup": "@world paint rows", "since": "1.3.0", "aliases": ["@world/paint/rows"]},
     {"id": "world-paint-details", "heading": "Painting details", "lookup": "@world paint details", "since": "1.3.1", "aliases": ["@world/paint/height", "@world/paint/tile", "@world/paint/ground", "@world/paint/decor", "@world paint height"]},
     {"id": "world-paint-details-rows", "heading": "Painting details in rows", "lookup": "@world paint details rows", "since": "1.3.1", "aliases": ["@world/paint/height/rows"]},
+    {"id": "world-dungeon", "heading": "Making a dungeon", "lookup": "@world dungeon", "since": "unreleased", "aliases": ["@world/make/dungeon", "@world make", "dungeons", "make dungeon"]},
     {"id": "world-wall", "heading": "Walls and ways", "lookup": "@world wall", "aliases": ["@world/wall"]},
     {"id": "world-lock", "heading": "Locks", "lookup": "@world lock", "aliases": ["@world/lock"]},
     {"id": "world-link", "heading": "Ways on a graph map", "lookup": "@world link", "aliases": ["@world/link"]},
@@ -38,7 +39,8 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [@world paint details], [@world paint details rows]: heights, pictures
 - [world tiles]: draw the places as pictures in the portal
 - [world realities]: places and settings of one reality alone
-- [@world wall], [@world lock]: walls, one-way and locked sides
+- [@world dungeon]: make rooms, passages, walls and doors in one step
+- [@world wall], [@world lock]: walls, doors, one-way and locked sides
 - [world sight]: which places can be seen from a place, and [@world sight] to make a window or a curtain
 - [world explored]: show each character only the places they have seen
 - [@world link], [@world move]: ways and places of a graph map
@@ -171,22 +173,53 @@ a:1 b:2|2a2b/-3b
 Set the picture of 2 places.
 ```
 
+## Making a dungeon
+
+`@world/make/dungeon <map>[/<reality>][/<x>,<y>[,<z>]]=[<settings>]`
+
+Makes rooms, passages, walls and doors on a map of squares. The place is the southwest corner. It can be left out on a map with nothing painted, and is then 0,0,0. **The dungeon replaces all terrain, walls and doors in its area.**
+
+Put commas between the settings. Each can be left out:
+
+- `<width>x<height>`: the area, 10 to 128 squares each way. `32x20` by default
+- `crypt` (the default), `cave` or `mine`
+- `rooms <number>`: how many rooms, 1 to 40, fewer when no more fit. 9 by default
+- `ways <percent>`: how many of the rooms near each other get a second way between them, 0 to 100. 35 by default
+- `secrets <number>`: how many secret doors at most, 0 to 10. 1 by default
+- `seed <number>`: the same seed and settings always make the same dungeon
+- `<part> <type>`: the terrain type for a part, or `none` to leave it out. The parts are `floor`, `passage`, `stairs`, `throne`, `treasure`, `tomb`, `water` and `mushrooms`
+
+```sharp
+> @world/make/dungeon Crypt=30x20,rooms 8,seed 7
+```
+
+Output: Made a crypt from 0,0,0 to 29,19,0: 8 rooms, 9 doors and 1 secret door. The way in is at 17,11,0. Seed 7 makes the same one again.
+
+In the portal, the Land tab of Edit map makes one too, and shows it before it is made.
+
 ## Walls and ways
 
 `@world/wall <map>/<x>,<y>[,<z>][:<x2>,<y2>]/<side>=<state>[,<reason>]`
 
-Sets one side of a place, by its letters or the word, from the sides its space has (see [@world create]). The place on the other side shares it. The state is `open`, `wall`, `oneway` (a mover may leave this way but not come back) or `lock` (see [@world lock]). The reason is what a refused mover is told, and what the World map shows. A locked side keeps its key; any other state drops it.
+Sets one side of a place, by its letters or the word, from the sides its space has (see [@world create]). The place on the other side shares it. The states are:
+
+- `open`: nothing is in the way
+- `wall`: nobody goes through
+- `door`: everyone can go through. On a tabletop it starts closed
+- `secret`: a secret door. It is a wall to everyone who may not examine the map
+- `oneway`: a mover may leave this way but not come back
+- `lock`: only a mover with the key goes through, see [@world lock]
+
+The reason is what a refused mover is told, and what the World map shows. A locked side keeps its key; any other state drops it.
 
 ```sharp
 > @world/wall Wilds/4,4/n=wall,A fallen oak blocks the path.
-> @world/wall Steppe/0,0/sw=wall,A thorn hedge.
 > @world/wall Wilds/0,9:9,9/n=wall,A cliff.
 ```
 
 Output:
 ```
 The north side of 4,4,0 is now a wall.
-The southwest side of 0,0,0 is now a wall.
 The north sides of 10 places are now walls.
 ```
 

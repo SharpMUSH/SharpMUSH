@@ -14,6 +14,9 @@ public sealed partial class MapPlan
 	/// <param name="Before">The map's stored land settings before this change, to restore on undo; null when the change only paints.</param>
 	private sealed record Paints(string? Reality, string Land, int Level, int Left, int Bottom, int Right, int Top, string? Type, IReadOnlyDictionary<(int X, int Y), string?>? Places, string? Before)
 	{
+		/// <summary>For a dungeon, the map as it was, whose walls and doors are restored on undo.</summary>
+		public MapCellsDto? Stood { get; init; }
+
 		public bool Covers((int X, int Y, int Z) place) => place.Z == Level
 			&& (Places?.ContainsKey((place.X, place.Y)) ?? place.X >= Left && place.X <= Right && place.Y >= Bottom && place.Y <= Top);
 	}
@@ -56,6 +59,63 @@ public sealed partial class MapPlan
 			Painted = Counted(places.Values),
 		});
 		return key;
+	}
+
+	/// <summary>
+	/// Adds a dungeon to the plan, which takes the place of everything painted in its area, and of the walls and doors there. Returns the key of the change.
+	/// When <paramref name="again"/> is the key of a dungeon in the plan, the new one replaces it.
+	/// </summary>
+	/// <param name="recipe">The settings, with the terrain types written out, so that the server makes the same dungeon.</param>
+	/// <param name="stood">The area as the plan leaves it before this change.</param>
+	public string MakeDungeon(MadeDungeon made, LandArea area, int z, DungeonRecipe recipe, MapCellsDto stood, string? again = null)
+	{
+		var key = again is not null && _paints.ContainsKey(again) ? again : $"dungeon:{++_next}";
+		var (right, top) = (area.X + area.Width - 1, area.Y + area.Height - 1);
+		var places = area.Places.ToDictionary(place => place, place => made.Places.GetValueOrDefault(place));
+		_paints[key] = new(Reality, Land, z, area.X, area.Y, right, top, null, places, null) { Stood = stood };
+		var (sample, type) = made.Places.First();
+		var sides = stood.Walls.Select(wall => new MapSideChange(new(wall.X, wall.Y, wall.Side), z, "open", null, ""))
+			.Concat(stood.Panes.Select(pane => new MapSideChange(new(pane.X, pane.Y, pane.Side), z, null, null, "")))
+			.Concat(made.Sides.Select(side => new MapSideChange(new(side.X, side.Y, side.Side), z, KindOf(side.Kind), null, null)));
+		Upsert(new(key, MapChangeKind.Dungeon, Map.Map.Id, Place(area.X, area.Y, z),
+			[new($"@world/make/dungeon {Land}/{Place(area.X, area.Y, z)}={recipe.Write()}", $"worldcell({Land},{Place(sample.X, sample.Y, z)})", type)])
+		{ Reality = Reality, Other = made.Rooms.ToString(CultureInfo.InvariantCulture), Painted = Counted(made.Places.Values), Sides = [.. sides] });
+		return key;
+	}
+
+	private static string KindOf(DungeonSideKind kind) => kind switch
+	{
+		DungeonSideKind.Door => MapWallKinds.Door,
+		DungeonSideKind.Secret => MapWallKinds.Secret,
+		_ => MapWallKinds.Wall,
+	};
+
+	/// <summary>
+	/// The commands that restore the walls and doors a dungeon replaced: what it put up is taken down first. Null when one of them had a lock, whose key the
+	/// browser does not know.
+	/// </summary>
+	private IReadOnlyList<MapStep>? Restand(MapChange change, MapCellsDto stood)
+	{
+		if (stood.Walls.Any(wall => wall.Kind == MapWallKinds.Lock)) return null;
+		var z = stood.Level;
+		var steps = Draw(change.Sides.Where(side => side.State is not (null or "open")), "open", "open");
+		foreach (var walls in stood.Walls.GroupBy(wall => (wall.Kind, Reason: wall.Reason ?? "")))
+		{
+			var (kind, reason) = walls.Key;
+			steps.AddRange(Draw(walls.Select(wall => new MapSideChange(new(wall.X, wall.Y, wall.Side), z, kind, null, null)), kind, reason.Length > 0 ? $"{kind},{Literal(reason)}" : kind));
+		}
+
+		foreach (var panes in stood.Panes.GroupBy(pane => pane.Sight))
+			foreach (var (box, side) in Runs(panes.Select(pane => new MapSideChange(new(pane.X, pane.Y, pane.Side), z, null, null, panes.Key)), z))
+			{
+				var (check, expected) = SightCheck(box.X, box.Y, z, side, panes.Key);
+				steps.Add(new($"@world/sight {Land}/{box.Text}/{side}={panes.Key}", check, expected));
+			}
+
+		return steps;
+
+		List<MapStep> Draw(IEnumerable<MapSideChange> sides, string state, string value) =>
+			[.. Runs(sides, z).Select(run => new MapStep($"@world/wall {Land}/{run.Box.Text}/{run.Side}={value}", StateCheck(run.Box.X, run.Box.Y, z, run.Side, state), "1"))];
 	}
 
 	/// <summary>
@@ -171,6 +231,7 @@ public sealed partial class MapPlan
 			return Restore(read, details.Land, details.Level, details.Kind, (left, right, bottom, top), details.Places.ContainsKey) is { } detail ? [detail] : [];
 		if (!_paints.TryGetValue(change.Key, out var paints)
 			|| Restore(read, paints.Land, paints.Level, null, (paints.Left, paints.Right, paints.Bottom, paints.Top), place => paints.Covers((place.X, place.Y, paints.Level))) is not { } painted) return [];
+		if (paints.Stood is { } stood) return Restand(change, stood) is { } sides ? [painted, .. sides] : [];
 		return paints.Before is { } before ? [painted, Set(Map.Map.Id, MapRealities.Branch(paints.Reality, MapAttributes.Land), before)] : [painted];
 	}
 

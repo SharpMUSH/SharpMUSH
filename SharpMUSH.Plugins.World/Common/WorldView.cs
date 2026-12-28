@@ -219,7 +219,7 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 
 	/// <summary>
 	/// The place's sides that are not open, as it sees them, with the state of each: <c>wall</c> (or a one-way side the
-	/// wrong way round), <c>oneway</c> or <c>lock</c>. A side shared with a hidden place is left out, and a hidden place
+	/// wrong way round), <c>secret</c> for a secret door when the reader may read the map, <c>oneway</c>, <c>door</c> or <c>lock</c>. A side shared with a hidden place is left out, and a hidden place
 	/// has none.
 	/// </summary>
 	public IReadOnlyList<(string Side, string State)> Walls(WorldPosition at) => Hidden(at)
@@ -291,8 +291,10 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 		var edge = WorldGrid.Edge(Cell(new WorldPosition(x, y, z)).Edges, owned);
 		return (flipped ? WorldGrid.Flip(edge) : edge) switch
 		{
+			WorldEdge.Wall when examine && Record(new WorldPosition(x, y, z))?.Secrets?.Contains(WorldGrid.Letter(owned)) == true => MapWallKinds.Secret,
 			WorldEdge.Wall or WorldEdge.OneWayIn => "wall",
 			WorldEdge.OneWayOut => "oneway",
+			WorldEdge.Lock when Record(new WorldPosition(x, y, z))?.Keys?.GetValueOrDefault(WorldGrid.Letter(owned)) == WorldGround.AnyoneKey => MapWallKinds.Door,
 			WorldEdge.Lock => "lock",
 			_ => null,
 		};

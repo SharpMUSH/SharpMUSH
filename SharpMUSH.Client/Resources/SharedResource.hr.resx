@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>{0} se ne može prikazati na ovoj karti.</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Izradi tamnicu</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Izrađuje prostorije, prolaze, zidove i vrata na dijelu karte. Tamnica zamjenjuje sve na tom području. Karta se mijenja tek kad primijeniš plan.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Kripta</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Rudnik</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Tamnica je široka i visoka od {0} do {1} polja.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Prostorije</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Dodatni prolazi</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Tajna vrata</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Isti broj i iste postavke uvijek daju istu tamnicu.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Dodaj u plan</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>U planu. Prostorije: {0}. Vrata: {1}. Tajna vrata: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Skup pločica ove karte nema sliku za pod tamnice. Odaberi drugi skup na kartici Karta.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Izradi tamnicu. Prostorije: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Vrata</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Tajna vrata</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Svi mogu proći kroz njih. U igri s figurama na početku su zatvorena.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Zid za sve koji ne smiju vidjeti tajne karte. U igri s figurama pripovjedač može ih otvoriti.</value>
+  </data>
 </root>

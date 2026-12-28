@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>{0}: не удаётся показать на этой карте.</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Создать подземелье</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Создаёт комнаты, проходы, стены и двери на участке карты. Подземелье заменяет всё, что есть на участке. Карта изменится только после применения плана.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Склеп</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Шахта</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Ширина и высота подземелья — от {0} до {1} клеток.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Комнаты</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Дополнительные проходы</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Потайные двери</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Одно и то же число при одинаковых настройках всегда даёт одно и то же подземелье.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Добавить в план</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>В плане. Комнаты: {0}. Двери: {1}. Потайные двери: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>В наборе тайлов этой карты нет картинки для пола подземелья. Выберите другой набор на вкладке «Карта».</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Создать подземелье. Комнаты: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Дверь</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Потайная дверь</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Через неё может пройти каждый. В игре с фишками она сначала закрыта.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Стена для всех, кому нельзя видеть тайны карты. В игре с фишками рассказчик может её открыть.</value>
+  </data>
 </root>

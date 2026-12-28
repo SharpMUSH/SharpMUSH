@@ -155,6 +155,18 @@
 	stroke-dasharray: 8 6;
 }
 
+/* A secret door, which only a builder is shown: a wall with a seam in it. */
+.map-wall--secret {
+	stroke: color-mix(in srgb, var(--accent) 60%, var(--text));
+	stroke-dasharray: 3 5;
+}
+
+/* The leaf of a door that everyone can open, in the wall it stands in. */
+.map-door-leaf {
+	stroke: var(--accent);
+	stroke-width: 9;
+}
+
 /* A click or a key moves focus to the frame, which is no tab stop. */
 .map-frame:focus {
 	outline: none;

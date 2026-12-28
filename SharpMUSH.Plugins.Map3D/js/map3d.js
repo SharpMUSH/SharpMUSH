@@ -1046,12 +1046,12 @@ class Map3D {
 		if (this.stale) this.upload();
 	}
 
-	/** Whether an edge of the map is one of those `buildEdges` puts up: its walls over tile pictures, and any where another plugin has something. */
+	/** Whether an edge of the map is one of those `buildEdges` puts up: its walls and doors over tile pictures, and any where another plugin has something. */
 	stands(level, { x, y, side, kind }) {
 		const angle = sideAngle(this.kind, side);
 		if (angle === null) return false;
 		const { from, to } = edgeOf(this.kind, [x, y], angle);
-		return kind === 'wall' && Boolean(this.laid(level)) || this.solids.some(solid => solid.level === level.level && edgeKey(from, to) === edgeKey([solid.x, solid.y], [solid.x + solid.dx, solid.y + solid.dy]));
+		return (kind === 'wall' || kind === 'door') && Boolean(this.laid(level)) || this.solids.some(solid => solid.level === level.level && edgeKey(from, to) === edgeKey([solid.x, solid.y], [solid.x + solid.dx, solid.y + solid.dy]));
 	}
 
 	/** The walls and doors that stand on the edges of a level: of stone and wood over tile pictures, else in the colours of the page. */
@@ -1060,8 +1060,8 @@ class Map3D {
 		if (kind === 'graph') return;
 		const add = (edge, is) => put.set(edgeKey(edge.from, edge.to), { edge, is });
 		if (this.laid(level)) for (const { x, y, side, kind: sort } of level.cells?.walls ?? []) {
-			const angle = sort === 'wall' ? sideAngle(kind, side) : null;
-			if (angle !== null) add(edgeOf(kind, [x, y], angle), 'wall');
+			const angle = sort === 'wall' || sort === 'door' ? sideAngle(kind, side) : null;
+			if (angle !== null) add(edgeOf(kind, [x, y], angle), sort);
 		}
 		for (const { x, y, dx, dy, level: on, is } of this.solids) {
 			if (on !== level.level) continue;
@@ -1293,6 +1293,7 @@ class Map3D {
 		const piece = (along, across, length, width, turn, tall, colour) => boxes.push(px + dx * (out + across) - dz * along, tall === WALL ? low : near, pz + dz * (out + across) + dx * along,
 			angle + Math.PI / 2 + turn, length, tall === WALL ? tall + step : tall, width, 0, ...colour, 1);
 		if (sort === 'wall') piece(0, 0, long + 0.06, 0.06, 0, WALL, this.colour('color-mix(in srgb, var(--text) 42%, var(--surface-2))'));
+		else if (sort === 'door') piece(0, 0, 0.8 * long, 0.08, 0, WALL * 0.9, this.colour('color-mix(in srgb, var(--accent) 45%, var(--surface-2))'));
 		else if (sort === 'lock') for (const along of [-0.34, 0, 0.34]) piece(along * long, 0, 0.2 * long, 0.06, 0, WALL, this.colour('var(--accent)'));
 		else for (const flip of [-1, 1]) piece(flip * 0.07, -0.04, 0.24, 0.06, flip * 0.8, 0.05, this.colour('var(--text-dim)'));
 	}

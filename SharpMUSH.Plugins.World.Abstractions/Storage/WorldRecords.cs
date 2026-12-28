@@ -72,8 +72,11 @@ public sealed record WorldPlaceRecord(string? Name, string? Data, Dictionary<str
 	/// <summary>What sight does at each edge it owns that is set apart from the map's rules, by side letter: <c>clear</c> or <c>blocked</c>.</summary>
 	public Dictionary<string, string>? Sight { get; init; }
 
+	/// <summary>The walls it owns that are secret doors, by side letter. Only those who may read the map are told.</summary>
+	public List<string>? Secrets { get; init; }
+
 	/// <summary>Whether nothing is kept about the place.</summary>
-	public bool IsEmpty => Name is null && Data is null && Reasons is not { Count: > 0 } && Keys is not { Count: > 0 } && Sight is not { Count: > 0 };
+	public bool IsEmpty => Name is null && Data is null && Reasons is not { Count: > 0 } && Keys is not { Count: > 0 } && Sight is not { Count: > 0 } && Secrets is not { Count: > 0 };
 }
 
 /// <summary>One place read out of the store: its terrain id and the edges it owns.</summary>

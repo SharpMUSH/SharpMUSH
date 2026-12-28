@@ -12993,4 +12993,55 @@
   <data name="NavMapOverlayFailed" xml:space="preserve">
     <value>无法在此地图上显示 {0}。</value>
   </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>生成地下城</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>在地图的一块区域内生成房间、通道、墙壁和门。地下城会取代该区域内的所有内容。应用计划后地图才会改变。</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>墓穴</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>矿井</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>地下城的宽和高为 {0} 到 {1} 格。</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>房间</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>额外通道</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>暗门</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>相同的数字和设置总会生成相同的地下城。</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>加入计划</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>已加入计划。房间：{0}。门：{1}。暗门：{2}。</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>此地图的图块集没有地下城地面的图片。请在“地图”选项卡中选择其他图块集。</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>生成地下城。房间：{0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>门</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>暗门</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>任何人都可以通过。在桌面跑团中，它一开始是关着的。</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>对无权查看地图秘密的人来说，它就是一堵墙。在桌面跑团中，主持人可以打开它。</value>
+  </data>
 </root>

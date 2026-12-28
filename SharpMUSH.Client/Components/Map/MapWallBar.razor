@@ -103,7 +103,7 @@
     private static string Label(MapWallShape? shape) => $"NavMapWallsShape{shape?.ToString() ?? "None"}";
 
     /// <summary>The resource key of the name of what is drawn.</summary>
-    public static string Label(string brush) => brush is "wall" or "ordinary" ? $"NavMapSideState{brush}" : $"NavMapWalls{brush}";
+    public static string Label(string brush) => brush is "wall" or "ordinary" or "door" or "secret" ? $"NavMapSideState{brush}" : $"NavMapWalls{brush}";
 
     private RenderFragment Icon(string icon, string label, string? about, bool? pressed, bool disabled, Func<Task> press) =>
         @<MapToolButton Icon="@icon" Label="@label" About="@about" Pressed="pressed" Disabled="disabled" OnClick="press" />;

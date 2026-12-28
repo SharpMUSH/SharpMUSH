@@ -228,7 +228,7 @@ public static class MapDrawing
 		}
 
 		return new DrawnPlaces(cells.Level, palette, numbers, names,
-			[.. cells.Walls.Select(wall => new DrawnWall(wall.X, wall.Y, wall.Side, wall.Kind))],
+			[.. cells.Walls.Select(wall => new DrawnWall(wall.X, wall.Y, wall.Side, wall.Kind == MapWallKinds.Secret ? MapWallKinds.Wall : wall.Kind))],
 			[.. cells.Links.Select(link => new DrawnLink(link.X, link.Y, link.ToX, link.ToY, link.ToZ, link.Kind))])
 		{
 			Unexplored = [.. (cells.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).SelectMany(x => new[] { x, run.Y }))],

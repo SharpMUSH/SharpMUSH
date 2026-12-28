@@ -144,6 +144,18 @@ public class TabletopBoardTests
 	}
 
 	[Test]
+	public async Task ADoorOfTheMapStartsClosedAndASecretOneIsAWall()
+	{
+		var door = Ground(MapSpaces.Square, [".."], (0, 0, 1, 0, new WorldGroundSide(WorldGroundSideKind.Lock, null, WorldGround.AnyoneKey, true)));
+		await Assert.That(Board(door).Door(0, 0, 1, 0)).IsEqualTo(TabletopDoorState.Closed);
+		await Assert.That(Cost(Board(door, doors: new TabletopDoor(0, 0, 1, 0, TabletopDoorState.Open)), 1, 0)).IsEqualTo(1);
+
+		var secret = Ground(MapSpaces.Square, [".."], (0, 0, 1, 0, new WorldGroundSide(WorldGroundSideKind.Wall, null, null, true) { Secret = true }));
+		await Assert.That(Board(secret).Door(0, 0, 1, 0)).IsEqualTo(TabletopDoorState.Secret);
+		await Assert.That(Cost(Board(secret, doors: new TabletopDoor(0, 0, 1, 0, TabletopDoorState.Open)), 1, 0)).IsEqualTo(1).Because("the storyteller can open it");
+	}
+
+	[Test]
 	public async Task ALockBetweenKindsOfLandOpensForWhoeverPassesIt()
 	{
 		var plain = Ground(MapSpaces.Square, [".m"]);

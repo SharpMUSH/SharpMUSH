@@ -549,11 +549,17 @@ public static class MapWallKinds
 	/// <summary>Nothing passes either way.</summary>
 	public const string Wall = "wall";
 
+	/// <summary>A wall that is a secret door. Only those who may read the map are told; for everyone else it is a <see cref="Wall"/>.</summary>
+	public const string Secret = "secret";
+
 	/// <summary>Passable only out of the cell it is on, through <see cref="MapWallDto.Side"/>.</summary>
 	public const string OneWay = "oneway";
 
 	/// <summary>Passable for whoever passes its lock; the map does not try it.</summary>
 	public const string Lock = "lock";
+
+	/// <summary>A door that everyone can go through: a lock whose key lets everyone through.</summary>
+	public const string Door = "door";
 }
 
 /// <summary>A way out of the cell at <see cref="X"/>, <see cref="Y"/> of a graph map, to the place at <see cref="ToX"/>, <see cref="ToY"/>, <see cref="ToZ"/>.</summary>

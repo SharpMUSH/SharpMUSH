@@ -92,7 +92,7 @@ public sealed partial class TabletopViews(TabletopService service, TabletopSight
 
 		void Doors(TabletopBoard board)
 		{
-			var sides = board.Ground.Sides.Where(side => side.Value.Kind == WorldGroundSideKind.Lock).Select(side => side.Key)
+			var sides = board.Ground.Sides.Where(side => side.Value.Kind == WorldGroundSideKind.Lock || side.Value.Secret).Select(side => side.Key)
 				.Concat(stage.Doors.Select(door => (door.X, door.Y, door.Dx, door.Dy)));
 			foreach (var (x, y, dx, dy) in sides.Select(side => TabletopDoor.Key(side.Item1, side.Item2, side.Item3, side.Item4)).Distinct())
 			{

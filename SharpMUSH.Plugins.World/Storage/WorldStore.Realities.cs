@@ -141,6 +141,7 @@ public sealed partial class WorldStore
 		{
 			Keys = Sides(under.Keys, own?.Keys),
 			Sight = Sight(),
+			Secrets = [.. (under.Secrets ?? []).Where(side => !set.Contains(side)), .. (own?.Secrets ?? []).Where(set.Contains)],
 		};
 
 		string? Data() => (WorldPlaceData.Parse(under.Data), WorldPlaceData.Parse(own?.Data)) switch

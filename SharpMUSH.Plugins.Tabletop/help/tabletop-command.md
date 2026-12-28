@@ -91,7 +91,7 @@ Output:
 
 `/copystage` copies a stage, to another tabletop when one is given, with its doors, its settings and the storyteller's tokens. `/all` copies the players' tokens too. Nobody takes turns on the copy.
 
-`/door` puts a door on a side of a square. `<state>` is `closed`, `open`, `locked` or `secret`, which players see as a wall. `none` leaves what the map has there.
+`/door` puts a door on a side of a square. `<state>` is `closed`, `open`, `locked` or `secret`, which players see as a wall. `none` leaves what the map has there: a door of the map is closed, a side with a lock is locked, and a secret door is secret (see [@world wall]).
 
 `/ping` shows everyone on the stage a square for a moment.
 
