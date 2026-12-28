@@ -331,7 +331,7 @@
     {
         if (Table.Tool == TabletopTool.Doors)
         {
-            var next = door.State switch { "closed" => "locked", "locked" => "secret", "secret" when !door.Map => "", _ => "closed" };
+            var next = door.State switch { "closed" => "locked", "locked" => "secret", "secret" when !door.Map => "none", _ => "closed" };
             await Table.AskAsync(new TabletopAsk("set-door", X: door.X, Y: door.Y, Dx: door.Dx, Dy: door.Dy, Value: next));
         }
         else

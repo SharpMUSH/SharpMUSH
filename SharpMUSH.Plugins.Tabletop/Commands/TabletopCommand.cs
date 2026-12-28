@@ -100,13 +100,7 @@ public static class TabletopCommand
 			var space = (await services.GetRequiredService<TabletopGrounds>().AroundAsync(game, at.X, at.Y))?.Ground.Space ?? "";
 			if (TabletopSides.Parse(space, parts[2]) is not { } side || Library.Maps.MapSight.Distance(space, side.Dx, side.Dy) != 1 || (!Library.API.MapSpaces.IsHex(space) && side.Dx != 0 && side.Dy != 0))
 				return await reply.WarnAsync($"{parts[2]} is not a side of a square there.", "#-1 NO SIDE");
-			TabletopDoorState? state = null;
-			switch (right?.Trim().ToLowerInvariant())
-			{
-				case "none": break;
-				case { } word when Enum.TryParse<TabletopDoorState>(word, true, out var named) && Enum.IsDefined(named) && !char.IsAsciiDigit(word.FirstOrDefault()): state = named; break;
-				default: return await reply.WarnAsync("A door is closed, open, locked, secret or none.", "#-1 BAD STATE");
-			}
+			if (!TabletopParts.Door(right, out var state)) return await reply.WarnAsync(TabletopParts.DoorStates, "#-1 BAD STATE");
 			return await reply.DoneAsync(await service.SetDoorAsync(executor, game.Id, at.X, at.Y, side.Dx, side.Dy, state),
 				_ => (state is null ? "There is no door there but the map's own." : $"The door is {state.ToString()!.ToLowerInvariant()}.", ""));
 		}

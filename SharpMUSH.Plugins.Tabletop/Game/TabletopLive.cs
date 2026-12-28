@@ -82,7 +82,7 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 	{
 		await foreach (var connection in connections.Get(who))
 		{
-			if (connection.ConnectionType == Browser) return true;
+			if (connection.ConnectionType == Browser && !connection.IsDetached) return true;
 		}
 		return false;
 	}

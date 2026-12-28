@@ -84,9 +84,9 @@ public sealed class TabletopController(TabletopService service, TabletopViews vi
 		{
 			"move" => await service.MoveAsync(reader, id, token, x, y),
 			"door" when Side(ask) is var (dx, dy) => await service.DoorAsync(reader, id, token, x, y, dx, dy, value == "open"),
-			"set-door" when Side(ask) is var (dx, dy) && value.Length == 0 => await service.SetDoorAsync(reader, id, x, y, dx, dy, null),
-			"set-door" when Side(ask) is var (dx, dy) && !char.IsAsciiDigit(value.FirstOrDefault()) && Enum.TryParse<TabletopDoorState>(value, true, out var state) && Enum.IsDefined(state) =>
-				await service.SetDoorAsync(reader, id, x, y, dx, dy, state),
+			"set-door" when Side(ask) is var (dx, dy) => TabletopParts.Door(ask.Value, out var state)
+				? await service.SetDoorAsync(reader, id, x, y, dx, dy, state)
+				: new Error<string>(TabletopParts.DoorStates),
 			"target" => await service.TargetAsync(reader, id, token, value.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
 			"ping" => await service.PingAsync(reader, id, x, y),
 			"end-turn" => await service.EndTurnAsync(reader, id),

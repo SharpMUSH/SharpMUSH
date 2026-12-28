@@ -183,6 +183,16 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ASecretDoorThatWasPutThereIsTakenAwayWithTheDoorTool()
+	{
+		var host = Game(Crypt with { Runs = true, Doors = [Crypt.Doors[0] with { State = "secret", Map = false }] });
+		var page = Open(host);
+		await page.FindAll("button").Single(button => button.TextContent.Trim() == "Doors").ClickAsync(new MouseEventArgs());
+		await page.Find(".ttop-door").ClickAsync(new MouseEventArgs());
+		await Assert.That((Sent(host).Verb, Sent(host).Value)).IsEqualTo(("set-door", "none"));
+	}
+
+	[Test]
 	public async Task WhatIsHeardIsReadAgainAndPointedAt()
 	{
 		var host = Game(Crypt);

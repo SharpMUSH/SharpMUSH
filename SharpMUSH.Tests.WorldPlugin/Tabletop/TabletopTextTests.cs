@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SharpMUSH.Library.API;
 using SharpMUSH.Plugins.Tabletop;
+using SharpMUSH.Plugins.Tabletop.Commands;
 using SharpMUSH.Plugins.Tabletop.Game;
 using SharpMUSH.Plugins.Tabletop.Rules;
 using SharpMUSH.Plugins.World;
@@ -34,6 +35,19 @@ public class TabletopTextTests
 
 			. Floor
 			""");
+	}
+
+	[Test]
+	[Arguments("Locked", true, TabletopDoorState.Locked)]
+	[Arguments("none", true, null)]
+	[Arguments("clsoed", false, null)]
+	[Arguments("1", false, null)]
+	[Arguments("", false, null)]
+	[Arguments(null, false, null)]
+	public async Task ADoorIsTakenAwayOnlyByName(string? word, bool known, TabletopDoorState? expected)
+	{
+		await Assert.That(TabletopParts.Door(word, out var state)).IsEqualTo(known);
+		await Assert.That(state).IsEqualTo(expected);
 	}
 
 	[Test]

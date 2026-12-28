@@ -140,9 +140,9 @@ public sealed partial class TabletopService
 	private static string NoWay(TabletopBoard board, TabletopToken token, int x, int y, Func<string, bool> passes)
 	{
 		var (dx, dy) = (x - token.X, y - token.Y);
-		return board.Refuses(x, y, false)
+		return (TabletopBoard.TooFar(dx, dy) ? $"That is further than anyone walks at once: {TabletopBoard.FurthestWalk} squares." : null)
+			?? board.Refuses(x, y, false)
 			?? (Library.Maps.MapSight.Distance(board.Ground.Space, dx, dy) == 1 ? board.Blocked(token.X, token.Y, dx, dy, token.Size ?? 1, false, passes) : null)
-			?? (TabletopBoard.TooFar(dx, dy) ? $"That is further than anyone walks at once: {TabletopBoard.FurthestWalk} squares." : null)
 			?? $"There is no way there from where {token.Name} stands.";
 	}
 

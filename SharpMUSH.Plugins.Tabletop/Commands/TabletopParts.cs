@@ -12,7 +12,8 @@ namespace SharpMUSH.Plugins.Tabletop.Commands;
 /// <summary>What <c>@tabletop</c>, <c>@token</c> and the functions share: finding what someone names.</summary>
 public static class TabletopParts
 {
-	public const string NoTabletop = "#-1 NO SUCH TABLETOP", NoToken = "#-1 NO SUCH TOKEN", BadPlace = "#-1 BAD PLACE";
+	public const string NoTabletop = "#-1 NO SUCH TABLETOP", NoToken = "#-1 NO SUCH TOKEN", BadPlace = "#-1 BAD PLACE",
+		DoorStates = "A door is closed, open, locked, secret or none.";
 
 	public static ValueTask<AnySharpObject> ExecutorAsync(IMUSHCodeParser parser) =>
 		parser.CurrentState.KnownExecutorObject(parser.ServiceProvider.GetRequiredService<IMediator>());
@@ -60,6 +61,14 @@ public static class TabletopParts
 
 	/// <summary>The most characters the name of a bar has.</summary>
 	public const int MostBarName = 20;
+
+	/// <summary>What a door is to be, and whether the word says so: none is no door but the map's own.</summary>
+	public static bool Door(string? word, out TabletopDoorState? state)
+	{
+		var named = Enum.GetValues<TabletopDoorState>().Where(each => each.ToString().Equals(word?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+		state = named.Count == 1 ? named[0] : null;
+		return state is not null || string.Equals(word?.Trim(), "none", StringComparison.OrdinalIgnoreCase);
+	}
 
 	/// <summary>One of a token's <paramref name="bars"/> set to <c>12/20</c>, or to <c>12</c> of what it could hold before; null when that is no amount.</summary>
 	public static TabletopBar? Bar(IEnumerable<TabletopBar> bars, string name, string amount)
