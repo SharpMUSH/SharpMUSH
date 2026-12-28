@@ -61,6 +61,32 @@ public class ImportPreviewWorkerTests
 	}
 
 	/// <summary>
+	/// Objects RhostMUSH had destroyed but not purged go onto the recover list, so the staged world holds fewer objects
+	/// than were read. The preview's own count allows for them.
+	/// </summary>
+	[Test]
+	public async Task ObjectsOnTheRecoverListDoNotFailThePreview()
+	{
+		var (journal, source, _) = await SetupAsync();
+		// Values hold carriage returns of their own, so only a line feed ends a line here.
+		var lines = (await File.ReadAllTextAsync(source)).Split('\n');
+		foreach (var destroyed in new[] { "!7", "!8", "!10" })
+		{
+			// The second flag word is 12 lines below the object's number; RECOVER is 0x400000 in it.
+			var flags = Array.IndexOf(lines, destroyed) + 12;
+			lines[flags] = (int.Parse(lines[flags]) | 0x400000).ToString();
+		}
+		await File.WriteAllTextAsync(source, string.Join('\n', lines));
+
+		var coordinator = new ImportPreviewCoordinator(journal, NullLogger<ImportPreviewCoordinator>.Instance);
+		var preview = await coordinator.PreviewAsync(new DatabaseImportFiles(source, Format: DatabaseImportFormat.RhostMUSH));
+
+		await Assert.That(preview.Failure).IsNull();
+		await Assert.That(preview.State).IsEqualTo(ImportSessionState.Ready);
+		await Assert.That(preview.Result!.ObjectsOnRecoverList).IsEqualTo(3);
+	}
+
+	/// <summary>
 	/// The shipped mushcnf.dst names the seeded #7 as package manager; in the sample world #7 is an exit. The preview
 	/// says so and makes a manager of its own instead of failing.
 	/// </summary>

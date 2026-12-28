@@ -64,6 +64,25 @@ public class RhostFlatfileReaderTests
 	}
 
 	[Test]
+	[Arguments("first\r\nlast\r", "next", "first\nlast", "next")]
+	[Arguments("first\r", "last\r", "first", "last")]
+	[Arguments("first\r\n>257", "next", "first\n>257", "next")]
+	[Arguments("first\r\n<", "next", "first\n<", "next")]
+	public async Task AValueEndingInACarriageReturnEndsWhereTheNextAttributeOrObjectStarts(string first, string second,
+		string readFirst, string readSecond)
+	{
+		var sample = await RhostFlatfileReader.ReadFileAsync(FlatfilePath);
+		var text = await File.ReadAllTextAsync(FlatfilePath, RhostFlatfileReader.FileEncoding);
+		var limbo = text.IndexOf("\n<\n!1\n", StringComparison.Ordinal);
+
+		var flatfile = RhostFlatfileReader.Read(text.Insert(limbo, $"\n>256\n{first}\n>257\n{second}"));
+
+		await Assert.That(flatfile.Objects.Count).IsEqualTo(sample.Objects.Count);
+		await Assert.That(flatfile.Objects[0].Attributes.First(a => a.Number == 256).Value).IsEqualTo(readFirst);
+		await Assert.That(flatfile.Objects[0].Attributes.First(a => a.Number == 257).Value).IsEqualTo(readSecond);
+	}
+
+	[Test]
 	[Arguments("+V74247\n+S1\n+N256\n!0\nLimbo\n", "the file ends")]
 	[Arguments("!0\nLimbo\n***END OF DUMP***\n", "+V header")]
 	[Arguments("+V75271\n+S1\n+N256\n***END OF DUMP***\n", "@dump/flat")]

@@ -293,7 +293,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			(channelsConverted, channelMembersConverted) = await ImportChannelsAsync(pennDatabase, context, cancellationToken);
 			ReportProgress("Channels imported", 0.97);
 
-			await RetireRecoverListedAsync(pennDatabase, context, cancellationToken);
+			var onRecoverList = await RetireRecoverListedAsync(pennDatabase, context, cancellationToken);
 			await QuarantineSourceGarbageAsync(context, cancellationToken);
 			await ReinstallPackagesAsync(context);
 			await EnableSourceOptionsAsync(pennDatabase, context, cancellationToken);
@@ -308,6 +308,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 				RoomsConverted = roomsConverted,
 				ThingsConverted = thingsConverted,
 				ExitsConverted = exitsConverted,
+				ObjectsOnRecoverList = onRecoverList,
 				AttributesConverted = attributesConverted,
 				LocksConverted = locksConverted,
 				MailAliasesConverted = mailAliasesConverted,
@@ -342,7 +343,8 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 	/// the recover list here rather than coming back to life, with the RECOVER flag taken off. One that something is
 	/// still inside is left as it is and reported, since retiring it would leave its contents nowhere.
 	/// </summary>
-	private async Task RetireRecoverListedAsync(PennMUSHDatabase pennDatabase, PennMUSHConversionContext context,
+	/// <returns>How many objects went onto the recover list.</returns>
+	private async Task<int> RetireRecoverListedAsync(PennMUSHDatabase pennDatabase, PennMUSHConversionContext context,
 		CancellationToken cancellationToken)
 	{
 		var recoverFlag = await _mediator.Send(new GetObjectFlagQuery("RECOVER"), cancellationToken);
@@ -373,6 +375,8 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 				? "1 object on RhostMUSH's recover list was put on the recover list; @recover lists it."
 				: $"{retired} objects on RhostMUSH's recover list were put on the recover list; @recover lists them.");
 		}
+
+		return retired;
 	}
 
 	/// <summary>
