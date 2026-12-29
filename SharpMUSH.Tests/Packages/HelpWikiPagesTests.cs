@@ -14,7 +14,7 @@ public class HelpWikiPagesTests
 	{
 		for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
 		{
-			var candidate = Path.Combine(directory.FullName, "examples", "packages");
+			var candidate = Path.Join(directory.FullName, "examples", "packages");
 			if (Directory.Exists(candidate))
 			{
 				return candidate;

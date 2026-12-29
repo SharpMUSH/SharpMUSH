@@ -33,7 +33,7 @@ public static partial class HelpWikiPages
 	/// <summary>The ids of the <c>-help-wiki</c> packages in <paramref name="packages"/>, a directory of package directories.</summary>
 	public static IReadOnlyList<string> PackagesIn(string packages) =>
 		[.. Directory.EnumerateDirectories(packages, "*" + Suffix)
-			.Where(directory => File.Exists(Path.Combine(directory, "package.yaml")))
+			.Where(directory => File.Exists(Path.Join(directory, "package.yaml")))
 			.Select(directory => Path.GetFileName(directory))
 			.Order(StringComparer.Ordinal)];
 
@@ -52,7 +52,7 @@ public static partial class HelpWikiPages
 		var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
 		var entries = new StringBuilder();
 
-		var path = Path.Combine(packages, package, "package.yaml");
+		var path = Path.Join(packages, package, "package.yaml");
 		var written = File.ReadAllText(path);
 		var cut = written.IndexOf(Marker, StringComparison.Ordinal);
 		if (cut < 0)
@@ -86,24 +86,24 @@ public static partial class HelpWikiPages
 	/// <summary>The files on disk that differ from <paramref name="output"/>, or that it no longer has.</summary>
 	public static IReadOnlyList<string> Differences(string packages, HelpWikiOutput output)
 	{
-		var root = Path.Combine(packages, output.Package);
+		var root = Path.Join(packages, output.Package);
 		var changed = output.Files
-			.Where(file => !File.Exists(Path.Combine(root, file.Key)) || File.ReadAllText(Path.Combine(root, file.Key)) != file.Value)
+			.Where(file => !File.Exists(Path.Join(root, file.Key)) || File.ReadAllText(Path.Join(root, file.Key)) != file.Value)
 			.Select(file => file.Key);
 		return [.. changed.Concat(Leftovers(root, output)).Order(StringComparer.Ordinal)];
 	}
 
 	public static void Write(string packages, HelpWikiOutput output)
 	{
-		var root = Path.Combine(packages, output.Package);
+		var root = Path.Join(packages, output.Package);
 		foreach (var leftover in Leftovers(root, output))
 		{
-			File.Delete(Path.Combine(root, leftover));
+			File.Delete(Path.Join(root, leftover));
 		}
 
 		foreach (var (file, text) in output.Files)
 		{
-			var path = Path.Combine(root, file);
+			var path = Path.Join(root, file);
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			File.WriteAllText(path, text);
 		}
@@ -112,7 +112,7 @@ public static partial class HelpWikiPages
 	/// <summary>Pages in <c>wiki/</c> of topics that are gone. Hand-written pages are in <c>pages/</c>.</summary>
 	private static IEnumerable<string> Leftovers(string root, HelpWikiOutput output)
 	{
-		var directory = Path.Combine(root, "wiki");
+		var directory = Path.Join(root, "wiki");
 		return Directory.Exists(directory)
 			? Directory.EnumerateFiles(directory, "*.md").Select(file => $"wiki/{Path.GetFileName(file)}").Where(file => !output.Files.ContainsKey(file)).ToList()
 			: [];
@@ -122,12 +122,12 @@ public static partial class HelpWikiPages
 	private static string SystemOf(string packages, string package)
 	{
 		var system = package[..^Suffix.Length];
-		return Directory.Exists(Path.Combine(packages, system)) ? system : package[..^"-wiki".Length];
+		return Directory.Exists(Path.Join(packages, system)) ? system : package[..^"-wiki".Length];
 	}
 
 	private static PackageManifest Manifest(string packages, string package)
 	{
-		var path = Path.Combine(packages, package, "package.yaml");
+		var path = Path.Join(packages, package, "package.yaml");
 		return new PackageManifestService().ParseManifest(File.ReadAllText(path)) switch
 		{
 			ParsedPackageManifest parsed => parsed.Manifest,
@@ -141,7 +141,7 @@ public static partial class HelpWikiPages
 	/// </summary>
 	private static (string Source, string Ref) Registration(string packages, string system, PackageManifest manifest)
 	{
-		var help = Path.Combine(packages, system + "-help", "package.yaml");
+		var help = Path.Join(packages, system + "-help", "package.yaml");
 		var from = File.Exists(help) ? Manifest(packages, system + "-help") : manifest;
 		var candidates = from.Objects.SelectMany(entry => entry.Attributes)
 			.Where(attribute => attribute.Key.StartsWith("SRC`", StringComparison.Ordinal))

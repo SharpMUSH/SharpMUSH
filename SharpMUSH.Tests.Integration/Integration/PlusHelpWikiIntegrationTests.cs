@@ -201,6 +201,34 @@ public class PlusHelpWikiIntegrationTests
 		}
 	}
 
+	/// <summary>A topic staff locked while it was built in keeps its lock when its text moves to a page.</summary>
+	[Test]
+	public async Task ABuiltInTopicsLockMovesToItsPage()
+	{
+		var word = TestIsolationHelpers.GenerateUniqueName("Hm").ToLowerInvariant().Replace("_", "");
+		try
+		{
+			await InstallAsync();
+			var bea = await Player("HwMoveBea");
+			var staff = await Player("HwMoveStaff", wizard: true);
+			await As(staff, "+config/add help/builtin=game");
+			await Assert.That(await As(staff, $"+help/write {word}=Built in text.")).DoesNotContain("wiki page");
+			await As(staff, $"+help/restrict {word}=flag^wizard");
+			await As(staff, "+config/reset help/builtin");
+
+			await As(staff, $"+help/write {word}=Page text.");
+
+			await Assert.That(await God($"think wiki(help:{word},lock)")).IsEqualTo("FLAG^WIZARD");
+			await Assert.That(await As(bea, $"+help {word}")).Contains("No local topic");
+			await Assert.That(await As(staff, $"+help {word}")).Contains("Page text.");
+		}
+		finally
+		{
+			await God($"@wiki/delete/quiet help:{word}");
+			await UninstallAsync();
+		}
+	}
+
 	/// <summary>Any key @lock takes locks a page, and the pages of the topics below it, for players and for web visitors.</summary>
 	[Test]
 	public async Task ALockCoversTheTopicsBelowIt()
