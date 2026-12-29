@@ -226,7 +226,7 @@ public class InfoIntegrationTests
 			await Assert.That(await As(ann, "+spell Spark=Lights a candle.")).Contains("Your spell Spark is saved.");
 			await Assert.That(await As(ann, "+magic")).Contains("Spells").And.Contains("Spark").And.DoesNotContain("Rank");
 			await Assert.That(await As(ann, "+info")).DoesNotContain("Spark");
-			await Assert.That(await As(ann, "+spell/value Spark=2")).Contains("Only staff set the rank of a file.");
+			await Assert.That(await As(ann, "+spell/value Spark=2")).Contains("Only staff set the rank of a spell.");
 			await Assert.That(await As(staff, $"+spells/value {ann.Name}/Spark=2")).Contains("Spark has rank +2 now.");
 			await Assert.That(await As(ann, "+spell")).Contains("Rank").And.Contains("+2");
 			await Assert.That(await As(staff, $"+spell/lockall {ann.Name}")).Contains($"1 of {ann.Name}'s Spells is locked: only staff change it now.");
@@ -289,6 +289,7 @@ public class InfoIntegrationTests
 			await Assert.That(await God($"think get([loc(#{ann.DbRef.Number})]/NOTES`KEPT`1`TEXT)")).IsEqualTo("Sticks.");
 			await Assert.That(await As(ann, "+note here/Door")).Contains("Sticks.");
 			await Assert.That(await As(ann, "+note cellar/Door")).Contains("There is no room called 'cellar'.");
+			await Assert.That(await God($"think u({info}/API`FILES,note,#{ann.DbRef.Number})")).IsEmpty().Because("a character holds no room notes");
 			await God($"@tel #{bo.DbRef.Number}=loc(#{ann.DbRef.Number})");
 			await Assert.That(await As(bo, "+note Door")).Contains("Sticks.");
 			await Assert.That(await As(bo, "+note Door=Open.")).Contains("You may not change the files of");

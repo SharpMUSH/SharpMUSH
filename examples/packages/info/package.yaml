@@ -495,21 +495,22 @@ objects:
         value: |-
           get(u(%!/FUN`KIND`PATH,%0))
         flags: [funsyntax]
-      # %0 a command word, %1 a character: the ids of the files %# may read, in the order +<word> lists them.
+      # %0 a command word, %1 what holds the files, as +<word> takes it: the ids of the files %# may read, in the order
+      # +<word> lists them. Nothing when %1 holds no files of that kind.
       API`FILES:
         value: |-
-          localize(u(%!/FUN`API`USE,%0,%1)[if(u(%!/FUN`FILE`CANREAD),u(%!/FUN`FILE`IDS))])
+          localize(u(%!/FUN`API`USE,%0,%1)[if(cand(strlen(%q<file_target>),u(%!/FUN`FILE`CANREAD)),u(%!/FUN`FILE`IDS))])
         flags: [funsyntax]
       # %0 a command word, %1 a character, %2 a typed name or place in the list: the id of that file.
       API`FIND:
         value: |-
-          localize(u(%!/FUN`API`USE,%0,%1)[if(u(%!/FUN`FILE`CANREAD),u(%!/FUN`FILE`FIND,%2))])
+          localize(u(%!/FUN`API`USE,%0,%1)[if(cand(strlen(%q<file_target>),u(%!/FUN`FILE`CANREAD)),u(%!/FUN`FILE`FIND,%2))])
         flags: [funsyntax]
       # %0 a command word, %1 a character, %2 an id, %3 a leaf: NAME, TEXT, SUMMARY, VALUE, ORDER, SET, BY, LOCKED.
       # The text is never evaluated.
       API`LEAF:
         value: |-
-          localize(u(%!/FUN`API`USE,%0,%1)[if(u(%!/FUN`FILE`CANREAD),u(%!/FUN`FILE`LEAF,%2,%3))])
+          localize(u(%!/FUN`API`USE,%0,%1)[if(cand(strlen(%q<file_target>),u(%!/FUN`FILE`CANREAD)),u(%!/FUN`FILE`LEAF,%2,%3))])
         flags: [funsyntax]
       # %0 a text or summary API`LEAF gave: as a file's card shows it, Markdown or not.
       API`SHOWN:
@@ -886,7 +887,7 @@ objects:
       # +info/value [<player>/]<file>[|<file>...]=<number>: staff, for a kind whose files have a number.
       INC`FILE`VALUE:
         value: |-
-          @assert strlen(%q<file_value>)=@pemit %#=notice(INFO,+%q<cmd_word> has no /value switch.[u(%!/FUN`HINT,SWITCHES,%q<cmd_topic>)],warn); @assert %q<viewer_is_staff>=@pemit %#=notice(INFO,Only staff set the [lcstr(%q<file_value>)] of a file.,error); @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/value <[firstof(%q<file_on>,player)]>/<file>=<number>,warn); @assert cor(not(strlen(%q<cmd_right_side>)),isint(%q<cmd_right_side>))=@pemit %#=notice(INFO,The [lcstr(%q<file_value>)] is a whole number.,warn); think setq(value_number,if(strlen(%q<cmd_right_side>),add(0,%q<cmd_right_side>))); @include %!/INC`FILE`WHO; @dolist/inline/nobreak/delimit | %q<file_typed>={think setq(file_typed,trim(##)); @include %!/INC`FILE`VALUE`ONE}
+          @assert strlen(%q<file_value>)=@pemit %#=notice(INFO,+%q<cmd_word> has no /value switch.[u(%!/FUN`HINT,SWITCHES,%q<cmd_topic>)],warn); @assert %q<viewer_is_staff>=@pemit %#=notice(INFO,Only staff set the [lcstr(%q<file_value>)] of [art(%q<file_noun>)] %q<file_noun>.,error); @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/value <[firstof(%q<file_on>,player)]>/<file>=<number>,warn); @assert cor(not(strlen(%q<cmd_right_side>)),isint(%q<cmd_right_side>))=@pemit %#=notice(INFO,The [lcstr(%q<file_value>)] is a whole number.,warn); think setq(value_number,if(strlen(%q<cmd_right_side>),add(0,%q<cmd_right_side>))); @include %!/INC`FILE`WHO; @dolist/inline/nobreak/delimit | %q<file_typed>={think setq(file_typed,trim(##)); @include %!/INC`FILE`VALUE`ONE}
         flags: [cmdsyntax]
       INC`FILE`VALUE`ONE:
         value: |-
