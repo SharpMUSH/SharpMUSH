@@ -17,7 +17,7 @@ namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
-	[SharpCommand(Name = "@SNAPSHOT", Switches = ["CAPTURE", "LIST", "PREVIEW", "RESTORE", "RESOLVE", "LOCKS", "FLAGS", "NAME"],
+	[SharpCommand(Name = "@SNAPSHOT", Output = CommandOutput.Value, Switches = ["CAPTURE", "LIST", "PREVIEW", "RESTORE", "RESOLVE", "LOCKS", "FLAGS", "NAME"],
 		Behavior = CB.Default | CB.EqSplit | CB.Switches | CB.NoGagged, MinArgs = 1, MaxArgs = 2,
 		ParameterNames = ["object", "description or snapshot-id,preview-token"])]
 	public async ValueTask<Option<CallState>> Snapshot(IMUSHCodeParser parser, SharpCommandAttribute command)
@@ -46,13 +46,19 @@ public partial class Commands
 			target, LocateFlags.All, async obj =>
 			{
 				MString output;
+				// What %> holds: the ids or token a snapshot function would return, or nothing.
+				var value = "";
 				try
 				{
 					var switches = parser.CurrentState.Switches;
 					var rhs = parser.CurrentState.ArgumentList.TryGet(1, out var argument) ? argument.Message.ToPlainText() : "";
 					var operations = switches.Where(s => s is "CAPTURE" or "LIST" or "PREVIEW" or "RESTORE" or "RESOLVE").ToArray();
 					if (operations.Length != 1) throw new SnapshotOperationException("invalid", "Choose one of /capture, /list, /preview, /restore or /resolve.");
-					if (operations[0] == "CAPTURE") output = MarkupText.Plain("Captured snapshot " + (await snapshots.CaptureAsync(actor, obj.Object().DBRef, rhs, ct: cancellationToken)).Id);
+					if (operations[0] == "CAPTURE")
+					{
+						value = (await snapshots.CaptureAsync(actor, obj.Object().DBRef, rhs, ct: cancellationToken)).Id;
+						output = MarkupText.Plain("Captured snapshot " + value);
+					}
 					else if (operations[0] == "RESOLVE")
 					{
 						await snapshots.ResolveRecoveryAsync(actor, obj.Object().DBRef, rhs, cancellationToken);
@@ -61,7 +67,11 @@ public partial class Commands
 					else
 					{
 						var history = await snapshots.ListAsync(actor, obj.Object().DBRef, cancellationToken);
-						if (operations[0] == "LIST") output = SnapshotListing(obj.Object(), history);
+						if (operations[0] == "LIST")
+						{
+							output = SnapshotListing(obj.Object(), history);
+							value = string.Join(' ', history.Snapshots.Select(snapshot => snapshot.Id));
+						}
 						else
 						{
 							var parts = rhs.Split(',', 2);
@@ -71,19 +81,25 @@ public partial class Commands
 							{
 								var preview = await snapshots.PreviewAsync(actor, obj.Object().DBRef, saved.Id, selection, cancellationToken);
 								output = SnapshotPreviewListing(preview);
+								value = preview.Token;
 							}
 							else
 							{
 								if (parts.Length != 2) throw new SnapshotOperationException("invalid", "Restore requires snapshot-id,preview-token.");
 								var result = await snapshots.RestoreAsync(actor, obj.Object().DBRef, saved.Id, selection, parts[1], cancellationToken);
 								output = MarkupText.Plain(result.Completed ? "Restored. Recovery snapshot: " + result.RecoverySnapshotId : result.Error!);
+								value = result.Completed ? result.RecoverySnapshotId : "#-1 " + result.Error;
 							}
 						}
 					}
 				}
-				catch (SnapshotOperationException ex) { output = MarkupText.Plain("#-1 " + ex.Message); }
+				catch (SnapshotOperationException ex)
+				{
+					value = "#-1 " + ex.Message;
+					output = MarkupText.Plain(value);
+				}
 				await NotifyService.Notify(executor, output);
-				return new CallState(output);
+				return new CallState(value);
 			});
 	}
 
