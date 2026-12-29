@@ -1144,6 +1144,30 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ADepthPictureThatStartsTooFarBackStillPutsTheFootOnTheGround()
+	{
+		// An upright wall under a flat roof, right in the first picture and six pixels too far back in the second.
+		static byte[] Depth(uint start) => TileMapFixture.Png(14, 14, (_, y) => (start + (uint)Math.Max(0, 4 - y)) * 0x010101);
+		var (right, sunk) = (await WithHouseAsync("depth: t/house-depth.png", Depth(0)), await WithHouseAsync("depth: t/house-depth.png", Depth(6)));
+
+		await Assert.That(sunk.Covers.Single(cover => cover.Back is not null).Back!.Pixels).IsEquivalentTo(right.Covers.Single(cover => cover.Back is not null).Back!.Pixels, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task AnObjectThatBobsMovesForwardByTheSameInEveryFrame()
+	{
+		// Two frames of a boat whose lowest row is at the bottom in the first and one row higher in the second, five pixels too far back.
+		var set = await WithHouseAsync("frames: 2, depth: t/house-depth.png", TileMapFixture.Png(14, 28, (_, _) => 0x050505),
+			TileMapFixture.Png(14, 28, (_, y) => y is > 3 and < 14 or > 16 and < 27 ? TileMapFixture.House : null));
+
+		var back = set.Covers.Single(cover => cover.Back is not null).Back!;
+
+		await Assert.That(back.At(3, 13)).IsEqualTo(1);
+		await Assert.That(back.At(3, 26)).IsEqualTo(1);
+		await Assert.That(back.At(3, 27)).IsEqualTo(0);
+	}
+
+	[Test]
 	[Arguments(5, 8)]
 	[Arguments(0, 13)]
 	public async Task TheSidesUnderAWideTopAreAsDeepAsWhatHoldsItUp(int first, int last)
