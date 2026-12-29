@@ -352,6 +352,12 @@ public record LimitOptions(
 	/// <summary>Default elapsed execution limit, in milliseconds, including asynchronous I/O.</summary>
 	public const uint DefaultQueueEntryCpuTime = 2000;
 
+	/// <summary>Default longest attribute value on an object a wizard owns, in bytes (2 MiB).</summary>
+	public const uint DefaultMaxWizardAttributeValueLength = 2097152;
+
+	[SharpConfig(Name = "max_wizard_attribute_value_length", Category = "Limit", Description = "Maximum byte length for attribute values on objects owned by a wizard. If max_attribute_value_length is larger, that is used instead", Group = "Database", Order = 4, Min = 100, Max = 5242880)]
+	public uint MaxWizardAttributeValueLength { get; init; } = DefaultMaxWizardAttributeValueLength;
+
 	[SharpConfig(Name = "global_queue_limit", Category = "Limit", Description = "Maximum admitted jobs across all queues, including running jobs", Group = "Performance", Order = 9, Min = 1, Max = 1000000)]
 	public uint GlobalQueueLimit { get; init; } = 10000u;
 

@@ -74,7 +74,7 @@ public static partial class ErrorMessages
 		public const string AttrSetPermissions = "#-1 NO PERMISSION TO SET ATTRIBUTE";
 		/// <summary>PennMUSH <c>do_set_atr</c> on <c>AE_BADNAME</c>.</summary>
 		public const string AttrBadName = "That's not a good name for an attribute.";
-		/// <summary>A value longer than <c>max_attribute_value_length</c> bytes.</summary>
+		/// <summary>A value longer than <c>max_attribute_value_length</c> bytes, or <c>max_wizard_attribute_value_length</c> on a wizard's object.</summary>
 		public const string AttrValueTooLong = "#-1 ATTRIBUTE VALUE TOO LONG";
 		/// <summary>A new attribute that would take its object past <c>max_attrs_per_obj</c>.</summary>
 		public const string TooManyAttributes = "#-1 TOO MANY ATTRIBUTES";

@@ -49,6 +49,31 @@ public class CharactersPageD1Tests : TrackingBunitContext
 		await Assert.That(cut.Find("#character-search").GetAttribute("value")).IsEqualTo("ilsa");
 	}
 
+	/// <summary>
+	/// A game with thousands of characters: the first 300 are drawn, and more each time the end of them is reached. The
+	/// count and the search cover all of them.
+	/// </summary>
+	[Test]
+	public async Task ALongDirectory_IsDrawnInParts()
+	{
+		_fake.Characters = System.Text.Json.JsonSerializer.Serialize(Enumerable.Range(1, 700).Select(n =>
+			new { name = $"Player {n:000}", objid = $"#{n}:1700000000000", created = 1700000000000, category = "", image = "" }));
+		var cut = RenderAt("/characters");
+		await Assert.That(cut.Find(".kit-page-desc").TextContent).Contains("700");
+		await Assert.That(Names(cut).Count).IsEqualTo(300);
+
+		await cut.Find(".char-more button").ClickAsync();
+		await Assert.That(Names(cut).Count).IsEqualTo(600);
+		await cut.FindComponent<SharpMUSH.Client.Components.Characters.MoreAsSeen>().Instance.InView(true);
+		await Assert.That(Names(cut).Count).IsEqualTo(700);
+		await Assert.That(cut.FindAll(".char-more").Count).IsEqualTo(0);
+
+		await cut.Find("#character-search").InputAsync("Player 699");
+		await Assert.That(Names(cut)).IsEquivalentTo(new[] { "Player 699" });
+		await cut.Find("#character-search").InputAsync("");
+		await Assert.That(Names(cut).Count).IsEqualTo(300);
+	}
+
 	[Test]
 	public async Task TheDirectory_IsAPlainHeaderAndPortraitTiles()
 	{

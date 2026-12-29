@@ -646,6 +646,12 @@ internal static class EngineRegistration
 				CompactionPercentage = 0.25,
 			}))
 			.AsKeyedServiceByCacheName();
+
+		// The answers @respond/cache keeps, bounded by their size in bytes.
+		services.AddFusionCache(HttpResponseCache.CacheName)
+			.WithMemoryCache(_ => new MemoryCache(new MemoryCacheOptions { SizeLimit = HttpResponseCache.MaxBytes }))
+			.AsKeyedServiceByCacheName();
+		services.AddSingleton<HttpResponseCache>();
 		services.AddQuartz(x =>
 		{
 			x.UseInMemoryStore();
