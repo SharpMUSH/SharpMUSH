@@ -25,6 +25,9 @@ Two version numbers matter:
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
+- A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.
+- Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
+  Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 
 ## [1.3.1] - 2026-12-28
 

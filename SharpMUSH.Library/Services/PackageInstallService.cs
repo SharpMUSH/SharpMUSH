@@ -59,7 +59,13 @@ public partial class PackageInstallService(
 		? origin.Roles
 		: throw new InvalidOperationException("Package writes need the world's own transaction factory.");
 
-	private ValueTask<PackageWriteTransaction> BeginWritesAsync(CancellationToken cancellationToken)
+	private async ValueTask<PackageWriteTransaction> BeginWritesAsync(CancellationToken cancellationToken)
+	{
+		await ReconcileManagerAsync([], cancellationToken);
+		return await OpenWritesAsync(cancellationToken);
+	}
+
+	private ValueTask<PackageWriteTransaction> OpenWritesAsync(CancellationToken cancellationToken)
 	{
 		if (transactions is not PackageWriteTransactionFactory origin)
 		{

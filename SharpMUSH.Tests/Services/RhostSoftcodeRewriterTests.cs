@@ -16,6 +16,7 @@ public class RhostSoftcodeRewriterTests
 	[Arguments("think %<091>x%<093>", "think \\[x\\]")]
 	[Arguments("think 100%<037>", "think 100\\%")]
 	[Arguments("think %<u00e9>t%<U00E9>", "think été")]
+	[Arguments("think %<u1f98b>", "think 🦋")]
 	[Arguments("think %<007>", "think [chr(7)]")]
 	public async Task WritesTheCharacter(string body, string expected)
 	{
@@ -30,6 +31,8 @@ public class RhostSoftcodeRewriterTests
 	[Test]
 	[Arguments("think %<300>")]
 	[Arguments("think %<65>")]
+	[Arguments("think %<ud800>")]
+	[Arguments("think %<u110000>")]
 	[Arguments("think %<abc>")]
 	public async Task LeavesWhatIsNotACharacterCode(string body)
 	{
