@@ -22,6 +22,12 @@ Two version numbers matter:
 - A package's wiki pages can be listed in the collection of a package it depends on, with `wiki_collection` in its manifest
   (package format 1.36).
 - `/quiet` leaves out the "done" line of `@wiki/edit`, `/append`, `/delete` and `/require` too.
+- A lock can decide who sees a linked Discord channel: `@discord/restrict <channel id>=<lock>`, `@discord/link <channel
+  id>=<lock>`, or "Who sees it" on the portal's Discord page. Discord members see the channel while one of their
+  characters passes the lock, and nothing is posted there until it is hidden from everyone else.
+- The bot can create Discord channels in a category staff choose, and delete the ones it created: `@discord/category`,
+  `@discord/create <name>[=<lock>]` and `@discord/delete <channel id>=<name>`, or "New channels" on the portal's Discord
+  page. A channel created with a lock is hidden from the start. The bot needs the Manage Channels permission.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
   every player without one of their own.

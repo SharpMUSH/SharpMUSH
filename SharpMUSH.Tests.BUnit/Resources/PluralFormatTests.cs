@@ -140,6 +140,7 @@ public class PluralFormatTests
 		["label"] = "OOC",
 		["bot"] = "Sharpie",
 		["servers"] = 2,
+		["members"] = 2,
 		["keys"] = 2,
 		["leads"] = 2,
 		["escape"] = "/",
