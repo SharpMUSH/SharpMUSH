@@ -9,7 +9,7 @@ ARG SHARPMUSH_IMAGE_TAG=latest
 FROM sharpmush/sharpmush-server:${SHARPMUSH_IMAGE_TAG} AS server
 FROM sharpmush/sharpmush-socketserver:${SHARPMUSH_IMAGE_TAG} AS connection
 FROM sharpmush/sharpmush-renderer:${SHARPMUSH_IMAGE_TAG} AS renderer
-FROM nats:2.10-alpine AS nats
+FROM nats:2.14-alpine AS nats
 FROM caddy:2-alpine AS caddy
 
 # The edge: Caddy, NATS and the connection server, which hold every player's socket. A split game

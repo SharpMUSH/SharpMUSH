@@ -79,7 +79,7 @@ existing durable consumer keeps its position, so a restart resumes where it stop
 | Payload empty or not the registered type | terminate (`AckTerminate`), never run |
 | Handler throws `RetryableMessageException` | retried in place with doubling backoff (`HandlerRetryDelay`, 250 ms) up to `HandlerMaxAttempts` (3) runs, sending in-progress so the broker does not redeliver meanwhile; then terminate |
 | Handler throws anything else | terminate after one run |
-| A sequence this process already finished arrives again | ACK without running the handler |
+| A message this process already finished arrives again (same sequence and stored time) | ACK without running the handler |
 
 Retrying is opt-in. Only the handler knows whether it failed before doing anything; a handler that
 may have queued a command or sent output must not be run again, so an ordinary exception is
@@ -97,10 +97,37 @@ can hold its subject. A terminated message is removed from an interest stream an
   was never sent is handled twice. That window is the time between a handler returning and its ACK
   reaching the broker.
 - **A lost ACK on a live process** (broker reconnect) is recognised: the consumer remembers the last
-  4 096 stream sequences it finished per durable consumer and acknowledges a redelivery of one without
-  running the handler. The memory is per process, so it does not span a restart.
+  4 096 messages it finished per durable consumer, by sequence and stored time, and acknowledges a
+  redelivery of one without running the handler. The memory is per process, so it does not span a restart.
 - **A full bus stream** refuses new work. The publisher sees the failure; nothing already queued is
   lost.
+
+## Power loss
+
+One broker has no replica, so its disk is the only copy. JetStream writes through the operating system's
+cache and forces it to the disk every `sync_interval`. A machine that loses power, or a VPS its host stops
+without a shutdown, loses what was not synced.
+
+On a bus stream that can be more than the newest messages. The stream is empty while its consumers keep up,
+so its last sequence number is held only in small files that are rewritten all the time, and the broker can
+come back with the stream numbered from an earlier point, or from 0. The durable consumers' positions are
+stored apart and can survive. A consumer waiting for message 500 747 on a stream that restarted at 1
+receives nothing, while every publication is accepted: the site answers, sockets open, and no input
+reaches the engine.
+
+Three things prevent that:
+
+| Layer | What it does |
+|---|---|
+| `sync_interval: 1s` in `nats.conf` | bounds the loss to about the last second, the numbering included |
+| NATS 2.14 | resets a consumer that is ahead of its stream when the broker starts; 2.10, which SharpMUSH shipped before, only logs it |
+| `NatsBrokerMonitor` | finds a consumer ahead of its stream at startup and every `MonitorInterval` (30 s), whatever the broker's version, and moves the stream's numbering past it |
+
+The monitor's repair discards what was published to that stream since the loss. Those are commands and
+connection events nobody read; running them minutes late would be worse than dropping them.
+
+After a repair by the broker, sequence numbers are given out a second time. The consumer therefore knows a
+finished message by its sequence and the time it was stored, not by the sequence alone.
 
 ## Browser replay reads
 
@@ -170,6 +197,7 @@ On the `SharpMUSH` meter (Prometheus `/metrics` on both hosts):
 | `sharpmush.messaging.handler.terminal_failures` | terminated messages, by `consumer` and `reason` |
 | `sharpmush.messaging.handler.duplicates` | redeliveries acknowledged without running again |
 | `sharpmush.messaging.subscription.dropped` | core messages the server's portal bridge dropped because a subscription's buffer (16,384) was full, by `subscription` (the subscribed subject) |
+| `sharpmush.messaging.stream.rewinds` | streams found numbered behind their own consumers and repaired, by `stream` (see "Power loss") |
 | `sharpmush.messaging.stream.bytes` / `.messages` / `.max_bytes` | per stream, every `MonitorInterval` (30 s) |
 | `sharpmush.messaging.consumer.pending` / `.ack_pending` / `.redelivered` | per durable consumer |
 | `sharpmush.messaging.jetstream.storage.used` / `.available` | the account's file storage against `max_file_store` |
