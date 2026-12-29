@@ -79,7 +79,7 @@ python3 .github/scripts/release_preflight.py 1.0.0
 Replace `1.0.0` with the intended version, without `v`. It must match `SharpMUSHVersion` and
 have exactly one nonempty changelog section, and no help topic may still say `"since": "unreleased"`
 (or `<!-- since: unreleased -->`): the release commit sets each to the version. The `checks` job runs on PRs and `main` using
-the declared engine version. Its manual workflow accepts the intended version and records the
+the declared engine version. The manual **Release preflight** workflow accepts the intended version and records the
 checked commit SHA; run it on the candidate branch before publishing. Normal PR CI cannot infer
 a future tag chosen in the release UI: a green check for one version does not authorize another.
 Publish only the exact checked commit; if the branch advances, check the new candidate again.
