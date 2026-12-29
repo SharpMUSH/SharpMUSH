@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.23.3
+version: 1.24.0
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -418,6 +418,16 @@ objects:
       # Switch spellings from AnomalyJobs and Volund that mean a switch with another name here.
       # /add and /comment are staff-only notes, /tag watches, /revive reopens, /bucket moves, /esc sets the
       # priority. approve, deny, complete and cancel share one routine.
+      DATA`ALIAS`STAFFCOMMENT: |-
+        note
+      DATA`ALIAS`PENDING: |-
+        list
+      DATA`ALIAS`BUCKETALL: |-
+        list
+      DATA`ALIAS`FINISHED: |-
+        old
+      DATA`ALIAS`BUCKETFINISHED: |-
+        old
       DATA`ALIAS`ADD: |-
         note
       DATA`ALIAS`COMMENT: |-
@@ -492,7 +502,7 @@ objects:
       CMD`BUCKET:
         value: |-
           $(?is)^\+buckets?(/\S*)?(?\: +(.*))?$: think u({{jobs}}/FUN`COMMAND`PARSE,%1,%2)[setq(cmd_switch_matched,u({{jobs}}/FUN`SWITCH`MATCH,%q<cmd_switch>,BUCKET))]; @assert cor(not(strlen(%q<cmd_switch>)),strlen(%q<cmd_switch_matched>))=@pemit %#=notice(JOBS,uargs({{jobs}}/FUN`ERROR`SWITCH,switch,%q<cmd_switch>,kind,BUCKET,command,+bucket,topic,buckets),warn); @assert not(strlen(%q<cmd_page>))=@pemit %#=notice(JOBS,+bucket takes no page number.,warn); think setqm(cmd_switch,%q<cmd_switch_matched>,
-          cmd_route,firstof(%q<cmd_switch>,if(strlen(%q<cmd_argument>),info,list))); @include {{jobs}}/INC`BUCKET`%q<cmd_route>
+          cmd_route,u({{jobs}}/FUN`BUCKET`ROUTE,%q<cmd_switch>)); @include {{jobs}}/INC`BUCKET`%q<cmd_route>
         flags: [REGEXP]
 
       # ---- parsing --------------------------------------------------------------
@@ -518,21 +528,30 @@ objects:
         if(cand(gte(strlen(%0),3),regmatch(%0,^\[a-z\]+$)),switch(1,strmatch(softcode,%0*),softcode,strmatch(markdown,%0*),markdown,))
       # Every switch of +job (JOB) and +bucket (BUCKET), the AnomalyJobs and Volund spellings included.
       DATA`SWITCHES`JOB: |-
-        act add addhelper all approve assign audit brief bucket cancel catchup check claim comment complete create delete deny due edit esc format from held hold last list mail merge mine name new next note old options overdue player priority query read remhelper reopen reply revert revive scan scene search source state status tag trans uncheck unclaim untag unwatch view watch who
+        act add addhelper all approve assign audit brief bucket cancel catchup check claim comment complete create delete deny due edit esc finished format from held hold last list mail merge mine name new next note old options overdue pending player priority query read remhelper reopen reply revert revive scan scene search source staffcomment state status tag trans unassign uncheck unclaim untag unwatch view watch who
       DATA`SWITCHES`BUCKET: |-
         create delete disable enable info list lock rename set
+      # Switches typed in full: nothing is short for them, so they change no other switch's short form.
+      DATA`SWITCHES`JOB`FULL: |-
+        bucketall bucketfinished
+      DATA`SWITCHES`BUCKET`FULL: |-
+        describe grant options revoke unlock
       # The switches of %1 (JOB or BUCKET) that switch %0 is a prefix of.
       FUN`SWITCH`LIKE: |-
         if(regmatch(%0,^\[a-z\]+$),squish(iter(get({{jobs}}/DATA`SWITCHES`%1),if(strmatch(%i0,%0*),%i0))))
       # The switch of %1 that %0 names: itself, or the one switch it is a prefix of, as PennMUSH takes a
-      # switch (/rep is /reply). Nothing when it names none or more than one.
+      # switch (/rep is /reply), or either with an s at its end (/locks). Nothing when it names none or
+      # more than one.
       FUN`SWITCH`MATCH: |-
-        switch(1,not(regmatch(%0,^\[a-z\]+$)),,t(member(get({{jobs}}/DATA`SWITCHES`%1),%0)),%0,eq(words(setr(switch_matches,u({{jobs}}/FUN`SWITCH`LIKE,%0,%1))),1),%q<switch_matches>,)
+        switch(1,not(regmatch(%0,^\[a-z\]+$)),,t(member(get({{jobs}}/DATA`SWITCHES`%1) [get({{jobs}}/DATA`SWITCHES`%1`FULL)],%0)),%0,eq(words(setr(switch_matches,u({{jobs}}/FUN`SWITCH`LIKE,%0,%1))),1),%q<switch_matches>,cand(gt(strlen(%0),3),not(words(%q<switch_matches>)),strmatch(%0,*s)),u({{jobs}}/FUN`SWITCH`MATCH,left(%0,dec(strlen(%0))),%1),)
       # %0 switch (a full name), %1 argument. The INC`JOB` routine to run. No switch reads a job when given
       # a number and lists otherwise; /all with a number reads a job with its log, and /audit without one
-      # lists the approvals waiting to be checked.
+      # lists the approvals waiting to be checked. /bucket moves a job when given one and lists a bucket otherwise.
       FUN`COMMAND`ROUTE: |-
-        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(strmatch(%0,all),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
+        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(strmatch(%0,all),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
+      # The INC`BUCKET` routine that +bucket/%0 runs.
+      FUN`BUCKET`ROUTE: |-
+        switch(%0,,if(strlen(%q<cmd_argument>),info,list),options,set,unlock,lock,%0)
       # A line a package adds to one of this object's messages: HINT`<message>, filling the jobs/hints slot, as
       # jobs-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
       # passed to it. Nothing when no package adds one, so the message stands without it.
@@ -574,6 +593,8 @@ objects:
         <#>
       DATA`USAGE`ASSIGN: |-
         <#>=<players and +roles>
+      DATA`USAGE`UNASSIGN: |-
+        <#>=<players and +roles>
       DATA`USAGE`WATCH: |-
         <#>
       DATA`USAGE`UNWATCH: |-
@@ -583,7 +604,7 @@ objects:
       DATA`USAGE`REMHELPER: |-
         <#>=<player>
       DATA`USAGE`DUE: |-
-        <#>=<date>, +<n>d or none
+        <#>=<date>, <n>d, <n>d <n>h or none
       DATA`USAGE`PRIORITY: |-
         <#>=low, normal or high
       DATA`USAGE`NAME: |-
@@ -734,7 +755,7 @@ objects:
         if(gt(setr(turnaround_days,firstof(get(%0/TURNAROUND),0)),0),add(secs(),mul(%q<turnaround_days>,86400)))
       # none, +<n>h, +<n>d, +<n>w, or a date convtime() reads. Seconds, none, or #-1.
       FUN`DUE`PARSE: |-
-        setq(due_typed,edit(trim(lcstr(%0)),+,,%b,))[switch(1,t(match(none clear,%q<due_typed>)),none,cand(isint(left(%q<due_typed>,dec(strlen(%q<due_typed>)))),match(h d w,right(%q<due_typed>,1))),add(secs(),mul(left(%q<due_typed>,dec(strlen(%q<due_typed>))),switch(right(%q<due_typed>,1),h,3600,w,604800,86400))),isint(setr(due_converted,convtime(%0))),%q<due_converted>,#-1)]
+        setq(due_typed,edit(trim(lcstr(%0)),+,,%b,))[switch(1,t(match(none clear,%q<due_typed>)),none,cand(isint(left(%q<due_typed>,dec(strlen(%q<due_typed>)))),match(h d w,right(%q<due_typed>,1))),add(secs(),mul(left(%q<due_typed>,dec(strlen(%q<due_typed>))),switch(right(%q<due_typed>,1),h,3600,w,604800,86400))),t(regmatch(%q<due_typed>,^\(\[0-9\]+\[wdhm\]\)+$)),add(secs(),stringsecs(regeditall(%q<due_typed>,\(\[wdhm\]\),$1%b))),isint(setr(due_converted,convtime(%0))),%q<due_converted>,#-1)]
       FUN`PRIORITY`PARSE: |-
         switch(lcstr(trim(%0)),low,low,green,low,normal,normal,yellow,normal,high,high,red,high,)
       FUN`OUTCOME`HOOK: |-
@@ -1013,6 +1034,9 @@ objects:
         @assert %q<actor_is_staff>=@pemit %#=notice(JOBS,Only staff who work the [name(%q<job_bucket>)] bucket can do that.,error)
       INC`NEED`ADMIN: |-
         @assert u({{jobs}}/FUN`IS`ADMIN,%#)=@pemit %#=notice(JOBS,Only a Job Admin can do that.,error)
+      # Sets %q<handler_list> to the players and roles named in %q<cmd_right_side>, as FUN`HANDLER`ATTRIBUTE takes them.
+      INC`NEED`HANDLERS: |-
+        think setq(handler_list,iter(edit(%q<cmd_right_side>,chr(44),%b),if(strmatch(%i0,+*),if(valid(rolename,lcstr(rest(%i0,+))),role:[lcstr(rest(%i0,+))],#-1),firstof(u({{jobs}}/FUN`PERSON`FIND,%i0,%#),#-1)))); @assert not(member(%q<handler_list>,#-1))=@pemit %#=notice(JOBS,Name players by name and roles as +<role>.,warn)
       # A closed job: staff are pointed at /reopen, and its filer or a helper at a reply while one still opens it.
       INC`NEED`OPEN: |-
         @assert not(strmatch(get(%q<job_object>/JOB`STATE),closed))=@pemit %#=notice(JOBS,Job %q<job_number> is closed.[switch(1,%q<actor_is_staff>,%b+job/reopen %q<job_number> opens it again.,u({{jobs}}/FUN`CAN`REOPEN,%q<job_object>),%b+job/reply %q<job_number>=<text> opens it again.,)],warn)
@@ -1109,7 +1133,10 @@ objects:
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert hasattr(%q<job_object>,JOB`HANDLER`%q<actor_key>)=@pemit %#=notice(JOBS,You don't handle job %q<job_number>.,warn); @include/args {{jobs}}/INC`DO`CLAIM=handler,%q<actor>,add,0; @pemit %#=notice(JOBS,You no longer handle job %q<job_number>.,ok)
       # /assign <#>=<names>: replaces the handlers. +<role> assigns every holder of a role.
       INC`JOB`ASSIGN: |-
-        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(JOBS,+job/assign %q<job_number>=<players and +roles>,warn); think setq(handler_list,iter(edit(%q<cmd_right_side>,chr(44),%b),if(strmatch(%i0,+*),if(valid(rolename,lcstr(rest(%i0,+))),role:[lcstr(rest(%i0,+))],#-1),firstof(u({{jobs}}/FUN`PERSON`FIND,%i0,%#),#-1)))); @assert not(member(%q<handler_list>,#-1))=@pemit %#=notice(JOBS,Assign players by name and roles as +<role>.,warn); @dolist/inline lattr(%q<job_object>/JOB`HANDLER`*) [lattr(%q<job_object>/JOB`HROLE`*)]=&## %q<job_object>; @dolist/inline %q<handler_list>={@include/args {{jobs}}/INC`DO`CLAIM=handler,##,add,1}; @pemit %#=notice(JOBS,Job %q<job_number> is handled by [u({{jobs}}/FUN`HANDLER`NAMES,%q<job_object>,%#,HANDLER)].)
+        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(JOBS,+job/assign %q<job_number>=<players and +roles>,warn); @include {{jobs}}/INC`NEED`HANDLERS; @dolist/inline lattr(%q<job_object>/JOB`HANDLER`*) [lattr(%q<job_object>/JOB`HROLE`*)]=&## %q<job_object>; @dolist/inline %q<handler_list>={@include/args {{jobs}}/INC`DO`CLAIM=handler,##,add,1}; @pemit %#=notice(JOBS,Job %q<job_number> is handled by [u({{jobs}}/FUN`HANDLER`NAMES,%q<job_object>,%#,HANDLER)].)
+      # /unassign <#>=<names>: takes them off the handlers and leaves the rest.
+      INC`JOB`UNASSIGN: |-
+        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(JOBS,+job/unassign %q<job_number>=<players and +roles>,warn); @include {{jobs}}/INC`NEED`HANDLERS; think setq(handler_missing,squish(iter(%q<handler_list>,if(not(hasattr(%q<job_object>,u({{jobs}}/FUN`HANDLER`ATTRIBUTE,%i0))),%i0)))); @assert not(words(%q<handler_missing>))=@pemit %#=notice(JOBS,itemize(iter(%q<handler_missing>,u({{jobs}}/FUN`HANDLER`NAME,%i0),%b,|),|) [if(gt(words(%q<handler_missing>),1),don't,doesn't)] handle job %q<job_number>.,warn); @dolist/inline %q<handler_list>={@include/args {{jobs}}/INC`DO`CLAIM=handler,##,add,0}; @pemit %#=notice(JOBS,Job %q<job_number> is handled by [u({{jobs}}/FUN`HANDLER`NAMES,%q<job_object>,%#,HANDLER)].,ok)
       # /watch, and /tag: told of every change without handling it.
       INC`JOB`WATCH: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; &JOB`WATCHER`%q<actor_key> %q<job_object>=secs(); @pemit %#=notice(JOBS,You watch job %q<job_number>.,ok)
@@ -1122,7 +1149,7 @@ objects:
       INC`JOB`REMHELPER: |-
         @include {{jobs}}/INC`NEED`JOB; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(JOBS,+job/%q<cmd_switch> %q<job_number>=<player>,warn); @assert strlen(setr(target_player,u({{jobs}}/FUN`PERSON`FIND,%q<cmd_right_side>,%#)))=@pemit %#=notice(JOBS,I don't know a player called %q<cmd_right_side>.,warn); @assert cor(%q<actor_is_staff>,strmatch(get(%q<job_object>/JOB`FILED`BY),%q<actor>),strmatch(%q<target_player>,%q<actor>))=@pemit %#=notice(JOBS,Only staff or whoever filed job %q<job_number> can remove helpers.,error); @assert hasattr(%q<job_object>,JOB`HELPER`[u({{jobs}}/FUN`PERSON`KEY,%q<target_player>)])=@pemit %#=notice(JOBS,name(%q<target_player>) is not a helper on job %q<job_number>.,warn); &JOB`HELPER`[u({{jobs}}/FUN`PERSON`KEY,%q<target_player>)] %q<job_object>; @include/args {{jobs}}/INC`DO`LOG=line,Helper removed: [name(%q<target_player>)].,code,helper; @pemit %#=notice(JOBS,name(%q<target_player>) is no longer a helper on job %q<job_number>.,ok)
       INC`JOB`DUE: |-
-        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert %q<cmd_has_equals>=@pemit %#=notice(JOBS,+job/due %q<job_number>=<date>\, +<n>d\, or none,warn); @assert not(strmatch(setr(due_time,u({{jobs}}/FUN`DUE`PARSE,%q<cmd_right_side>)),#-1))=@pemit %#=notice(JOBS,I can't read %q<cmd_right_side> as a date. Try +3d\, +12h or none.,warn); think setq(due_time,if(strmatch(%q<due_time>,none),,%q<due_time>)); @include/args {{jobs}}/INC`DO`DUE=due,%q<due_time>; @pemit %#=notice(JOBS,Job %q<job_number> is [if(strlen(%q<due_time>),due [u({{jobs}}/FUN`TIME`WHEN,%q<due_time>)],not due on any date)].,ok)
+        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert %q<cmd_has_equals>=@pemit %#=notice(JOBS,+job/due %q<job_number>=<date>\, <n>d\, <n>d <n>h\, or none,warn); @assert not(strmatch(setr(due_time,u({{jobs}}/FUN`DUE`PARSE,%q<cmd_right_side>)),#-1))=@pemit %#=notice(JOBS,I can't read %q<cmd_right_side> as a date. Try 3d\, 8d 5h or none.,warn); think setq(due_time,if(strmatch(%q<due_time>,none),,%q<due_time>)); @include/args {{jobs}}/INC`DO`DUE=due,%q<due_time>; @pemit %#=notice(JOBS,Job %q<job_number> is [if(strlen(%q<due_time>),due [u({{jobs}}/FUN`TIME`WHEN,%q<due_time>)],not due on any date)].,ok)
       # /priority, and /esc with green, yellow or red.
       INC`JOB`PRIORITY: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strlen(setr(priority_level,u({{jobs}}/FUN`PRIORITY`PARSE,%q<cmd_right_side>)))=@pemit %#=notice(JOBS,Priority is low\, normal or high \(or green\, yellow\, red\).,warn); @include/args {{jobs}}/INC`DO`PRIORITY=priority,%q<priority_level>; @pemit %#=notice(JOBS,Job %q<job_number> is [lcstr(%q<priority_level>)] priority.,ok)
@@ -1130,7 +1157,7 @@ objects:
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert cand(strlen(%q<cmd_right_side>),lte(strlen(%q<cmd_right_side>),80))=@pemit %#=notice(JOBS,A title is 1 to 80 characters.,warn); &JOB`TITLE %q<job_object>=%q<cmd_right_side>; @include/args {{jobs}}/INC`DO`LOG=line,Retitled.,code,name; @pemit %#=notice(JOBS,Job %q<job_number> is titled: %q<cmd_right_side>,ok)
       # /trans, and /bucket.
       INC`JOB`TRANS: |-
-        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strlen(setr(target_bucket,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_right_side>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_right_side>.,warn); @assert not(strmatch(%q<target_bucket>,%q<job_bucket>))=@pemit %#=notice(JOBS,Job %q<job_number> is in [name(%q<target_bucket>)] already.,warn); @assert u({{jobs}}/FUN`BUCKET`TAKING,%q<target_bucket>)=@pemit %#=notice(JOBS,name(%q<target_bucket>) is not taking new jobs.,warn); @include/args {{jobs}}/INC`DO`TRANSFER=bucket,%q<target_bucket>; @pemit %#=notice(JOBS,Job %q<job_number> is in [name(%q<target_bucket>)] now.,ok)
+        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(JOBS,u({{jobs}}/FUN`COMMAND`USAGE),warn); @assert strlen(setr(target_bucket,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_right_side>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_right_side>.,warn); @assert not(strmatch(%q<target_bucket>,%q<job_bucket>))=@pemit %#=notice(JOBS,Job %q<job_number> is in [name(%q<target_bucket>)] already.,warn); @assert u({{jobs}}/FUN`BUCKET`TAKING,%q<target_bucket>)=@pemit %#=notice(JOBS,name(%q<target_bucket>) is not taking new jobs.,warn); @include/args {{jobs}}/INC`DO`TRANSFER=bucket,%q<target_bucket>; @pemit %#=notice(JOBS,Job %q<job_number> is in [name(%q<target_bucket>)] now.,ok)
       # Job Admin only. The number is never used again.
       INC`JOB`DELETE: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`ADMIN; think setq(job_title,get(%q<job_object>/JOB`TITLE)); &INDEX`%q<job_number> {{store}}; @tel %q<job_object>={{jobs}}; @nuke %q<job_object>; @trigger/args %q<job_bucket>/ON`DELETE=0,%q<job_number>,1,%q<actor>,2,%q<job_title>,job,%q<job_number>,actor,%q<actor>,title,%q<job_title>; @pemit %#=notice(JOBS,Job %q<job_number> is deleted.,ok)
@@ -1355,6 +1382,18 @@ objects:
       # +bucket/create <name>=<description>: the bucket, its permission softcode.jobs.<slug>, and the role job-admin-<slug> allowing it.
       INC`BUCKET`CREATE: |-
         @include {{jobs}}/INC`NEED`ADMIN; think setq(bucket_name,trim(%q<cmd_left_side>)); @assert not(strlen(setr(error_text,u({{jobs}}/FUN`ERROR`NAME,%q<bucket_name>,))))=@pemit %#=notice(JOBS,%q<error_text>,warn); @assert u({{jobs}}/FUN`SETTING`OK,description,%q<cmd_right_side>)=@pemit %#=notice(JOBS,get({{jobs}}/DATA`SETTING`DESCRIPTION),warn); @include/args {{jobs}}/INC`DO`BUCKET`CREATE=name,%q<bucket_name>,description,%q<cmd_right_side>; @pemit %#=notice(JOBS,Bucket %q<bucket_name> is ready. The role job-admin-%q<bucket_slug> works it: @role/assign <player>=job-admin-%q<bucket_slug>,ok)
+      # +bucket/describe <bucket>=<text>: short for /set <bucket>/description=<text>.
+      INC`BUCKET`DESCRIBE: |-
+        @assert cand(strlen(%q<cmd_left_side>),%q<cmd_has_equals>)=@pemit %#=notice(JOBS,+bucket/describe <bucket>=<text>,warn); think setq(cmd_left_side,%q<cmd_left_side>/description); @include {{jobs}}/INC`BUCKET`SET
+      # +bucket/grant and /revoke <bucket>=<player>: gives or takes the role job-admin-<slug>.
+      INC`BUCKET`GRANT: |-
+        @include {{jobs}}/INC`NEED`BUCKETROLE; @assert not(hasrole(%q<target_player>,%q<bucket_role>))=@pemit %#=notice(JOBS,name(%q<target_player>) works [name(%q<bucket_object>)] already.,warn); @role/assign %q<target_player>=%q<bucket_role>; @assert hasrole(%q<target_player>,%q<bucket_role>)=@pemit %#=notice(JOBS,The role %q<bucket_role> could not be given to [name(%q<target_player>)].,error); @pemit %#=notice(JOBS,name(%q<target_player>) works the jobs in [name(%q<bucket_object>)] now.,ok); @break strmatch(%q<target_player>,%q<actor>); @pemit %q<target_player>=notice(JOBS,You work the jobs in [name(%q<bucket_object>)] now. +jobs [name(%q<bucket_object>)] lists them.,ok)
+      INC`BUCKET`REVOKE: |-
+        @include {{jobs}}/INC`NEED`BUCKETROLE; @assert hasrole(%q<target_player>,%q<bucket_role>)=@pemit %#=notice(JOBS,name(%q<target_player>) doesn't hold the role %q<bucket_role>.,warn); @role/unassign %q<target_player>=%q<bucket_role>; @pemit %#=notice(JOBS,if(u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%q<target_player>),name(%q<target_player>) no longer holds %q<bucket_role>\, but another role still lets them work [name(%q<bucket_object>)].,name(%q<target_player>) no longer works the jobs in [name(%q<bucket_object>)].),ok); @break strmatch(%q<target_player>,%q<actor>); @break u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%q<target_player>); @pemit %q<target_player>=notice(JOBS,You no longer work the jobs in [name(%q<bucket_object>)].,ok)
+      # For /grant and /revoke: a Job Admin, a bucket and a player. Sets %q<bucket_object>, %q<bucket_role> and
+      # %q<target_player>.
+      INC`NEED`BUCKETROLE: |-
+        @include {{jobs}}/INC`NEED`ADMIN; @assert cand(strlen(%q<cmd_left_side>),strlen(%q<cmd_right_side>))=@pemit %#=notice(JOBS,+bucket/%q<cmd_switch> <bucket>=<player>,warn); @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_left_side>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_left_side>.,warn); @assert strlen(setr(target_player,u({{jobs}}/FUN`PERSON`FIND,%q<cmd_right_side>,%#)))=@pemit %#=notice(JOBS,I don't know a player called %q<cmd_right_side>.,warn); think setq(bucket_role,job-admin-[get(%q<bucket_object>/SLUG)])
       INC`BUCKET`RENAME: |-
         @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_left_side>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_left_side>.,warn); think setq(bucket_name,trim(%q<cmd_right_side>)); @assert not(strlen(setr(error_text,u({{jobs}}/FUN`ERROR`NAME,%q<bucket_name>,%q<bucket_object>))))=@pemit %#=notice(JOBS,%q<error_text>,warn); @include/args {{jobs}}/INC`DO`BUCKET`RENAME=name,%q<bucket_name>; @pemit %#=notice(JOBS,The bucket is called %q<bucket_name> now. Its permission and role keep their names.,ok)
       # +bucket/disable <bucket>: nothing new is filed in it or moved into it. Its jobs stay and are worked as before.
@@ -1405,8 +1444,9 @@ objects:
         move_jobs,u({{jobs}}/FUN`SELECT`JOBS,%q<actor>,INBUCKET,%0)); @assert isdbref(%q<target_bucket>)={&DELETING`TO %0; @pemit %q<actor>=notice(JOBS,Stopped deleting bucket %q<bucket_name>: the bucket its jobs were moving to is gone. It takes no new jobs. Delete it again to move the rest.,warn)}; @dolist/inline extract(%q<move_jobs>,1,%q<move_batch>)={think setq(job_object,##); @include/args {{jobs}}/INC`DO`TRANSFER=bucket,%q<target_bucket>}; @break gt(words(%q<move_jobs>),%q<move_batch>)=@trigger {{jobs}}/TRIG`BUCKET`DRAIN=%0; think setqm(drain_moved,get(%0/DELETING`MOVED),
         drain_target_name,name(%q<target_bucket>)); @include {{jobs}}/INC`DO`BUCKET`GONE; @pemit %q<actor>=notice(JOBS,Bucket %q<bucket_name> is deleted\, with its role and permission. [u({{jobs}}/FUN`TEXT`JOBCOUNT,%q<drain_moved>)] moved to %q<drain_target_name>.,ok)
       # +bucket/lock <bucket>/file|work|audit=<lock>: ordinary locks, so perm^, role^ and the rest all work.
+      # /unlock clears one. PostLock and AdminLock are other names for the file and work locks.
       INC`BUCKET`LOCK: |-
-        @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,before(%q<cmd_left_side>,/))))=@pemit %#=notice(JOBS,+bucket/lock <bucket>/file|work|audit=<lock>,warn); @assert match(file work audit,setr(lock_kind,lcstr(trim(after(%q<cmd_left_side>,/)))))=@pemit %#=notice(JOBS,A bucket has a file lock \(who may file\)\, a work lock \(who works it\) and an audit lock \(whose jobs it approves at once\).,warn); @assert u({{jobs}}/FUN`LOCK`OK,%q<lock_kind>,%q<cmd_right_side>)=@pemit %#=notice(JOBS,if(strlen(%q<cmd_right_side>),That is not a lock.,Someone has to work [name(%q<bucket_object>)]: give it a work lock.),warn); @include/nobreak/args {{jobs}}/INC`DO`BUCKET`LOCK=kind,%q<lock_kind>,key,%q<cmd_right_side>; @pemit %#=notice(JOBS,name(%q<bucket_object>) %q<lock_kind> lock: [lock(%q<bucket_object>/%q<lock_kind>)])
+        @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,before(%q<cmd_left_side>,/))))=@pemit %#=notice(JOBS,+bucket/%q<cmd_switch> <bucket>/file|work|audit[if(strmatch(%q<cmd_switch>,lock),=<lock>)],warn); @assert match(file work audit,setr(lock_kind,switch(lcstr(trim(after(%q<cmd_left_side>,/))),postlock,file,adminlock,work,#$)))=@pemit %#=notice(JOBS,A bucket has a file lock \(who may file\)\, a work lock \(who works it\) and an audit lock \(whose jobs it approves at once\).,warn); think if(strmatch(%q<cmd_switch>,unlock),setq(cmd_right_side,)); @assert u({{jobs}}/FUN`LOCK`OK,%q<lock_kind>,%q<cmd_right_side>)=@pemit %#=notice(JOBS,if(strlen(%q<cmd_right_side>),That is not a lock.,Someone has to work [name(%q<bucket_object>)]: give it a work lock.),warn); @include/nobreak/args {{jobs}}/INC`DO`BUCKET`LOCK=kind,%q<lock_kind>,key,%q<cmd_right_side>; @pemit %#=notice(JOBS,name(%q<bucket_object>) %q<lock_kind> lock: [lock(%q<bucket_object>/%q<lock_kind>)])
       # Sets bucket %q<bucket_object>'s %<kind> lock (file, work or audit) to %<key>. A command's switches are not
       # evaluated, so each lock is named in full.
       INC`DO`BUCKET`LOCK: |-
@@ -2565,10 +2605,10 @@ objects:
         - `+job <#>`, `+job/all <#>` \(with the log\), `+job/last <#>=<n>`.
         - `+job/reply <#>=<text>`: the player sees it, and it becomes their turn.
         - `+job/note <#>=<text>` \(or `/add`, `/comment`\): staff only.
-        - `+job/claim <#>`, `/unclaim`, `/assign <#>=<players and +roles>`.
+        - `+job/claim <#>`, `/unclaim`, `/assign <#>=<players and +roles>`, `/unassign`.
         - `+job/watch <#>` \(or `/tag`\): hear about every change without handling it.
         - `+job/approve`, `/deny`, `/complete`, `/cancel <#>\[=<text>\]`; `+job/reopen <#>`.
-        - `+job/due <#>=+3d`, `+job/priority <#>=high`, `+job/trans <#>=<bucket>`.
+        - `+job/due <#>=3d`, `+job/priority <#>=high`, `+job/trans <#>=<bucket>`.
         - `+job/status <#>=<text>`: the **Update** line the player reads on the job. Empty clears it.
         - `+job/check <#>=<step>` and `/uncheck`: tick a checklist step, or untick it. See \[jobs checklist\].
         - `+jobs/audit`, `+job/audit <#>`, `+job/revert <#>=<why>`: approvals made at once. See \[jobs audit\].
@@ -2582,18 +2622,20 @@ objects:
         | Switch | What it does |
         |---|---|
         | \(none\) | `+jobs` lists; `+job <#>` reads; `+jobs <bucket>` lists a bucket |
-        | `/list <bucket>` | one bucket's open jobs |
+        | `/list`, `/bucket <bucket>` | one bucket's open jobs. `/pending` lists as `+jobs` does |
         | `/all` | every open job; `/all <#>` reads one with its log |
         | `/mine` `/new` `/overdue` `/player` `/held` | lists |
-        | `/who <player>` `/from <player>` `/search <text>` `/old \[<bucket>\]` | lists |
+        | `/who <player>` `/from <player>` `/search <text>` | lists |
+        | `/old`, `/finished \[<bucket>\]` | closed jobs |
         | `/<page>` after any list's switches | that page of it: `+jobs/2`, `+job/old/3 <bucket>` |
         | `/next` `/scan` `/brief` `/catchup` | unread jobs |
         | `/last <#>=<n>` `/act <#>` | the last few messages; the log |
         | `/reply <#>=<text>` | public reply |
-        | `/note`, `/add`, `/comment <#>=<text>` | staff-only note |
+        | `/note`, `/add`, `/comment`, `/staffcomment <#>=<text>` | staff-only note |
         | `/mail <#>=<text>` | public reply, mailed even to someone who turned mail off |
         | `/claim` `/unclaim <#>` | handle a job, or stop |
         | `/assign <#>=<names>` | set the handlers; `+<role>` assigns a role |
+        | `/unassign <#>=<names>` | take these off the handlers |
         | `/watch`, `/tag` and `/unwatch`, `/untag <#>` | follow a job |
         | `/addhelper` `/remhelper <#>=<player>` | someone who may read and answer it |
         | `/source <#>` | who filed it \(Job Admin\) |
@@ -2606,7 +2648,7 @@ objects:
         | `/audit <#>` `/revert <#>=<why>` | keep one, or undo it |
         | `/reopen`, `/revive <#>` | open it again |
         | `/delete <#>` | remove it \(Job Admin\) |
-        | `/due <#>=<when>` | `+3d`, `+12h`, `+1w`, a date, or `none` |
+        | `/due <#>=<when>` | `3d`, `12h`, `1w`, `8d 5h`, a date, or `none` |
         | `/priority`, `/esc <#>=<level>` | low, normal, high \(green, yellow, red\) |
         | `/name <#>=<title>` | retitle |
         | `/trans`, `/bucket <#>=<bucket>` | move to another bucket |
@@ -2692,7 +2734,8 @@ objects:
         - `+bucket/disable <bucket>`: nothing new is filed in it or moved into it. Its jobs stay and are worked as before. `+bucket/enable <bucket>` takes new jobs again.
         - `+bucket/delete <bucket>`: an empty bucket. Its role and permission go with it.
         - `+bucket/delete <bucket>=<other bucket>`: moves its jobs, open and closed, to the other bucket first. A bucket with more jobs than `+config jobs/move-batch` \(10 at first\) stops taking new ones and moves them that many at a time; it is deleted, and you are told, once the last has moved.
-        - `+bucket/lock <bucket>/file=<lock>`, `/work=<lock>` and `/audit=<lock>`: who may file, who works it, and whose jobs it approves at once when `audit` is on. They are ordinary locks.
+        - `+bucket/lock <bucket>/file=<lock>`, `/work=<lock>` and `/audit=<lock>`: who may file, who works it, and whose jobs it approves at once when `audit` is on. They are ordinary locks. `+bucket/unlock <bucket>/<lock>` clears one.
+        - `+bucket/grant <bucket>=<player>`: gives them the bucket's role, so they work its jobs. `+bucket/revoke <bucket>=<player>` takes it back.
 
         The bucket `+request` files in can be neither disabled nor deleted. Renaming it keeps `+request` filing there. `+config jobs/default-bucket` points `+request` at another bucket, and `+config jobs` lists the buckets `+bug`, `+typo`, `+pitch`, `+apply` and gallery reports file in.
 
@@ -2712,7 +2755,7 @@ objects:
         - `job-admin` \(**Job Admin**\) allows `softcode.jobs.admin`.
         - `job-admin-applications` \(**Job Admin - Applications**\) allows `softcode.jobs.applications`, and so on for every bucket.
 
-        Give someone a bucket with `@role/assign <player>=job-admin-applications`. A role of your own
+        Give someone a bucket with `+bucket/grant Applications=<player>` or `@role/assign <player>=job-admin-applications`. A role of your own
         can allow the same permission: `@role/allow helper=softcode.jobs.requests`.
 
         The `wizard` and `royalty` roles hold `softcode.jobs.admin`. Nobody else holds these until
