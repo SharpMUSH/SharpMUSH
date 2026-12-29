@@ -131,6 +131,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The answers of the batches that ran, by the id they were sent under.</summary>
 	private readonly Dictionary<string, PortalCommandBatchResponse> _ran = [];
 
+	/// <summary>What <c>api/maps/55</c> refuses with, when it does.</summary>
+	public HttpStatusCode? WorksRefused { get; set; }
+
 	/// <summary>Whether <c>api/maps/55</c> answers 500.</summary>
 	public bool WorksFail { get; set; }
 
@@ -366,6 +369,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			HttpResponseMessage Answered(PortalCommandBatchResponse response) => AnswersLost-- > 0 ? throw new HttpRequestException("The connection was closed.") : Json(response);
 		}
 		if (path == "api/maps/50/now") return Now is { } now ? Json(now) : new(HttpStatusCode.InternalServerError);
+		if (path == "api/maps/55" && WorksRefused is { } refused) return new(refused);
 		if (path == "api/maps/55" && WorksFail) return new(HttpStatusCode.InternalServerError);
 		if (path == "api/maps/62/cells")
 		{
@@ -558,6 +562,21 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Lighthouse")));
 		await Assert.That(cut.Markup).DoesNotContain("Old quay");
+	}
+
+	[Test]
+	[Arguments(HttpStatusCode.NotFound)]
+	[Arguments(HttpStatusCode.Forbidden)]
+	public async Task AKeptMapTheGameRefusesLeavesThePage(HttpStatusCode status)
+	{
+		Arrange(keeping: true);
+		Keep("api/maps/55", WorldMapApiHandler.WorksMap);
+		_api.WorksRefused = status;
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 55));
+
+		cut.WaitForAssertion(() => cut.Find(".kit-empty"));
+		await Assert.That(cut.FindAll(".map-room")).IsEmpty();
 	}
 
 	[Test]

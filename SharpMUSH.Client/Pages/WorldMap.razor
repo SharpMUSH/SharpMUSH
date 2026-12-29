@@ -1851,7 +1851,7 @@
         var reality = Reality;
         var read = await Maps.GetAsync(id, reality);
         if (_layout is null || _editing || (id, reality) != (Id, Reality)) return;
-        if (read is ApiFailure { Status: System.Net.HttpStatusCode.NotFound })
+        if (read is ApiFailure failure && KeptMaps.Refused(failure))
         {
             await LoadMapAsync();
         }

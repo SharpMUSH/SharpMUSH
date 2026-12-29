@@ -65,7 +65,7 @@ public sealed class KeptMaps(IJSRuntime js, IAccountAuthState account)
 				await KeepAsync(owner, address, text);
 				break;
 			// The character may not see it any more, or it is gone. A game that did not answer has said neither.
-			case ApiFailure { Kind: ApiFailureKind.NotFound or ApiFailureKind.Forbidden or ApiFailureKind.Unauthenticated }:
+			case ApiFailure failure when Refused(failure):
 				_changed = true;
 				await KeepAsync(owner, address, null);
 				break;
@@ -74,6 +74,9 @@ public sealed class KeptMaps(IJSRuntime js, IAccountAuthState account)
 		_changed = false;
 		if (owner == Owner) Changed?.Invoke();
 	}
+
+	/// <summary>Whether the game said that there is no such map for this character, and not only that it could not answer.</summary>
+	public static bool Refused(ApiFailure failure) => failure.Kind is ApiFailureKind.NotFound or ApiFailureKind.Forbidden or ApiFailureKind.Unauthenticated;
 
 	private static ApiResult<T> Read<T>(ApiResult<string> answer, string whenEmpty)
 	{
