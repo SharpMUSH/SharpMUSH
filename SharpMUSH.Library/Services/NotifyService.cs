@@ -263,7 +263,7 @@ public class NotifyService(
 
 	/// <summary>What a reader is told in place of a line too large to send, in their connection's language.</summary>
 	private string TooLargeNotice(long handle)
-		=> localizationService.Get(nameof(ErrorMessages.Notifications.OutputTooLarge), connections.Get(handle)?.Metadata.GetValueOrDefault("Locale"));
+		=> localizationService.TooLargeNotice(connections.Get(handle));
 
 	/// <summary>
 	/// Wraps markup with OUTPUTPREFIX / OUTPUTSUFFIX if set on the connection, keeping everything as

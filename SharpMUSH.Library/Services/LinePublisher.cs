@@ -1,5 +1,6 @@
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Markup;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Messaging.Abstractions;
 using SharpMUSH.Messaging.Messages;
 
@@ -36,6 +37,10 @@ internal static class LinePublisher
 			await bus.HandlePublish(Notice(prompt.Handle, prompt.SessionId, notice), cancellationToken);
 		}
 	}
+
+	/// <summary>The words of the notice, in the language <paramref name="connection"/> uses.</summary>
+	public static string TooLargeNotice(this ILocalizationService localization, IConnectionService.ConnectionData? connection) =>
+		localization.Get(nameof(ErrorMessages.Notifications.OutputTooLarge), connection?.Metadata.GetValueOrDefault("Locale"));
 
 	private static MarkupOutputMessage Notice(long handle, string? sessionId, string? notice) =>
 		new(handle, MarkupTextSerializer.Serialize(GameNotice.Of(notice ?? ErrorMessages.Notifications.OutputTooLarge, NoticeKind.Error)))
