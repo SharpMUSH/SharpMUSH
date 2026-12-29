@@ -29,8 +29,11 @@ Verb routers (`&GET`, `&POST`, …) are pre-installed. URLs live under `/http/` 
 - `%0` = raw request body, also `%<body>`; `%<path>` the path and query; query params pre-decoded as `%q<form.name>`; headers as named arguments, `%<hdr.host>` etc. (`Authorization`, `Proxy-Authorization` and `Cookie` are withheld); the signed-in caller's objid as `%<viewer>` (empty when anonymous). They reach an `@include`d step, not a `u()` function or queued work: pass a helper the viewer as an argument.
 - Everything `think`/`@pemit`-ed during the run **is** the response body; queued work never reaches the client — write inline.
 - `@respond <code> <text>`, `@respond/type`, `@respond/header <name>=<value>`.
-- Build JSON with `json()`, `json_array()`, `json_group_by()`, `json_query()` — never hand-concatenate brackets.
-- **Fixed JSON lives in an attribute of its own**, such as ``DATA`TEMPLATE`FORM``. Read it with `v()` or `get()`, which never evaluate it, and fill in what changes with ``json_fill(v(DATA`TEMPLATE`FORM),/title,%0)``. `json_fill()` cannot remove a member, and it drops colour and other markup from the values. Only a short options object, such as `{"cols":2}`, is written where it is used, as `lit({"cols":2})`.
+- Build JSON with `json()`, `json_array()`, `json_group_by()`, `json_merge()` — never hand-concatenate brackets.
+- **One object for each item of a list**: ``json_array(iter(%q<ids>,json_fill(v(DATA`TEMPLATE`ROW),/name,name(%i0)),,%r),%r)``. An empty list gives `[]`, and an item that evaluates to nothing is left out.
+- **Read several members at once** with `json_get(%0,/title,title,/tags/0,tag)`, then use `%q<title>` and `%q<tag>`. A missing member is empty.
+- **Join objects** with `json_merge(<object>,<object>)`; the later value wins. It also takes an array of objects, for member names that come from a list.
+- **Fixed JSON lives in an attribute of its own**, such as ``DATA`TEMPLATE`FORM``. Read it with `v()` or `get()`, which never evaluate it, and fill in what changes with ``json_fill(v(DATA`TEMPLATE`FORM),/title,%0)``. A `?` after a pointer, as in `/hint?`, leaves the member out when its value is empty. `json_fill()` cannot add a member, and it drops colour and other markup from the values. Only a short options object, such as `{"cols":2}`, is written where it is used, as `lit({"cols":2})`.
 - `lit({...})` returns its text exactly. Braces do not: they only stop function names, so `[` `]`, `%` and `\` inside still evaluate (`{{"a":[1,2]}}` gives `{"a":1,2}`). Use nested `json(object,…)` only when the member names or the number of members are computed.
 - `` http` `` events on `#9` *observe* traffic; sub-handlers on `#8` *answer* it.
 

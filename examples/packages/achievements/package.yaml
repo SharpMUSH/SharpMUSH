@@ -1,14 +1,14 @@
 format: "1.28"
 package: achievements
 title: "Achievements"
-version: 1.3.1
+version: 1.3.2
 authors: [SharpMUSH]
 description: "+achievements: plaques staff award to characters, each a name and a description on a pill of its own colours, style and typeface. A character holds as many as they are given, and picks the ones they feature."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [achievements, plaques, awards, characters, staff]
 category: Characters
-requires_server: ">=1.1.6"
+requires_server: ">=1.3.1"
 
 # The portal's pages and the profile widget read the routes this package puts on the HTTP handler.
 depends:
@@ -782,7 +782,7 @@ objects:
         {"kind":"button","label":"","action":"act","values":null,"color":"primary","variant":"filled","confirm":""}
       WEB`BUTTON:
         value: |-
-          json_mod(json_fill(v(DATA`TEMPLATE`WEB`BUTTON),/label,%0,/action,%1,/values,%2,/color,firstof(%3,primary),/variant,if(strmatch(%3,error),outlined,filled),/confirm,%4),patch,json(object,confirm,if(strlen(%4),json(string,%4),null)))
+          json_fill(v(DATA`TEMPLATE`WEB`BUTTON),/label,%0,/action,%1,/values,%2,/color,firstof(%3,primary),/variant,if(strmatch(%3,error),outlined,filled),/confirm?,%4)
         flags: [funsyntax]
       # %0 an op, %1 a plaque or nothing: the values a button posts.
       WEB`VALUES:
