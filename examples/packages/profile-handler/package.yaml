@@ -1,7 +1,7 @@
 format: "1.28"
 package: profile-handler
 title: "Character directory"
-version: 1.4.1
+version: 1.5.0
 authors: [SharpMUSH]
 description: "Read-only character directory, online list, and profile API, served through the HTTP verb routers."
 license: MIT
@@ -34,6 +34,12 @@ slots:
     object: handler
     attribute: SLOT`PROFILE`DATA
     description: "A character's profile, JSON. %0 the profile, %1 the character's objid, %2 the character reading it; returns the profile."
+  - name: character-views
+    kind: list
+    since: 1.5.0
+    object: handler
+    attribute: SLOT`CHARACTERS`VIEWS
+    description: "Ways to arrange the Characters page, such as by theme or by group. The contribution is an attribute given %0 the reader (empty for a visitor), returning a JSON array of the views it adds, each {key, label, order, note}. Its leaf ENTRIES, given %0 a view's key and %1 the reader, returns the view's entries as a JSON array: {key, label, heading, parent, text, picture, members}, where members is an array of [objid, note], or null when the reader may not see who is in it."
 
 objects:
   - ref: handler
@@ -131,6 +137,7 @@ objects:
       #   profile-handler/schema  %0 the schema, %1 the character reading it (empty for a visitor)
       #   profile-handler/data    %0 the profile, %1 the character's objid, %2 the character reading it
       # Each returns the JSON to use instead. finger-profile is one: it adds the +finger fields.
+      # profile-handler/character-views adds ways to arrange the Characters page; see README.md. census-profile fills it.
 
       # ── Routes (children of http-handler's GET verb) ─────────────────────
       # Both routes build their array with json_array(iter(...)) over a %r-separated list.
@@ -146,6 +153,21 @@ objects:
         @respond/type application/json; think u(me/FUN`PROFILE`CACHED,CACHE`PROFILE`CHARACTERS,FUN`PROFILE`CHARACTERS)
       FUN`PROFILE`CHARACTERS: |-
         json_array(squish(iter(lsearch(all,type,player),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`CHARACTERVISIBLE),,%r),%r),%r)
+      # GET /http/characters/views: the views the packages in the character-views slot offer this reader, a JSON array
+      # of {key, label, order, note}. [] when none does.
+      GET`CHARACTERS`VIEWS: |-
+        @respond/type application/json; think json_array(squish(iter(v(SLOT`CHARACTERS`VIEWS),json_map(me/FUN`CHARACTERS`VIEWJSON,u(%i0,%<viewer>),%r),,%r),%r),%r)
+      # GET /http/characters/view?key=<key>: that view's entries, from the first package in the slot that offers it.
+      # Worked out for each reader, so it is never kept: two readers may be shown different entries.
+      GET`CHARACTERS`VIEW: |-
+        @assert strlen(setr(view_item,u(me/FUN`CHARACTERS`VIEWOF,%q<form.key>,%<viewer>)))=@respond 404 NO SUCH VIEW; @respond/type application/json; think u(%q<view_item>`ENTRIES,%q<form.key>,%<viewer>)
+      # %0 a view's key, %1 the reader: the contribution that offers it to them, or nothing.
+      FUN`CHARACTERS`VIEWOF: |-
+        first(iter(v(SLOT`CHARACTERS`VIEWS),if(member(json_map(me/FUN`CHARACTERS`VIEWKEY,u(%i0,%1),|),%0,|),%i0)))
+      FUN`CHARACTERS`VIEWKEY: |-
+        json_query(%1,extract,$.key)
+      FUN`CHARACTERS`VIEWJSON: |-
+        %1
       # GET /http/online — connected, visible players, same row shape as GET`CHARACTERS. mwho() is
       # the mortal who-list: caller-independent (this handler is wizard-flagged), so it hides DARK
       # players and portal-class background connections. Objects that never bind a connection can't

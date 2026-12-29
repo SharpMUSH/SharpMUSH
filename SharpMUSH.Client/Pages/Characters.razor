@@ -1,9 +1,11 @@
 @page "/characters"
 @layout CharactersLayout
-@using Microsoft.AspNetCore.Components.Routing
 @using SharpMUSH.Client.Components.Characters
 @using SharpMUSH.Client.Services
+@using CharacterSummary = SharpMUSH.Client.Services.CharacterDirectoryService.CharacterSummary
 @inject CharacterDirectoryService Directory
+@inject CharacterViewsService CharacterViews
+@inject AccountAuthService AccountAuth
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
 @implements IDisposable
@@ -11,19 +13,16 @@
 <PageTitle>@Loc["Characters"] — <GameName /></PageTitle>
 
 @* The character directory in the D1 kit: the plain header, the game's categories (FUN`PROFILE`CHARACTERCATEGORY,
-   opaque to the portal) as chips, and the characters as portrait tiles. The address filters it:
-   ?q= by name (the sidebar search), ?online=1 to who is connected, ?new=1 to the last fortnight. *@
+   opaque to the portal) as chips, and the characters as portrait tiles. A package can add views (CharacterViewsService),
+   such as by theme: each shows as cards under "Show by", and a card opens its characters. The address says what is
+   shown: ?q= by name (the sidebar search), ?online=1 to who is connected, ?new=1 to the last fortnight, ?by= a view,
+   ?<view>=<card> for each card chosen, ?sort= the order. *@
 <div class="char-page">
     <PageHeader Title="@Loc["Characters"]" Description="@HeaderDescription">
         <Search>
             <PageSearch Id="character-search" Placeholder="@Loc["SearchCharacters"]" @bind-Value="_search" />
         </Search>
     </PageHeader>
-
-    @if (!_loading && _categories.Count > 1)
-    {
-        <TypeChips Items="@CategoryChips" Selected="@(_selectedCategory ?? AllKey)" SelectedChanged="SelectCategory" AriaLabel="@Loc["NavCharCategories"]" />
-    }
 
     @if (_loading)
     {
@@ -43,20 +42,120 @@
             <Action><CapsuleButton Class="char-retry" OnClick="LoadDirectoryAsync">@Loc["Retry"]</CapsuleButton></Action>
         </EmptyState>
     }
-    else if (Filtered.Count == 0)
-    {
-        <EmptyState Class="char-empty" Icon="@(string.IsNullOrWhiteSpace(_search) ? Icons.Material.Outlined.Groups : Icons.Material.Outlined.SearchOff)">@Loc["NoCharactersFound"]</EmptyState>
-    }
     else
     {
-        <div class="char-grid">
-            @foreach (var character in Filtered)
+        @if (Chosen.Count > 0)
+        {
+            <ul class="char-chosen" aria-label="@Loc["NavCharChosen"]">
+                @foreach (var (view, key) in Chosen)
+                {
+                    var label = CardOf(view.Key, key)?.Label ?? key;
+                    <li class="char-pill">
+                        <span>@view.Label: <strong>@label</strong></span>
+                        <a class="char-pill-x" href="@(Leaving(view.Key).Href)" aria-label="@Loc["NavCharStopShowing", view.Label, label]">
+                            <MudIcon Icon="@Icons.Material.Outlined.Close" Size="Size.Small" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="char-bar">
+            @if (Offered.Count > 0)
             {
-                var ch = character;
-                <PortraitTile Name="@ch.Name" ImageUrl="@ch.Image" Alt="@ch.Name" Label="@ch.Name" Height="120"
-                              Highlight="@IsOnline(ch)" Href="@($"/character/{Uri.EscapeDataString(ch.Name)}")" />
+                <span class="char-bar-label" aria-hidden="true">@Loc["NavCharShowBy"]</span>
+                <TypeChips Items="@ViewChips" Selected="@(By?.Key ?? AllKey)" SelectedChanged="ShowBy" AriaLabel="@Loc["NavCharShowBy"]" />
+            }
+            else if (_categories.Count > 1 && Chosen.Count == 0)
+            {
+                @CategoryPicker
+            }
+            @if (_views.Count > 0)
+            {
+                <label class="char-sort">
+                    <span>@Loc["NavCharSort"]</span>
+                    <select name="character-order" value="@Order" @onchange="SortBy">
+                        @foreach (var order in Orders)
+                        {
+                            <option value="@order">@OrderLabel(order)</option>
+                        }
+                    </select>
+                </label>
             }
         </div>
+
+        @if (Offered.Count > 0 && By is null && Chosen.Count == 0 && _categories.Count > 1)
+        {
+            <div class="char-bar">@CategoryPicker</div>
+        }
+
+        @if (OnlyCard?.Text is { Length: > 0 } about && By is null)
+        {
+            <p class="char-about">@about</p>
+        }
+
+        @if (_cardsFailed)
+        {
+            <EmptyState Class="char-empty" Failed="true">
+                <ChildContent><p role="status">@Loc["WidUnavailable"]</p></ChildContent>
+                <Action><CapsuleButton Class="char-retry" OnClick="LoadCardsAsync">@Loc["Retry"]</CapsuleButton></Action>
+            </EmptyState>
+        }
+        else if (!CardsReady)
+        {
+            <div class="char-cards" aria-busy="true" aria-label="@Loc["Loading"]">
+                @for (var i = 0; i < 8; i++)
+                {
+                    <SkeletonCard Height="110" />
+                }
+            </div>
+        }
+        else if (By is not null)
+        {
+            var sections = CharacterArrangement.Cards(_cards[By.Key], Showing, Narrowed, _search, Order);
+            if (sections.Count == 0)
+            {
+                <EmptyState Class="char-empty" Icon="@EmptyIcon">@Loc["NoCharactersFound"]</EmptyState>
+            }
+            @foreach (var section in sections)
+            {
+                <section class="char-section" @key="section.Heading">
+                    @if (section.Heading.Length > 0)
+                    {
+                        <h2 class="char-heading">@section.Heading</h2>
+                    }
+                    <div class="char-cards">
+                        @foreach (var card in section.Items)
+                        {
+                            <CharacterCardTile @key="card.Card.Key" Shown="card" HrefOf="@(key => _address.Choose(By.Key, key).Href)" />
+                        }
+                    </div>
+                </section>
+            }
+        }
+        else if (Filtered.Count == 0)
+        {
+            <EmptyState Class="char-empty" Icon="@EmptyIcon">@(ChosenIsPrivate ? Loc["NavCharMembersPrivate"] : Loc["NoCharactersFound"])</EmptyState>
+        }
+        else
+        {
+            @foreach (var section in CharacterArrangement.Characters(Filtered, OnlyCard, IsOnline, Order))
+            {
+                <section class="char-section" @key="section.Heading">
+                    @if (section.Heading.Length > 0)
+                    {
+                        <h2 class="char-heading">@section.Heading <span class="char-heading-count">@section.Items.Count</span></h2>
+                    }
+                    <div class="char-grid">
+                        @foreach (var ch in section.Items)
+                        {
+                            <PortraitTile @key="ch.Objid" Name="@ch.Name" ImageUrl="@ch.Image" Alt="@ch.Name" Label="@ch.Name" Height="120"
+                                          Highlight="@IsOnline(ch)" Href="@($"/character/{Uri.EscapeDataString(ch.Name)}")" />
+                        }
+                    </div>
+                </section>
+            }
+        }
     }
 </div>
 
@@ -64,7 +163,7 @@
     private const string AllKey = "";
     private const string UncategorisedKey = "\u0000";
 
-    private IReadOnlyList<CharacterDirectoryService.CharacterSummary> _all = [];
+    private IReadOnlyList<CharacterSummary> _all = [];
     /// <summary>Who is connected, by objid: two characters may share a display name, never an objid.</summary>
     private HashSet<string> _onlineObjids = new(StringComparer.Ordinal);
     private bool _loading = true;
@@ -72,8 +171,14 @@
     private string _search = string.Empty;
     private string? _selectedCategory;
     private List<string> _categories = [];
-    private bool _onlyOnline;
-    private bool _onlyNew;
+    private CharactersAddress _address = CharactersAddress.Parse(string.Empty);
+
+    private IReadOnlyList<CharacterView> _views = [];
+    /// <summary>The cards read so far, by view. They are this reader's own, so another character's turn clears them.</summary>
+    private readonly Dictionary<string, IReadOnlyList<CharacterCard>> _cards = new(StringComparer.OrdinalIgnoreCase);
+    private bool _cardsFailed;
+    /// <summary>Goes up when the reader changes, so an answer asked for by the last one is dropped.</summary>
+    private int _reader;
 
     // "0 characters registered" is the same lie as the 0 on the dashboard tile when the directory
     // request is what failed, so the count is only claimed for a roster that actually arrived.
@@ -82,24 +187,72 @@
             ? Loc["Loading"].Value
             : _failed
                 ? Loc["WidUnavailable"].Value
-                : Loc.Plural("NavCharactersRegistered", "count", _all.Count);
+                : Chosen.Count > 0 && CardsReady && !ChosenIsPrivate
+                    ? Loc.Plural("NavCharShownOfAll", "shown", Showing.Count, "count", _all.Count)
+                    : Loc.Plural("NavCharactersRegistered", "count", _all.Count);
+
+    private RenderFragment CategoryPicker => __builder =>
+    {
+        <TypeChips Items="@CategoryChips" Selected="@(_selectedCategory ?? AllKey)" SelectedChanged="SelectCategory" AriaLabel="@Loc["NavCharCategories"]" />
+    };
 
     private IReadOnlyList<(string Key, string Label)> CategoryChips =>
         [(AllKey, Loc["All"].Value), .. _categories.Select(c => c.Length == 0 ? (UncategorisedKey, Loc["WkKindOther"].Value) : (c, c))];
 
-    private IReadOnlyList<CharacterDirectoryService.CharacterSummary> Filtered
+    private string EmptyIcon => string.IsNullOrWhiteSpace(_search) ? Icons.Material.Outlined.Groups : Icons.Material.Outlined.SearchOff;
+
+    /// <summary>The view shown as cards, when the address names one this reader is offered.</summary>
+    private CharacterView? By => ViewOf(_address.By);
+
+    /// <summary>The cards the address chooses, for the views this reader is offered.</summary>
+    private IReadOnlyList<(CharacterView View, string Card)> Chosen =>
+        _address.Filters.Select(f => (View: ViewOf(f.View), f.Card)).Where(f => f.View is not null).Select(f => (f.View!, f.Card)).ToList();
+
+    /// <summary>The views to show by: those no card is chosen from yet.</summary>
+    private IReadOnlyList<CharacterView> Offered => _views.Where(v => Chosen.All(c => c.View != v)).ToList();
+
+    private IReadOnlyList<(string Key, string Label)> ViewChips =>
+        [(AllKey, Loc["NavCharShowByName"].Value), .. Offered.Select(v => (v.Key, v.Label))];
+
+    /// <summary>The views whose cards the page needs.</summary>
+    private IEnumerable<CharacterView> Needed => Chosen.Select(c => c.View).Concat(By is null ? [] : [By]).Distinct();
+
+    private bool CardsReady => Needed.All(v => _cards.ContainsKey(v.Key));
+
+    private CharacterCard? OnlyCard => Chosen is [var only] ? CardOf(only.View.Key, only.Card) : null;
+
+    private bool ChosenIsPrivate => Chosen.Any(c => CardOf(c.View.Key, c.Card) is { Members: null });
+
+    private IReadOnlyList<string> Orders => By is not null
+        ? CharacterArrangement.CardOrders(_cards.GetValueOrDefault(By.Key) ?? [])
+        : CharacterArrangement.CharacterOrders(OnlyCard);
+
+    /// <summary>The order chosen, when what is shown can take it, else its usual one.</summary>
+    private string Order => Orders.FirstOrDefault(o => o == _address.Sort) ?? Orders[0];
+
+    private bool Narrowed => Chosen.Count > 0 || _address.OnlyOnline || _address.OnlyNew;
+
+    /// <summary>The characters the address asks for, before the search.</summary>
+    private IReadOnlyList<CharacterSummary> Showing
     {
         get
         {
-            var results = _all.AsEnumerable();
+            var chosen = Chosen.Select(c => CharacterArrangement.MembersOf(CardOf(c.View.Key, c.Card))).ToList();
+            return _all.Where(c => CharacterArrangement.IsOnAll(c, chosen)
+                && (!_address.OnlyOnline || IsOnline(c))
+                && (!_address.OnlyNew || CharactersSidebar.IsNew(c))).ToList();
+        }
+    }
+
+    private IReadOnlyList<CharacterSummary> Filtered
+    {
+        get
+        {
+            var results = Showing.AsEnumerable();
             if (!string.IsNullOrWhiteSpace(_search))
                 results = results.Where(c => c.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (_selectedCategory is not null)
+            if (_selectedCategory is not null && Chosen.Count == 0)
                 results = results.Where(c => (c.Category?.Trim() ?? string.Empty) == _selectedCategory);
-            if (_onlyOnline)
-                results = results.Where(IsOnline);
-            if (_onlyNew)
-                results = results.Where(CharactersSidebar.IsNew);
             return results.ToList();
         }
     }
@@ -107,6 +260,7 @@
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
+        AccountAuth.ActiveCharacterChanged += OnReaderChanged;
         ReadQuery();
         await LoadDirectoryAsync();
     }
@@ -117,10 +271,11 @@
         _onlineObjids.Clear();
         var all = Directory.ListAsync();
         var online = Directory.ListOnlineAsync();
+        var views = LoadViewsAsync();
         var result = await all;
-        _failed = result is not IReadOnlyList<CharacterDirectoryService.CharacterSummary>;
-        _all = result is IReadOnlyList<CharacterDirectoryService.CharacterSummary> rows ? rows : [];
-        if (await online is IReadOnlyList<CharacterDirectoryService.CharacterSummary> here)
+        _failed = result is not IReadOnlyList<CharacterSummary>;
+        _all = result is IReadOnlyList<CharacterSummary> rows ? rows : [];
+        if (await online is IReadOnlyList<CharacterSummary> here)
         {
             _onlineObjids = new HashSet<string>(here.Select(r => r.Objid), StringComparer.Ordinal);
         }
@@ -130,39 +285,98 @@
             .OrderBy(c => c.Length == 0 ? 1 : 0)
             .ThenBy(c => c, StringComparer.OrdinalIgnoreCase)
             .ToList();
+        await views;
         _loading = false;
+        StateHasChanged();
+        await LoadCardsAsync();
     }
 
-    private bool IsOnline(CharacterDirectoryService.CharacterSummary character) => _onlineObjids.Contains(character.Objid);
+    /// <summary>The views offered to this reader. When they cannot be read, the page lists the characters without them.</summary>
+    private async Task LoadViewsAsync()
+    {
+        var reader = _reader;
+        var views = await CharacterViews.ListAsync() is IReadOnlyList<CharacterView> offered ? offered : [];
+        if (reader == _reader) _views = views;
+    }
+
+    /// <summary>Reads the cards the address needs that are not read yet.</summary>
+    private async Task LoadCardsAsync()
+    {
+        _cardsFailed = false;
+        var reader = _reader;
+        var missing = Needed.Where(v => !_cards.ContainsKey(v.Key)).ToList();
+        var answers = await Task.WhenAll(missing.Select(v => CharacterViews.CardsAsync(v.Key)));
+        if (reader != _reader) return;
+        foreach (var (view, answer) in missing.Zip(answers))
+        {
+            if (answer is IReadOnlyList<CharacterCard> cards) _cards[view.Key] = cards;
+        }
+        _cardsFailed = !CardsReady && missing.Any(v => !_cards.ContainsKey(v.Key) && Needed.Contains(v));
+    }
+
+    private CharacterView? ViewOf(string? key) =>
+        _views.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    private CharacterCard? CardOf(string view, string key) =>
+        _cards.TryGetValue(view, out var cards) ? CharacterArrangement.Find(cards, key) : null;
+
+    private bool IsOnline(CharacterSummary character) => _onlineObjids.Contains(character.Objid);
 
     private void SelectCategory(string key) =>
         _selectedCategory = key == AllKey ? null : key == UncategorisedKey ? string.Empty : key;
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private void ShowBy(string key) =>
+        Nav.NavigateTo((_address with { By = key == AllKey ? null : key, Sort = null, Search = _search }).Href);
+
+    private void SortBy(ChangeEventArgs e)
     {
-        ReadQuery();
-        _ = InvokeAsync(StateHasChanged);
+        var order = e.Value?.ToString();
+        Nav.NavigateTo((_address with { Sort = order == Orders[0] ? null : order, Search = _search }).Href, replace: true);
     }
 
-    /// <summary>?q=, ?online=1 and ?new=1; the client carries no query-string helper library.</summary>
+    /// <summary>The address without a view's card: back to that view's cards when it was the only one chosen.</summary>
+    private CharactersAddress Leaving(string view) =>
+        _address.Without(view) with { By = Chosen.Count == 1 && By is null ? view : _address.By, Sort = null };
+
+    private string OrderLabel(string order) => order switch
+    {
+        CharacterArrangement.ByName => Loc["NavCharSortName"].Value,
+        CharacterArrangement.BySize => Loc["NavCharSortSize"].Value,
+        CharacterArrangement.ByNewest => Loc["NavCharSortNewest"].Value,
+        CharacterArrangement.ByOnline => Loc["NavCharSortOnline"].Value,
+        _ => By is null && Chosen is [{ View.Note: { Length: > 0 } note }] ? note : Loc["NavCharSortListed"].Value,
+    };
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        // Leaving the page raises this too, just before it is disposed.
+        if (new Uri(e.Location).AbsolutePath != "/characters") return;
+        ReadQuery();
+        var cards = LoadCardsAsync();
+        StateHasChanged();
+        await cards;
+        StateHasChanged();
+    });
+
+    /// <summary>Another character may be offered other views, and may see different people on the same card.</summary>
+    private void OnReaderChanged() => _ = InvokeAsync(async () =>
+    {
+        _reader++;
+        _cards.Clear();
+        await LoadViewsAsync();
+        await LoadCardsAsync();
+        StateHasChanged();
+    });
+
     private void ReadQuery()
     {
-        _search = string.Empty;
-        _onlyOnline = false;
-        _onlyNew = false;
-        foreach (var pair in new Uri(Nav.Uri).Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var eq = pair.IndexOf('=');
-            var key = eq < 0 ? pair : pair[..eq];
-            var value = eq < 0 ? string.Empty : Uri.UnescapeDataString(pair[(eq + 1)..].Replace('+', ' '));
-            switch (key)
-            {
-                case "q": _search = value; break;
-                case "online": _onlyOnline = value == "1"; break;
-                case "new": _onlyNew = value == "1"; break;
-            }
-        }
+        _address = CharactersAddress.Parse(new Uri(Nav.Uri).Query);
+        _search = _address.Search;
     }
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        AccountAuth.ActiveCharacterChanged -= OnReaderChanged;
+    }
 }

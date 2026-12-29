@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.1.1
+version: 1.3.0
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -105,7 +105,7 @@ objects:
       DATA`CONFIG`DIMENSIONS`ENTRY: |-
         label
       DATA`CONFIG`DIMENSIONS`FIELDS: |-
-        label kind path compare access order
+        label kind path compare access order page
       DATA`CONFIG`DIMENSIONS`KEYPATTERN: |-
         ^[A-Za-z][A-Za-z0-9_]{0,19}$
       DATA`CONFIG`DIMENSIONS`FIELD`LABEL`TYPE: |-
@@ -178,6 +178,14 @@ objects:
         Order
       DATA`CONFIG`DIMENSIONS`FIELD`ORDER`DESCRIPTION: |-
         Where +census lists it, lowest first.
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`TYPE: |-
+        boolean
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`DEFAULT: |-
+        0
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`LABEL: |-
+        On the Characters page
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`DESCRIPTION: |-
+        Whether players can arrange the portal's Characters page by it. Needs the census-profile package, a kind of attribute or role, and values compared as text.
       # %0 a scope as typed: why it cannot be read, or nothing.
       FUN`CONFIG`CHECK`SCOPE: |-
         setqm(census_error,,
@@ -650,6 +658,9 @@ objects:
 
         A new dimension is seen only by staff \(the softcode.census.staff permission\) until its access is
         `everyone`. Everyone then sees its values, as the census reads them, unless an attribute is mortal_dark.
+
+        With the census-profile package installed, a dimension whose `page` is on is also a way to arrange the
+        portal's Characters page. It has to be of kind `attribute` or `role`, compared as `text`.
 
         Example:
 

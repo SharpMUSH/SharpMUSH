@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Centriraj na svojeg lika</value>
   </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Prikaži po</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Ime</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Poredaj</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Ime</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Najviše likova</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Najnoviji</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Prvo na mreži</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Redoslijed igre</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} od {count, plural, one {# lika} few {# lika} other {# likova}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Popis članova je privatan.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privatno</value>
+  </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Prikazano samo</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Ukloni {0}: {1}</value>
+  </data>
 </root>

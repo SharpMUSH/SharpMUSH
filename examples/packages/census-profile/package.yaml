@@ -1,0 +1,70 @@
+format: "1.28"
+package: census-profile
+title: "Census: Characters page"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Shows the portal's Characters page by the census dimensions staff choose, such as theme."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [census, characters, portal, theme, bridge]
+category: Community
+bridge: true
+requires_server: ">=0.1"
+
+# A bridge: it joins two packages that do not know about each other. census knows what characters are counted by,
+# and profile-handler serves the portal's Characters page, with a slot for ways to arrange it. Each census
+# dimension staff turn on with +config census/dimensions/<name>/page=1 becomes one; uninstalling this takes them
+# off the page, and neither package changes.
+depends:
+  - package: census
+    version: ">=1.3"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/census/
+      branch: main
+  - package: profile-handler
+    version: ">=1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/profile-handler/
+      branch: main
+
+contributes:
+  - slot: profile-handler/character-views
+    object: views
+    attribute: CHARACTERS`CENSUS
+
+objects:
+  - ref: views
+    target: "{{$http_handler}}"
+    attributes:
+      # The dimensions this reader can arrange the page by. %0 the reader, empty for a visitor.
+      CHARACTERS`CENSUS: |-
+        json_array(iter(squish(iter(lattr({{census/store}}/DIM`*),if(u(me/FUN`CENSUS`PROFILE`SHOWN,%i0,%0),%i0))),u(me/FUN`CENSUS`PROFILE`VIEW,%i0),,%r),%r)
+      # One dimension's cards, one for each value. %0 the dimension, %1 the reader. The kind reads viewer_sees_all, as
+      # it does for +census: whether the reader is shown mortal_dark attributes. A value staff took off the census's lists
+      # with +census/unlist gets no card.
+      CHARACTERS`CENSUS`ENTRIES: |-
+        [setqm(by_dimension,%0,
+        viewer_sees_all,if(strlen(%1),permission(%1,game.see_all),0),
+        by_people,filter(me/FUN`PROFILE`CHARACTERVISIBLE,lsearch(all,type,player)),
+        by_spec,u({{census/census}}/FUN`DIMENSION`SPEC,%0))][setq(by_values,u(u({{census/census}}/FUN`KIND`ITEM,extract(%q<by_spec>,1,1,%t)),%q<by_people>,extract(%q<by_spec>,2,1,%t),%1))][json_array(squish(json_map(me/FUN`CENSUS`PROFILE`ENTRY,json_group_by(me/FUN`CENSUS`PROFILE`KEY,iter(%q<by_values>,trim(%i0)%t[objid(extract(%q<by_people>,inum(0),1))],%r,%r),%r),%r),%r),%r)]
+      # %0 a DIM` attribute, %1 the reader: 1 when they can arrange the page by it. Staff have turned its page setting
+      # on, its values are words, and the reader may see it. Only the attribute and role kinds: the others check what
+      # %# may see, and here %# is the HTTP handler, a wizard.
+      FUN`CENSUS`PROFILE`SHOWN: |-
+        cand(t(get({{census/store}}/%0`PAGE)),regmatchi(u({{census/census}}/FUN`DIMENSION`SPEC,after(%0,`)),^%(ATTRIBUTE|ROLE%)%t.*%tTEXT$),cor(strmatch(get({{census/store}}/%0`ACCESS),everyone),if(strlen(%1),permission(%1,softcode.census.staff),0)))
+      # %0 a DIM` attribute, as a view.
+      FUN`CENSUS`PROFILE`VIEW: |-
+        json(object,key,json(string,lcstr(after(%0,`))),label,json(string,unmark(get({{census/store}}/%0))),order,firstof(get({{census/store}}/%0`ORDER),50))
+      # %0 a value, a tab and an objid: the value, in lower case, so Camelot and camelot share a card.
+      FUN`CENSUS`PROFILE`KEY: |-
+        lcstr(first(%0,%t))
+      # %1 a card's lines, as a JSON array, %2 its key: the card, titled as its first character wrote it.
+      FUN`CENSUS`PROFILE`ENTRY: |-
+        if(u(me/FUN`CENSUS`PROFILE`LISTED,%q<by_dimension>,setr(by_label,first(json_query(%1,extract,$%[0%]),%t))),json(object,key,json(string,%2),label,json(string,if(strlen(%2),%q<by_label>,%(not set%))),members,json_array(json_map(me/FUN`CENSUS`PROFILE`MEMBER,%1,%r),%r)))
+      # %0 a dimension, %1 a value: 0 when the census keeps it off its lists.
+      FUN`CENSUS`PROFILE`LISTED: |-
+        if(cand(strlen(%1),hasattr({{census/census}},API`LISTED)),u({{census/census}}/API`LISTED,%0,%1),1)
+      FUN`CENSUS`PROFILE`MEMBER: |-
+        json(array,json(string,last(%1,%t)),json(string,))

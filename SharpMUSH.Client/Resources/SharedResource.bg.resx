@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Центрирай върху героя ви</value>
   </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Показване по</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Име</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Подреждане</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Име</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Най-много персонажи</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Най-нови</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Първо на линия</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Редът на играта</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} от {count, plural, one {# персонаж} other {# персонажа}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Списъкът на участниците е поверителен.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Поверително</value>
+  </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Показани са само</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Премахване на {0}: {1}</value>
+  </data>
 </root>

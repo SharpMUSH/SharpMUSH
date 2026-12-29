@@ -45,6 +45,9 @@ theme, gender, role or how long since they were last on, and who they are. Filte
   permission, which wizards and royalty hold). A new one is staff only until changed. Everyone who sees a
   dimension sees the values the census reads, which is any attribute not flagged `mortal_dark`; a
   mortal_dark one is read only for a reader with `game.see_all`.
+- **The Characters page.** With [`census-profile`](../census-profile/) installed, a dimension whose `page`
+  is on is also a way to arrange the portal's Characters page. It has to be of kind `attribute` or `role`,
+  compared as `text`.
 - **Big games.** The command finds the characters, then counts them in parts of 200 with `@dolist`, as
   `+who` does, each part its own queue entry with its own `function_invocation_limit`. An `=` filter with
   no wildcard on an attribute with an index (`@attribute/index`) starts from the index instead of every
@@ -60,7 +63,7 @@ The `census-config` bridge registers these with [`+config`](../plus-config/) (`+
 | Setting | Type | Default | What it changes |
 |---|---|---|---|
 | `scope` | text | empty | Filters every census starts from, such as `role=approved/offline<90d` |
-| `dimensions` | table | gender, role, offline, created, alts | What `+census` counts by: `label`, `kind`, `path`, `compare`, `access`, `order` |
+| `dimensions` | table | gender, role, offline, created, alts | What `+census` counts by: `label`, `kind`, `path`, `compare`, `access`, `order`, `page` |
 
 ```
 > +config/add census/dimensions/theme=Theme
@@ -84,7 +87,7 @@ it to the reader, so a field a player hid is not counted for others, and it adds
 - **Census**, in the master room, `WIZARD` so its `lsearch()` finds every character and its kinds read
   their attributes, roles and accounts: the command, the settings, the kinds and the screens.
 - **Census Store**, inside it, `NO_COMMAND`: the dimensions, as ``DIM`<NAME>`` with `KIND`, `PATH`,
-  `COMPARE`, `ACCESS` and `ORDER` beneath, and ``RUN`<key>`<n>``, the parts of a census being worked out,
+  `COMPARE`, `ACCESS`, `ORDER` and `PAGE` beneath, and ``RUN`<key>`<n>``, the parts of a census being worked out,
   deleted as it is drawn.
 - **Census Help**, inside it: the `+help census` topics. The `census-help` bridge registers them with the
   `+help` librarian.

@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Центрировать на вашем персонаже</value>
   </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Показать по</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Сортировка</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Больше всего персонажей</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Новые</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Сначала в сети</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Порядок игры</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} из {count, plural, one {# персонажа} other {# персонажей}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Список участников скрыт.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Скрыто</value>
+  </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Показаны только</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Убрать {0}: {1}</value>
+  </data>
 </root>

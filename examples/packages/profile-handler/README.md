@@ -10,6 +10,9 @@ Its routes are backtick children of `http-handler`'s `GET` verb:
 - `GET /http/characters` → `` GET`CHARACTERS `` — JSON array of visible players,
   `{name, objid, created, category, image}` per row
 - `GET /http/online` → `` GET`ONLINE `` — the connected subset, same row shape
+- `GET /http/characters/views` → `` GET`CHARACTERS`VIEWS `` — the ways this reader can arrange
+  the Characters page (see [Views of the Characters page](#views-of-the-characters-page))
+- `GET /http/characters/view?key=theme` → `` GET`CHARACTERS`VIEW `` — one of those views
 - `GET /http/profile?objid=#1:123` → `` GET`PROFILE `` — one character's public profile
 - `GET /http/profile/schema` → `` GET`PROFILE`SCHEMA `` — the portal's field schema
 
@@ -99,6 +102,50 @@ A filter that adds a section to the schema adds the fields it names to the
 profile too. [`finger-profile`](../finger-profile/) is one: it adds the
 `+finger` fields. The schema the builder edits is
 `` DATA`PROFILE`SCHEMA `` as it is stored, before any filter.
+
+## Views of the Characters page
+
+The portal's Characters page lists every character. A package can add a way to arrange them, such as
+by theme or by group, by filling the `profile-handler/character-views` slot. The page then offers it
+under "Show by" and as a filter. [`census-profile`](../census-profile/) is one.
+
+A contribution is an attribute with one leaf:
+
+| Attribute | Gets | Returns |
+|---|---|---|
+| `` CHARACTERS`<NAME> `` | `%0` the reader's objid, empty for a visitor | A JSON array of the views it offers them, each `{key, label, order}`, and `note`, the name of what a member's note is, such as `Rank`. `key` can't be `q`, `online`, `new`, `by` or `sort` |
+| `` CHARACTERS`<NAME>`ENTRIES `` | `%0` a view's key, `%1` the reader | A JSON array of the view's cards |
+
+A card is an object. Only `key`, `label` and `members` are needed:
+
+| Field | What it is |
+|---|---|
+| `key` | Names the card in the page's address. An empty key is the card of characters with no value, shown last |
+| `label` | The card's title |
+| `members` | An array of `[objid, note]`, the note being something like a rank. `null` when the reader may not see who is in it |
+| `heading` | The heading the card stands under |
+| `parent` | The key of the card it is shown inside |
+| `text` | A sentence or two about it |
+| `picture` | The address of a picture |
+
+Cards under headings keep the order they are returned in. Members are grouped by their note, in the order the notes first
+appear. A character who isn't in `GET /http/characters` is left out.
+
+Check what the reader may see with the objid the attribute is given. `%#` is the HTTP handler, a wizard.
+
+```yaml
+contributes:
+  - slot: profile-handler/character-views
+    object: views
+    attribute: CHARACTERS`HOUSES
+
+objects:
+  - ref: views
+    target: "{{$http_handler}}"
+    attributes:
+      CHARACTERS`HOUSES: |-
+        lit([{"key":"house","label":"House","order":30}])
+```
 
 ## A richer schema
 
