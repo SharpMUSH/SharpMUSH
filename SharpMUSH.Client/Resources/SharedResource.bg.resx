@@ -12993,6 +12993,12 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Центрирай върху героя ви</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Показани са само</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Премахване на {0}: {1}</value>
+  </data>
   <data name="NavCharShowBy" xml:space="preserve">
     <value>Показване по</value>
   </data>

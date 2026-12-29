@@ -12307,6 +12307,12 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Centrer sur votre personnage</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Affichage limité à</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Retirer {0} : {1}</value>
+  </data>
   <data name="NavCharShowBy" xml:space="preserve">
     <value>Afficher par</value>
   </data>

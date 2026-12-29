@@ -89,21 +89,6 @@ public class CharacterArrangementTests
 	}
 
 	[Test]
-	[Arguments(null, "b 2, a 1, 5")]
-	[Arguments("inner", "b 2, inner 1, 5")]
-	[Arguments("none", "b 2, none 0, 6")]
-	[Arguments("gone", "b 2, a 1, 5")]
-	public async Task TheLargestCardsAreChoicesAndTheOneChosenIsAlwaysThere(string? chosen, string expected)
-	{
-		CharacterCard[] cards = [Card("", null, null, (Ann, ""), (Bea, ""), (Cal, "")), Card("a", null, null, (Ann, "")),
-			Card("b", null, null, (Ann, ""), (Cal, "")), Card("inner", null, "b", (Cal, "")), Card("none", null, null),
-			Card("private", null, null) with { Members = null }];
-		var choices = CharacterArrangement.Choices(cards, Everyone, false, chosen, 2);
-		await Assert.That(string.Join(", ", choices.Shown.Select(c => $"{c.Card.Key} {c.People}")) + $", {choices.Total}").IsEqualTo(expected);
-		await Assert.That(choices.Chosen).IsEqualTo(chosen == "gone" ? null : chosen);
-	}
-
-	[Test]
 	public async Task CardsInsideEachOtherInACircleAreDrawnOnce()
 	{
 		CharacterCard[] cards = [Card("a", null, "b", (Ann, "")), Card("b", null, "a", (Bea, "")), Card("self", null, "self", (Cal, ""))];

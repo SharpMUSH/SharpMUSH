@@ -12993,6 +12993,12 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Центрировать на вашем персонаже</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Показаны только</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Убрать {0}: {1}</value>
+  </data>
   <data name="NavCharShowBy" xml:space="preserve">
     <value>Показать по</value>
   </data>

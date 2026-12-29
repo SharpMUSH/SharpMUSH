@@ -18687,6 +18687,12 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Center on your character</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Showing only</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Remove {0}: {1}</value>
+  </data>
   <data name="NavCharShowBy" xml:space="preserve">
     <value>Show by</value>
   </data>

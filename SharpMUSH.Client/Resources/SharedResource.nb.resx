@@ -12993,6 +12993,12 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Sentrer på figuren din</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Viser bare</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Fjern {0}: {1}</value>
+  </data>
   <data name="NavCharShowBy" xml:space="preserve">
     <value>Vis etter</value>
   </data>

@@ -22,8 +22,8 @@ Two version numbers matter:
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
   views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
 - The portal's Characters page can show characters by theme or another census dimension staff choose. Each value is a card
-  with its characters. A row of buttons for each dimension shows only the characters with one value, the rows can be
-  combined, and the page's address can be shared. Install the `census-profile`
+  that opens its characters. Values of different dimensions can be combined, such as a theme and where the characters
+  live, and the page's address can be shared. Install the `census-profile`
   package and turn on a dimension's `page` setting, such as `+config census/dimensions/theme/page=yes`. No dimension is
   on until staff turn it on. A visitor sees only the dimensions and values `+census` shows everyone.
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`

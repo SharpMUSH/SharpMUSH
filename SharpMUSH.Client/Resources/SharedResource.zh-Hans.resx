@@ -12993,6 +12993,12 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>以你的角色为中心</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>仅显示</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>移除{0}：{1}</value>
+  </data>
   <data name="NavCharShowBy" xml:space="preserve">
     <value>显示方式</value>
   </data>
