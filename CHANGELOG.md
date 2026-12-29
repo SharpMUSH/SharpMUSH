@@ -203,6 +203,8 @@ Two version numbers matter:
 - `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when there may be more
   than the 50 they count.
 - `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
+- `@dolist` keeps the braces inside its action: in `@dolist <list>=@if <condition>={<first>;<second>}`, `<second>` ran
+  for every element, even when the condition was false.
 - Scenes, jobs and bulletin boards go into the game's own Master Room when they are installed. They went to #2, so on an
   imported game with another Master Room `+scene` answered "Huh?". If that happened to yours, move their objects with `@tel`.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
