@@ -29,8 +29,6 @@ public sealed record DiscordSettingsRequest(bool MirrorBans);
 /// <param name="State">ok, backlogged or stopped.</param>
 /// <param name="Waiting">How many lines are waiting to be posted.</param>
 /// <param name="Fault">Why it stopped, while it is stopped.</param>
-/// <param name="Lock">The lock that decides who sees it on Discord, or null when Discord alone decides.</param>
-/// <param name="Made">Whether the bot made the channel, and so may delete it.</param>
 /// <param name="OpenTo">Who besides linked members may post there: empty when nobody, null when the bot cannot tell.</param>
 public sealed record DiscordChannelView(
 	string ChannelId,
@@ -43,9 +41,14 @@ public sealed record DiscordChannelView(
 	IReadOnlyList<string>? OpenTo,
 	DateTimeOffset LinkedAt,
 	bool Unrestricted = false,
-	string? PermissionProblem = null,
-	DiscordChannelLockView? Lock = null,
-	bool Made = false);
+	string? PermissionProblem = null)
+{
+	/// <summary>The lock that decides who sees it on Discord, or null when Discord alone decides.</summary>
+	public DiscordChannelLockView? Lock { get; init; }
+
+	/// <summary>Whether the bot created the channel, and so may delete it.</summary>
+	public bool Made { get; init; }
+}
 
 /// <summary>The lock that decides who sees a linked channel on Discord.</summary>
 /// <param name="Applied">Whether the channel is hidden from everyone who does not pass; nothing is posted there until it is.</param>

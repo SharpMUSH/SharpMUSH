@@ -334,9 +334,13 @@ public static class DiscordAdminEndpoints
 				DiscordLinkState.Backlogged => "backlogged",
 				_ => "ok",
 			},
-			status.Depth, status.Link.Fault?.Reason, openTo, status.Link.LinkedAt, status.Link.Unrestricted, status.Link.PermissionProblem,
-			status.Link.Key is { } key ? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy) : null,
-			status.Link.Made);
+			status.Depth, status.Link.Fault?.Reason, openTo, status.Link.LinkedAt, status.Link.Unrestricted, status.Link.PermissionProblem)
+		{
+			Lock = status.Link.Key is { } key
+				? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy)
+				: null,
+			Made = status.Link.Made,
+		};
 
 	public static DiscordRolesView Roles(DiscordRoleMaps maps, IDiscordRoleStore store)
 	{

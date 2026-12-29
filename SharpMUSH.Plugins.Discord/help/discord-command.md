@@ -32,6 +32,11 @@
       "aliases": ["@discord/refresh"]
     },
     {
+      "id": "discord-lock-details",
+      "heading": "Lock details on Discord channels",
+      "lookup": "@discord lock details"
+    },
+    {
       "id": "discord-create",
       "heading": "Creating and deleting channels",
       "lookup": "@discord create",
@@ -85,14 +90,14 @@
 
 The Discord plugin links channels on a Discord server to the game, through a bot the game runs itself. Each linked channel is a feed, `discord/<channel id>`: every line sent on that feed is posted in the channel under the speaker's name, and a linked member's message in the channel comes back as a line on the feed, spoken by the character they chose.
 
-`@discord` alone shows the bot's connection and the linked channels. Everything but `@discord/speak` needs the `discord.admin` permission. Nobody holds it until it is given, wizards included: `@role/assign <player>=discord-admin` gives the discord package's Discord Admin role, which allows it.
+`@discord` alone shows the bot's connection and the linked channels. The portal's Discord page, under Build & manage, does the same as these commands. Everything but `@discord/speak` needs the `discord.admin` permission. Nobody holds it until it is given, wizards included: `@role/assign <player>=discord-admin` gives the discord package's Discord Admin role, which allows it.
 
 Discord ids are numbers. With Developer Mode on (User Settings, Advanced), right-click a channel, role or server and choose Copy ID.
 
 - [@discord setup]: the bot's token and connection
 - [@discord channels]: linking, unlinking and resuming channels
 - [@discord restrict]: who may post in a linked channel
-- [@discord locks]: who sees a linked channel on Discord
+- [@discord locks], [@discord lock details]: who sees a linked channel on Discord
 - [@discord create]: letting the bot create and delete Discord channels
 - [@discord members]: linking Discord accounts to game accounts
 - [@discord speak]: choosing who speaks for you in a channel
@@ -101,8 +106,6 @@ Discord ids are numbers. With Developer Mode on (User Settings, Advanced), right
 - [@discord bans]: banning on Discord when banned in the game
 - [@discord events]: the game's events in Discord's Events tab
 - [@discord event fields]: what an event's JSON holds
-
-The portal's Discord page, under Build & manage, does the same as these commands.
 
 ## Setting up the bot
 
@@ -173,9 +176,13 @@ Output: Only members who pass role^group-navy see #navy and post there. Letting 
 - `/restrict` without a lock, or `/unrestricted`, removes the lock. Everyone who saw the channel before it was locked sees it again, with the messages posted in the meantime.
 - `/refresh` checks who passes now, in one channel or in all of them.
 
-Any lock works: see [@lock]. The lock is held by the object that ran the command, so a lock on an attribute reads it from that object, with `%0` the Discord channel's id.
-
 The bot checks a member again when their roles, account or characters change, when they link or unlink their Discord account, and when they join the server. It checks everyone every five minutes, for locks that ask about something else.
+
+Any lock works. See [@discord lock details] for the object a lock is read from, who else can see the channel, and what happens when Discord refuses.
+
+## Lock details on Discord channels
+
+See [@lock] for how to write a lock. The lock is held by the object that ran the command, so a lock on an attribute reads it from that object, with `%0` the Discord channel's id.
 
 To hide the channel, the bot denies View Channel to `@everyone` and allows it to each member who passes, by name. No Discord role shows who is let in. The bot needs Manage Roles (called Manage Permissions in a channel's own settings).
 
@@ -192,7 +199,7 @@ To hide the channel, the bot denies View Channel to `@everyone` and allows it to
 - `@discord/create <name>[=<lock>]`
 - `@discord/delete <channel id>=<channel name>`
 
-The bot can create Discord channels itself, in one category you choose. It needs the Manage Channels permission, which the link `@discord` shows asks for once a category is chosen.
+The bot can create Discord channels in one category you choose. It needs the Manage Channels permission. The link `@discord` shows asks for it once a category is chosen.
 
 ```sharp
 > @discord/category 1234567890123456780
@@ -201,13 +208,11 @@ The bot can create Discord channels itself, in one category you choose. It needs
 
 Output: Created and linked #navy in My Game. Lines sent on the feed discord/1234567890123456789 are posted there. Only members who pass role^group-navy see it and post there.
 
-- `@discord/category` alone lists the categories the bot sees, with their ids. `off` stops new channels; those already created stay.
-- `/create` makes a text channel and links it. With a lock the channel is hidden from the start: see [@discord locks]. Discord writes the name in lower case with dashes for spaces. A category holds 50 channels.
-- `/delete` deletes a channel on Discord and unlinks it, with every message in it. Discord cannot undo that, so the command needs the channel's name too. The bot deletes only linked channels it created.
-- `@discord/unlink` leaves the channel on Discord. The bot then no longer deletes it, even if you link it again, so delete it on Discord.
-- Removing the lock of a channel created with one, or unlinking that channel, leaves it hidden from everyone but the bot and Discord administrators. Change who sees it in the channel's settings on Discord.
+- `@discord/category` alone lists the categories and their ids. `off` stops new channels.
+- `/create` creates a text channel and links it. A category holds 50 channels. A channel created with a lock is hidden from the start: see [@discord locks]. If you later unlink it or remove its lock, it stays hidden until you change who sees it on Discord.
+- `/delete` deletes a linked channel the bot created, with every message in it. Discord cannot undo that, so the command needs the channel's name too. After `@discord/unlink`, the bot can no longer delete the channel.
 
-An object that runs `/create` can learn the new channel's id. Once the channel is linked, or could not be created, the object's ``DISCORD`CREATED`` attribute runs, with `%0` the channel's id, or `#-1` and the reason there is none, and `%1` the name asked for.
+When an object runs `/create`, its ``DISCORD`CREATED`` attribute runs once the channel is linked or could not be created. `%0` is the channel's id, or `#-1` and the reason. `%1` is the name asked for.
 
 ## Linking members
 
