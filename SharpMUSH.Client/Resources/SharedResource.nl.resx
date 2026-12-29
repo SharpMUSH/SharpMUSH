@@ -5825,7 +5825,7 @@
     <value>Wijzigen</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Elke machtiging bij een actie is vereist.</value>
+    <value>Een lezer heeft elke genoemde machtiging nodig en moet elk slot doorstaan. Schrijf een slot zoals @lock het aanneemt, bijvoorbeeld role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Rechten opgeslagen.</value>
@@ -5870,13 +5870,16 @@
     <value>Een van je rollen staat Beheerder toe, dus je hebt elke machtiging.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Machtiging toevoegen…</value>
+    <value>Machtiging of slot toevoegen…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Geen machtiging komt overeen.</value>
+    <value>Geen machtiging komt overeen. Een slot bevat een teken zoals ^, | of #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Een nieuwe machtiging definiëren</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Een slot: alleen voor wie het doorstaat</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>{0} verwijderen</value>

@@ -9,6 +9,7 @@ using SharpMUSH.Library.Commands.Database.Wiki;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Controllers;
 using SharpMUSH.Server.Hubs;
 using SharpMUSH.Server.Services;
@@ -80,7 +81,7 @@ internal static class WikiControllerTestHarness
 			new WikiRevisionsController(storage, localization, access, cache, names, NullLogger<WikiRevisionsController>.Instance),
 			new WikiTranslationsController(storage, localization, access, cache, names, NullLogger<WikiTranslationsController>.Instance),
 			new WikiAdminController(storage, localization, access, cache, names, NullLogger<WikiAdminController>.Instance),
-			new WikiRequirementsController(storage, localization, access, cache, names, NullLogger<WikiRequirementsController>.Instance),
+			new WikiRequirementsController(storage, localization, access, cache, names, Substitute.For<IWikiReaderLocks>(), NullLogger<WikiRequirementsController>.Instance),
 			new WikiMembersController(storage, localization, access, members, cache, names, NullLogger<WikiMembersController>.Instance));
 
 		// An identity without an authentication type reports IsAuthenticated == false.

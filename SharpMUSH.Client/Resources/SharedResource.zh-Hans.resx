@@ -5825,7 +5825,7 @@
     <value>更改</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>某个操作列出的每项权限都是必需的。</value>
+    <value>读者需要拥有列出的每项权限，并通过每个锁。锁的写法与 @lock 相同，例如 role^storyteller|flag^wizard。</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>权限已保存。</value>
@@ -5870,13 +5870,16 @@
     <value>您的某个权限组允许“管理员”，因此您拥有所有权限。</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>添加权限…</value>
+    <value>添加权限或锁…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>没有匹配的权限。</value>
+    <value>没有匹配的权限。锁中含有 ^、| 或 # 这样的符号。</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>定义新权限</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>锁：仅限能通过它的人</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>移除 {0}</value>

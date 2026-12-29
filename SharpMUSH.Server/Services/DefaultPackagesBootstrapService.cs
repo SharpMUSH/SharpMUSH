@@ -292,6 +292,19 @@ public class DefaultPackagesBootstrapService(
 				packageId, already.Version, manifest.Version);
 		}
 
+		if (PackageWikiBodies.NeedsFiles(manifest))
+		{
+			switch (await PackageWikiBodies.LoadAsync(manifest, BundledPackages.Files(packageId), cancellationToken))
+			{
+				case PackageWikiLoad loaded:
+					manifest = loaded.Manifest;
+					break;
+				case Error<string> error:
+					logger.LogError("Bundled {PackageId} cannot be read: {Problem}", packageId, error.Value);
+					return;
+			}
+		}
+
 		if (PackageThemeFiles.NeedsFiles(manifest))
 		{
 			switch (await PackageThemeFiles.LoadAsync(manifest, BundledPackages.Files(packageId), cancellationToken))
@@ -312,7 +325,8 @@ public class DefaultPackagesBootstrapService(
 		{
 			logger.LogWarning("Cannot install {PackageId} (unresolved target, unmet dependency or missing plugin): {Issues}",
 				packageId, string.Join("; ", plan.DependencyIssues.Select(i => i.PackageId)
-					.Concat((plan.TileMaps ?? []).Where(t => t.Action is PackageThemeAction.Blocked).Select(t => $"{t.Id}: {t.Detail}"))));
+					.Concat((plan.TileMaps ?? []).Where(t => t.Action is PackageThemeAction.Blocked).Select(t => $"{t.Id}: {t.Detail}"))
+					.Concat((plan.Wiki ?? []).Where(w => w.Action is PackageWikiAction.Blocked).Select(w => $"{w.TargetRef}.{w.Page}: {w.Detail}"))));
 			return;
 		}
 

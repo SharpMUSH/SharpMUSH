@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.24.1
+version: 1.24.2
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -2059,7 +2059,7 @@ objects:
       STARTUP: |-
         @function job={{jobs}},FUN`API`JOB; @function jobs={{jobs}},FUN`API`JOBS; @function jobentries={{jobs}},FUN`API`JOBENTRIES; &DATA`TICK`RUN {{jobs}}=secs()[rand(100000)]; @trigger {{jobs}}/TRIG`TICK=get({{jobs}}/DATA`TICK`RUN)
       AINSTALL: |-
-        @teleport {{jobs}}=#2; @trigger {{jobs}}/STARTUP
+        @teleport {{jobs}}=[config(master_room)]; @trigger {{jobs}}/STARTUP
       # After an update: the functions and timer again.
       AUPDATE: |-
         @trigger {{jobs}}/STARTUP

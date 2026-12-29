@@ -5825,7 +5825,7 @@
     <value>Промяна</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Изисква се всяко разрешение, посочено за действието.</value>
+    <value>Читателят трябва да има всяко посочено разрешение и да премине всяка ключалка. Напишете ключалката, както я приема @lock, например role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Разрешенията са запазени.</value>
@@ -5870,13 +5870,16 @@
     <value>Една от ролите ви позволява „Администратор“, затова имате всички разрешения.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Добавете разрешение…</value>
+    <value>Добавете разрешение или ключалка…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Няма съвпадащо разрешение.</value>
+    <value>Няма съвпадащо разрешение. В ключалката има знак като ^, | или #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Определете ново разрешение</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Ключалка: само за тези, които я преминават</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Премахване на {0}</value>

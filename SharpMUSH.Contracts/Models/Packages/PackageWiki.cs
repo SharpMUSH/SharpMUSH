@@ -4,9 +4,9 @@ using SharpMUSH.Library.Services;
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>
-/// The permissions a package page requires, per action (the <c>requires:</c> map of a <c>wiki:</c> entry,
-/// format 1.4). Each list is lowercase, without duplicates, in ordinal order, so two sets compare by their
-/// lists. A page's requirements only add to what its namespace and categories require.
+/// The permissions, and since format 1.36 the locks, that a package page requires per action (the <c>requires:</c> map
+/// of a <c>wiki:</c> entry, format 1.4). Each list is as <see cref="WikiRequirementEntry"/> stores it, without
+/// duplicates, in ordinal order, so two sets compare by their lists. A page's requirements only add to what its namespace and categories require.
 /// </summary>
 /// <param name="View">What reading the page requires (the wiki's <c>Read</c> action).</param>
 /// <param name="Edit">What editing it requires.</param>
@@ -19,26 +19,19 @@ public sealed record PackageWikiRequires(IReadOnlyList<string> View, IReadOnlyLi
 	/// <summary>True when no action requires anything.</summary>
 	public bool IsEmpty => View.Count == 0 && Edit.Count == 0 && Delete.Count == 0;
 
-	/// <summary>Every permission named, once each.</summary>
+	/// <summary>Every permission and lock named, once each.</summary>
 	public IEnumerable<string> All => View.Concat(Edit).Concat(Delete).Distinct(StringComparer.Ordinal);
 
-	/// <summary>The same set with each list lowercased, de-duplicated and sorted.</summary>
+	/// <summary>The same set with each list as it is stored (<see cref="WikiRequirementEntry"/>), de-duplicated and sorted.</summary>
 	public static PackageWikiRequires Of(IEnumerable<string>? view, IEnumerable<string>? edit, IEnumerable<string>? delete)
-		=> new(Normalize(view), Normalize(edit), Normalize(delete));
+		=> new(WikiRequirementEntry.NormalizeAll(view ?? []), WikiRequirementEntry.NormalizeAll(edit ?? []),
+			WikiRequirementEntry.NormalizeAll(delete ?? []));
 
-	/// <summary>True when both sets name the same permissions for every action.</summary>
+	/// <summary>True when both sets name the same permissions and locks for every action.</summary>
 	public bool SameAs(PackageWikiRequires other)
 		=> View.SequenceEqual(other.View, StringComparer.Ordinal)
 			&& Edit.SequenceEqual(other.Edit, StringComparer.Ordinal)
 			&& Delete.SequenceEqual(other.Delete, StringComparer.Ordinal);
-
-	private static IReadOnlyList<string> Normalize(IEnumerable<string>? scopes)
-		=> (scopes ?? [])
-			.Select(scope => scope.Trim().ToLowerInvariant())
-			.Where(scope => scope.Length > 0)
-			.Distinct(StringComparer.Ordinal)
-			.Order(StringComparer.Ordinal)
-			.ToList();
 }
 
 /// <summary>

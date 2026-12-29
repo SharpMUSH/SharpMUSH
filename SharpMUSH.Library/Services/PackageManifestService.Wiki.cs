@@ -196,7 +196,7 @@ public partial class PackageManifestService
 			issues.Add(PackageManifestIssue.Error($"{path}.pin", "Only a category page can pin its category to the wiki home."));
 		}
 
-		var requires = ReadWikiRequires(entry, path, declaredPermissions, hasDependencies, issues);
+		var requires = ReadWikiRequires(entry, path, format, declaredPermissions, hasDependencies, issues);
 		var isPrivate = ReadWikiPrivate(entry, path, format, issues);
 
 		if (issues.Count(i => i.Severity == PackageManifestIssueSeverity.Error) > errors || name is not { } page)
@@ -342,10 +342,11 @@ public partial class PackageManifestService
 	/// What the page itself requires per action. A permission must be built in or a custom one: declared in the
 	/// manifest's <c>permissions:</c>, or one the game must already have, which the plan checks. A package that
 	/// depends on another may name that package's permissions, which the manifest cannot see, so it is not warned.
+	/// An entry may also be a lock key (format 1.36), naming objects by ref.
 	/// </summary>
 	private static PackageWikiRequires ReadWikiRequires(
-		Dictionary<string, object?> entry, string path, IReadOnlySet<string> declaredPermissions, bool hasDependencies,
-		List<PackageManifestIssue> issues)
+		Dictionary<string, object?> entry, string path, PackageFormatVersion format, IReadOnlySet<string> declaredPermissions,
+		bool hasDependencies, List<PackageManifestIssue> issues)
 	{
 		if (entry.GetValueOrDefault("requires") is not { } node)
 		{
@@ -354,7 +355,7 @@ public partial class PackageManifestService
 
 		if (node is not Dictionary<object, object> map)
 		{
-			issues.Add(PackageManifestIssue.Error($"{path}.requires", "'requires' maps view, edit and delete to the permissions each needs."));
+			issues.Add(PackageManifestIssue.Error($"{path}.requires", "'requires' maps view, edit and delete to the permissions and locks each needs."));
 			return PackageWikiRequires.None;
 		}
 
@@ -377,14 +378,25 @@ public partial class PackageManifestService
 			};
 			if (rawScopes is not (string or List<object>))
 			{
-				issues.Add(PackageManifestIssue.Error(actionPath, "Must be a list of permissions."));
+				issues.Add(PackageManifestIssue.Error(actionPath, "Must be a list of permissions and locks."));
 				continue;
 			}
 
 			var valid = new List<string>();
-			foreach (var scope in scopes.Select(s => s.Trim().ToLowerInvariant()))
+			foreach (var scope in scopes.SelectMany(WikiRequirementEntry.Normalize))
 			{
-				if (PortalPermission.IsKnown(scope))
+				if (WikiRequirementEntry.IsLock(scope))
+				{
+					if (IsBefore(format, WikiCollectionFormat))
+					{
+						issues.Add(PackageManifestIssue.Error(actionPath,
+							$"'{scope}' is not a permission. A lock needs format {WikiCollectionFormat} or later; set format: {WikiCollectionFormat}."));
+						continue;
+					}
+
+					valid.Add(scope);
+				}
+				else if (PortalPermission.IsKnown(scope))
 				{
 					valid.Add(scope);
 				}

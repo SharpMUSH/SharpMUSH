@@ -11,6 +11,17 @@ Two version numbers matter:
 
 ### Added
 
+- `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you want
+  on the wiki: `jobs-help-wiki` and `scene-help-wiki` are bundled. The pages are in the wiki category "+help files", where
+  staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no` goes back to the built-in topics,
+  and `+config/add help/builtin=jobs` does so for one system.
+- A wiki page, category or namespace can require a lock, written as `@lock` takes it:
+  `@wiki/require staff_notes=read role^storyteller|flag^wizard`. The permissions form on the wiki takes one too, and
+  `wiki(<page>, lock)` returns what a page requires of its readers. `+help/restrict` puts any lock on a topic's page and on
+  the pages of its subtopics. The staff topics of Jobs and `+help` are pages only staff can read.
+- A package's wiki pages can be listed in the collection of a package it depends on, with `wiki_collection` in its manifest
+  (package format 1.36).
+- `/quiet` leaves out the "done" line of `@wiki/edit`, `/append`, `/delete` and `/require` too.
 - `+event` is the same command as `+scene`, with every switch, and both take a plural: `+events/join` does what
   `+scene/join` does. A switch that names a thing takes a plural too, such as `+scene/invites` and `+scene/tags`. `+scenes`
   and `+events` alone still list what is scheduled, and `+scene` says how many scenes are.
@@ -56,7 +67,8 @@ Two version numbers matter:
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
   with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures. Each
-  group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
+  group is a role and has permissions of its own, so any lock can ask for them. Wizards have every permission of every
+  group. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
 - `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
@@ -204,9 +216,19 @@ Two version numbers matter:
 
 - The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
   one of the category's pages.
+- The permissions of a single wiki page can be saved in the portal. It answered "Not found."
+- The portal says "You don't have access to this page." on a wiki page whose permissions keep the reader out. It said the page
+  was for its members, also when the page had none.
+- Opening a wiki page by its address works when the page's name has a dot in it, such as `help/jobs.request`. It gave a "not
+  found" answer before the portal loaded.
+- The wiki's list of the game's own categories shows a category's name when an installed package brought the category's page.
 - `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when there may be more
   than the 50 they count.
 - `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
+- `@dolist` keeps the braces inside its action: in `@dolist <list>=@if <condition>={<first>;<second>}`, `<second>` ran
+  for every element, even when the condition was false.
+- Scenes, jobs and bulletin boards go into the game's own Master Room when they are installed. They went to #2, so on an
+  imported game with another Master Room `+scene` answered "Huh?". If that happened to yours, move their objects with `@tel`.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
   after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
 - A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH

@@ -5825,7 +5825,7 @@
     <value>Ändern</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Jede bei einer Aktion aufgeführte Berechtigung ist erforderlich.</value>
+    <value>Wer liest, braucht jede aufgeführte Berechtigung und muss jedes Schloss bestehen. Ein Schloss wird wie bei @lock geschrieben, etwa role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Berechtigungen gespeichert.</value>
@@ -5870,13 +5870,16 @@
     <value>Eine Ihrer Rollen erlaubt „Administrator“, daher haben Sie jede Berechtigung.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Berechtigung hinzufügen…</value>
+    <value>Berechtigung oder Schloss hinzufügen…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Keine passende Berechtigung.</value>
+    <value>Keine passende Berechtigung. Ein Schloss enthält ein Zeichen wie ^, | oder #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Neue Berechtigung festlegen</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Ein Schloss: nur für alle, die es bestehen</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>{0} entfernen</value>

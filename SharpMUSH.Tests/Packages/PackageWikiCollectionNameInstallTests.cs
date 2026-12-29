@@ -74,4 +74,51 @@ public class PackageWikiCollectionNameInstallTests
 		}
 		finally { (await Installer.UninstallAsync(id)).Expect<Success>(); }
 	}
+
+	[Test]
+	public async Task ASharedCollectionIsKeptByTheInstallAndRestoredByRollback()
+	{
+		var host = "shared-" + Guid.NewGuid().ToString("N")[..12];
+		var guest = host + "-pages";
+		async Task Apply(string version, bool shared)
+		{
+			var manifest = new PackageManifestService().ParseManifest($$"""
+				format: "1.36"
+				package: {{guest}}
+				title: Shared pages
+				version: {{version}}
+				depends:
+				  - package: {{host}}
+				    version: ">=1.0"
+				{{(shared ? "wiki_collection: " + host : "")}}
+				wiki:
+				  - page: main:{{guest}}
+				    title: Shared collection fixture
+				    markdown: Stable content.
+				""").Expect<ParsedPackageManifest>().Manifest;
+			(await Installer.ApplyAsync(manifest, new PackageApplyRequest(
+				new PackageApplySource("https://github.com/SharpMUSH/SharpMUSH-Packages", guest + "/", "commit-" + version, "main"),
+				new Dictionary<string, string>(), []))).Expect<PackageApplyResult>();
+		}
+
+		async Task<string?> Collection() => (await Registry.GetInstalledPackageAsync(guest)).Expect<InstalledPackageRecord>().WikiCollection;
+
+		(await Installer.ApplyAsync(Manifest(host, "1.0.0", null), new PackageApplyRequest(
+			new PackageApplySource("https://github.com/SharpMUSH/SharpMUSH-Packages", host + "/", "commit", "main"),
+			new Dictionary<string, string>(), []))).Expect<PackageApplyResult>();
+		try
+		{
+			await Apply("1.0.0", shared: true);
+			await Assert.That(await Collection()).IsEqualTo(host);
+			await Apply("1.1.0", shared: false);
+			await Assert.That(await Collection()).IsNull();
+			(await Installer.RollbackAsync(guest, 1)).Expect<PackageRollbackResult>();
+			await Assert.That(await Collection()).IsEqualTo(host);
+		}
+		finally
+		{
+			(await Installer.UninstallAsync(guest)).Expect<Success>();
+			(await Installer.UninstallAsync(host)).Expect<Success>();
+		}
+	}
 }

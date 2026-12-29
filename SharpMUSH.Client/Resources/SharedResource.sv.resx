@@ -5825,7 +5825,7 @@
     <value>Ändra</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Varje behörighet som anges för en åtgärd krävs.</value>
+    <value>En läsare behöver varje behörighet som anges och måste klara varje lås. Skriv ett lås så som @lock tar det, till exempel role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Behörigheter sparade.</value>
@@ -5870,13 +5870,16 @@
     <value>En av dina roller tillåter Administratör, så du har alla behörigheter.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Lägg till en behörighet…</value>
+    <value>Lägg till en behörighet eller ett lås…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Ingen behörighet matchar.</value>
+    <value>Ingen behörighet matchar. Ett lås har ett tecken som ^, | eller #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Definiera en ny behörighet</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Ett lås: bara för dem som klarar det</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Ta bort {0}</value>
