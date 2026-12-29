@@ -1,7 +1,7 @@
 @* D1 §4.11 message-type chips: 30px, radius 15, the selected one in solid accent. A radiogroup,
    because exactly one is ever chosen: one tab stop (the checked chip), and the arrow keys move the
    choice and the focus with it, wrapping at the ends. *@
-<div class="kit-chips" role="radiogroup" aria-label="@AriaLabel">
+<div class="kit-chips @(Separate ? "kit-chips--separate" : null)" role="radiogroup" aria-label="@AriaLabel">
     @for (var i = 0; i < Items.Count; i++)
     {
         var index = i;
@@ -18,6 +18,12 @@
     [Parameter] public string Selected { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> SelectedChanged { get; set; }
     [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>
+    /// Each choice as a button of its own, the chosen one with a tick, for picking what a page shows. Without it the
+    /// choices share one track, as a switch between modes does.
+    /// </summary>
+    [Parameter] public bool Separate { get; set; }
 
     private ElementReference[] _chips = [];
     private int? _focus;

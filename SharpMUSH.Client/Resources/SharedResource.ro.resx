@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Centrează pe personajul tău</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Se afișează doar</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Elimină {0}: {1}</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Afișează după</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Nume</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Sortează</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Nume</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Cele mai multe personaje</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Cele mai noi</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Mai întâi online</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Ordinea jocului</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} din {count, plural, one {# personaj} few {# personaje} other {# de personaje}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Lista membrilor este privată.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privat</value>
+  </data>
 </root>

@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Centrera på din karaktär</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Visar endast</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Ta bort {0}: {1}</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Visa efter</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Namn</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Sortera</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Namn</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Flest rollfigurer</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Nyaste</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Online först</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Spelets ordning</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} av {count, plural, one {# rollfigur} other {# rollfigurer}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Medlemslistan är privat.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privat</value>
+  </data>
 </root>

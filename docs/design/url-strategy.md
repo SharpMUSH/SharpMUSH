@@ -21,7 +21,7 @@ non-API routes (standard WASM hosting pattern).
 /character/CharacterName    Character profile (cleaner than /wiki/Character:X)
 /character/CharacterName/scenes  Every scene the character was in (paged, by state and search)
 /character/CharacterName/gallery  Every image in the character's gallery, filtered by tag
-/characters                 Character directory (public profiles)
+/characters                 Character directory, arranged by theme and other views packages add
 /scenes                     Scene archive (completed, public)
 /scenes/42                  Scene archive detail (numeric ID permalink)
 /scenes/active              Active scenes list
@@ -209,7 +209,7 @@ One deliberate limit on the alias:
 
 ```
 /wiki?search=dragon         Omnisearch focused on wiki
-/characters?search=elf      Character directory filter
+/characters?q=elf&theme=oz Character directory filters (?by= a view, ?sort= its order)
 /scenes?page=2              Pagination
 ```
 

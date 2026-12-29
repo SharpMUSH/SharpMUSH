@@ -38,3 +38,34 @@
 	color: var(--text);
 	font-weight: 600;
 }
+
+.kit-chips--separate {
+	gap: var(--space-2);
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.kit-chips--separate .kit-chip {
+	border-radius: 22px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--text);
+}
+
+.kit-chips--separate .kit-chip:hover {
+	border-color: var(--accent);
+}
+
+.kit-chips--separate .kit-chip--on {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+	box-shadow: none;
+}
+
+.kit-chips--separate .kit-chip--on::before {
+	content: "\2713" / "";
+	margin-right: var(--space-2);
+	color: var(--accent);
+}

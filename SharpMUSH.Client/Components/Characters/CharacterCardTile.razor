@@ -1,0 +1,85 @@
+@using SharpMUSH.Client.Services
+@inject IStringLocalizer<SharedResource> Loc
+
+@* One card of a view of the Characters page, such as one theme or one group: its title, how many characters are
+   on it and the first of them, with the cards inside it below. The title is the link, stretched over the card. *@
+<article class="char-card">
+    <div class="char-card-top">
+        @if (ImageUrlPolicy.IsRenderable(Shown.Card.Picture))
+        {
+            <img class="char-card-picture" src="@ApiUrl.Resolve(Shown.Card.Picture!)" alt="" loading="lazy" />
+        }
+        <h3 class="char-card-name">
+            @if (Shown.People is null)
+            {
+                @Shown.Card.Label
+            }
+            else
+            {
+                <a class="char-card-link" href="@HrefOf(Shown.Card.Key)">@Shown.Card.Label</a>
+            }
+        </h3>
+        @if (Shown.People is not null)
+        {
+            <span class="char-card-count" title="@Loc.Plural("NavCharCount", "count", Shown.People.Count)">@Shown.People.Count</span>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Shown.Card.Text))
+    {
+        <p class="char-card-text">@Shown.Card.Text</p>
+    }
+    @if (Shown.People is null)
+    {
+        <p class="char-card-text">@Loc["NavCharMembersPrivate"]</p>
+    }
+    else if (Shown.People.Count > 0)
+    {
+        <div class="char-card-people" aria-hidden="true">
+            @foreach (var person in Shown.People.Take(Faces))
+            {
+                <CharacterAvatar Class="char-card-face" Name="@person.Name" ImageUrl="@person.Image" Lazy="true" />
+            }
+            @if (Shown.People.Count > Faces)
+            {
+                <span class="char-card-more">+@(Shown.People.Count - Faces)</span>
+            }
+        </div>
+    }
+    @Within(Shown.Inside)
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ShownCard Shown { get; set; } = null!;
+
+    /// <summary>The address of the characters on the card with this key.</summary>
+    [Parameter, EditorRequired] public Func<string, string> HrefOf { get; set; } = null!;
+
+    private const int Faces = 6;
+
+    private RenderFragment Within(IReadOnlyList<ShownCard> cards) => __builder =>
+    {
+        @if (cards.Count > 0)
+        {
+            <ul class="char-card-inside">
+                @foreach (var inner in cards)
+                {
+                    <li>
+                        <div class="char-card-inner">
+                            @if (inner.People is null)
+                            {
+                                <span>@inner.Card.Label</span>
+                                <span class="char-card-count">@Loc["NavCharPrivate"]</span>
+                            }
+                            else
+                            {
+                                <a href="@HrefOf(inner.Card.Key)">@inner.Card.Label</a>
+                                <span class="char-card-count" title="@Loc.Plural("NavCharCount", "count", inner.People.Count)">@inner.People.Count</span>
+                            }
+                        </div>
+                        @Within(inner.Inside)
+                    </li>
+                }
+            </ul>
+        }
+    };
+}

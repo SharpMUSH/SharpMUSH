@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Középre a karaktered</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Csak ez látható</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>{0}: {1} eltávolítása</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Megjelenítés</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Név</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Rendezés</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Név</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Legtöbb karakter</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Legújabb</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Elérhetők elöl</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>A játék sorrendje</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{count, plural, other {# karakterből}} {shown}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>A tagok listája privát.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privát</value>
+  </data>
 </root>

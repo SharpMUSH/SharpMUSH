@@ -132,6 +132,7 @@ public class PluralFormatTests
 	private static readonly Dictionary<string, object?> EveryArgument = new()
 	{
 		["count"] = 2,
+		["shown"] = 2,
 		["objects"] = 2,
 		["attributes"] = 2,
 		["location"] = "somewhere",

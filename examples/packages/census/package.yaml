@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.2.0
+version: 1.3.0
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -105,7 +105,7 @@ objects:
       DATA`CONFIG`DIMENSIONS`ENTRY: |-
         label
       DATA`CONFIG`DIMENSIONS`FIELDS: |-
-        label kind path compare access order new unlisted
+        label kind path compare access order page new unlisted
       DATA`CONFIG`DIMENSIONS`KEYPATTERN: |-
         ^[A-Za-z][A-Za-z0-9_]{0,19}$
       DATA`CONFIG`DIMENSIONS`FIELD`LABEL`TYPE: |-
@@ -178,6 +178,14 @@ objects:
         Order
       DATA`CONFIG`DIMENSIONS`FIELD`ORDER`DESCRIPTION: |-
         Where +census lists it, lowest first.
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`TYPE: |-
+        boolean
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`DEFAULT: |-
+        0
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`LABEL: |-
+        On the Characters page
+      DATA`CONFIG`DIMENSIONS`FIELD`PAGE`DESCRIPTION: |-
+        Whether players can arrange the portal's Characters page by it. Needs the census-profile package, a kind of attribute or role, and values compared as text.
       DATA`CONFIG`DIMENSIONS`FIELD`NEW`TYPE: |-
         choice
       DATA`CONFIG`DIMENSIONS`FIELD`NEW`CHOICES: |-
@@ -497,6 +505,19 @@ objects:
         value: |-
           localize(not(cand(u(%!/FUN`VALUE`GUARDED,%0),u(%!/FUN`VALUE`HIDDEN,%0,%1))))
         flags: [funsyntax]
+      # %0 characters, %1 1 to read what only a reader who sees everything may: those of them the scope setting has
+      # +census count. None when the scope cannot be read.
+      API`COUNTED:
+        value: |-
+          localize([setqm(census_error,,
+          query_filters,,
+          query_groups,,
+          cmd_all,0,
+          viewer_staff,1,
+          viewer_sees_all,%1,
+          census_online,mwho(),
+          run_matches,%0)][u(%!/FUN`QUERY`SCOPE)][null(iter(%q<query_filters>,[u(%!/FUN`TERM`LOAD,%i0)][setq(run_matches,u(%!/FUN`FILTER`%q<term_filter>,%q<run_matches>))],|))][if(strlen(%q<census_error>),,%q<run_matches>)])
+        flags: [funsyntax]
 
       # ---- display ---------------------------------------------------------------------
       # %0 what the parts kept: the screen the query asked for.
@@ -648,6 +669,8 @@ objects:
         everyone
       DIM`GENDER`ORDER: |-
         10
+      DIM`GENDER`PAGE: |-
+        0
       DIM`ROLE: |-
         Role
       DIM`ROLE`KIND: |-
@@ -660,6 +683,8 @@ objects:
         everyone
       DIM`ROLE`ORDER: |-
         20
+      DIM`ROLE`PAGE: |-
+        0
       DIM`OFFLINE: |-
         Last on
       DIM`OFFLINE`KIND: |-
@@ -672,6 +697,8 @@ objects:
         everyone
       DIM`OFFLINE`ORDER: |-
         30
+      DIM`OFFLINE`PAGE: |-
+        0
       DIM`CREATED: |-
         Created
       DIM`CREATED`KIND: |-
@@ -684,6 +711,8 @@ objects:
         everyone
       DIM`CREATED`ORDER: |-
         40
+      DIM`CREATED`PAGE: |-
+        0
       DIM`ALTS: |-
         On the account
       DIM`ALTS`KIND: |-
@@ -696,6 +725,8 @@ objects:
         staff
       DIM`ALTS`ORDER: |-
         50
+      DIM`ALTS`PAGE: |-
+        0
       RUN: |-
         Parts of a census being worked out, deleted as each is drawn.
 
@@ -797,6 +828,10 @@ objects:
 
         A new dimension is seen only by staff \(the softcode.census.staff permission\) until its access is
         `everyone`. Everyone then sees its values, as the census reads them, unless an attribute is mortal_dark.
+
+        With the census-profile package installed, a dimension whose `page` is on is also a way to arrange the
+        portal's Characters page. It is off for every dimension until staff turn it on. The dimension has to
+        be of kind `attribute` or `role`, compared as `text`.
 
         Two more settings decide which values are listed, see [census listed]:
 

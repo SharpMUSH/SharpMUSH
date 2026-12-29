@@ -12993,4 +12993,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Centralizar no seu personagem</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Mostrando apenas</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Remover {0}: {1}</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Mostrar por</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Ordenar</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Mais personagens</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Mais recentes</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Online primeiro</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Ordem do jogo</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} de {count, plural, one {# personagem} other {# personagens}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>A lista de membros é privada.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privado</value>
+  </data>
 </root>

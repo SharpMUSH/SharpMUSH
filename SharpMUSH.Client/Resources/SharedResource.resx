@@ -18687,4 +18687,44 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Center on your character</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Showing only</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Remove {0}: {1}</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Show by</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Most characters</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Newest</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Online first</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>The game's order</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} of {count, plural, one {# character} other {# characters}}</value>
+    <comment>ICU MessageFormat. Named args: shown, count.</comment>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Who is in it is private.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Private</value>
+  </data>
 </root>
