@@ -162,7 +162,7 @@ internal static class DatabaseRegistration
 		});
 
 	private static void RegisterDatabaseProvider<TProvider>(IServiceCollection services)
-		where TProvider : class, ISharpDatabase, IWikiStore, IOAuthStore, IPackageRegistryService,
+		where TProvider : class, ISharpDatabase, IWikiStore, IOAuthStore, IPackageRegistryService, IPackageCode,
 		IApplicationRegistryService, ILayoutRegistryService, IRoleRegistryService, IZoneListStore, IMailThreadStore, IDropToStore,
 		IPageLogAgeStore, IFormStore, IIdSetStore, ITileSetStore
 	{
@@ -209,6 +209,7 @@ internal static class DatabaseRegistration
 
 		// Portal subsystems the provider also backs: package registry, layout registry, RBAC roles.
 		services.AddSingleton<IPackageRegistryService>(sp => sp.GetRequiredService<TProvider>());
+		services.AddSingleton<IPackageCode>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<ILayoutRegistryService>(sp => sp.GetRequiredService<TProvider>());
 		services.AddSingleton<IRoleRegistryService>(sp => sp.GetRequiredService<TProvider>());
 

@@ -52,8 +52,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 		var outputVersion = commandText?.OutputVersion;
 		// The attribute names the command reads and writes are the dialect's (SoftcodeDialectScope).
 		Option<CallState> result;
-		using (SoftcodeDialectScope.Enter(SoftcodeDialects.InForce(visitor.Parser.CurrentState.CurrentEvaluation,
-			visitor.Configuration.CurrentValue.Compatibility.Dialect)))
+		using (SoftcodeDialectScope.Enter(SoftcodeRules.DialectFor(visitor.Parser)))
 		{
 			result = await DispatchCommandAsync(visitor, src, context);
 		}
@@ -102,7 +101,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 			// password in it is starred out.
 			if (WithoutLeadingSpaces(commandText) is var keptText
 				&& keptText.ToPlainText().StartsWith('}')
-				&& SoftcodeDialects.InForce(parser.CurrentState.CurrentEvaluation, visitor.Configuration.CurrentValue.Compatibility.Dialect)
+				&& SoftcodeRules.DialectFor(parser)
 					== SoftcodeDialects.Rhost)
 				return await parser.With(state => state with { Flags = state.Flags | ParserStateFlags.KeepSpaces },
 					keeping => RedispatchAsync(keeping, keptText.Substring(1, keptText.Length - 1)));
@@ -193,7 +192,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 			}
 
 			// Step 5: Check @COMMAND in command library
-			var builtIn = FindBuiltIn(parser, command, visitor.Configuration.CurrentValue.Compatibility.Dialect);
+			var builtIn = FindBuiltIn(parser, command, SoftcodeRules.For(parser).Dialect);
 			if (builtIn.Definition is CommandDefinition definition)
 			{
 				return await services.Commands.InternalAsync(visitor, parser, src, context, builtIn.RootCommand,
@@ -306,7 +305,7 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 			return;
 
 		// Resolve the built-in name using dispatch's lookup rules, including abbreviations and aliases.
-		var dialect = visitor.Configuration.CurrentValue.Compatibility.Dialect;
+		var dialect = SoftcodeRules.For(parser).Dialect;
 		var resolvedCommand = FindBuiltIn(parser, command, dialect).Definition?.Attribute?.Name;
 		if (resolvedCommand is null)
 		{

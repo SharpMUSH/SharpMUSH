@@ -24,7 +24,7 @@ public partial class Functions
 	private ValueTask<CallState> ListAttributesWithLayoutAsync(IMUSHCodeParser parser, string calledAs, bool checkParents)
 	{
 		var count = parser.CurrentState.ArgumentsOrdered.Count;
-		if (Configuration.CurrentValue.Compatibility.RhostLattr)
+		if (Compatibility(parser).RhostLattr)
 		{
 			return RhostListAttributesAsync(parser, calledAs, checkParents);
 		}

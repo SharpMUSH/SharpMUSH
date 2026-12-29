@@ -145,7 +145,7 @@ internal sealed class AttributeEvaluator(
 				evaluation, attributeName, runner.Object().DBRef, body);
 			// The body names attributes in its own dialect, substitutions such as %=<NAME> included.
 			using var dialectScope = SoftcodeDialectScope.Enter(
-				SoftcodeDialects.InForce(evaluation, configuration.CurrentValue.Compatibility.Dialect));
+				SoftcodeDialects.InForce(evaluation, SoftcodeRules.For(parser, evaluation).Dialect));
 			var result = await parser.Push(frame).FunctionParse(code);
 
 			return result ?? CallState.Empty;
@@ -287,7 +287,7 @@ internal sealed class AttributeEvaluator(
 					s => s.ForAttributeArguments(ArgumentList.From(slimArgs)),
 					async np => await FunctionDispatcher.InvokeAsync(np, applied, actor,
 						configuration.CurrentValue.Function.FunctionSideEffects, notifyService,
-						logger, sideEffectsNeedGrant: configuration.CurrentValue.Compatibility.SidefxFlag)
+						logger, sideEffectsNeedGrant: SoftcodeRules.For(parser).SidefxFlag)
 				);
 
 				return result;

@@ -5,6 +5,7 @@ using Mediator;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation.Definitions;
+using SharpMUSH.Library.Softcode;
 using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ParserInterfaces;
@@ -866,7 +867,7 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 	/// </summary>
 	internal bool CompressesSpaces
 		=> parser.CurrentState.ParseMode is ParseMode.Default
-			&& Configuration.CurrentValue.Compatibility.SpaceCompress
+			&& SoftcodeRules.For(parser).SpaceCompress
 			&& (parser.CurrentState.Flags & ParserStateFlags.KeepSpaces) == 0;
 
 	/// <summary>A text node that is a single token, not an escape or an ansi run: its text is its source.</summary>
@@ -1201,7 +1202,7 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 	/// switch it read there; with <c>innermost_tokens</c> on, every kind is alike.
 	/// </summary>
 	private SwitchFrame? BoundSwitch(IEnumerable<SwitchFrame> innermostFirst) =>
-		Configuration.CurrentValue.Compatibility.InnermostTokens
+		SoftcodeRules.For(parser).InnermostTokens
 			? BoundFrame(innermostFirst, frame => frame.InAction, frame => frame.Evaluation)
 			: BoundFrame(innermostFirst, frame => frame is { Spliced: true, InAction: true }, frame => frame.Evaluation)
 				?? BoundFrame(innermostFirst, frame => frame.InAction, frame => frame.Evaluation);
@@ -1216,7 +1217,7 @@ public class SharpMUSHParserVisitor : SharpMUSHParserRuleVisitor<ValueTask<CallS
 	private T? BoundFrame<T>(IEnumerable<T> innermostFirst, Func<T, bool> binds, Func<T, DBAttribute?> evaluation)
 		where T : class
 	{
-		if (Configuration.CurrentValue.Compatibility.InnermostTokens)
+		if (SoftcodeRules.For(parser).InnermostTokens)
 		{
 			return innermostFirst.FirstOrDefault(binds);
 		}

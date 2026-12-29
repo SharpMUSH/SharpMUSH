@@ -161,6 +161,7 @@ public class HttpHandlerCommandService(
 				var evalParser = parser.Push(ParserState.RootFor(handlerRef.Value).ForAttributeArguments(arguments) with
 				{
 					Registers = new([options.CurrentValue.Compatibility.HttpQRegisters ? RequestRegisters(request) : []]),
+					CurrentEvaluation = DBAttribute.Of(handlerRef.Value, entryPoint.Last()),
 					ExecutionBudget = budget,
 					HttpResponse = context
 				});
