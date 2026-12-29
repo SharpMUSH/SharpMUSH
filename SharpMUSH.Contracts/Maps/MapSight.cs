@@ -105,8 +105,8 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 		Blocked => true,
 		_ => kind switch
 		{
-			MapWallKinds.Wall => !Clears(wall),
-			MapWallKinds.Lock => !Clears(locked),
+			MapWallKinds.Wall or MapWallKinds.Secret => !Clears(wall),
+			MapWallKinds.Lock or MapWallKinds.Door => !Clears(locked),
 			_ => false,
 		},
 	};

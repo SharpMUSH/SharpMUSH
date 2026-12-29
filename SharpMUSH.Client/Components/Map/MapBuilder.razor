@@ -1090,13 +1090,16 @@
     private MapLandTool? _land;
     private MapLandTool Land => _land ??= new(Api);
 
+    private MapDungeonTool? _dungeon;
+    private MapDungeonTool Dungeon => _dungeon ??= new(Api);
+
     private readonly MapRoomsTool _make = new();
     private MapMake? _maker;
 
     /// <summary>The form on the tab on show that makes something in an area of the map; null on the other tabs.</summary>
     private MapAreaTool? AreaTool => Tab switch
     {
-        LandTab => Land,
+        LandTab => Dungeon.Open ? Dungeon : Land,
         MakeTab => _make,
         _ => null,
     };
@@ -1185,6 +1188,7 @@
     private Task PlacingItemAsync()
     {
         Land.StopPicking();
+        Dungeon.StopPicking();
         return OnPlacing.InvokeAsync();
     }
 
@@ -1194,13 +1198,32 @@
         if (Layout.Space is not { } space || Layout.HasWays) return;
         <section class="map-builder-section" aria-labelledby="map-land-title">
             <MapLand Plan="Plan" Tool="Land" Space="space" Level="Level" Written="@Layout.Map.Tiles?.Land" Middle="@(Cells is { } cells ? ((cells.Left + cells.Right) / 2, (cells.Bottom + cells.Top) / 2) : null)"
-                     OnArea="AreaAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
+                     OnArea="LandAreaAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
         </section>
+        @if (space.Kind == MapSpaces.Square)
+        {
+            <section class="map-builder-section" aria-labelledby="map-dungeon-title">
+                <MapDungeon Plan="Plan" Tool="Dungeon" Space="space" Level="Level" OnArea="DungeonAreaAsync" OnFit="OnFit" OnChanged="() => OnChanged.InvokeAsync(null)" />
+            </section>
+        }
     };
+
+    /// <summary>The map outlines one area at a time, so opening one of the two forms closes the other.</summary>
+    private Task LandAreaAsync()
+    {
+        if (Land.Open) Dungeon.Hide();
+        return AreaAsync();
+    }
+
+    private Task DungeonAreaAsync()
+    {
+        if (Dungeon.Open) Land.Hide();
+        return AreaAsync();
+    }
 
     private Task AreaAsync()
     {
-        if (Land.Picking) _tool.Stop();
+        if (Picking) _tool.Stop();
         return OnPlacing.InvokeAsync();
     }
 
@@ -1295,7 +1318,7 @@
     private static readonly string[] PointyHexSides = ["ne", "e", "se", "sw", "w", "nw", "u", "d"];
     private string[] Sides => Layout.HasWays ? [.. PlaceLinks().Select(link => link.Way)]
         : Layout.IsPointy ? PointyHexSides : Layout.IsHex ? HexSides : SquareSides;
-    private static readonly string[] SideStates = ["open", "wall", "oneway", "lock"];
+    private static readonly string[] SideStates = ["open", "wall", MapWallKinds.Door, "lock", MapWallKinds.Secret, "oneway"];
 
     /// <summary>A graph map's way leads one way already, so it is open, a wall or locked.</summary>
     private static readonly string[] WayStates = ["open", "wall", "lock"];
@@ -1359,7 +1382,7 @@
             var (ownerX, ownerY, ownerSide) = MapSides.Owner(Space, x, y, side);
             _sideSight = cells.Panes.FirstOrDefault(pane => pane.X == ownerX && pane.Y == ownerY && pane.Side == ownerSide)?.Sight ?? "";
             wall = cells.Walls.FirstOrDefault(wall => wall.X == x && wall.Y == y && wall.Side == side && wall.Kind == MapWallKinds.OneWay)
-                ?? cells.Walls.FirstOrDefault(wall => wall.X == ownerX && wall.Y == ownerY && wall.Side == ownerSide && wall.Kind is MapWallKinds.Wall or MapWallKinds.Lock);
+                ?? cells.Walls.FirstOrDefault(wall => wall.X == ownerX && wall.Y == ownerY && wall.Side == ownerSide && wall.Kind is not MapWallKinds.OneWay);
         }
         (_sideState, _sideReason) = wall is { } found ? (found.Kind, found.Reason ?? "") : ("open", "");
     }
@@ -1530,6 +1553,7 @@
     {
         _tool.Stop();
         Land.StopPicking();
+        Dungeon.StopPicking();
         Draw.Use(Draw.Shape == shape ? null : shape);
         await OnPlacing.InvokeAsync();
     }

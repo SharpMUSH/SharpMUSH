@@ -12987,6 +12987,63 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Ändra markens höjd på {0} platser</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Ritat på kartan</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} kan inte visas på den här kartan.</value>
+  </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Skapa en dungeon</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Skapar rum, gångar, väggar och dörrar i ett område på kartan. Allt som finns i området ersätts. Kartan ändras först när du tillämpar planen.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Krypta</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Gruva</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Området måste vara {0} till {1} rutor brett och högt.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Extra gångar</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Hemliga dörrar</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Samma tal och inställningar ger alltid samma resultat.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Lägg till i planen</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>I planen. Rum: {0}. Dörrar: {1}. Hemliga dörrar: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Kartans tileset har ingen bild av ett golv. Välj ett annat på fliken Karta.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Skapa en dungeon. Rum: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Dörr</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Hemlig dörr</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Alla kan gå genom den. I spel med pjäser är den stängd från början.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>En vägg för alla som inte får se kartans hemligheter. I spel med pjäser kan berättaren öppna den.</value>
+  </data>
   <data name="NavMapLoading" xml:space="preserve">
     <value>Läser in kartan…</value>
   </data>

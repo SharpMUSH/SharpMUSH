@@ -59,6 +59,10 @@ public partial class PackageInstallService(
 		? origin.Roles
 		: throw new InvalidOperationException("Package writes need the world's own transaction factory.");
 
+	/// <summary>The package manager's player, which also keeps what fills plugins' slots.</summary>
+	private DBRef PackageManagerRef =>
+		new((int)DatabaseOptions.PackageManagerOrSeeded(configuration.CurrentValue.Database.PackageManager));
+
 	private async ValueTask<PackageWriteTransaction> BeginWritesAsync(CancellationToken cancellationToken)
 	{
 		await ReconcileManagerAsync([], cancellationToken);
@@ -73,8 +77,7 @@ public partial class PackageInstallService(
 		}
 
 		origin.RequireInstaller(database, attributeStore, flags, registry, applications, locks, mediator);
-		var number = (int)DatabaseOptions.PackageManagerOrSeeded(configuration.CurrentValue.Database.PackageManager);
-		return origin.CreateAsync(new DBRef(number), cancellationToken);
+		return origin.CreateAsync(PackageManagerRef, cancellationToken);
 	}
 
 	/// <summary>

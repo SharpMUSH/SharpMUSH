@@ -12987,6 +12987,63 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Zmień wysokość gruntu (miejsca: {0})</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Narysowane na mapie</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>Nie można pokazać {0} na tej mapie.</value>
+  </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Utwórz podziemia</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Tworzy komnaty, korytarze, ściany i drzwi na wybranym obszarze mapy. Podziemia zastępują wszystko, co jest na tym obszarze. Mapa zmieni się dopiero po zastosowaniu planu.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Krypta</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Kopalnia</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Podziemia mają od {0} do {1} pól szerokości i wysokości.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Komnaty</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Dodatkowe korytarze</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Tajne drzwi</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Ta sama liczba i te same ustawienia zawsze dają te same podziemia.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Dodaj do planu</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>W planie. Komnaty: {0}. Drzwi: {1}. Tajne drzwi: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Zestaw kafelków tej mapy nie ma obrazka podłogi podziemi. Wybierz inny zestaw na karcie Mapa.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Utwórz podziemia. Komnaty: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Drzwi</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Tajne drzwi</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Każdy może przez nie przejść. W grze z pionkami są na początku zamknięte.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Ściana dla każdego, kto nie może widzieć tajemnic mapy. W grze z pionkami narrator może je otworzyć.</value>
+  </data>
   <data name="NavMapLoading" xml:space="preserve">
     <value>Wczytywanie mapy…</value>
   </data>

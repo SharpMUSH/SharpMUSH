@@ -437,13 +437,131 @@ public sealed class Plugin : PluginBase, IMapViewSource
 `@world/create` has places as well: read a window of them with `Host.ReadCellsAsync`. `Host.ToneToken` and
 `Host.IconSvg` turn a tone and an icon's name into the portal's own, so the view follows the reader's theme.
 
+A view can also show what other plugins draw over the map, such as a tabletop's tokens. Set `Overlays = true` on the
+`MapView` (plugin contract 4.4.0) and give what they draw a place on the ground:
+
+```razor
+@if (Host is IMapOverlaidHost overlaid)
+{
+    <div data-map-plane @ref="_plane"><SectionOutlet SectionId="overlaid.Overlays" /></div>
+}
+```
+
+Give that element `position: absolute`, no size, `transform-origin: 0 0`, `transform-style: preserve-3d` and
+`pointer-events: none`, and as its CSS transform the whole way from the ground of the level on show to the screen. The
+browser then draws the tokens as the ground is seen, and finds what is under the pointer. `IMapOverlaidHost` lists the CSS
+properties the view sets beside it. Its `Solids` are walls and doors that an overlay wants to stand up. Without `Overlays`
+the page offers no overlay while the view is open.
+
 Installed plugins' views are offered while `allow_browser_code` is on. `SharpMUSH.Plugins.Map3D` is a complete view, with
 a script inside its assembly.
+
+### Something drawn over the World map
+
+To draw over the map instead of replacing it, fill the `engine/map-overlay` slot (plugin contract 4.4.0, so
+`"minServerVersion": ">=4.4.0"` in `plugin.json`). The page gets a button that shows and hides the overlay:
+
+```csharp
+[SharpPlugin]
+public sealed class Plugin : PluginBase, IMapOverlaySource
+{
+	public override string Id => "my-claims";
+	public override string Version => "1.0.0";
+
+	public IEnumerable<MapOverlay> GetMapOverlays() =>
+		[new("claims", "Claims", "MyClaims.dll", "MyClaims.ClaimsOverlay") { Packages = ["my-claims.*"] }];
+}
+```
+
+The component gets an `IMapOverlayHost`. It has all a view's host has, and also:
+
+- `Play`: the live messages whose packages the overlay names in `Packages`. None arrive while the reader isn't playing in
+  that tab, so read the state from the server now and then too.
+- `SendAsync`: asks this server, as the signed-in reader, at an address of your plugin's own (section 8.5).
+- `ChooseRealityAsync`: shows the map in another of its realities. The page then draws each overlay anew.
+
+It is drawn inside the map, which moves and zooms it. A point stands where the map's own rooms do when its style says so:
+
+```razor
+<span style="position: absolute;
+             left: calc((@Number(x) - var(--map-left)) * var(--map-unit));
+             top: calc((@Number(y) - var(--map-top)) * var(--map-unit))">Ours</span>
+```
+
+`--map-unit` is the size of one unit on the screen. What the component puts in `<SectionContent SectionId="Host">` appears
+beside the map, and what it puts in `<SectionContent SectionId="Host.Bar">` in a bar over it. 
+
+The 3D view shows overlays as well. There the ground is a slanting plane, and what you draw lies on it like a cloth. To make
+something stand up, such as a token's picture, give it `transform: var(--map-stand, none)` and a `transform-origin` at its foot.
+On the flat map the property isn't set, so the same style works on both. An element with `data-map-x` and `data-map-y`, where it
+stands in the map's units, also gets `--map-lift`, how high the ground is there, and the attribute `data-map-behind` while a wall
+hides it. To have walls or doors of your own stand up, ask the host:
+
+```csharp
+if (Host is IMapSolidsHost solids) solids.PutUp([new MapSolid(4, 2, 1, 0, 0, MapSolidKind.Door)]);
+```
+
+That is a door between the places 4,2 and 5,2 on level 0. The overlay types are experimental; see [below](#experimental-parts-of-the-contract).
+
+The browser can load only what is in the assembly you name and what the portal has already. A plugin whose server half uses
+other libraries keeps the component in an assembly of its own, as `SharpMUSH.Plugins.Tabletop` does.
+
+### Rules that softcode brings
+
+A plugin can let packages, and the game's own objects, decide things. Declare a slot in the plugin's `package.yaml` with
+`accepts: attribute` (package format 1.36):
+
+```yaml
+slots:
+  - name: check
+    kind: list
+    accepts: attribute
+    since: 1.0.0
+    description: "May refuse a claim of %<place> on %<map>. Returns the reason, or nothing."
+```
+
+Then ask it with `ISoftcodeSlots` from the server's services (plugin contract 4.4.0):
+
+```csharp
+await foreach (var answer in slots.RunAsync("my-claims/check", player, [new("map", map), new("place", place)]))
+{
+	if (answer.Answer is string { Length: > 0 } reason) return reason;
+}
+```
+
+`RunAsync` evaluates the attribute of each package that fills the slot, in the order the administrator gave them, with the
+player as `%#`. Softcode reads each value by its name, `%<map>`. `RunAttributeAsync` asks one attribute of an object, such as
+the map. `QueueAsync` and `QueueAttributeAsync` run them as commands, for softcode that only hears what happened. An answer
+that begins with `#-` comes back as an `Error<string>`, so decide what your plugin does when a rule is broken.
+
+### Rules for the tabletop
+
+The Tabletop plugin moves tokens on World maps and asks others for the rules (`help tabletop rules`). Softcode is the usual
+way. A plugin references `SharpMUSH.Plugins.Tabletop.Abstractions`, names `tabletop` in its `dependencies`, and registers an
+`ITabletopRules`:
+
+```csharp
+public sealed class HeavyArmour : ITabletopRules
+{
+	public ValueTask<string?> AnswerAsync(string question, TabletopGame game, TabletopStage stage, TabletopToken? token, string? detail, CancellationToken cancellationToken) =>
+		ValueTask.FromResult(question == TabletopQuestions.Speed && token?.Name == "Knight" ? "4" : null);
+}
+```
+
+`ITabletops` reads the tabletops, their stages and their tokens.
+
+### A command for wizards, and one for players
+
+`@tabletop` and `+tabletop` are a pattern to follow. The plugin's `@command` does exactly what it is told: it names who does it and
+the full address of what it is about, and only wizards may use it. The package beside the plugin has the `+command` that people
+type. That is softcode: it works out who and what is meant, checks who may, and runs the `@command`, so a game changes its rules
+without touching the plugin. The portal's buttons run the `+command` too, through `api/commands`, and the plugin's web addresses only
+read. `@scene` and `+scene` are made the same way.
 
 ### Experimental parts of the contract
 
 Some map types may still change in any release: the land and town makers, tile sets as the server reads them, a map's tile
-set settings (`MapDto.Tiles`), and the pictures drawn with them (`IMapPicturesHost`). They carry .NET's
+set settings (`MapDto.Tiles`), the pictures drawn with them (`IMapPicturesHost`), and overlays (`MapOverlay`, `IMapOverlayHost`). They carry .NET's
 `[Experimental]` attribute, so a plugin that uses one stops building with the error `SHARPMAP001`. To use them anyway,
 accept that in the plugin's project file:
 

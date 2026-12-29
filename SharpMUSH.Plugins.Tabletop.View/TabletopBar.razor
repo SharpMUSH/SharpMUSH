@@ -1,0 +1,152 @@
+@inherits TabletopPart
+
+@* The bar over the map: the stages, whose turn it is, the tools, and one line that says what to do next or what was answered. *@
+@if (Table.Game is { } game)
+{
+    <div class="ttop-over" lang="@CultureInfo.CurrentUICulture.Name">
+        <div class="ttop-line">
+            <nav class="ttop-stages" aria-label="@Text("stages")">
+                @foreach (var stage in game.Stages)
+                {
+                    var people = game.People.Where(person => person.Stage == stage.Id).ToList();
+                    <span @key="stage.Id" class="ttop-stage">
+                        <button type="button" class="ttop-stage-go" aria-current="@(game.Stage == stage.Id ? "true" : null)" aria-pressed="@(Table.View?.Id == stage.Id ? "true" : "false")"
+                                title="@Text("goTo", stage.Name)" aria-label="@StageText(stage, people)" @onclick="() => OnGo.InvokeAsync(stage)">
+                            <span class="ttop-stage-name">@stage.Name</span>
+                            @foreach (var person in people.Take(MostFaces))
+                            {
+                                <span @key="person.Id" class="ttop-person" title="@person.Name">
+                                    @if (person.Picture is { } portrait)
+                                    {
+                                        <img src="@portrait" alt="" />
+                                    }
+                                    else
+                                    {
+                                        @TabletopFace.Letters(person.Name)
+                                    }
+                                </span>
+                            }
+                            @if (people.Count > MostFaces)
+                            {
+                                <span class="ttop-person">+@(people.Count - MostFaces)</span>
+                            }
+                        </button>
+                        @if (game.Runs)
+                        {
+                            <a class="ttop-stage-look" href="@TabletopOverlay.LinkTo(stage)" target="_blank" title="@Text("look")" aria-label="@($"{stage.Name}: {Text("look")}")">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h5v2H7v10h10v-3h2v5H5z" /></svg>
+                            </a>
+                        }
+                    </span>
+                }
+            </nav>
+            @if (game.Runs && Table.View is { } seen && game.People.Any(person => person.Part != "storyteller"))
+            {
+                <label class="ttop-as">
+                    <TabletopMark Path="@TabletopMarks.Eye" />
+                    <span class="ttop-hidden-text">@Text("seeAs")</span>
+                    <select value="@(Table.As ?? "")" @onchange="@(chosen => SeeAsync((string)chosen.Value!))">
+                        <option value="">@Text("seeAll")</option>
+                        @foreach (var person in game.People.Where(person => person.Part != "storyteller"))
+                        {
+                            <option value="@person.Id">@Text("seeAsOne", person.Name)</option>
+                        }
+                    </select>
+                </label>
+            }
+        </div>
+        @if (Table.View is { } view)
+        {
+            @if (view.Order.Count > 0)
+            {
+                <div class="ttop-turns" role="group" aria-label="@Text("order")">
+                    <span class="ttop-round">@Text("roundNow", view.Round)</span>
+                    @foreach (var token in view.Order.Select(Table.Token).OfType<TokenView>())
+                    {
+                        <button @key="token.Id" type="button" class="ttop-turn" data-token-row="@token.Id" aria-current="@(view.Turn == token.Id ? "true" : null)" aria-pressed="@(Table.Picked.Contains(token.Id) ? "true" : "false")" @onclick="() => DoAsync(() => Table.ChooseAsync(token.Id))">
+                            <span class="ttop-small" style="@Tone(TabletopFace.ToneOf(token), "--token-tone")"><TabletopFace Token="token" /></span>
+                            <span class="ttop-turn-name">@token.Name</span>
+                        </button>
+                    }
+                    @if (Table.As is null && (view.Runs || Table.Token(view.Turn) is { Yours: true }))
+                    {
+                        <button type="button" class="ttop-button ttop-button--main" disabled="@Busy" @onclick="@(() => TellAsync("next " + view.Id))">@Text("endTurn")</button>
+                    }
+                </div>
+            }
+            @if (Table.OnShow && Table.As is null)
+            {
+                <div class="ttop-tools" role="toolbar" aria-label="@Text("tools")">
+                    @Tool(TabletopTool.None, "select", TabletopMarks.Select)
+                    @if (view.Runs)
+                    {
+                        @Tool(TabletopTool.Add, "addTool", TabletopMarks.Add)
+                        @Tool(TabletopTool.Doors, "doors", TabletopMarks.Doors)
+                    }
+                    @Tool(TabletopTool.Ping, "ping", TabletopMarks.Point)
+                    @Tool(TabletopTool.Measure, "measure", TabletopMarks.Measure)
+                    @if (view.Runs)
+                    {
+                        <button type="button" class="ttop-tool" disabled="@(!view.Undo || Busy)" title="Ctrl+Z" @onclick="() => DoAsync(Table.UndoAsync)"><TabletopMark Path="@TabletopMarks.Undo" />@Text("undo")</button>
+                    }
+                </div>
+                @if (Table.Tool == TabletopTool.Add)
+                {
+                    <div class="ttop-new">
+                        <label class="ttop-field"><span>@Text("newName")</span><input value="@Table.NewName" @oninput="@(typed => Name((string)typed.Value!))" maxlength="60" placeholder="@Text("eg-new")" /></label>
+                        @foreach (var kind in Table.Kinds)
+                        {
+                            <button @key="kind" type="button" class="ttop-button" aria-pressed="@(Table.NewName.Trim().Equals(kind, StringComparison.OrdinalIgnoreCase) ? "true" : "false")" @onclick="() => Name(kind)">@kind</button>
+                        }
+                        <label class="ttop-check"><input type="checkbox" checked="@Table.NewHidden" @onchange="@(ticked => Table.NewHidden = (bool)ticked.Value!)" /> @Text("newHidden")</label>
+                    </div>
+                }
+            }
+            <p class="@(Bad ? "ttop-says ttop-says--bad" : "ttop-says")" role="@(Bad ? "alert" : "status")">@Says(view)</p>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The reader goes to a stage.</summary>
+    [Parameter] public EventCallback<StageEntry> OnGo { get; set; }
+
+    /// <summary>How many of the people on a stage the bar shows, before it says how many more there are.</summary>
+    private const int MostFaces = 5;
+
+    private static string StageText(StageEntry stage, IReadOnlyList<PersonView> people) =>
+        people.Count == 0 ? stage.Name : $"{stage.Name}: {string.Join(", ", people.Select(person => person.Name))}";
+
+    private RenderFragment Tool(TabletopTool tool, string word, string mark) => __builder =>
+    {
+        <button type="button" class="ttop-tool" aria-pressed="@(Table.Tool == tool ? "true" : "false")" @onclick="() => Take(tool)"><TabletopMark Path="@mark" />@Text(word)</button>
+    };
+
+    private Task SeeAsync(string person) => DoAsync(() => Table.SeeAsAsync(person.Length == 0 ? null : person));
+
+    private void Name(string name)
+    {
+        Table.NewName = name;
+        Table.Tell();
+    }
+
+    private bool Bad => Table.Lost || Table.Refusal is not null;
+
+    /// <summary>What went wrong, else what the last command answered, else what a press does now.</summary>
+    private string Says(StageView view) => Table switch
+    {
+        { Lost: true } => Text("lost"),
+        { Refusal: { } refusal } => refusal,
+        { Said.Count: > 0 } => string.Join(' ', Table.Said),
+        { As: { } person } => Text("seenAs", Table.Game?.People.FirstOrDefault(each => each.Id == person)?.Name ?? ""),
+        { OnShow: false } => "",
+        { Tool: TabletopTool.Ping } => Text("pressPing"),
+        { Tool: TabletopTool.Measure } => Text("pressMeasure"),
+        { Tool: TabletopTool.Add } => Table.NewName.Trim() is { Length: > 0 } name ? Text("pressAdd", name) : Text("pressName"),
+        { Tool: TabletopTool.Doors } => Text("pressDoors"),
+        { Picked.Count: 0 } when view.Tokens.Any(token => token.Yours) => Text(view.Runs ? "hintRuns" : "hintPlays"),
+        { ChosenToken: { Yours: true } } when !view.Runs => Text("hintChosen"),
+        { Picked.Count: > 0 } when view.Runs => Text("hintPicked"),
+        _ => "",
+    };
+}

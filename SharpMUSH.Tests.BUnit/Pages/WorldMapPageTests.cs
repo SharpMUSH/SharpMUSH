@@ -20,6 +20,7 @@ using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Library.Models.Portal.Maps;
 using SharpMUSH.Library.Models.Portal.Setup;
 using SharpMUSH.Plugins.Map3D;
+using SharpMUSH.Plugins.Tabletop.View;
 using SharpMUSH.Tests.BUnit.Resources;
 
 namespace SharpMUSH.Tests.BUnit.Pages;
@@ -261,6 +262,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>What an <c>@open</c>'s check reads: 1 when both exits were opened and linked.</summary>
 	public string OpenReads { get; set; } = "1";
 
+	/// <summary>What <c>api/maps/overlays</c> answers, and the assembly they are in; none until a test adds one.</summary>
+	public IReadOnlyList<MapOverlayDto> Overlays { get; set; } = [];
+	public byte[]? OverlayAssembly { get; set; }
+
 	/// <summary>The views <c>api/maps/views</c> answers; none until a test adds one.</summary>
 	public IReadOnlyList<MapViewDto> Views { get; set; } = [];
 
@@ -471,6 +476,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/64" => Json(DownsMap with { CanEdit = WildsEditable }),
 			"api/maps/65" => Json(IsleWorksMap),
 			"api/maps/views" => Json(Views),
+			"api/maps/overlays" => Json(Overlays),
+			"api/plugins/tabletop/ui/Tabletop.dll" when OverlayAssembly is { } assembly =>
+				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
+			"api/tabletops" => Json(new TabletopList([], null, true)),
 			"api/plugins/map-3d/ui/Map3D.dll" when ViewAssembly is { } assembly =>
 				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
 			"api/maps/here" when Here is { } here => Json(here),
@@ -542,6 +551,7 @@ public class WorldMapPageTests : TrackingBunitContext
 			.AddSingleton(sp => new WorldMapService(sp.GetRequiredService<IHttpClientFactory>(), serverInfo, keeping ? new KeptMaps(JSInterop.JSRuntime, auth) : null))
 			.AddSingleton(sp => new GameCommandService(sp.GetRequiredService<IHttpClientFactory>()))
 			.AddLogging()
+			.AddSingleton(TestPlaySession.Create())
 			.AddSingleton<PluginComponentLoader>()
 			.AddSingleton<WikiAssetService>()
 			.AddSingleton<TimeProvider>(new SkippedTime());
@@ -1142,6 +1152,31 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-place-info dd").Select(value => value.TextContent)).IsEquivalentTo(["Miller Bram", "Barley"]);
 		await Assert.That(cut.Find(".map-place-image").GetAttribute("src")).EndsWith("/api/wiki-assets/7/mill.webp");
 		await Assert.That(cut.Find(".map-room--place").GetAttribute("aria-pressed")).IsEqualTo("true");
+	}
+
+	[Test]
+	public async Task AMapNotZoomedIsFittedAgainWhenItsFrameChangesWidth()
+	{
+		Arrange();
+		var frame = JSInterop.Setup<double[]?>("SharpMUSH.mapFrameSize", _ => true);
+		frame.SetResult([200, 2000]);
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		var canvas = cut.WaitForComponent<MapCanvas>();
+		cut.WaitForAssertion(() => frame.VerifyInvoke("SharpMUSH.mapFrameSize"));
+		var wide = canvas.Instance.Zoom;
+
+		frame.SetResult([100, 2000]);
+		await cut.InvokeAsync(canvas.Instance.FrameResized);
+		cut.WaitForAssertion(() =>
+		{
+			if (Math.Abs(canvas.Instance.Zoom - wide / 2) > 0.001) throw new InvalidOperationException($"{wide} became {canvas.Instance.Zoom}");
+		});
+
+		await cut.Find("[aria-label=NavMapZoomIn]").ClickAsync();
+		var chosen = canvas.Instance.Zoom;
+		frame.SetResult([200, 2000]);
+		await cut.InvokeAsync(canvas.Instance.FrameResized);
+		await Assert.That(canvas.Instance.Zoom).IsEqualTo(chosen).Because("the reader zoomed it");
 	}
 
 	[Test]
@@ -2921,6 +2956,38 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-review strong").TextContent).Contains(painted.ToString("N0", CultureInfo.CurrentCulture)).Because("each place is counted once, under its terrain");
 	}
 
+	/// <summary>Opens the form that makes a dungeon and makes one.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> DungeonAsync()
+	{
+		var cut = await LandAsync();
+		await cut.Find("section[aria-labelledby=map-dungeon-title] button").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("#map-dungeon-body"));
+		await Click(cut, "NavMapDungeonMake");
+		cut.WaitForState(() => cut.Find("#map-dungeon-body").TextContent.Contains("NavMapLandTakeOut"));
+		return cut;
+	}
+
+	[Test]
+	public async Task ADungeonIsOneChangeThatEachSettingMakesAgain()
+	{
+		var cut = await DungeonAsync();
+		await Assert.That(cut.FindAll("#map-land-body")).IsEmpty().Because("only one area is outlined at a time");
+		await Assert.That(cut.Find("#map-dungeon-body [role=status]").TextContent).Contains("NavMapDungeonMade(");
+
+		await cut.Find("input[name=dungeon-rooms]").ChangeAsync("5");
+		var command = (await CommandsAsync(cut)).Single();
+		await Assert.That(command).StartsWith("@world/make/dungeon #59/").And.Contains("rooms 5").And.Contains("32x20,crypt");
+		await Assert.That(cut.Find(".map-review").TextContent).Matches(@"NavMapPlanDungeon\([1-5]\)");
+	}
+
+	[Test]
+	public async Task ADungeonCanBeRemovedFromThePlan()
+	{
+		var cut = await DungeonAsync();
+		await Click(cut, "NavMapLandTakeOut");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
+	}
+
 	[Test]
 	public async Task LandCanBeRemovedFromThePlan()
 	{
@@ -4404,6 +4471,42 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-room--pin")).IsEmpty();
 	}
 
+	private static readonly MapOverlayDto Overlay = new("tabletop/tokens", "Tabletop", "api/plugins/tabletop/ui/Tabletop.dll", typeof(TabletopOverlay).FullName!, ["tabletop.*"]);
+
+	private static AngleSharp.Dom.IElement OverlayButton(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => cut.Find(".map-overlays button");
+
+	[Test]
+	public async Task APluginsOverlayIsDrawnOnTheFlatMapAndTheReaderMayTakeItAway()
+	{
+		(_api.Overlays, _api.OverlayAssembly) = ([Overlay], await File.ReadAllBytesAsync(typeof(TabletopOverlay).Assembly.Location));
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+
+		cut.WaitForAssertion(() => cut.Find(".map-overlay-panels[class] .ttop-panel"));
+		await Assert.That(cut.FindAll(".map-room").Count).IsGreaterThan(0).Because("the map stays under it");
+		await Assert.That(cut.FindAll(".ttop").Count).IsEqualTo(1);
+		await Assert.That(OverlayButton(cut).GetAttribute("aria-pressed")).IsEqualTo("true");
+
+		await OverlayButton(cut).ClickAsync(new MouseEventArgs());
+
+		cut.WaitForAssertion(() => { if (cut.FindAll(".ttop, .ttop-panel").Count > 0) throw new InvalidOperationException("The overlay is still there."); });
+		await Assert.That(JSInterop.Invocations.Any(call => call.Arguments.Contains("map-overlays-hidden") && call.Arguments.Contains("tabletop/tokens"))).IsTrue();
+	}
+
+	[Test]
+	public async Task AnOverlayThatCannotBeLoadedIsLeftOutAndThePageSaysSo()
+	{
+		_api.Overlays = [Overlay];
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+
+		cut.WaitForAssertion(() => cut.Find(".map-overlays + .map-note, .map-note[role=status]"));
+		await Assert.That(OverlayButton(cut).HasAttribute("disabled")).IsTrue();
+		await Assert.That(cut.FindAll(".map-room").Count).IsGreaterThan(0);
+	}
+
 	private static readonly MapViewDto View = new("map-3d/levels", "3D", "api/plugins/map-3d/ui/Map3D.dll", typeof(Map3DView).FullName!);
 
 	private static AngleSharp.Dom.IElement Chip(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
@@ -4448,6 +4551,32 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(drawing.Invocations["fade"].Single().Arguments).IsEquivalentTo(new object?[] { 0.75 });
 		await Assert.That(JSInterop.Invocations.Any(call => call.Arguments.Contains("map-view") && call.Arguments.Contains("map-3d/levels"))).IsTrue();
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Deep water").Because("the view told the page which places it drew");
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task AnOverlayIsDrawnInAViewThatHasRoomForItAndLeftOutOfOneWithout(bool room)
+	{
+		(_api.Views, _api.ViewAssembly) = ([View with { Overlays = room }], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		(_api.Overlays, _api.OverlayAssembly) = ([Overlay], await File.ReadAllBytesAsync(typeof(TabletopOverlay).Assembly.Location));
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Arrange();
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".ttop-panel"));
+
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForState(() => drawing.Invocations["places"].Count == 2, TimeSpan.FromSeconds(5));
+
+		await Assert.That(cut.FindAll("[data-map-plane] .ttop").Count).IsEqualTo(room ? 1 : 0);
+		await Assert.That(cut.FindAll(".ttop-panel, .map-overlays button").Count).IsEqualTo(room ? 2 : 0);
+		await Assert.That(drawing.Invocations["putUp"].First().Arguments.Count).IsEqualTo(1).Because("the walls and doors go to the script as one list");
+
+		await Chip(cut, "NavMapViewFlat").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		cut.WaitForState(() => cut.FindAll(".ttop-panel").Count == 1, TimeSpan.FromSeconds(5));
 	}
 
 	[Test]

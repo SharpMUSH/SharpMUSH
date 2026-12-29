@@ -101,6 +101,7 @@ public enum MapChangeKind
 	OpenWays,
 	Paint,
 	Land,
+	Dungeon,
 	Paste,
 	Side,
 	SideSight,
@@ -857,7 +858,7 @@ public sealed partial class MapPlan(MapDto map)
 		: new(command, $"worldcell({Land},{cell})", value);
 
 	/// <summary>
-	/// Sets side <paramref name="side"/> of place (x, y, z): <c>open</c>, <c>wall</c>, <c>oneway</c> or <c>lock</c> (which
+	/// Sets side <paramref name="side"/> of place (x, y, z): <c>open</c>, <c>wall</c>, <c>door</c>, <c>secret</c>, <c>oneway</c> or <c>lock</c> (which
 	/// keeps the key it has), with the reason a refused mover is told. The check reads the way out through it, which is <c>none</c> or <c>closed</c> when the place
 	/// beyond is unpainted or closed, whatever the side holds. For one reality, <see cref="OrdinarySide"/> takes what it alone has there away.
 	/// </summary>
@@ -875,6 +876,9 @@ public sealed partial class MapPlan(MapDto map)
 	private string StateCheck(int x, int y, int z, string side, string state)
 	{
 		var (id, way) = (Map.Map.Id, $"{x},{y},{z},{side}");
+		// The way through a door is open, and through a secret door it is a wall, so what stands there is read.
+		if (state is MapWallKinds.Door or MapWallKinds.Secret)
+			return $"cor(t(match(none closed,worldway({Land},{way}))),t(match(worldcell({Land},{x},{y},{z},walls),{side}:{state})))";
 		return state == OrdinarySide
 			// Where only this reality has a place or a way, there is no ordinary one to be the same as.
 			? $"cor(strmatch(worldway({id},{way}),none),not(comp(worldway({Land},{way}),worldway({id},{way}))))"
@@ -1021,9 +1025,12 @@ public sealed partial class MapPlan(MapDto map)
 	/// <paramref name="cells"/> with the sides of their places as the plan leaves them, each change over the ones before it. What a side
 	/// put back as it ordinarily is will have there is not known, so it keeps what it has on show.
 	/// </summary>
-	private MapCellsDto PlannedSides(MapCellsDto cells)
+	private MapCellsDto PlannedSides(MapCellsDto cells) => SidesBefore(cells, null);
+
+	/// <summary>The same, with the changes before the one with the key <paramref name="before"/> only; null takes them all.</summary>
+	public MapCellsDto SidesBefore(MapCellsDto cells, string? before)
 	{
-		var planned = _changes.Where(change => change.Reality == Reality).SelectMany(change => change.Sides).Where(side => side.Z == cells.Level).ToList();
+		var planned = _changes.TakeWhile(change => change.Key != before).Where(change => change.Reality == Reality).SelectMany(change => change.Sides).Where(side => side.Z == cells.Level).ToList();
 		if (planned.Count == 0) return cells;
 		var walls = WallsBySide(cells);
 		var panes = cells.Panes.ToDictionary(pane => new MapSide(pane.X, pane.Y, pane.Side));

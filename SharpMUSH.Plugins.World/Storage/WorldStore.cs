@@ -9,6 +9,11 @@ using SharpMUSH.Plugins.World.Common;
 
 namespace SharpMUSH.Plugins.World.Storage;
 
+/// <summary>A wall or a door to put on a side of a place.</summary>
+/// <param name="Key">The lock key of a locked side.</param>
+/// <param name="Secret">Whether a wall is a secret door.</param>
+public readonly record struct WorldBuiltSide(WorldPosition At, WorldSide Side, WorldEdge Edge, string? Key, bool Secret);
+
 /// <summary>A window of a stored map read at once: its record, its places' cells, and their records.</summary>
 /// <param name="Cells">Every place with a terrain or an edge in the window, and the row below and column left of it.</param>
 public sealed record WorldWindowRead(WorldMapRecord Map, IReadOnlyDictionary<(int X, int Y), WorldCell> Cells,
@@ -145,10 +150,13 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// Paints <paramref name="places"/> on a level, each with its own terrain type, in one write. A null type erases the place. Returns the number
 	/// of places, or null when the map can't hold another terrain type.
 	/// </summary>
-	public ValueTask<int?> PaintAsync(WorldLand map, int level, IReadOnlyList<(int X, int Y, string? Type)> places) => _store.WriteAsync(tx =>
+	public ValueTask<int?> PaintAsync(WorldLand map, int level, IReadOnlyList<(int X, int Y, string? Type)> places) =>
+		_store.WriteAsync(tx => PaintIn(tx, map, level, places));
+
+	private int? PaintIn(ITx tx, WorldLand map, int level, IReadOnlyList<(int X, int Y, string? Type)> places)
 	{
 		if (places.Count == 0 || (places.All(place => place.Type is null) && !KnownIn(tx, map))) return places.Count;
-		if (StoreIn(tx, map) is not var (record, plane)) return (int?)null;
+		if (StoreIn(tx, map) is not var (record, plane)) return null;
 		var palette = record.Palette.ToList();
 		var terrains = new Dictionary<string, ushort>(StringComparer.Ordinal);
 		foreach (var type in places.Select(place => place.Type).OfType<string>().Distinct(StringComparer.Ordinal))
@@ -181,6 +189,42 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		var reach = places.Any(place => place.Type is null) ? ReachIn(tx, plane) : WorldReach.Of(record, map.Reality).With(painted);
 		Put(tx, map.Map.Number, WorldReach.Set(record, map.Reality, reach));
 		return places.Count;
+	}
+
+	/// <summary>
+	/// Makes the places of <paramref name="box"/> what is given, in one write: the terrain of each place, nothing where none is given, and no wall or door
+	/// but those in <paramref name="sides"/>. False when the map can't hold another terrain type.
+	/// </summary>
+	public ValueTask<bool> BuildAsync(WorldLand map, WorldBox box, IReadOnlyDictionary<(int X, int Y), string> places, IReadOnlyList<WorldBuiltSide> sides) => _store.WriteAsync(tx =>
+	{
+		var level = box.From.Z;
+		var all = box.Places.Select(place => (place.X, place.Y, places.GetValueOrDefault((place.X, place.Y)))).ToList();
+		var (left, bottom, right, top) = (all.Min(place => place.X), all.Min(place => place.Y), all.Max(place => place.X), all.Max(place => place.Y));
+		if (PaintIn(tx, map, level, all) is null || WindowIn(tx, map, level, left, bottom, right, top, true) is not { } read) return false;
+		foreach (var (x, y) in read.Cells.Where(cell => cell.Value.Edges != 0).Select(cell => cell.Key).Union(read.Places.Where(place => place.Value.Sight is not null).Select(place => place.Key)).ToList())
+		{
+			foreach (var side in WorldGrid.Owned(read.Map.Space).Where(side => side is not WorldSide.Up))
+			{
+				var (dx, dy, _) = WorldGrid.Step(side);
+				if (Within(x, y) || Within(x + dx, y + dy)) Stand(new(new(x, y, level), side, WorldEdge.Open, null, false));
+			}
+		}
+
+		foreach (var side in sides) Stand(side);
+		return true;
+
+		bool Within(int x, int y) => x >= left && x <= right && y >= bottom && y <= top;
+
+		void Stand(WorldBuiltSide side) => SetEdgeIn(tx, map, side.At.X, side.At.Y, side.At.Z, side.Side, side.Edge, (place, letter) => place with
+		{
+			Reasons = Without(place.Reasons, letter),
+			Keys = side.Key is { } key ? new(place.Keys ?? []) { [letter] = key } : Without(place.Keys, letter),
+			Sight = Without(place.Sight, letter),
+			Secrets = Marked(place, letter, side.Secret),
+		});
+
+		static Dictionary<string, string>? Without(Dictionary<string, string>? texts, string letter) =>
+			texts?.Where(text => text.Key != letter).ToDictionary() is { Count: > 0 } left ? left : null;
 	});
 
 	/// <summary>
@@ -302,16 +346,26 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		SetEdgeAsync(map, new WorldPosition(x, y, z), side, edge, reason);
 
 	/// <summary>Sets that edge of every place in <paramref name="box"/>, all in one write.</summary>
-	public ValueTask<bool> SetEdgeAsync(WorldLand map, WorldBox box, WorldSide side, WorldEdge? edge, string? reason) =>
+	/// <param name="secret">Whether a wall there is a secret door.</param>
+	public ValueTask<bool> SetEdgeAsync(WorldLand map, WorldBox box, WorldSide side, WorldEdge? edge, string? reason, bool secret = false) =>
 		EachAsync(box, (tx, at) => SetEdgeIn(tx, map, at.X, at.Y, at.Z, side, edge, (place, letter) =>
 		{
 			var reasons = new Dictionary<string, string>(place.Reasons ?? []);
 			if (edge is null or WorldEdge.Open || string.IsNullOrWhiteSpace(reason)) reasons.Remove(letter);
 			else reasons[letter] = reason.Trim();
 			var keys = new Dictionary<string, string>(place.Keys ?? []);
-			if (edge != WorldEdge.Lock) keys.Remove(letter);
-			return place with { Reasons = reasons.Count > 0 ? reasons : null, Keys = keys.Count > 0 ? keys : null };
+			// A door that is locked no longer lets everyone through.
+			if (edge != WorldEdge.Lock || keys.GetValueOrDefault(letter) == WorldGround.AnyoneKey) keys.Remove(letter);
+			return place with { Reasons = reasons.Count > 0 ? reasons : null, Keys = keys.Count > 0 ? keys : null, Secrets = Marked(place, letter, secret && edge == WorldEdge.Wall) };
 		}));
+
+	/// <summary>The secret doors of a place once the edge with <paramref name="letter"/> is one or not.</summary>
+	private static List<string>? Marked(WorldPlaceRecord place, string letter, bool secret)
+	{
+		var sides = (place.Secrets ?? []).Where(side => side != letter).ToList();
+		if (secret) sides.Add(letter);
+		return sides.Count > 0 ? sides : null;
+	}
 
 	/// <summary>
 	/// Locks the edge on <paramref name="side"/> of (x, y, z) with <paramref name="key"/>, keeping its reason; a null key
@@ -332,7 +386,7 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 				keys.Remove(letter);
 			}
 			else keys[letter] = key;
-			return place with { Reasons = reasons.Count > 0 ? reasons : null, Keys = keys.Count > 0 ? keys : null };
+			return place with { Reasons = reasons.Count > 0 ? reasons : null, Keys = keys.Count > 0 ? keys : null, Secrets = Marked(place, letter, false) };
 		}));
 
 	/// <summary>

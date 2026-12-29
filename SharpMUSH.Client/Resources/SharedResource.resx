@@ -18681,6 +18681,63 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Change the ground height of {0} places</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Drawn on the map</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} can't be shown on this map.</value>
+  </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Make a dungeon</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Makes rooms, passages, walls and doors in an area of the map. The dungeon takes the place of everything in the area. The map changes only when you apply the plan.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Crypt</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>A dungeon is {0} to {1} squares wide and high.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Rooms</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Extra passages</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Secret doors</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>The same number and settings always make the same dungeon.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Add to the plan</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>In the plan. Rooms: {0}. Doors: {1}. Secret doors: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>This map's tile set has no picture for a dungeon floor. Choose another tile set on the Map tab.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Make a dungeon. Rooms: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Door</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Secret door</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Everyone can go through it. On a tabletop it starts closed.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>A wall to everyone who may not see the map's secrets. On a tabletop the storyteller can open it.</value>
+  </data>
   <data name="NavMapLoading" xml:space="preserve">
     <value>Loading the map…</value>
   </data>

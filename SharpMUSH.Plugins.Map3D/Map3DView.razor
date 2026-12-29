@@ -1,6 +1,7 @@
 @using System.Globalization
 @using System.Text.Json
 @using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.JSInterop
 @using SharpMUSH.Library.API
@@ -13,10 +14,11 @@
    for a screen reader and for whoever would rather read. *@
 <style>
     .m3d { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-    .m3d-stage { position: relative; height: clamp(18rem, min(62vh, 100vw), 44rem); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-3); }
+    .m3d-stage { position: relative; height: calc(var(--map-height, clamp(18rem, min(62vh, 100vw), 44rem) + 3.5rem) - 3.5rem); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-3); }
     .m3d-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
     .m3d-canvas:active { cursor: grabbing; }
     .m3d-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .m3d-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; transform-style: preserve-3d; pointer-events: none; }
     .m3d-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
     .m3d-probe { position: absolute; width: 0; height: 0; }
     .m3d-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; }
@@ -80,6 +82,10 @@
         <div class="m3d-stage" style="@(_backdrop is null ? null : $"background: {_backdrop};")">
             <canvas class="m3d-canvas" tabindex="0" role="application" aria-label="@string.Format(CultureInfo.CurrentCulture, Text("canvas"), Host.State.Map.Map.Name)"
                     aria-describedby="m3d-hint" @ref="_canvas"></canvas>
+            @if (Host is IMapOverlaidHost overlaid)
+            {
+                <div class="m3d-plane" data-map-plane><SectionOutlet SectionId="overlaid.Overlays" /></div>
+            }
             <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
             <span class="m3d-probe" aria-hidden="true"></span>
             <div class="m3d-loading @(_reads > 0 ? "m3d-loading--on" : null)" aria-hidden="true"><span class="m3d-ring"></span><span>@Text("loading")</span></div>
@@ -167,6 +173,7 @@
         _words = ViewStrings.For(CultureInfo.CurrentUICulture);
         Host.Changed += OnChanged;
         Host.Centring += OnCentring;
+        if (Host is IMapOverlaidHost overlaid) overlaid.SolidsChanged += OnSolids;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -183,9 +190,17 @@
             return;
         }
         if (Host is IMapPicturesHost lender) await _drawing.InvokeVoidAsync("lend", lender.PicturesScript);
+        await PutUpAsync();
         await ShowAsync();
         StateHasChanged();
     }
+
+    private void OnSolids() => Follow(PutUpAsync);
+
+    /// <summary>Puts up the walls and doors of what other plugins draw over the map.</summary>
+    private Task PutUpAsync() => Host is IMapOverlaidHost { Solids: var solids }
+        ? CallAsync("putUp", (object)solids.Select(MapDrawing.Solid).ToArray())
+        : Task.CompletedTask;
 
     private void OnChanged() => Follow(async () =>
     {
@@ -513,6 +528,7 @@
         _gone.Dispose();
         Host.Changed -= OnChanged;
         Host.Centring -= OnCentring;
+        if (Host is IMapOverlaidHost overlaid) overlaid.SolidsChanged -= OnSolids;
         try
         {
             if (_drawing is not null)

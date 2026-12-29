@@ -12987,6 +12987,63 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Höhe des Bodens von {0} Orten ändern</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Auf der Karte gezeichnet</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} kann auf dieser Karte nicht angezeigt werden.</value>
+  </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Dungeon anlegen</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Legt Räume, Gänge, Wände und Türen in einem Bereich der Karte an. Der Dungeon ersetzt alles in diesem Bereich. Die Karte ändert sich erst, wenn du den Plan anwendest.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Gruft</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Ein Dungeon ist {0} bis {1} Felder breit und hoch.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Räume</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Zusätzliche Gänge</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Geheimtüren</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Dieselbe Zahl ergibt mit denselben Einstellungen immer denselben Dungeon.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Zum Plan hinzufügen</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>Im Plan. Räume: {0}. Türen: {1}. Geheimtüren: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Das Kachelset dieser Karte hat kein Bild für einen Dungeonboden. Wähle auf der Registerkarte „Karte“ ein anderes.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Dungeon anlegen. Räume: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Geheimtür</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Alle können hindurchgehen. Beim Spiel mit Figuren ist sie anfangs geschlossen.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Eine Wand für alle, die die Geheimnisse der Karte nicht sehen dürfen. Beim Spiel mit Figuren kann die Spielleitung sie öffnen.</value>
+  </data>
   <data name="NavMapLoading" xml:space="preserve">
     <value>Karte wird geladen…</value>
   </data>

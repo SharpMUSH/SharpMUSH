@@ -11,6 +11,24 @@ Two version numbers matter:
 
 ### Added
 
+- A tabletop on the World map. A tabletop is a group that plays together, and its stages are maps set up for play. Each
+  storyteller calls their players to a stage, so two groups can play on different maps at once, and a stage can be copied for a
+  session. Players move their tokens by dragging, with the arrow keys or with `+tabletop/move`, round walls and through doors, on
+  their turn when there are turns, and see what their characters can see. Install the bundled Tabletop package to have it. It has no
+  rules of its own: a game system's package, attributes on the map, the tabletop's house rules or a C# plugin bring speed, turn
+  order, bars such as hit points, conditions, checks and buttons. On the map a right-click opens the menu of a token, a door or the
+  ground, any token can have a picture that stands out of its ring, and storytellers move several tokens at once, take things
+  back and see the stage as a player does. In 3D and 2.5D the tokens stand on their rings, between walls and doors that stand
+  up. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See `+help tabletop`,
+  `help @tabletop` and `help tabletop rules`.
+- Dungeons on the World map. The Land tab of Edit map and `@world/make/dungeon` make a crypt, a cave or a mine with rooms,
+  passages, walls, doors and secret doors, and a seed makes the same one again. `@world/wall` and the wall tools of Edit map also
+  draw a `door`, which everyone can go through, and a `secret` door, which is a wall to players. On a tabletop these are doors to
+  open and close. See `help @world dungeon`.
+- C# plugins: a plugin can draw over the World map, flat and in 3D, hear live messages there and ask its own addresses, through the slot
+  `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
+- Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package
+  format 1.36.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
@@ -49,6 +67,8 @@ Two version numbers matter:
 
 ### Changed
 
+- World map: in 3D and 2.5D the walls of a map drawn with tile pictures are masonry in the colours of its tile set.
+- World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.

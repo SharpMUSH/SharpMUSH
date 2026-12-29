@@ -120,3 +120,19 @@ ufo
 base-dome
 radar-dish
 star-gate
+
+# What can befall someone, for a token on a tabletop
+blindfold
+terror
+grab
+poison-bottle
+falling
+manacles
+knocked-out-stars
+sleepy
+charm
+hearing-disabled
+invisible
+frozen-body
+stone-bust
+broken-shield

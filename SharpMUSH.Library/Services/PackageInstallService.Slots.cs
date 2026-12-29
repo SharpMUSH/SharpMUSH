@@ -34,7 +34,8 @@ public partial class PackageInstallService
 
 	/// <summary>
 	/// The refusal for slots that would keep their lists in the same attribute on the same object as another slot,
-	/// of this package or any other installed one, or null when every list has a place of its own. Refs are compared
+	/// of this package or any other installed one, or null when every list has a place of its own. The lists the server
+	/// keeps on the package manager's player count too. Refs are compared
 	/// by the object they resolve to, since two attach refs can name one object; a ref not in
 	/// <paramref name="objidByRef"/> is an object the apply creates, which no other slot can share.
 	/// </summary>
@@ -42,36 +43,39 @@ public partial class PackageInstallService
 		IReadOnlyDictionary<string, string> objidByRef)
 	{
 		// Keyed by the parsed reference and the name as the game reads it, so two spellings of one place are one place.
-		var taken = new Dictionary<(DBRef Store, string Attribute), string>();
+		var taken = new Dictionary<(int Store, string Attribute), string>();
 		foreach (var other in (await registry.GetInstalledPackagesAsync()).Where(p => p.Id != packageId))
 		{
 			var byRef = await ObjidsByRefAsync(other);
-			foreach (var slot in (other.Slots ?? []).Where(s => s is { Ref: not null, Attribute: not null }))
+			foreach (var slot in other.Slots ?? [])
 			{
-				if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
+				if (KeyOf(other.Id, slot, slot.Ref is { } reference ? byRef.GetValueOrDefault(reference) : null) is { } key)
 				{
-					taken.TryAdd((store, TypedName(slot.Attribute!).ToUpperInvariant()), PackageSlotNames.Full(other.Id, slot.Name));
+					taken.TryAdd(key, PackageSlotNames.Full(other.Id, slot.Name));
 				}
 			}
 		}
 
 		var clashes = new List<string>();
-		foreach (var slot in slots.Where(s => s is { Ref: not null, Attribute: not null }))
+		foreach (var slot in slots)
 		{
-			if (objidByRef.GetValueOrDefault(slot.Ref!) is not { } objid || HelperFunctions.ParseDbRef(objid) is not DBRef store)
+			if (KeyOf(packageId, slot, slot.Ref is { } reference ? objidByRef.GetValueOrDefault(reference) : null) is not { } key)
 			{
 				continue;
 			}
 
 			var name = PackageSlotNames.Full(packageId, slot.Name);
-			var key = (store, TypedName(slot.Attribute!).ToUpperInvariant());
 			if (!taken.TryAdd(key, name))
 			{
-				clashes.Add($"slot {name}: {objid}/{slot.Attribute} already keeps slot {taken[key]}");
+				clashes.Add($"slot {name}: #{key.Store}/{key.Attribute} already keeps slot {taken[key]}");
 			}
 		}
 
 		return clashes.Count > 0 ? new Error<string>($"Plan is blocked: {string.Join("; ", clashes)}") : null;
+
+		// By number: the package manager is known by no more than that, and every object here exists now.
+		(int Store, string Attribute)? KeyOf(string host, PackageSlotSpec slot, string? objid) =>
+			StoreOf(host, slot, objid) is var (store, attribute) ? (store.Number, TypedName(attribute).ToUpperInvariant()) : null;
 	}
 
 	/// <summary>
@@ -138,10 +142,10 @@ public partial class PackageInstallService
 
 		foreach (var host in installed)
 		{
-			foreach (var slot in (host.Slots ?? []).Where(s => s is { Accepts: PackageSlotForm.Attribute, Ref: not null, Attribute: not null }))
+			foreach (var slot in (host.Slots ?? []).Where(s => s.Accepts == PackageSlotForm.Attribute))
 			{
 				var name = PackageSlotNames.Full(host.Id, slot.Name);
-				if (HelperFunctions.ParseDbRef(await ObjidAsync(host.Id, slot.Ref!) ?? "") is not DBRef store)
+				if (StoreOf(host.Id, slot, slot.Ref is null ? null : await ObjidAsync(host.Id, slot.Ref)) is not var (store, attribute))
 				{
 					continue;
 				}
@@ -161,7 +165,7 @@ public partial class PackageInstallService
 					}
 				}
 
-				var path = await StoredPathAsync(store, slot.Attribute!, cancellationToken);
+				var path = await StoredPathAsync(store, attribute, cancellationToken);
 				kept.Add((store, string.Join(AttributeTreeSeparators.Stored, path).ToUpperInvariant()));
 				var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 				// The list as it stands is the admin's order; the fillers keep it, each after what it needs.
@@ -180,13 +184,13 @@ public partial class PackageInstallService
 				if (wanted.Length == 0)
 				{
 					await writes.ClearAttributeAsync(store, path, cancellationToken);
-					notes.Add($"Slot {name} has no contributions; cleared {slot.Attribute}.");
+					notes.Add($"Slot {name} has no contributions; cleared {attribute}.");
 				}
 				else
 				{
 					await writes.SetAttributeAsync(store, path, MarkupText.Plain(wanted), writes.PackageManager, cancellationToken);
 					notes.Add($"Slot {name}: {string.Join(", ", ordered.Select(f => f.Package))} "
-						+ $"in that order, in {slot.Attribute}.");
+						+ $"in that order, in {attribute}.");
 				}
 			}
 		}
@@ -221,9 +225,18 @@ public partial class PackageInstallService
 	}
 
 	/// <summary>
+	/// Where <paramref name="slot"/> keeps its list: on the object its package names, which <paramref name="objid"/> is, or for a
+	/// plugin's on the package manager's player. Null when that object is not there.
+	/// </summary>
+	private (DBRef Store, string Attribute)? StoreOf(string host, PackageSlotSpec slot, string? objid) =>
+		slot.KeptByServer ? (PackageManagerRef, PackageSlotNames.ListAttribute(host, slot.Name))
+		: slot.Attribute is { } attribute && HelperFunctions.ParseDbRef(objid ?? "") is DBRef store ? (store, attribute)
+		: null;
+
+	/// <summary>
 	/// Where <paramref name="package"/>'s attribute slots keep their lists at its current revision, so a change that
-	/// moves or drops one can clear the old place; with <paramref name="attachedOnly"/>, only those on objects it attaches
-	/// to, which outlive an uninstall.
+	/// moves or drops one can clear the old place; with <paramref name="attachedOnly"/>, only those on objects that outlive
+	/// an uninstall: the ones it attaches to, and the package manager's player.
 	/// </summary>
 	private async Task<IReadOnlyList<(DBRef Store, string Attribute)>> SlotStoresAsync(InstalledPackageRecord? package,
 		bool attachedOnly = false)
@@ -239,11 +252,11 @@ public partial class PackageInstallService
 			.Where(o => !attachedOnly || o.Relation == PackageObjectRelation.Attached)
 			.ToDictionary(o => o.Ref, o => o.Objid, StringComparer.Ordinal);
 		var stores = new List<(DBRef Store, string Attribute)>();
-		foreach (var slot in slots.Where(s => s is { Accepts: PackageSlotForm.Attribute, Ref: not null, Attribute: not null }))
+		foreach (var slot in slots.Where(s => s.Accepts == PackageSlotForm.Attribute))
 		{
-			if (HelperFunctions.ParseDbRef(objects.GetValueOrDefault(slot.Ref!) ?? "") is DBRef store)
+			if (StoreOf(package.Id, slot, slot.Ref is null ? null : objects.GetValueOrDefault(slot.Ref)) is var (store, attribute))
 			{
-				stores.Add((store, slot.Attribute!));
+				stores.Add((store, attribute));
 			}
 		}
 

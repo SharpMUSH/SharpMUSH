@@ -43,6 +43,43 @@ public class WorldCommandIntegrationTests
 	}
 
 	[Test]
+	public async Task ADungeonIsMadeAndTheSameSeedMakesItAgain()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Dungeon");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await Assert.That(await God($"@world/make/dungeon {map}=30x20,rooms 0", "rooms")).IsNotEmpty().Because("the setting is refused with a reason");
+		await Assert.That(await Eval($"worldrows({map},0,19,0,30,20)")).IsEmpty().Or.DoesNotContain("floor");
+
+		var made = await God($"@world/make/dungeon {map}=30x20,crypt,rooms 8,secrets 1,seed 7", "Made a crypt");
+		await Assert.That(made).HasSingleItem();
+		await Assert.That(made[0]).Contains("from 0,0,0 to 29,19,0").And.Contains("Seed 7");
+		var rows = await Eval($"worldrows({map},0,19,0,30,20)");
+		await Assert.That(rows.Split('|')[1].Split('/').Length).IsEqualTo(20);
+		await Assert.That(await God($"@world/make/dungeon {map}=30x20", "painted already")).IsNotEmpty();
+
+		await God($"@world/make/dungeon {map}/0,0=30x20,crypt,rooms 8,secrets 1,seed 7", "Made a crypt");
+		await Assert.That(await Eval($"worldrows({map},0,19,0,30,20)")).IsEqualTo(rows);
+	}
+
+	[Test]
+	public async Task ADoorLetsEveryoneThroughAndASecretDoorIsAWall()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Doors");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:3,3=floor", "places");
+		await Assert.That(await God($"@world/wall {map}/1,1/n=door", "1,1,0")).Contains("The north side of 1,1,0 is now a door.");
+		await God($"@world/wall {map}/1,1/e=secret", "1,1,0");
+
+		await Assert.That(await Eval($"match(none closed,worldway({map},1,1,0,n))")).IsEqualTo("0");
+		await Assert.That(await Eval($"worldway({map},1,1,0,e)")).IsEqualTo("wall");
+		await Assert.That(await Eval($"worldcell({map},1,1,0,walls)")).Contains("n:door").And.Contains("e:secret");
+		await God($"@world/wall {map}/1,1/n=lock", "1,1,0");
+		await Assert.That(await Eval($"worldcell({map},1,1,0,walls)")).Contains("n:lock").Because("a lock without a key lets nobody through");
+	}
+
+	[Test]
 	public async Task RowsOfPlacesArePaintedAtOnceAndReadBackTheSame()
 	{
 		var map = TestIsolationHelpers.GenerateUniqueName("Rows");

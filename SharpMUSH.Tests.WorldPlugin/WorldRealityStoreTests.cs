@@ -4,6 +4,7 @@ using SharpMUSH.Database.Lightning;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Plugins.World;
 using SharpMUSH.Plugins.World.Common;
 using SharpMUSH.Plugins.World.Storage;
 
@@ -131,6 +132,32 @@ public class WorldRealityStoreTests
 		await _store.SetLockAsync(Dream, 1, 1, 0, WorldSide.North, null);
 		await Assert.That(_store.Edge(Dream, 1, 1, 0, WorldSide.North).Key).IsEqualTo("=#1:1");
 		await Assert.That(_store.Window(Dream, 0, 0, 0, 3, 3)!.Places[(1, 1)].Keys!.Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task BuildingReplacesTheAreaAndTheSidesThatTouchItInOneWrite()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintAsync(Map, 0, 0, 0, 9, 9, "grass");
+		await _store.SetEdgeAsync(Map, 4, 4, 0, WorldSide.North, WorldEdge.Lock, "The gate is shut.");
+		await _store.SetLockAsync(Map, 4, 4, 0, WorldSide.North, "=#1:1");
+		await _store.SetEdgeAsync(Map, 2, 3, 0, WorldSide.East, WorldEdge.Wall, null);
+		await _store.SetEdgeAsync(Map, 9, 9, 0, WorldSide.West, WorldEdge.Wall, null);
+
+		await Assert.That(await _store.BuildAsync(Map, new WorldBox(new(3, 3, 0), new(5, 5, 0)), new Dictionary<(int X, int Y), string> { [(3, 3)] = "floor", [(4, 3)] = "floor" },
+			[new(new(3, 3, 0), WorldSide.East, WorldEdge.Lock, WorldGround.AnyoneKey, false), new(new(3, 3, 0), WorldSide.North, WorldEdge.Wall, null, true)])).IsTrue();
+
+		await Assert.That((Type(Map, 3, 3), Type(Map, 4, 3), Type(Map, 5, 5), Type(Map, 6, 6))).IsEqualTo(("floor", "floor", null, "grass"));
+		await Assert.That(_store.Edge(Map, 4, 4, 0, WorldSide.North)).IsEqualTo((WorldEdge.Open, null, null));
+		await Assert.That(_store.Edge(Map, 2, 3, 0, WorldSide.East).Edge).IsEqualTo(WorldEdge.Open).Because("this side is on the edge of the area");
+		await Assert.That(_store.Edge(Map, 9, 9, 0, WorldSide.West).Edge).IsEqualTo(WorldEdge.Wall).Because("this side is outside the area");
+		await Assert.That(_store.Edge(Map, 4, 3, 0, WorldSide.West)).IsEqualTo((WorldEdge.Lock, null, (string?)WorldGround.AnyoneKey));
+		await Assert.That(_store.Window(Map, 0, 3, 3, 3, 3)!.Places[(3, 3)].Secrets).IsEquivalentTo(["n"]);
+
+		await _store.SetEdgeAsync(Map, 3, 3, 0, WorldSide.North, WorldEdge.Wall, null);
+		await Assert.That(_store.Window(Map, 0, 3, 3, 3, 3)!.Places[(3, 3)].Secrets ?? []).IsEmpty().Because("a plain wall hides nothing");
+		await _store.SetEdgeAsync(Map, 3, 3, 0, WorldSide.East, WorldEdge.Lock, null);
+		await Assert.That(_store.Edge(Map, 3, 3, 0, WorldSide.East).Key).IsNull().Because("a door that is locked no longer lets everyone through");
 	}
 
 	[Test]

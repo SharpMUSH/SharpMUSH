@@ -108,6 +108,15 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 			ApiFailure failure => failure,
 		};
 
+	/// <summary>What plugins draw on the flat map.</summary>
+	public async Task<ApiResult<IReadOnlyList<MapOverlayDto>>> OverlaysAsync()
+		=> await Client.GetFeatureApiAsync<List<MapOverlayDto>>(serverInfo, GameFeatures.WorldMap, "api/maps/overlays",
+				"The server returned no map overlays.") switch
+		{
+			List<MapOverlayDto> overlays => (IReadOnlyList<MapOverlayDto>)overlays,
+			ApiFailure failure => failure,
+		};
+
 	/// <summary>How a marker for the character's own room would look: a tile set's picture, or empty for the crystal.</summary>
 	public Task<ApiResult<MapMarkerDto>> MarkerAsync(string picture, double size)
 		=> Client.GetFeatureApiAsync<MapMarkerDto>(serverInfo, GameFeatures.WorldMap,

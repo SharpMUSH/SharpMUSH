@@ -422,6 +422,7 @@
                 <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" Walks="@(!_still && _walked)" />
             }
             <MapPeople Figures="_figures" More="_more" Signs="_signs" Size="@FigureSize" SignSize="@SignSize" Still="_still" />
+            @Above
             @if (Selected is { } chosenId && Layout.Rooms.TryGetValue(chosenId, out var chosenRoom) && Resizable(chosenRoom) && chosenRoom.Level == Level)
             {
                 @* The chosen room's corners, for a pointer: drawn small, with room around them to grab. The keyboard resizes
@@ -447,6 +448,9 @@
 </div>
 
 @code {
+    /// <summary>What plugins draw over the rooms and places, moved and zoomed with them.</summary>
+    [Parameter] public RenderFragment? Above { get; set; }
+
     [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
     [Parameter] public int Level { get; set; }
 
@@ -499,6 +503,9 @@
 
     /// <summary>The reader chose a room's stairs: the room on another level that they lead to.</summary>
     [Parameter] public EventCallback<string> OnClimb { get; set; }
+
+    /// <summary>The map's frame changed width.</summary>
+    [Parameter] public EventCallback OnFrameResized { get; set; }
 
     /// <summary>Builder mode: empty cells are buttons, and a click on a picture chooses a spot.</summary>
     [Parameter] public bool Editing { get; set; }
@@ -663,6 +670,9 @@
     private List<Edge> _edges = [];
     private readonly Dictionary<string, (bool Up, bool Down)> _vertical = new();
     private readonly HashSet<string> _doors = [];
+    /// <summary>How many places wide or high the drawing of a map of coordinates may become to show the area chosen on it.</summary>
+    private const int MostStretch = 512;
+
     private double _left, _top, _width, _height;
     private string? _backdrop;
     private List<(double X, double Y)> _empty = [];
@@ -768,7 +778,7 @@
     protected override void OnParametersSet()
     {
         // Most of what the page changes, such as a tool or the place chosen, leaves the drawing as it was.
-        var from = new DrawnFrom(Layout, Level, Cells, Pictures, Explored, InSight, Route, Editing, Joining, Draw is { Digs: true }, Layout.Space is null ? Area : null);
+        var from = new DrawnFrom(Layout, Level, Cells, Pictures, Explored, InSight, Route, Editing, Joining, Draw is { Digs: true }, Area);
         if (from != _drawnFrom)
         {
             _drawnFrom = from;
@@ -917,11 +927,12 @@
             bounds = (Math.Min(bounds.Left, _empty.Min(c => c.X) * MapLayout.Cell), Math.Min(bounds.Top, _empty.Min(c => -(c.Y + 1)) * MapLayout.Cell),
                 Math.Max(bounds.Right, (_empty.Max(c => c.X) + 1) * MapLayout.Cell), Math.Max(bounds.Bottom, -_empty.Min(c => c.Y) * MapLayout.Cell));
         }
-        if (Area is { Width: > 0, Height: > 0 } area && Layout.Space is null)
+        if (Area is { Width: > 0, Height: > 0 } area)
         {
-            // An area may reach past the rooms there are.
+            // An area may reach past what is on the map. One that was given far away does not stretch the drawing all the way there.
             var (left, top, width, height) = AreaBox(area);
-            bounds = (Math.Min(bounds.Left, left), Math.Min(bounds.Top, top), Math.Max(bounds.Right, left + width), Math.Max(bounds.Bottom, top + height));
+            var both = (Left: Math.Min(bounds.Left, left), Top: Math.Min(bounds.Top, top), Right: Math.Max(bounds.Right, left + width), Bottom: Math.Max(bounds.Bottom, top + height));
+            if (Layout.Space is null || Math.Max(both.Right - both.Left, both.Bottom - both.Top) <= MostStretch * MapLayout.Cell) bounds = both;
         }
         if (Editing && Layout.Space is null && !Layout.IsGraph && Draw is { Digs: true })
         {
@@ -1214,6 +1225,10 @@
     public Task ViewAt(double x, double y, double width, double height) =>
         Zoom <= 0 ? Task.CompletedTask : OnView.InvokeAsync(Layout.PlacesIn(_left + x / Zoom, _top + y / Zoom,
             _left + (x + width) / Zoom, _top + (y + height) / Zoom));
+
+    /// <summary>The frame became wider or narrower, as when something beside the map opens or the window changes size.</summary>
+    [JSInvokable]
+    public Task FrameResized() => OnFrameResized.InvokeAsync();
 
     /// <summary>A pinch, Ctrl+wheel, or the wheel over a small map: zoom by <paramref name="factor"/>, holding still the point (x, y) of the frame.</summary>
     [JSInvokable]
@@ -1510,7 +1525,11 @@
                   marker-end="@(under ? null : $"url(#{ArrowId})")" />
             return;
         }
-        <line class="@(under ? "map-wall-under" : wall.Kind == MapWallKinds.Lock ? "map-wall map-wall--lock" : "map-wall")" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+        <line class="@(under ? "map-wall-under" : wall.Kind switch { MapWallKinds.Lock => "map-wall map-wall--lock", MapWallKinds.Door => "map-wall map-wall--door", MapWallKinds.Secret => "map-wall map-wall--secret", _ => "map-wall" })" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+        @if (!under && wall.Kind == MapWallKinds.Door)
+        {
+            <line class="map-door-leaf" x1="@Num(x1 + (x2 - x1) * 0.25)" y1="@Num(y1 + (y2 - y1) * 0.25)" x2="@Num(x2 - (x2 - x1) * 0.25)" y2="@Num(y2 - (y2 - y1) * 0.25)" />
+        }
         @if (!under && wall.Kind == MapWallKinds.Lock)
         {
             <g class="map-padlock" transform="translate(@Num((x1 + x2) / 2) @Num((y1 + y2) / 2))">

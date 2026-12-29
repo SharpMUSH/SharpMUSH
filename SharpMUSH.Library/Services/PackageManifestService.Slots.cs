@@ -10,6 +10,9 @@ public partial class PackageManifestService
 	/// <summary>The first format with <c>slots:</c> and <c>contributes:</c>; below it both blocks are ignored.</summary>
 	public static PackageFormatVersion SlotsFormat { get; } = new(1, 28);
 
+	/// <summary>The first format in which a plugin's slot may accept attributes.</summary>
+	public static PackageFormatVersion PluginAttributeSlotsFormat { get; } = new(1, 36);
+
 	private const int MaxSlotNameLength = 64;
 
 	private static readonly IReadOnlySet<string> KnownSlotKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -33,8 +36,9 @@ public partial class PackageManifestService
 	/// <summary>
 	/// The slots a package declares: each with its <c>name</c>, <c>kind</c>, the version it arrived in (<c>since</c>), a
 	/// <c>description</c>, and for a list slot an optional <c>limit</c>. A softcode package's slot accepts attributes and
-	/// names the <c>object</c> and <c>attribute</c> the package manager writes its contributions into; a plugin's accepts
-	/// types and names the <c>interface</c> they implement.
+	/// names the <c>object</c> and <c>attribute</c> the package manager writes its contributions into. A plugin's accepts
+	/// types and names the <c>interface</c> they implement, or says <c>accepts: attribute</c> (format 1.36) and the server
+	/// keeps the contributions.
 	/// </summary>
 	private static IReadOnlyList<PackageSlotSpec> ReadSlots(Dictionary<string, object?> doc, PackageKind kind,
 		PackageFormatVersion format, PackageVersion? version, IReadOnlyList<PackageObjectSpec> objects,
@@ -59,7 +63,7 @@ public partial class PackageManifestService
 				continue;
 			}
 
-			if (ReadSlot(Normalize(map), path, kind, version, objectsByRef, issues) is not PackageSlotSpec slot)
+			if (ReadSlot(Normalize(map), path, kind, format, version, objectsByRef, issues) is not PackageSlotSpec slot)
 			{
 				continue;
 			}
@@ -85,7 +89,7 @@ public partial class PackageManifestService
 	}
 
 	private static Found<PackageSlotSpec> ReadSlot(Dictionary<string, object?> entry, string path, PackageKind kind,
-		PackageVersion? version, Dictionary<string, PackageObjectSpec> objectsByRef, List<PackageManifestIssue> issues)
+		PackageFormatVersion format, PackageVersion? version, Dictionary<string, PackageObjectSpec> objectsByRef, List<PackageManifestIssue> issues)
 	{
 		WarnUnknownKeys(entry, KnownSlotKeys, path, issues);
 		var ok = true;
@@ -113,22 +117,18 @@ public partial class PackageManifestService
 			ok = false;
 		}
 
-		var accepts = kind == PackageKind.Plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
-		var acceptsValue = entry.GetValueOrDefault("accepts");
-		if (acceptsValue is not null
-			&& (acceptsValue as string)?.Trim() != (accepts == PackageSlotForm.Type ? "type" : "attribute"))
-		{
-			issues.Add(PackageManifestIssue.Error($"{path}.accepts", accepts == PackageSlotForm.Type
-				? "A plugin's slot accepts type: C# classes that implement its interface."
-				: "A softcode package's slot accepts attribute: attributes on the contributors' objects."));
-			ok = false;
-		}
+		var accepts = ReadAccepts(entry, path, kind, format, issues, ref ok);
 
 		var since = ReadSince(entry, path, version, issues);
 		ok &= since is not null;
 
 		string? reference = null, attribute = null, contract = null;
-		if (accepts == PackageSlotForm.Attribute)
+		if (accepts == PackageSlotForm.Attribute && kind == PackageKind.Plugin)
+		{
+			RefuseKeys(entry, path, ["object", "attribute", "interface"],
+				"The server keeps the contributions to a plugin's slot that accepts attributes; remove '{0}'.", issues, ref ok);
+		}
+		else if (accepts == PackageSlotForm.Attribute)
 		{
 			(reference, attribute) = ReadSlotStore(entry, path, objectsByRef, issues, ref ok);
 		}
@@ -156,6 +156,34 @@ public partial class PackageManifestService
 		}
 
 		return new PackageSlotSpec(name!, slotKind!.Value, accepts, since!, description!, reference, attribute, contract, limit);
+	}
+
+	/// <summary>
+	/// What a slot <c>accepts</c>: attributes in a softcode package; in a plugin types, unless it says attributes, which the
+	/// plugin runs through <c>ISoftcodeSlots</c>.
+	/// </summary>
+	private static PackageSlotForm ReadAccepts(Dictionary<string, object?> entry, string path, PackageKind kind,
+		PackageFormatVersion format, List<PackageManifestIssue> issues, ref bool ok)
+	{
+		var plugin = kind == PackageKind.Plugin;
+		var usual = plugin ? PackageSlotForm.Type : PackageSlotForm.Attribute;
+		if (entry.GetValueOrDefault("accepts") is not { } value) return usual;
+		var asked = (value as string)?.Trim() switch
+		{
+			"type" => PackageSlotForm.Type,
+			"attribute" => PackageSlotForm.Attribute,
+			_ => (PackageSlotForm?)null
+		};
+		if (asked == usual) return usual;
+		var early = format.Major == PluginAttributeSlotsFormat.Major && format.Minor < PluginAttributeSlotsFormat.Minor;
+		if (plugin && asked == PackageSlotForm.Attribute && !early) return PackageSlotForm.Attribute;
+		issues.Add(PackageManifestIssue.Error($"{path}.accepts", plugin
+			? asked == PackageSlotForm.Attribute
+				? $"A plugin's slot accepts attributes from format {PluginAttributeSlotsFormat} on; set format: \"{PluginAttributeSlotsFormat}\"."
+				: "A plugin's slot accepts type, C# classes that implement its interface, or attribute, softcode it runs."
+			: "A softcode package's slot accepts attribute: attributes on the contributors' objects."));
+		ok = false;
+		return usual;
 	}
 
 	/// <summary>An attribute slot's <c>object</c> and <c>attribute</c>: where the package manager keeps the contributions.</summary>

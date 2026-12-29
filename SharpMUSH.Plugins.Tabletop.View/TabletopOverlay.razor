@@ -1,0 +1,626 @@
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@implements IAsyncDisposable
+
+@* The tabletop on the World map: its ground (what is out of sight, where the chosen token can walk, doors, targets) is one
+   drawing in the map's own units, and each token is a button over it. The bar over the map (TabletopBar) has the stages, the turns and the tools,
+   and the panel beside it (TabletopPanel) what there is to read and set. tabletop.js drags tokens, draws a box round them and opens menus. *@
+<style>@((MarkupString)TabletopWords.Style)</style>
+<div class="ttop" @ref="_root" data-undo="@(Table.View?.Undo == true && Table.As is null ? "true" : null)" data-box="@(Table.View?.Tokens.Any(token => token.Yours) == true && Table.As is null ? "true" : null)" lang="@CultureInfo.CurrentUICulture.Name">
+    @if (Table is { View: { } view, OnShow: true } && Shapes is { } shapes && Box is var (left, top, width, height))
+    {
+        <svg class="ttop-ground" preserveAspectRatio="none" viewBox="@N(left) @N(top) @N(width) @N(height)" style="@At(left, top) width: calc(@N(width) * var(--map-unit)); height: calc(@N(height) * var(--map-unit));">
+            @if (view.Seen is { } seen)
+            {
+                <path class="ttop-dark" aria-hidden="true" fill-rule="evenodd" d="@($"M{N(left)} {N(top)}h{N(width)}v{N(height)}h-{N(width)}z{shapes.Outlines(seen)}")" />
+            }
+            @* A storyteller's token goes anywhere, so its reach is drawn only while it has a turn to keep to. *@
+            @if (Table.Tool == TabletopTool.None && Table.Choice is { Reach.Count: > 1 } choice && (!view.Runs || view.Order.Count > 0))
+            {
+                <path class="ttop-reach" aria-hidden="true" data-reach="@(view.Runs ? null : "")" data-press="@(view.Runs ? null : "")" d="@shapes.Outlines(choice.Reach.Skip(1).Select(step => (step[0], step[1])))" />
+            }
+            @if (_way is var (squares, _) && Table.ChosenToken is { } walker)
+            {
+                <polyline class="ttop-way" aria-hidden="true" points="@string.Join(' ', squares.Select(at => shapes.Centre(at.X, at.Y, walker.Size)).Select(at => $"{N(at.X)},{N(at.Y)}"))" />
+            }
+            @if (_landing is { } landing)
+            {
+                <path class="ttop-landing" aria-hidden="true" d="@shapes.Outlines(Landing(landing))" />
+            }
+            @if (Table.Tool == TabletopTool.Measure && Table.MeasuredFrom is var (measuredX, measuredY) && _over is var (overX, overY))
+            {
+                var (startX, startY) = shapes.Centre(measuredX, measuredY);
+                var (stopX, stopY) = shapes.Centre(overX, overY);
+                <path class="ttop-landing" aria-hidden="true" d="@shapes.Outlines([(measuredX, measuredY), (overX, overY)])" />
+                <line class="ttop-rule" aria-hidden="true" x1="@N(startX)" y1="@N(startY)" x2="@N(stopX)" y2="@N(stopY)" />
+            }
+            @if (Table.ChosenToken is { Targets.Count: > 0 } aiming && shapes.Centre(aiming.X, aiming.Y, aiming.Size) is var (fromX, fromY))
+            {
+                @foreach (var target in aiming.Targets.Select(Table.Token).OfType<TokenView>())
+                {
+                    var (toX, toY) = shapes.Centre(target.X, target.Y, target.Size);
+                    <line @key="target.Id" class="ttop-aim" aria-hidden="true" x1="@N(fromX)" y1="@N(fromY)" x2="@N(toX)" y2="@N(toY)" />
+                }
+            }
+            @if (Table.Tool == TabletopTool.Doors)
+            {
+                @foreach (var wall in view.Walls)
+                {
+                    var (x1, y1, x2, y2) = shapes.Side(wall.X, wall.Y, wall.Dx, wall.Dy);
+                    <line @key="wall" class="ttop-wall" role="button" aria-label="@($"{Text("wall")}, {wall.X},{wall.Y},{wall.Side}")" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" @onclick="() => WallAsync(wall)" />
+                }
+            }
+            @foreach (var door in view.Doors)
+            {
+                var (x1, y1, x2, y2) = shapes.Side(door.X, door.Y, door.Dx, door.Dy);
+                <g @key="(door.X, door.Y, door.Dx, door.Dy)" data-door="@DoorId(door)" class="ttop-door ttop-door--@door.State" role="button" tabindex="0" aria-label="@($"{DoorText(door)}, {door.X},{door.Y}")" @onclick="() => DoorAsync(door)" @onkeydown="press => DoorKeyAsync(door, press)">
+                    <title>@DoorText(door)</title>
+                    <line class="ttop-door-grip" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" />
+                    <line class="ttop-door-frame" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" />
+                    <line class="ttop-door-leaf" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" />
+                </g>
+            }
+            @if (Table.Tool is TabletopTool.Ping or TabletopTool.Add or TabletopTool.Measure)
+            {
+                <rect class="ttop-catch" aria-hidden="true" data-press="" x="@N(left)" y="@N(top)" width="@N(width)" height="@N(height)" />
+            }
+        </svg>
+        @foreach (var token in view.Tokens)
+        {
+            var (x, y) = shapes.Centre(token.X, token.Y, token.Size);
+            <button type="button" @key="token.Id" class="@TokenClass(token)" style="@At(x, y) --token-size: @token.Size; @Tone(TabletopFace.ToneOf(token), "--token-tone") @Tone(_flashes.GetValueOrDefault(token.Id), "--flash")"
+                    data-token="@token.Id" data-movable="@(token.Yours && Table.As is null ? "true" : "false")" data-picked="@(Table.Picked.Contains(token.Id) ? "" : null)" data-map-x="@N(x)" data-map-y="@N(y)" title="@token.Name"
+                    aria-label="@TokenText(token)" aria-pressed="@(Table.Picked.Contains(token.Id) ? "true" : "false")"
+                    @onclick="press => PressTokenAsync(token, press.ShiftKey)" @onkeydown="press => KeyAsync(token, press)">
+                <TabletopFace Token="token" />
+                @if (token.Bars.Count > 0)
+                {
+                    <span class="ttop-bars">
+                        @foreach (var bar in token.Bars.Take(2))
+                        {
+                            <span @key="bar.Name" class="ttop-bar" style="--bar: @Percent(bar); @Tone(bar.Tone, "--bar-tone")"></span>
+                        }
+                    </span>
+                }
+                @if (token.Conditions.Count > 0)
+                {
+                    <span class="ttop-marks">
+                        @foreach (var condition in token.Conditions.Take(4))
+                        {
+                            <span @key="condition.Name" class="ttop-mark" title="@condition.Name" style="@Tone(condition.Tone, "--mark-tone")"><TabletopConditionMark Host="Host" Condition="condition" /></span>
+                        }
+                    </span>
+                }
+                <span class="ttop-name">@token.Name</span>
+            </button>
+        }
+        @if (Note(view, shapes) is var (note, noteX, noteY))
+        {
+            <span class="ttop-note-tag" aria-hidden="true" style="@At(noteX, noteY)">@note</span>
+        }
+        @foreach (var ping in _pings)
+        {
+            var (x, y) = shapes.Centre(ping.X, ping.Y);
+            <span @key="ping.Key" class="ttop-ping" aria-hidden="true" style="@At(x, y) @Tone(ping.Tone, "--ping-tone")"><span class="ttop-ping-name">@ping.Name</span></span>
+        }
+    }
+    @if (Table.Menu is { } menu && Table.View is not null)
+    {
+        <TabletopMenuCard Host="Host" Table="Table" Words="_words" Menu="menu" OnReady="ShowMenuAsync" />
+    }
+    <TabletopTokenCard Host="Host" Table="Table" Words="_words" OnMenu="MenuFromCardAsync" />
+</div>
+@if (Table.List is { } list && (list.Tabletops.Count > 0 || list.MayUse))
+{
+    <SectionContent SectionId="Host" ChildContent="_panel" />
+}
+@if (Table.Game is { Stages.Count: > 0 })
+{
+    <SectionContent SectionId="Host.Bar" ChildContent="_bar" />
+}
+
+@code {
+    [Parameter, EditorRequired] public IMapOverlayHost Host { get; set; } = default!;
+
+    /// <summary>How often the tabletop is read again although nothing was heard: a tab where the reader isn't playing hears nothing.</summary>
+    private static readonly TimeSpan Reread = TimeSpan.FromSeconds(20);
+
+    private static readonly TimeSpan PingShown = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long the ring of a token with a bar that changed shows it.</summary>
+    private static readonly TimeSpan FlashShown = TimeSpan.FromSeconds(1);
+
+    private sealed record Ping(int Key, int X, int Y, string Name, string? Tone);
+
+    private readonly List<Ping> _pings = [];
+    private readonly Dictionary<string, string?> _flashes = [];
+    private readonly CancellationTokenSource _gone = new();
+    private (IReadOnlyList<(int X, int Y)> Squares, double Cost)? _way;
+
+    /// <summary>The square the pointer is over; null when that doesn't matter.</summary>
+    private (int X, int Y)? _over;
+
+    /// <summary>The token that is dragged, and the square it is let go on.</summary>
+    private (string Token, int X, int Y)? _landing;
+
+    /// <summary>The stage the page last went to with its reader.</summary>
+    private string? _followed;
+    private TabletopTable? _table;
+    private JsonElement _words;
+    private ElementReference _root;
+    private DotNetObjectReference<TabletopOverlay>? _self;
+
+    /// <summary>The panel, and the bar, as one fragment for good: the page starts what is in a section anew for a fragment it has not seen, and the reader's half-filled form with it.</summary>
+    private RenderFragment? _panel;
+    private RenderFragment? _bar;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _pointer;
+    private IDisposable? _heard;
+    private int _pinged;
+
+    private TabletopTable Table => _table!;
+
+    private TabletopShapes? Shapes => Table.View is { } view ? new TabletopShapes(view.Space) : null;
+
+    private (double Left, double Top, double Width, double Height)? Box =>
+        Shapes is { } shapes && Host.State.Map.Space is { } space ? shapes.Box(space.Left, space.Bottom, space.Right, space.Top) : null;
+
+    private string Text(string name, params object[] given) => TabletopWords.Text(_words, name, given);
+
+    private static string N(double number) => TabletopShapes.Text(number);
+
+    /// <summary>Where a point of the map is, as it moves and zooms.</summary>
+    private static string At(double x, double y) => $"left: calc(({N(x)} - var(--map-left)) * var(--map-unit)); top: calc(({N(y)} - var(--map-top)) * var(--map-unit));";
+
+    private string? Tone(string? tone, string property) => Host.ToneToken(tone) is { } token ? $"{property}: var({token});" : null;
+
+    private static string Percent(BarView bar) => $"{N(Math.Clamp(bar.Max > 0 ? bar.Value / bar.Max : 0, 0, 1) * 100)}%";
+
+    private string TokenClass(TokenView token) => string.Join(' ', new[]
+    {
+        "ttop-token",
+        token.Yours ? "ttop-token--yours" : null,
+        token.Hidden ? "ttop-token--hidden" : null,
+        token.Picture is not null && token.Cutout ? "ttop-token--out" : null,
+        _flashes.ContainsKey(token.Id) ? "ttop-token--flash" : null,
+        Table.Picked.Contains(token.Id) ? "ttop-token--chosen" : null,
+        Table.View?.Turn == token.Id ? "ttop-token--turn" : null,
+        Table.ChosenToken?.Targets.Contains(token.Id) == true ? "ttop-token--target" : null,
+    }.OfType<string>());
+
+    private string TokenText(TokenView token) => string.Join(", ", new[]
+    {
+        Text("tokenAt", token.Name, token.X, token.Y),
+        Table.View?.Turn == token.Id ? Text("itsTurn") : null,
+        token.Hidden ? Text("hidden") : null,
+    }.Concat(token.Bars.Select(bar => $"{bar.Name} {N(bar.Value)}/{N(bar.Max)}")).Concat(token.Conditions.Select(condition => condition.Name)).OfType<string>());
+
+    /// <summary>The address of the World map with a stage on it: whoever opens it looks at the stage, and stays on their own.</summary>
+    internal static string LinkTo(StageEntry stage) => $"{TabletopTable.Page(stage.Map)}?{StageKey}={Uri.EscapeDataString(stage.Id)}";
+
+    private const string StageKey = "stage";
+
+    /// <summary>The stage the page's address asks for; null for the reader's own.</summary>
+    private string? Linked => new Uri(Nav.Uri).Query.TrimStart('?').Split('&').Select(pair => pair.Split('=', 2))
+        .FirstOrDefault(pair => pair[0] == StageKey && pair.Length == 2)?[1] is { Length: > 0 } stage ? Uri.UnescapeDataString(stage) : null;
+
+    private static string DoorId(DoorView door) => $"{door.X},{door.Y},{door.Side}";
+
+    private string DoorText(DoorView door) => Text("door-" + door.State);
+
+    protected override void OnInitialized()
+    {
+        // Not in a field initialiser: the page can't catch what a component's constructor throws.
+        _words = TabletopWords.For(CultureInfo.CurrentUICulture);
+        _table = new TabletopTable(Host);
+        _table.Changed += OnTable;
+        _table.BarsChanged += OnBars;
+        _panel = @<TabletopPanel Host="Host" Table="Table" Words="_words" />;
+        _bar = @<TabletopBar Host="Host" Table="Table" Words="_words" OnGo="GoAsync" />;
+        Host.Changed += OnTable;
+        _heard = Host.Play.Subscribe(new PlaySubscription { Packages = ["tabletop.changed", "tabletop.place", "tabletop.ping"] }, HearAsync);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var link = Linked;
+        await Table.OpenAsync(link);
+        _followed = Table.View?.Id;
+        // Whoever follows a link to a stage, or is brought to one, sees it at once, whatever level and reality the map opens in.
+        if (link is not null && Table.View is { } view && view.Id == link) await Table.ShowAsync();
+        Table.Tell();
+        _ = RereadAsync();
+        await Host.Play.ConnectAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A view of the map from the side puts the doors up; the walls are the map's own.
+        if (Host is IMapSolidsHost solids) solids.PutUp(Table is { View: { } view, OnShow: true } ? [.. view.Doors.Select(door => new MapSolid(door.X, door.Y, door.Dx, door.Dy, view.Level, door.State == "open" ? MapSolidKind.OpenDoor : MapSolidKind.Door))] : []);
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", TabletopWords.Script);
+            if (!_gone.IsCancellationRequested) _pointer = await _module.InvokeAsync<IJSObjectReference>("open", _root, _self);
+        }
+        catch (Exception error) when (error is JSDisconnectedException or OperationCanceledException)
+        {
+            // The page was left while the script was read.
+        }
+    }
+
+    private void OnTable() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>The rings of tokens with a bar that changed show it for a moment.</summary>
+    private void OnBars(IReadOnlyList<(string Token, string? Tone)> changed)
+    {
+        foreach (var (token, tone) in changed) _flashes[token] = tone;
+        _ = InvokeAsync(CalmAsync);
+
+        async Task CalmAsync()
+        {
+            await Task.Delay(FlashShown);
+            foreach (var (token, _) in changed) _flashes.Remove(token);
+            if (!_gone.IsCancellationRequested) StateHasChanged();
+        }
+    }
+
+    private async Task RereadAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(Reread, _gone.Token);
+                await ReadAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The overlay is gone.
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        // The list as well: a tabletop may have been started or ended.
+        await Table.ReadAsync();
+        Table.Tell();
+    }
+
+    private async Task HearAsync(PlayEvent heard)
+    {
+        if (heard is PlayStateChanged { Previous.Connection: not PlayConnection.Connected, Current.Connection: PlayConnection.Connected })
+        {
+            // What changed while nothing could be heard.
+            await ReadAsync();
+            return;
+        }
+        if (heard is not PlayPackage { Data.ValueKind: JsonValueKind.Object } package || !package.Data.TryGetProperty("id", out var named) || named.GetString() is not { } id) return;
+        switch (package.Package)
+        {
+            // The reader's own place: the page goes with them when it is another stage.
+            case "tabletop.place" when !Table.Looking:
+                await Table.FollowAsync();
+                if (Table.View?.Id != _followed) await FollowAsync();
+                break;
+            case "tabletop.changed" when id == Table.View?.Id: await Table.ReadStageAsync(); break;
+            case "tabletop.changed" when id == Table.Game?.Id: await Table.ReadGameAsync(); break;
+            // One the reader now has a part in.
+            case "tabletop.changed" when Table.Game is null: await Table.ReadAsync(); break;
+            case "tabletop.ping" when id == Table.View?.Id: Point(package.Data); break;
+            default: return;
+        }
+        Table.Tell();
+    }
+
+    /// <summary>The reader goes to a stage, and the page with them.</summary>
+    private async Task GoAsync(StageEntry stage)
+    {
+        if (Table.Game?.Stage != stage.Id) await Table.DoAsync("go " + stage.Id, Table.FollowAsync);
+        else await Table.FollowAsync();
+        if (Table.View?.Id == stage.Id) await FollowAsync();
+        Table.Tell();
+    }
+
+    /// <summary>Shows the map, the level and the reality of the stage the reader is on.</summary>
+    private async Task FollowAsync()
+    {
+        _way = null;
+        _followed = Table.View?.Id;
+        if (Table.View is not { } view || Table.Game?.Stages.FirstOrDefault(stage => stage.Id == view.Id) is not { } stage) return;
+        if (Table.OnMap) await Table.ShowAsync();
+        // The address of the other map names the stage, for the page to open it on the right level.
+        if (!Table.OnMap || Linked is not null) Nav.NavigateTo(LinkTo(stage));
+    }
+
+    private void Point(JsonElement data)
+    {
+        if (!data.TryGetProperty("x", out var x) || !data.TryGetProperty("y", out var y)) return;
+        var ping = new Ping(++_pinged, x.GetInt32(), y.GetInt32(), data.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "",
+            data.TryGetProperty("tone", out var tone) ? tone.GetString() : null);
+        _pings.Add(ping);
+        _ = FadeAsync(ping);
+    }
+
+    private async Task FadeAsync(Ping ping)
+    {
+        await Task.Delay(PingShown);
+        _pings.Remove(ping);
+        if (!_gone.IsCancellationRequested) StateHasChanged();
+    }
+
+    /// <summary>
+    /// A press chooses a token, and with Shift one more. A tool does its work on the token's square. A player with a token in hand aims at one that isn't
+    /// theirs.
+    /// </summary>
+    private async Task PressTokenAsync(TokenView token, bool more)
+    {
+        (_way, _landing) = (null, null);
+        if (Table.Tool is TabletopTool.Ping or TabletopTool.Measure) await UseAsync(token.X, token.Y);
+        else if (more) await Table.ToggleAsync(token.Id);
+        else if (!token.Yours && Table.As is null && Table.ChosenToken is { Yours: true } mine) await Table.AimAsync(mine, token.Id);
+        else await Table.ChooseAsync(Table.Chosen == token.Id && !Table.Handed ? [] : [token.Id]);
+        Table.Tell();
+    }
+
+    /// <summary>The arrow keys walk a token a square; Shift with left and right takes a hexagon's other two sides.</summary>
+    private async Task KeyAsync(TokenView token, KeyboardEventArgs press)
+    {
+        if (!token.Yours || Table.As is not null) return;
+        (int X, int Y)? step = (press.Key, press.ShiftKey) switch
+        {
+            ("ArrowUp", _) => (0, 1),
+            ("ArrowDown", _) => (0, -1),
+            ("ArrowLeft", false) => (-1, 0),
+            ("ArrowRight", false) => (1, 0),
+            ("ArrowLeft", true) => (-1, 1),
+            ("ArrowRight", true) => (1, -1),
+            _ => null,
+        };
+        if (step is var (east, north)) await WalkAsync(token, token.X + east, token.Y + north);
+    }
+
+    private async Task WalkAsync(TokenView token, int x, int y)
+    {
+        _way = null;
+        if ((token.X, token.Y) == (x, y))
+        {
+            Table.Tell();
+            return;
+        }
+        await Table.MoveAsync([token.Id], x, y);
+        Table.Tell();
+    }
+
+    /// <summary>
+    /// With the door tool a door goes from one kind to the next, and at the end the one that was put there is taken away. Without it, the
+    /// chosen token opens or shuts it, or a player's nearest one.
+    /// </summary>
+    private async Task DoorAsync(DoorView door)
+    {
+        if (Table.Tool == TabletopTool.Doors)
+        {
+            var next = door.State switch { "closed" => "locked", "locked" => "secret", "secret" when !door.Map => "none", _ => "closed" };
+            await Table.DoorAsync(door, next);
+        }
+        else if (Table.As is null) await Table.SwingAsync(door);
+        Table.Tell();
+    }
+
+    private Task DoorKeyAsync(DoorView door, KeyboardEventArgs press) => press.Key is "Enter" or " " ? DoorAsync(door) : Task.CompletedTask;
+
+    private async Task WallAsync(WallView wall)
+    {
+        await Table.DoorAsync(wall);
+        Table.Tell();
+    }
+
+    /// <summary>The squares under the dragged token, and under those that go with it, once it is let go.</summary>
+    private IEnumerable<(int X, int Y)> Landing((string Token, int X, int Y) landing)
+    {
+        if (Table.Token(landing.Token) is not { } dragged) return [];
+        var moving = Table.Picked.Contains(landing.Token) ? Table.PickedTokens : [dragged];
+        return moving.SelectMany(token => TabletopShapes.Under(token.X + landing.X - dragged.X, token.Y + landing.Y - dragged.Y, token.Size)).Distinct();
+    }
+
+    /// <summary>What is written at the pointer: how far it is, or that a token can't walk there.</summary>
+    private (string Text, double X, double Y)? Note(StageView view, TabletopShapes shapes)
+    {
+        if (Table.Tool == TabletopTool.Measure && Table.MeasuredFrom is { } from && _over is { } over && shapes.Centre(over.X, over.Y) is var (endX, endY))
+            return (Squares(shapes.Distance(from, over, view.Diagonal)), endX, endY);
+        if (_landing is { } landing && Table.Token(landing.Token) is { } dragged && shapes.Centre(landing.X, landing.Y, dragged.Size) is var (landX, landY))
+        {
+            if ((landing.X, landing.Y) == (dragged.X, dragged.Y)) return null;
+            if (_way is var (_, cost)) return (Squares(cost), landX, landY);
+            // What it can reach has not been said yet, or doesn't matter to several at once.
+            return Table.Choice is null ? null : (Text(view.Runs ? "notOnFoot" : "tooFar"), landX, landY);
+        }
+        return _way is var (way, walked) && way.Count > 1 && shapes.Centre(way[^1].X, way[^1].Y) is var (toX, toY) ? (Squares(walked), toX, toY) : null;
+    }
+
+    private string Squares(double count) => Text(count == 1 ? "square" : "squares", N(count));
+
+    /// <summary>A token is dragged, with the others that are chosen or, when it isn't one of them, alone.</summary>
+    [JSInvokable]
+    public async Task Held(string token)
+    {
+        if (Table.Picked.Contains(token)) return;
+        await Table.ChooseAsync(token);
+        Table.Tell();
+    }
+
+    /// <summary>The pointer is over a point, or the middle of a token that is dragged is.</summary>
+    [JSInvokable]
+    public void Over(string? token, double x, double y)
+    {
+        if (Shapes is not { } shapes) return;
+        var dragged = Table.Token(token);
+        var at = shapes.At(x, y, dragged?.Size ?? 1);
+        if (token is null && Table.Tool == TabletopTool.Measure)
+        {
+            if (_over == at || _measured) return;
+            (_over, _way, _landing) = (at, null, null);
+            StateHasChanged();
+            return;
+        }
+        var way = Table.Way(at.X, at.Y);
+        (string, int, int)? landing = dragged is null ? null : (dragged.Id, at.X, at.Y);
+        if (way?.Squares[^1] == _way?.Squares[^1] && landing == _landing) return;
+        (_way, _landing) = (way, landing);
+        StateHasChanged();
+    }
+
+    /// <summary>A token was let go, or the drag was given up.</summary>
+    [JSInvokable]
+    public async Task Dropped(string token, double? x, double? y)
+    {
+        (_way, _landing) = (null, null);
+        if (x is { } right && y is { } down && Shapes is { } shapes && Table.Token(token) is { } dropped && shapes.At(right, down, dropped.Size) is var at && at != (dropped.X, dropped.Y))
+        {
+            await Table.MoveAsync(Table.Picked.Contains(token) ? [token, .. Table.Picked.Where(each => each != token)] : [token], at.X, at.Y);
+        }
+        Table.Tell();
+    }
+
+    /// <summary>A box was drawn round tokens, from corner to corner: those of the reader's with their middle in it are chosen.</summary>
+    [JSInvokable]
+    public async Task Boxed(double left, double top, double right, double bottom)
+    {
+        if (Shapes is not { } shapes || Table.View is not { } view) return;
+        await Table.ChooseAsync([.. view.Tokens.Where(token => token.Yours && shapes.Centre(token.X, token.Y, token.Size) is var (x, y) && x >= left && x <= right && y >= top && y <= bottom).Select(token => token.Id)]);
+        Table.Tell();
+    }
+
+    /// <summary>A square was pressed: the chosen token walks there, or the tool does its work.</summary>
+    [JSInvokable]
+    public async Task Pressed(double x, double y)
+    {
+        if (Shapes is not { } shapes) return;
+        var at = shapes.At(x, y);
+        if (Table.Tool != TabletopTool.None) await UseAsync(at.X, at.Y);
+        else if (Table.ChosenToken is { Yours: true } token && Table.As is null) await WalkAsync(token, at.X, at.Y);
+        Table.Tell();
+    }
+
+    /// <summary>Uses the tool on a square.</summary>
+    private async Task UseAsync(int x, int y)
+    {
+        switch (Table.Tool)
+        {
+            case TabletopTool.Ping:
+                Table.Take(TabletopTool.None);
+                await Table.PingAsync(x, y);
+                break;
+            // The next press begins another measurement.
+            case TabletopTool.Measure when Table.MeasuredFrom is null || _measured:
+                (Table.MeasuredFrom, _over, _measured) = ((x, y), (x, y), false);
+                break;
+            case TabletopTool.Measure:
+                (_over, _measured) = ((x, y), true);
+                break;
+            case TabletopTool.Add when Table.NewName.Trim().Length > 0:
+                await Table.AddAsync(x, y);
+                break;
+        }
+    }
+
+    /// <summary>Whether both ends of a measurement were pressed.</summary>
+    private bool _measured;
+
+    private int _menus;
+
+    /// <summary>A right-click, the menu key or a long press: on a token, on a door by its place and side, or on the ground.</summary>
+    [JSInvokable]
+    public async Task Asked(string? token, string? door, double x, double y, double left, double top)
+    {
+        if (Table.View is null || Table.As is not null) return;
+        (_way, _landing) = (null, null);
+        var at = Shapes?.At(x, y) ?? (0, 0);
+        if (Table.Token(token) is { } asked)
+        {
+            if (asked.Yours && !Table.Picked.Contains(asked.Id)) await Table.ChooseAsync(asked.Id);
+            Table.Menu = new TabletopMenu(++_menus, TabletopMenuOf.Token, asked.Id, asked.X, asked.Y, null, left, top);
+        }
+        else if (door is not null) Table.Menu = new TabletopMenu(++_menus, TabletopMenuOf.Door, door, at.X, at.Y, null, left, top);
+        else if (Table.OnShow) Table.Menu = new TabletopMenu(++_menus, TabletopMenuOf.Ground, null, at.X, at.Y, Shapes?.Wall(x, y, Table.View.Walls), left, top);
+        Table.Tell();
+    }
+
+    private async Task ShowMenuAsync()
+    {
+        if (_pointer is null || Table.Menu is not { } menu) return;
+        try
+        {
+            await _pointer.InvokeVoidAsync("menu", menu.Key, menu.Left, menu.Top);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and its menus with it.
+        }
+    }
+
+    /// <summary>The card at the chosen token opens its menu, or the one of its conditions.</summary>
+    private async Task MenuFromCardAsync(string? sub)
+    {
+        if (_pointer is null || Table.PickedTokens is not [var first, ..]) return;
+        try
+        {
+            var at = await _pointer.InvokeAsync<double[]?>("under");
+            Table.Menu = new TabletopMenu(++_menus, TabletopMenuOf.Token, first.Id, first.X, first.Y, null, at?[0] ?? 0, at?[1] ?? 0, sub);
+            Table.Tell();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and its menus with it.
+        }
+    }
+
+    /// <summary>The menu was closed: by a press beside it, by Escape, or because something in it was chosen.</summary>
+    [JSInvokable]
+    public void MenuClosed(int key)
+    {
+        if (Table.Menu?.Key != key) return;
+        Table.Menu = null;
+        Table.Tell();
+    }
+
+    /// <summary>Escape: lays down the tool, or else lets go of what is chosen.</summary>
+    [JSInvokable]
+    public async Task Escaped()
+    {
+        if (Table.Tool != TabletopTool.None) Table.Take(TabletopTool.None);
+        else if (Table.Dressed is not null) Table.Dressed = null;
+        else await Table.ChooseAsync();
+        Table.Tell();
+    }
+
+    /// <summary>Ctrl+Z.</summary>
+    [JSInvokable]
+    public async Task Undone()
+    {
+        if (Table.View?.Undo != true || Table.As is not null) return;
+        await Table.UndoAsync();
+        Table.Tell();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _gone.CancelAsync();
+        _heard?.Dispose();
+        Host.Changed -= OnTable;
+        Table.Changed -= OnTable;
+        Table.BarsChanged -= OnBars;
+        try
+        {
+            if (_pointer is not null) await _pointer.InvokeVoidAsync("dispose");
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and what was drawn with it.
+        }
+        _self?.Dispose();
+    }
+}

@@ -18,6 +18,8 @@
 @inject IConnectionStateService Hub
 @inject IServiceProvider Services
 @inject TimeProvider Time
+@inject SharpMUSH.Client.Services.Play.PlaySession Play
+@inject IHttpClientFactory Http
 @implements IDisposable
 
 <PageTitle>@(_layout?.Map.Map.Name ?? Loc["NavWorldMap"].Value) — <GameName /></PageTitle>
@@ -169,16 +171,6 @@
                     {
                         <EmptyState Icon="@Icons.Material.Outlined.Map">@Loc["NavMapEmpty"]</EmptyState>
                     }
-                    else if (View is { } view)
-                    {
-                        <div class="map-stage map-stage--view" tabindex="-1" @onkeydown="WallKeyAsync" @ref="_stage">
-                        <MapViewFrame @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
-                                      Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
-                                      Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
-                        @DetailsCard()
-                        </div>
-                        @Legend()
-                    }
                     else
                     {
                         @* While editing, a wide page shows the controls beside the map, and the map stays in view as they scroll. *@
@@ -215,28 +207,42 @@
                                     {
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
-                                    <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" Presence="_presence"
-                                               Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
-                                               Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
-                                               Draw="@(DrawingArea ? _box : Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
-                                    <MapLoading @ref="_mapLoading" />
-                                    <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
-                                        <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
-                                                       OnClick="() => ZoomBy(ZoomStep)" />
-                                        <CapsuleButton Icon="@Icons.Material.Outlined.Remove" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
-                                                       OnClick="() => ZoomBy(1 / ZoomStep)" />
-                                        <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
-                                    </div>
-                                    @if (!_editing)
+                                    @OverlayBars()
+                                    @if (View is { } view)
                                     {
+                                        <div class="map-stage map-stage--view" tabindex="-1" @ref="_stage">
+                                        <MapViewFrame Above="Overlays" OverlayHosts="@(view.Overlays ? _overlayHosts.Where(ShownOverlay).ToList() : [])" @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
+                                                      Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
+                                                      Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
                                         @DetailsCard()
+                                        </div>
                                     }
-                                    </div>
+                                    else
+                                    {
+                                        <div class="map-stage" tabindex="-1" @ref="_stage">
+                                        <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" OnFrameResized="FitAgain" Presence="_presence"
+                                                   Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
+                                                   Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
+                                                   Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
+                                                   Draw="@(DrawingArea ? _box : Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
+                                        <MapLoading @ref="_mapLoading" />
+                                        <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
+                                            <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
+                                                           OnClick="() => ZoomBy(ZoomStep)" />
+                                            <CapsuleButton Icon="@Icons.Material.Outlined.Remove" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
+                                                           OnClick="() => ZoomBy(1 / ZoomStep)" />
+                                            <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
+                                        </div>
+                                        @if (!_editing)
+                                        {
+                                            @DetailsCard()
+                                        }
+                                        </div>
+                                    }
                                 </div>
                                 @Legend()
                             </div>
+                            @OverlayPanels()
                             @if (_editing && _plan is not null)
                             {
                                 <div class="map-work-side">
@@ -344,6 +350,7 @@
         if (result is not MapDto map) return false;
         (_layout, _reality, _presence) = (new MapLayout(map), layer, MapPresence.Of(map));
         (_pictures, _picturesOf, _effects) = (null, null, null);
+        HostOverlays();
         _picturesAsked++;
         _viewTypes.Clear();
         _viewIcons.Clear();
@@ -404,7 +411,7 @@
         FreshenPictures();
     }
 
-    /// <summary>The map's frame changes width when editing starts or stops. A map the reader has not zoomed is fitted to the new width.</summary>
+    /// <summary>The map's frame changes width when editing starts or stops, and when a panel opens beside it. A map the reader has not zoomed is fitted to the new width.</summary>
     private void FitAgain() => _fit |= _zoom == _fitted && View is null;
 
     /// <summary>The zoom that last fitted the map to its frame.</summary>
@@ -1334,6 +1341,80 @@
         await JS.SetItemAsync(BrowserStore.Local, ViewStorageKey, key);
     }
 
+    /// <summary>What plugins draw over the map, those the reader hid in this browser, and the host of each for the map on show.</summary>
+    private IReadOnlyList<MapOverlayDto> _overlays = [];
+    private HashSet<string> _hiddenOverlays = [];
+    private IReadOnlyList<MapOverlayHost> _overlayHosts = [];
+
+    private const string HiddenOverlaysKey = "map-overlays-hidden";
+
+    private bool ShownOverlay(MapOverlayHost host) => !host.Failed && !_hiddenOverlays.Contains(host.Overlay.Key);
+
+    /// <summary>Whether there is something for overlays to be drawn over: the flat map, or a view with room for them.</summary>
+    private bool TakesOverlays => !_editing && View is null or { Overlays: true };
+
+    /// <summary>What the overlays have over the map.</summary>
+    private RenderFragment OverlayBars() => __builder =>
+    {
+        if (!TakesOverlays) return;
+        foreach (var host in _overlayHosts.Where(ShownOverlay))
+        {
+            <div @key="host" class="map-overlay-bar"><SectionOutlet SectionId="host.Bar" /></div>
+        }
+    };
+
+    /// <summary>What the overlays have to say beside the map; their components put it here with SectionContent.</summary>
+    private RenderFragment OverlayPanels() => __builder =>
+    {
+        if (!TakesOverlays || !_overlayHosts.Any(ShownOverlay)) return;
+        <div class="map-work-side map-overlay-panels">
+            @foreach (var host in _overlayHosts.Where(ShownOverlay))
+            {
+                <section @key="host" aria-label="@host.Overlay.Label"><SectionOutlet SectionId="host" /></section>
+            }
+        </div>
+    };
+
+    private RenderFragment Overlays => __builder =>
+    {
+        foreach (var host in _overlayHosts.Where(ShownOverlay))
+        {
+            <MapOverlayLayer @key="host" Host="host" Layout="_layout!" Level="_level" Room="@_selected" Place="_place" Route="_route?.Steps" OnFailed="StateHasChanged" />
+        }
+    };
+
+    private async Task LoadOverlaysAsync()
+    {
+        if (await Maps.OverlaysAsync() is not IReadOnlyList<MapOverlayDto> { Count: > 0 } overlays) return;
+        _hiddenOverlays = [.. (await JS.GetItemAsync(BrowserStore.Local, HiddenOverlaysKey) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+        _overlays = overlays;
+        HostOverlays();
+    }
+
+    /// <summary>Gives each overlay a host for the map now on show. One that failed on the last map is tried again on this one.</summary>
+    private void HostOverlays()
+    {
+        foreach (var host in _overlayHosts) host.Dispose();
+        var actions = new MapOverlayActions(ReadForViewAsync, room => ShowAsync(ChooseInViewAsync(room)), place => ShowAsync(ChooseInViewAsync(place)),
+            level => ShowAsync(ShowLevelAsync(level)), reality => ShowAsync(ShowRealityAsync(reality)), InvokeAsync, LevelName,
+            // Once the render that drew the icon is over.
+            async () => { await Task.Yield(); StateHasChanged(); });
+        _overlayHosts = _layout is null ? [] : [.. _overlays.Select(overlay => new MapOverlayHost(overlay, actions, Play, Http))];
+
+        // An overlay calls these itself, not as an event of the page, so nothing else draws the page afterwards.
+        async Task ShowAsync(Task change)
+        {
+            await change;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleOverlayAsync(string key)
+    {
+        if (!_hiddenOverlays.Remove(key)) _hiddenOverlays.Add(key);
+        await JS.SetItemAsync(BrowserStore.Local, HiddenOverlaysKey, string.Join(' ', _hiddenOverlays));
+    }
+
     /// <summary>A room chosen in a view: its level comes to the front with it. A region opens, as its link on the flat map does.</summary>
     private async Task ChooseInViewAsync(string id)
     {
@@ -1417,7 +1498,7 @@
         _ = Hub.ConnectAsync();
         _ = FollowPaletteAsync();
         _ = new MapPresenceFeed(Maps, Services.GetService<IPortalVisibility>(), Time).RunAsync(() => _editing || Id is not { } id || _layout is null ? null : (id, Reality), PresentAsync, _closed.Token);
-        await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync());
+        await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync(), LoadOverlaysAsync());
     }
 
     protected override async Task OnParametersSetAsync()
@@ -1460,6 +1541,7 @@
         (_pictures, _picturesOf) = (null, null);
         _viewTypes.Clear();
         _viewIcons.Clear();
+        HostOverlays();
         ForgetRoute();
         StopEditing();
         if (Id is not { } id || AccountAuth.ActiveCharacter is null) return;
@@ -1477,6 +1559,7 @@
                     : map.Level is { } level && _layout.Levels.Contains(level) ? level
                     : _layout.Levels.Contains(0) ? 0 : _layout.Levels[0];
                 _view = FirstView(_layout);
+                HostOverlays();
                 await ReadCellsAsync();
                 break;
             case ApiFailure failure:
@@ -1961,13 +2044,27 @@
         var realities = _layout!.Map.Realities.Count > 0;
         var views = _views.Count > 0 && !_editing;
         var levels = Shown.Levels.Count > 1;
-        if (!realities && !views && !levels) return;
+        var overlays = _overlayHosts.Count > 0 && TakesOverlays;
+        if (!realities && !views && !levels && !overlays) return;
         <div class="map-viewbar">
             @if (views)
             {
                 <div class="map-views">
                     <TypeChips Items="@ViewChips" Selected="@(View?.Key ?? "")" SelectedChanged="ShowViewAsync" AriaLabel="@Loc["NavMapViews"]" />
                 </div>
+            }
+            @if (overlays)
+            {
+                <div class="map-overlays" role="group" aria-label="@Loc["NavMapOverlays"]">
+                    @foreach (var host in _overlayHosts)
+                    {
+                        <CapsuleButton Icon="@Icons.Material.Outlined.Layers" Primary="ShownOverlay(host)" Pressed="ShownOverlay(host)" Disabled="host.Failed" OnClick="() => ToggleOverlayAsync(host.Overlay.Key)">@host.Overlay.Label</CapsuleButton>
+                    }
+                </div>
+                @foreach (var host in _overlayHosts.Where(host => host.Failed))
+                {
+                    <p class="map-note" role="status">@Loc["NavMapOverlayFailed", host.Overlay.Label]</p>
+                }
             }
             @if (levels)
             {
@@ -2271,6 +2368,7 @@
         await Task.Yield();
         if (View is not null) _viewFrame?.Centre(id);
         else if (_canvas is not null) await _canvas.CentreAsync(id);
+        foreach (var host in _overlayHosts) host.Centre(id);
         await LoadRouteAsync(id);
     }
 
@@ -2525,7 +2623,8 @@
         @* The map icons are CC BY 3.0: whoever drew the ones shown is credited beside them. *@
         var authors = MapLegendStyle.Authors(kinds.Select(kind => kind.Icon)
             .Concat(View is not null ? _viewIcons : _cells?.Level == _level ? _cells.Cells.Select(place => place.Icon) : [])
-            .Concat(signs.Select(sign => MapLegendStyle.Glyph(sign.Icon) is null && MapLegendStyle.Svg(sign.Icon) is null ? MapLegendStyle.PlainSign : sign.Icon)));
+            .Concat(signs.Select(sign => MapLegendStyle.Glyph(sign.Icon) is null && MapLegendStyle.Svg(sign.Icon) is null ? MapLegendStyle.PlainSign : sign.Icon))
+            .Concat(_overlayHosts.Where(ShownOverlay).SelectMany(host => host.Icons)));
         @if (authors.Count > 0)
         {
             <p class="map-credit">
@@ -2642,6 +2741,7 @@
     {
         _closed.Cancel();
         _closed.Dispose();
+        foreach (var host in _overlayHosts) host.Dispose();
         AccountAuth.ActiveCharacterChanged -= OnActingChanged;
         Maps.Changed -= OnMapChanged;
         Hub.OnCharacterMoved -= OnMoved;

@@ -30,6 +30,9 @@ public static class MapWallIcons
 		"wall" => Lines("<path d=\"M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15.5 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15.5 14.3V19\"/>"),
 		"window" => Lines("<path d=\"M5 3.5h14V19H5zM12 3.5V19M5 11.2h14M3 21h18\"/>"),
 		"lock" => Lines("<path d=\"M5 11h14v9.5H5zM8 11V7.5a4 4 0 0 1 8 0V11M12 14.5v2.5\"/>"),
+		"door" => Lines($"{Door}<path d=\"M13 12v1.5\"/>"),
+		// Bricks with the outline of a door in them.
+		"secret" => Lines("<path d=\"M3 5h18v14H3zM3 9.7h5M16 9.7h5M3 14.3h5M16 14.3h5\"/><path stroke-dasharray=\"2 2.4\" d=\"M8 19V7.5h8V19\"/>"),
 		"oneway" => Lines($"{Door}<path d=\"M10 12h11M18 9l3 3-3 3\"/>"),
 		"curtain" => Lines("<path d=\"M3 4h18M5 4v16M19 4v16M5 20c3-2 5-7 5-16M19 20c-3-2-5-7-5-16\"/>"),
 		"open" => Lines("<path d=\"M8.5 19.5 3.8 14.8a1.5 1.5 0 0 1 0-2.1l8.4-8.4a1.5 1.5 0 0 1 2.1 0l5.4 5.4a1.5 1.5 0 0 1 0 2.1l-7.7 7.7zM8 8.5l7.5 7.5M8.5 19.5H20\"/>"),

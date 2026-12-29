@@ -12301,6 +12301,63 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Changer la hauteur du sol de {0} lieux</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Dessiné sur la carte</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} ne peut pas être affiché sur cette carte.</value>
+  </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Créer un donjon</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Crée des salles, des couloirs, des murs et des portes dans une zone de la carte. Le donjon remplace tout ce que contient la zone. La carte ne change que lorsque vous appliquez le plan.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Crypte</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Un donjon mesure de {0} à {1} cases en largeur et en hauteur.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Salles</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Couloirs supplémentaires</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Portes secrètes</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Le même nombre et les mêmes réglages donnent toujours le même donjon.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Ajouter au plan</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>Dans le plan. Salles : {0}. Portes : {1}. Portes secrètes : {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Le jeu de tuiles de cette carte n'a pas d'image pour le sol d'un donjon. Choisissez-en un autre dans l'onglet Carte.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Créer un donjon. Salles : {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Porte</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Porte secrète</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Tout le monde peut la franchir. Dans une partie avec des pions, elle est fermée au départ.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Un mur pour quiconque ne peut pas voir les secrets de la carte. Dans une partie avec des pions, la personne qui mène le jeu peut l'ouvrir.</value>
+  </data>
   <data name="NavMapLoading" xml:space="preserve">
     <value>Chargement de la carte…</value>
   </data>

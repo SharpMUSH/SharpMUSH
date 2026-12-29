@@ -1,0 +1,49 @@
+format: "1.28"
+package: tabletop-help
+title: "Tabletop: +help topics"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Puts the tabletop's topics into +help: registers them with the +help librarian, and points +tabletop's messages at +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [tabletop, help, bridge]
+category: Roleplay
+bridge: true
+requires_server: ">=1.3"
+
+# A bridge: the tabletop package keeps its topics on its own help object, and plus-help reads any object registered with its
+# librarian. This package is that registration; neither package changes when it is removed.
+depends:
+  - package: tabletop
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/tabletop/
+      branch: main
+  - package: plus-help
+    version: ">=1.10"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help/
+      branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`TABLETOP
+  - slot: tabletop/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
+
+objects:
+  - ref: help_registration
+    target: "{{plus-help/librarian}}"
+    attributes:
+      SRC`TABLETOP: |-
+        {{tabletop/tabletop_help}}
+
+  - ref: message_hints
+    target: "{{tabletop/tabletop}}"
+    attributes:
+      HINT`SWITCHES: |-
+        +help tabletop lists them.

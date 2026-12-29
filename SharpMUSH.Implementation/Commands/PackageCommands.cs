@@ -70,11 +70,11 @@ public partial class Commands
 			var registry = parser.ServiceProvider.GetRequiredService<IPackageRegistryService>();
 			var named = args.TryGetValue("0", out var idArg) ? idArg.Message.ToPlainText().Trim() : string.Empty;
 			var shown = switches.Contains("INFO") ? await PackageInfoAsync(parser, registry, named)
-				: switches.Contains("SLOTS") ? await PackageSlotsAsync(parser, registry, Mediator, named)
+				: switches.Contains("SLOTS") ? await PackageSlotsAsync(parser, registry, Mediator, PackageManagerRef, named)
 				: switches.Contains("SLOT") && switches.Contains("ORDER") ? await PackageSlotOrderAsync(parser, registry, Mediator,
 					parser.ServiceProvider.GetRequiredService<IPackageSlotOrderService>(), named,
 					args.TryGetValue("1", out var orderArg) ? orderArg.Message.ToPlainText() : string.Empty)
-				: switches.Contains("SLOT") ? await PackageSlotAsync(parser, registry, Mediator, named)
+				: switches.Contains("SLOT") ? await PackageSlotAsync(parser, registry, Mediator, PackageManagerRef, named)
 				: await PackageListAsync(parser, registry);
 			await NotifyService.Notify(executor, shown, executor);
 			return new CallState(string.Empty);

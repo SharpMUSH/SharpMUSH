@@ -16,8 +16,8 @@ namespace SharpMUSH.Server.Controllers;
 /// against the Phase-4 install-time SHA-256 sidecar before serving, so an unknown/unlisted assembly or a
 /// tampered file 404s rather than reaching the browser.</para>
 ///
-/// <para>A shipped plugin's World map view is the server's own code, so it is served whatever the gate says, and only the
-/// assembly the view names (<see cref="MapViewCatalog.ShippedAssembly"/>).</para>
+/// <para>What a shipped plugin adds to the World map is the server's own code, so it is served whatever the gate says, and only the
+/// assembly it names (<see cref="MapViewCatalog.ShippedAssembly"/>).</para>
 ///
 /// Route: <c>GET /api/plugins/{pluginId}/ui/{assembly}</c>
 /// </summary>

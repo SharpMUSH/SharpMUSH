@@ -218,6 +218,36 @@
 	}
 }
 
+/* What plugins say beside the map takes no room until one says something. */
+.map-work:has(> .map-overlay-panels > section:not(:empty)) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 20rem;
+	align-items: start;
+	gap: var(--space-5);
+}
+
+.map-overlay-panels {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+}
+
+/* An overlay's tools stand over the map: the two fit in the window together. */
+@container page not (max-width: 48rem) {
+	.map-overlay-bar:not(:empty) ~ .map-stage {
+		--map-height: clamp(20rem, 100dvh - 26.5rem, 70vh);
+	}
+
+	.map-overlay-bar:not(:empty) ~ .map-stage ::deep .map-frame {
+		height: var(--map-height);
+	}
+}
+
+.map-overlay-bar:empty,
+.map-overlay-panels > section:empty {
+	display: none;
+}
+
 .map-trail ol {
 	display: flex;
 	flex-wrap: wrap;
@@ -250,6 +280,7 @@
 }
 
 .map-views,
+.map-overlays,
 .map-realities {
 	display: flex;
 	flex-wrap: wrap;
@@ -595,6 +626,10 @@
 
 	.map-work--editing > .map-work-map {
 		position: static;
+	}
+
+	.map-work:has(> .map-overlay-panels > section:not(:empty)) {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 

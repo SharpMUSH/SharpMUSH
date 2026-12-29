@@ -63,6 +63,7 @@ public static class PluginLoaderService
 		// RegisteredApplication values a plugin returns cast cleanly across the isolation boundary.
 		typeof(IApplicationSource),
 		typeof(IMapViewSource),
+		typeof(IMapOverlaySource),
 		typeof(IMapEffectKindSource),
 		// RegisteredApplication (and the rest of the browser-safe portal surface) lives in
 		// SharpMUSH.Contracts, a separate assembly from IApplicationSource. Listing it shares that
@@ -609,7 +610,7 @@ public static class PluginLoaderService
 	/// are captured by the DI container, the database, the flag set, or the NATS bridge and therefore cannot
 	/// be torn down without a server restart: <see cref="IServiceRegistrar"/>, <see cref="IMigrationSource"/>,
 	/// <see cref="IFlagSource"/>, <see cref="IBridgeSubscriptionSource"/>, <see cref="IEndpointContributor"/>,
-	/// <see cref="IApplicationSource"/>, <see cref="IMapViewSource"/>, <see cref="IMapEffectKindSource"/>.
+	/// <see cref="IApplicationSource"/>, <see cref="IMapViewSource"/>, <see cref="IMapOverlaySource"/>, <see cref="IMapEffectKindSource"/>.
 	/// </summary>
 	public static bool IsUnloadablePlugin(IPlugin plugin)
 	{
@@ -624,8 +625,8 @@ public static class PluginLoaderService
 			// A contributed UI app overlays the registry (and its controller is mapped into the pipeline);
 			// removing it cleanly is the same load-once problem as a mapped endpoint.
 			|| plugin is IApplicationSource
-			// The views and effects of the World map page are read from the catalog this start built.
-			|| plugin is IMapViewSource or IMapEffectKindSource;
+			// The views, overlays and effects of the World map page are read from the catalog this start built.
+			|| plugin is IMapViewSource or IMapOverlaySource or IMapEffectKindSource;
 
 		return contributesCommandsOrFunctions && !contributesLoadOnceState;
 	}

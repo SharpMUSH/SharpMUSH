@@ -17,11 +17,13 @@
     <PackageReference Include="TUnit" Version="$(TUnitVersion)" />
   </ItemGroup>
 
-  <!-- The World plugin's store and ways, run against a real LMDB world. Like the Scene plugin's tests, this
-       references the plugin and Library without SharpMUSH.Implementation. -->
+  <!-- The World plugin's store and ways, run against a real LMDB world, and the tabletop played on its maps. Like the Scene plugin's tests, this
+       references the plugins and Library without SharpMUSH.Implementation. -->
   <ItemGroup>
     <ProjectReference Include="..\SharpMUSH.Plugins.World\SharpMUSH.Plugins.World.csproj" />
     <ProjectReference Include="..\SharpMUSH.Plugins.World.Abstractions\SharpMUSH.Plugins.World.Abstractions.csproj" />
+    <ProjectReference Include="..\SharpMUSH.Plugins.Tabletop\SharpMUSH.Plugins.Tabletop.csproj" />
+    <ProjectReference Include="..\SharpMUSH.Plugins.Tabletop.Abstractions\SharpMUSH.Plugins.Tabletop.Abstractions.csproj" />
     <ProjectReference Include="..\SharpMUSH.Library\SharpMUSH.Library.csproj" />
     <ProjectReference Include="..\SharpMUSH.Database.Lightning\SharpMUSH.Database.Lightning.csproj" />
   </ItemGroup>

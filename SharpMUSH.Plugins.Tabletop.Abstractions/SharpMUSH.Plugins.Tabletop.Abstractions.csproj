@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The Tabletop plugin's public surface: the tabletop and token records, ITabletops, and ITabletopRules.
+	     A plugin that builds on the Tabletop plugin references this alone and never the
+	     implementation; at run time the copy shipped in plugins/tabletop/ is shared into it by the loader. -->
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>default</LangVersion>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<RootNamespace>SharpMUSH.Plugins.Tabletop</RootNamespace>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<IsPackable>true</IsPackable>
+		<PackageId>SharpMUSH.Plugins.Tabletop.Abstractions</PackageId>
+		<!-- Its own version, not the plugin contract's: it moves with the Tabletop plugin's surface. -->
+		<Version>1.0.0</Version>
+		<Description>What a plugin sees of the SharpMUSH Tabletop plugin's tabletops, and the rules it can add to them.</Description>
+		<Authors>SharpMUSH Contributors</Authors>
+		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+		<RepositoryUrl>https://github.com/SharpMUSH/SharpMUSH</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageProjectUrl>https://github.com/SharpMUSH/SharpMUSH</PackageProjectUrl>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Host-owned at run time, as in the Tabletop plugin itself. -->
+		<ProjectReference Include="..\SharpMUSH.Library\SharpMUSH.Library.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+		<!-- Bundled inside the SharpMUSH.Library package, so not a package dependency of its own. -->
+		<ProjectReference Include="..\SharpMUSH.Contracts\SharpMUSH.Contracts.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+			<PrivateAssets>all</PrivateAssets>
+		</ProjectReference>
+	</ItemGroup>
+
+</Project>

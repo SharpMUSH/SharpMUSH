@@ -1,0 +1,50 @@
+@inherits TabletopPart
+
+@* The card at the chosen tokens: where one stands, its bars, what it can do now, its conditions, and a button for the menu
+   that a right-click opens. tabletop.js shows it over the page, beside the token; on a narrow page it is at the bottom. *@
+<div class="ttop-card" popover="manual" data-ttop-card data-open="@(Shown ? "true" : "false")" role="group" aria-label="@(Tokens.Count == 1 ? Tokens[0].Name : Text("several", Tokens.Count))">
+    @if (Shown && Table.View is { } view)
+    {
+        <p class="ttop-card-head">
+            <strong>@(Tokens.Count == 1 ? Tokens[0].Name : Text("several", Tokens.Count))</strong>
+            @if (Tokens is [var one])
+            {
+                <span>@one.X, @one.Y@(one.Left is { } left && view.Turn == one.Id ? " · " + Text("left", Squares(left)) : null)</span>
+            }
+        </p>
+        @foreach (var bar in TabletopTable.Bars(Tokens))
+        {
+            <div @key="bar.Name" class="ttop-card-bar">
+                <span>@bar.Name</span>
+                <TabletopSteps Host="Host" Table="Table" Words="Words" Bar="bar" Tokens="Table.Picked" />
+            </div>
+        }
+        @if (Tokens.Count == 1 && Table.Choice is { Actions.Count: > 0 } choice)
+        {
+            <TabletopActions Host="Host" Table="Table" Words="Words" Token="Tokens[0]" Actions="@(Aims ? choice.Actions : choice.Actions.Where(action => !action.NeedsTarget).ToList())" />
+        }
+        <div class="ttop-buttons">
+            @if (!Aims && Tokens.Count == 1 && Table.Choice is { } waits && waits.Actions.Any(action => action.NeedsTarget))
+            {
+                <p class="ttop-note">@Text("needsTarget")</p>
+            }
+            @if (view.Conditions.Count > 0)
+            {
+                <button type="button" class="ttop-button" aria-haspopup="menu" @onclick="@(() => OnMenu.InvokeAsync("conditions"))">@Text("conditions")</button>
+            }
+            <button type="button" class="ttop-button" aria-haspopup="menu" @onclick="() => OnMenu.InvokeAsync(null)"><TabletopMark Path="@TabletopMarks.More" />@Text("more-menu")</button>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Asks for the token's menu at the card, with the menu of that name open beside it.</summary>
+    [Parameter] public EventCallback<string?> OnMenu { get; set; }
+
+    private IReadOnlyList<TokenView> Tokens => Table.PickedTokens;
+
+    /// <summary>Whether the one token aims at another, so everything it can do can be done.</summary>
+    private bool Aims => Tokens is [{ Targets.Count: > 0 }];
+
+    private bool Shown => Tokens.Count > 0 && !Table.Handed && Tokens.All(token => token.Yours) && Table is { OnShow: true, As: null, Tool: TabletopTool.None, Dressed: null };
+}

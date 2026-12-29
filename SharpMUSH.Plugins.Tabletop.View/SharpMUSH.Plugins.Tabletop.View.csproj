@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<!-- It runs in the browser, whose Mono runtime cannot run runtime-async methods (see SharpMUSH.Client.csproj). -->
+		<UseRuntimeAsync>false</UseRuntimeAsync>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>default</LangVersion>
+		<IsPackable>false</IsPackable>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<!-- The style and the words travel inside the assembly; there are no files to serve. -->
+		<StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+		<RootNamespace>SharpMUSH.Plugins.Tabletop.View</RootNamespace>
+	</PropertyGroup>
+
+	<!-- The browser loads this one assembly for the overlay, and the server loads it for the shape of what it sends. So it uses only
+	     what the portal keeps whole when it is trimmed: Components, Components.Web, JSInterop and SharpMUSH.Contracts. Both bring
+	     their own copies. -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="$(DotNetPackageVersion)" ExcludeAssets="runtime" />
+		<ProjectReference Include="..\SharpMUSH.Contracts\SharpMUSH.Contracts.csproj">
+			<Private>false</Private>
+			<ExcludeAssets>runtime</ExcludeAssets>
+		</ProjectReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="tabletop.css" LogicalName="tabletop.css" />
+		<EmbeddedResource Include="tabletop.js" LogicalName="tabletop.js" />
+		<Content Remove="strings.json" />
+		<EmbeddedResource Include="strings.json" LogicalName="strings.json" />
+	</ItemGroup>
+
+</Project>

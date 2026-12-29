@@ -44,7 +44,7 @@ public static partial class WorldCommand
 
 	private static bool IsType(string text) => text.Length <= MaxTypeLength && TypePattern().IsMatch(text);
 
-	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "HEIGHT", "TILE", "GROUND", "DECOR", "WALL", "LOCK", "SIGHT", "LINK", "MOVE", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
+	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "HEIGHT", "TILE", "GROUND", "DECOR", "WALL", "LOCK", "SIGHT", "MAKE", "DUNGEON", "LINK", "MOVE", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "value"])]
 	public static async ValueTask<Option<CallState>> World(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -111,6 +111,8 @@ public static partial class WorldCommand
 		if (switches.Contains("REVEAL")) return await ExploredAsync(IdSetChange.Add);
 		if (switches.Contains("FORGET")) return await ExploredAsync(IdSetChange.Remove);
 		if (switches.Contains("SHARE")) return await ShareAsync();
+		if (switches.Contains("MAKE")) return switches.Contains("DUNGEON") ? await DungeonAsync() : await Say("Make what? @world/make/dungeon makes a dungeon.", "#-1 BAD SWITCH");
+		if (switches.Contains("DUNGEON")) return await Say("Use @world/make/dungeon to make a dungeon.", "#-1 BAD SWITCH");
 		if (parts.Length < 2)
 		{
 			return reading
@@ -220,6 +222,31 @@ public static partial class WorldCommand
 				: await Say($"{name} has as many terrain types as it can hold.", "#-1 TOO MANY TYPES");
 		}
 
+		// Makes a dungeon on the squares from parts[1], its southwest corner, in place of what is there.
+		async ValueTask<Option<CallState>> DungeonAsync()
+		{
+			if (record.Space != MapSpaces.Square) return await Say("A dungeon needs a map of squares.", "#-1 NOT A SQUARE MAP");
+			if (parts.Length < 2 && record.Painted)
+				return await Say($"{name} is painted already. Say where the southwest corner of the dungeon goes: @world/make/dungeon <map>/<x>,<y>[,<z>]=<settings>", "#-1 NO PLACE");
+			if (parts.Length > 2 || (parts.Length < 2 ? new WorldPosition(0, 0, 0) : WorldPosition.Parse(parts[1])) is not { } from)
+				return await Say($"{string.Join('/', parts.Skip(1))} is not a place: give it as <x>,<y> or <x>,<y>,<z>.", "#-1 BAD PLACE");
+			var read = DungeonRecipe.Read(value ?? "", Random.Shared.Next(1, 100_000));
+			if (read is not DungeonRecipe recipe) return await Say(read is Error<string> error ? error.Value : "", "#-1 BAD SETTINGS");
+			var to = new WorldPosition(from.X + recipe.Width - 1, from.Y + recipe.Height - 1, from.Z);
+			if (!WorldGrid.InReach(from.X, from.Y, from.Z) || !WorldGrid.InReach(to.X, to.Y, to.Z)) return await Say("That is too far out. Start closer to 0,0.", "#-1 BAD PLACE");
+			var types = new DungeonTypes(recipe, null);
+			if (!types.HasFloor) return await Say("A dungeon needs a terrain type for its floor.", "#-1 BAD SETTINGS");
+			var made = DungeonMaker.Make(recipe, types, from.X, from.Y);
+			var sides = made.Sides.Select(side => new WorldBuiltSide(new(side.X, side.Y, from.Z), side.Side == "n" ? WorldSide.North : WorldSide.East,
+				side.Kind == DungeonSideKind.Door ? WorldEdge.Lock : WorldEdge.Wall, side.Kind == DungeonSideKind.Door ? WorldGround.AnyoneKey : null, side.Kind == DungeonSideKind.Secret)).ToList();
+			if (!await store.BuildAsync(land, new WorldBox(from, to), made.Places, sides)) return await Say($"{name} has as many terrain types as it can hold.", "#-1 TOO MANY TYPES");
+			var (doors, secrets) = (made.Count(DungeonSideKind.Door), made.Count(DungeonSideKind.Secret));
+			return await Say(await NotedAsync($"Made a {recipe.Kind} from {from} to {to}{only}: {Many(made.Rooms, "room")}, {Many(doors, "door")} and {Many(secrets, "secret door")}. The way in is at {made.Entrance.X},{made.Entrance.Y},{from.Z}. Seed {recipe.Seed} makes the same one again."),
+				$"{made.Entrance.X},{made.Entrance.Y},{from.Z}");
+
+			static string Many(int count, string what) => $"{count} {what}{(count == 1 ? "" : "s")}";
+		}
+
 		// Paints heights, pictures, grounds or decoration, on a box of places or in rows.
 		async ValueTask<Option<CallState>> PaintDetailAsync(string kind)
 		{
@@ -266,21 +293,26 @@ public static partial class WorldCommand
 			WorldEdge? edge = setting[0].ToLowerInvariant() switch
 			{
 				"" or "open" => WorldEdge.Open,
-				"wall" => WorldEdge.Wall,
+				"wall" or MapWallKinds.Secret => WorldEdge.Wall,
 				"oneway" => WorldEdge.OneWayOut,
-				"lock" => WorldEdge.Lock,
+				"lock" or MapWallKinds.Door => WorldEdge.Lock,
 				_ => null,
 			};
-			if (edge is not { } set) return await Say("A side is open, wall, oneway or lock.", "#-1 BAD EDGE");
+			if (edge is not { } set) return await Say("A side is open, wall, door, secret, oneway or lock.", "#-1 BAD EDGE");
 			if (reality is not null && setting[0].Length == 0)
 			{
 				await store.SetEdgeAsync(land, places, side, null, null);
 				return await Say($"{SideOf(places, side)} {Ordinarily(places)}.", "");
 			}
 			var reason = setting.Length > 1 && setting[1].Length > 0 ? setting[1] : null;
-			await store.SetEdgeAsync(land, places, side, set, reason);
+			var secret = setting[0].Equals(MapWallKinds.Secret, StringComparison.OrdinalIgnoreCase);
+			var door = setting[0].Equals(MapWallKinds.Door, StringComparison.OrdinalIgnoreCase);
+			await store.SetEdgeAsync(land, places, side, set, reason, secret);
+			if (door) await store.SetLockAsync(land, places, side, WorldGround.AnyoneKey);
 			var what = set switch
 			{
+				WorldEdge.Lock when door => places.Count == 1 ? "a door" : "doors",
+				WorldEdge.Wall when secret => places.Count == 1 ? "a secret door" : "secret doors",
 				WorldEdge.Open => "open",
 				WorldEdge.Wall => places.Count == 1 ? "a wall" : "walls",
 				WorldEdge.OneWayOut => "one way, out",
@@ -696,14 +728,17 @@ public static partial class WorldCommand
 			{
 				var (edge, reason, key) = store.Edge(land, place.X, place.Y, place.Z, side);
 				if (edge == WorldEdge.Open) continue;
+				var (ownerX, ownerY, ownerZ, owned, _) = WorldGrid.Owner(place.X, place.Y, place.Z, side);
 				var what = edge switch
 				{
+					WorldEdge.Wall when store.Place(land, ownerX, ownerY, ownerZ)?.Secrets?.Contains(WorldGrid.Letter(owned)) == true => "secret door",
 					WorldEdge.Wall => "wall",
 					WorldEdge.OneWayOut => "one way, out",
 					WorldEdge.OneWayIn => "one way, in",
+					_ when key == WorldGround.AnyoneKey => "door",
 					_ => "lock",
 				};
-				var shown = edge != WorldEdge.Lock ? ""
+				var shown = edge != WorldEdge.Lock || key == WorldGround.AnyoneKey ? ""
 					: key is null ? ", no key"
 					: $", key {await parser.ServiceProvider.GetRequiredService<IBooleanExpressionParser>().ReadbackAsync(key, executor)}";
 				lines.Add($"{char.ToUpperInvariant(WorldGrid.Word(side)[0])}{WorldGrid.Word(side)[1..]}: {what}{shown}{(reason is null ? "" : $" ({reason})")}");

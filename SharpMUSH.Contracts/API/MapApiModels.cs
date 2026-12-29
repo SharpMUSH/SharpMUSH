@@ -549,11 +549,17 @@ public static class MapWallKinds
 	/// <summary>Nothing passes either way.</summary>
 	public const string Wall = "wall";
 
+	/// <summary>A wall that is a secret door. Only those who may read the map are told; for everyone else it is a <see cref="Wall"/>.</summary>
+	public const string Secret = "secret";
+
 	/// <summary>Passable only out of the cell it is on, through <see cref="MapWallDto.Side"/>.</summary>
 	public const string OneWay = "oneway";
 
 	/// <summary>Passable for whoever passes its lock; the map does not try it.</summary>
 	public const string Lock = "lock";
+
+	/// <summary>A door that everyone can go through: a lock whose key lets everyone through.</summary>
+	public const string Door = "door";
 }
 
 /// <summary>A way out of the cell at <see cref="X"/>, <see cref="Y"/> of a graph map, to the place at <see cref="ToX"/>, <see cref="ToY"/>, <see cref="ToZ"/>.</summary>
@@ -574,7 +580,19 @@ public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? 
 /// <param name="Label">What its button says.</param>
 /// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
 /// <param name="ComponentType">The full name of the component that draws it.</param>
-public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);
+public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType)
+{
+	/// <summary>Whether it shows what other plugins draw over the map.</summary>
+	public bool Overlays { get; init; }
+}
+
+/// <summary>Something a plugin draws over the World map (<c>GET api/maps/overlays</c>).</summary>
+/// <param name="Key">The plugin's id and the overlay's key, <c>tabletop/tokens</c>.</param>
+/// <param name="Label">What the button that shows and hides it says.</param>
+/// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
+/// <param name="ComponentType">The full name of the component that draws it.</param>
+/// <param name="Packages">The packages of the play connection it hears.</param>
+public sealed record MapOverlayDto(string Key, string Label, string AssemblyUrl, string ComponentType, IReadOnlyList<string> Packages);
 
 /// <summary>A map's tile set settings.</summary>
 /// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain. A level may have another: <see cref="At"/>.</param>

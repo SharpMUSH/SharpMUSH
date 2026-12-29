@@ -332,6 +332,33 @@ test('a resize of the frame or the drawing reports the view, and disposing stops
     assert.deepEqual(el.listeners.scroll, []);
 });
 
+test('a frame that changes size says so, so a map the reader has not zoomed is fitted to it', () => {
+    const { map, observers, run } = timed();
+    const el = listening(frame({ clientWidth: 800, clientHeight: 400 }, { width: 800, height: 300 }));
+    el.offsetWidth = 800;
+    const dotNet = asking();
+    const resized = () => dotNet.calls.filter(([name]) => name === 'FrameResized').length;
+
+    map.mapViewport(el, dotNet);
+    run();
+    assert.equal(resized(), 0);
+
+    el.offsetWidth = 500;
+    observers[0].fn();
+    run();
+    assert.equal(resized(), 1);
+
+    el.offsetHeight = 300;
+    observers[0].fn();
+    run();
+    assert.equal(resized(), 2, 'its height counts as well');
+
+    el.clientWidth = 485;
+    observers[0].fn();
+    run();
+    assert.equal(resized(), 2, 'a scroll bar that appears is not another width');
+});
+
 // The rooms of a map frame for mapEdit: buttons at (left, top) in the figure, `width` x `height`, with their data
 // attributes, inside a figure carrying the drag's snap, picture and origin.
 function editFrame(rooms, figureData = {}) {

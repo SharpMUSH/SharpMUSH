@@ -12987,6 +12987,63 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Промяна на височината на земята на {0} места</value>
   </data>
+  <data name="NavMapOverlays" xml:space="preserve">
+    <value>Нарисувано върху картата</value>
+  </data>
+  <data name="NavMapOverlayFailed" xml:space="preserve">
+    <value>{0} не може да се покаже на тази карта.</value>
+  </data>
+  <data name="NavMapDungeon" xml:space="preserve">
+    <value>Създаване на подземие</value>
+  </data>
+  <data name="NavMapDungeonNote" xml:space="preserve">
+    <value>Създава стаи, проходи, стени и врати в област от картата. Подземието замества всичко в областта. Картата се променя едва когато приложите плана.</value>
+  </data>
+  <data name="NavMapDungeonKindcrypt" xml:space="preserve">
+    <value>Крипта</value>
+  </data>
+  <data name="NavMapDungeonKindmine" xml:space="preserve">
+    <value>Мина</value>
+  </data>
+  <data name="NavMapDungeonSize" xml:space="preserve">
+    <value>Подземието е от {0} до {1} полета на ширина и височина.</value>
+  </data>
+  <data name="NavMapDungeonRooms" xml:space="preserve">
+    <value>Стаи</value>
+  </data>
+  <data name="NavMapDungeonWays" xml:space="preserve">
+    <value>Допълнителни проходи</value>
+  </data>
+  <data name="NavMapDungeonSecrets" xml:space="preserve">
+    <value>Тайни врати</value>
+  </data>
+  <data name="NavMapDungeonSeedNote" xml:space="preserve">
+    <value>Едно и също число с едни и същи настройки винаги създава едно и също подземие.</value>
+  </data>
+  <data name="NavMapDungeonMake" xml:space="preserve">
+    <value>Добавяне към плана</value>
+  </data>
+  <data name="NavMapDungeonMade" xml:space="preserve">
+    <value>В плана. Стаи: {0}. Врати: {1}. Тайни врати: {2}.</value>
+  </data>
+  <data name="NavMapDungeonNoFloor" xml:space="preserve">
+    <value>Наборът от плочки на тази карта няма изображение за под на подземие. Изберете друг набор в раздела „Карта“.</value>
+  </data>
+  <data name="NavMapPlanDungeon" xml:space="preserve">
+    <value>Създаване на подземие. Стаи: {0}</value>
+  </data>
+  <data name="NavMapSideStatedoor" xml:space="preserve">
+    <value>Врата</value>
+  </data>
+  <data name="NavMapSideStatesecret" xml:space="preserve">
+    <value>Тайна врата</value>
+  </data>
+  <data name="NavMapWallsAboutdoor" xml:space="preserve">
+    <value>Всеки може да мине през нея. При игра с жетони започва затворена.</value>
+  </data>
+  <data name="NavMapWallsAboutsecret" xml:space="preserve">
+    <value>Стена за всеки, който няма право да вижда тайните на картата. При игра с жетони разказвачът може да я отвори.</value>
+  </data>
   <data name="NavMapLoading" xml:space="preserve">
     <value>Картата се зарежда…</value>
   </data>

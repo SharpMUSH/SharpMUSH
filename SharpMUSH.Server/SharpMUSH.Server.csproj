@@ -84,6 +84,7 @@
          below drops it into the output's plugins/scene/ where PluginBootstrapService discovers it. -->
     <ProjectReference Include="..\SharpMUSH.Plugins.Scene\SharpMUSH.Plugins.Scene.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\SharpMUSH.Plugins.World\SharpMUSH.Plugins.World.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\SharpMUSH.Plugins.Tabletop\SharpMUSH.Plugins.Tabletop.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\SharpMUSH.Plugins.Map3D\SharpMUSH.Plugins.Map3D.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\SharpMUSH.Plugins.Lsp\SharpMUSH.Plugins.Lsp.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SharpMUSH.Plugins.Mcp\SharpMUSH.Plugins.Mcp.csproj" ReferenceOutputAssembly="false" Private="false" />
@@ -242,6 +243,42 @@
       </ResolvedFileToPublish>
       <ResolvedFileToPublish Include="@(WorldPluginHelpFiles)">
         <RelativePath>plugins/world/help/%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <!-- The Tabletop plugin ships in plugins/tabletop/. The browser reads its map overlay from the View assembly. -->
+  <Target Name="ResolveTabletopPluginFiles">
+    <PropertyGroup>
+      <TabletopPluginOutDir>$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Tabletop\bin\$(Configuration)\net11.0</TabletopPluginOutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.dll" />
+      <TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.Abstractions.dll" />
+      <TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.View.dll" />
+      <TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.deps.json" />
+      <TabletopPluginFiles Include="$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Tabletop\plugin.json" />
+      <TabletopPluginHelpFiles Include="$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Tabletop\help\*.md" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyTabletopPlugin" AfterTargets="Build" DependsOnTargets="ResolveTabletopPluginFiles">
+    <MakeDir Directories="$(OutDir)plugins\tabletop" />
+    <Copy SourceFiles="@(TabletopPluginFiles)" DestinationFolder="$(OutDir)plugins\tabletop" SkipUnchangedFiles="false" />
+    <RemoveDir Directories="$(OutDir)plugins\tabletop\help" />
+    <Copy SourceFiles="@(TabletopPluginHelpFiles)" DestinationFolder="$(OutDir)plugins\tabletop\help" SkipUnchangedFiles="false" />
+  </Target>
+
+  <Target Name="PublishTabletopPlugin" AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="ResolveTabletopPluginFiles">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(TabletopPluginFiles)">
+        <RelativePath>plugins/tabletop/%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="@(TabletopPluginHelpFiles)">
+        <RelativePath>plugins/tabletop/help/%(Filename)%(Extension)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </ResolvedFileToPublish>
     </ItemGroup>
@@ -922,6 +959,18 @@
     <EmbeddedResource Include="..\examples\packages\world-map\package.yaml">
       <Link>BundledPackages\world-map.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.world-map.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tabletop\package.yaml">
+      <Link>BundledPackages\tabletop.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tabletop.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tabletop-help\package.yaml">
+      <Link>BundledPackages\tabletop-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tabletop-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tabletop-config\package.yaml">
+      <Link>BundledPackages\tabletop-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tabletop-config.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\scene-map\package.yaml">
       <Link>BundledPackages\scene-map.package.yaml</Link>

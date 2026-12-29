@@ -1,0 +1,53 @@
+@using SharpMUSH.Library.API
+@inject PluginComponentLoader Components
+@inject ILogger<MapOverlayLayer> Logger
+
+@* What a plugin draws over the map (the engine/map-overlay slot), inside the map that moves and zooms it, or a plugin's view of it. One that cannot
+   be loaded, or throws, is left out and the page says so; the map goes on without it. *@
+@if (_component is not null && !Host.Failed)
+{
+    <MapViewBoundary OnFailed="Failed">
+        <DynamicComponent Type="_component" Parameters="_parameters" />
+    </MapViewBoundary>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapOverlayHost Host { get; set; } = default!;
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+    [Parameter] public string? Room { get; set; }
+    [Parameter] public (int X, int Y)? Place { get; set; }
+    [Parameter] public IReadOnlyList<MapStepDto>? Route { get; set; }
+
+    /// <summary>The overlay is left out from now on.</summary>
+    [Parameter] public EventCallback OnFailed { get; set; }
+
+    private readonly Dictionary<string, object> _parameters = [];
+    private Type? _component;
+
+    protected override void OnParametersSet()
+    {
+        Host.OnFailed = Failed;
+        Host.Tell(Layout, Level, Room, Place, Route);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _parameters["Host"] = Host;
+        var component = await Components.ResolveComponentAsync(Host.Overlay.AssemblyUrl, Host.Overlay.ComponentType);
+        if (component is not null && typeof(IComponent).IsAssignableFrom(component)) _component = component;
+        else await LeaveOutAsync();
+    }
+
+    private void Failed(Exception error)
+    {
+        Logger.LogWarning(error, "The World map overlay {Overlay} threw.", Host.Overlay.Key);
+        _ = InvokeAsync(LeaveOutAsync);
+    }
+
+    private Task LeaveOutAsync()
+    {
+        Host.Failed = true;
+        return OnFailed.InvokeAsync();
+    }
+}

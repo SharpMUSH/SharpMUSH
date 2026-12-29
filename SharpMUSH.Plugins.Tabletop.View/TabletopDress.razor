@@ -1,0 +1,105 @@
+@inherits TabletopPart
+@inject IJSRuntime JS
+
+@* A token's picture and its ring: the pictures the tabletop uses already, one from the reader's device or by its address, whether it stands out of the
+   ring, how large it is, and the ring's colour. *@
+@if (Table.Token(Table.Dressed) is { } token)
+{
+    <section class="ttop-section ttop-dress" aria-label="@Text("dressOf", token.Name)">
+        <h3>@Text("dressOf", token.Name)</h3>
+        <div class="ttop-preview"><span class="ttop-large" style="@Tone(TabletopFace.ToneOf(token), "--token-tone")"><TabletopFace Token="token with { Scale = _scale ?? token.Scale }" /></span></div>
+        <div class="ttop-pictures" role="group" aria-label="@Text("set-picture")">
+            <button type="button" aria-pressed="@(token.Picture is null ? "true" : "false")" aria-label="@Text("noPicture")" title="@Text("noPicture")" @onclick="@(() => SetAsync(token, "picture", ""))">@TabletopFace.Letters(token.Name)</button>
+            @foreach (var picture in Pictures)
+            {
+                <button @key="picture.Address" type="button" aria-pressed="@(token.Picture == picture.Address ? "true" : "false")" aria-label="@Text("pictureOf", picture.Name)" title="@Text("pictureOf", picture.Name)" @onclick="@(() => SetAsync(token, "picture", picture.Address))"><img src="@picture.Address" alt="" /></button>
+            }
+        </div>
+        @if (Table.List?.MayUpload == true)
+        {
+            <label class="ttop-button ttop-upload">@Text(Busy ? "uploading" : "upload")<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled="@Busy" @ref="_file" @onchange="() => UploadAsync(token)" /></label>
+        }
+        <form class="ttop-form" @onsubmit="() => TypeAsync(token)" @onsubmit:preventDefault>
+            <label class="ttop-field"><span>@Text("pictureAt")</span><input @bind="_address" maxlength="500" placeholder="@Text("eg-picture")" /></label>
+            <button class="ttop-button">@Text("useIt")</button>
+        </form>
+        @if (_wrong is not null)
+        {
+            <p class="ttop-refusal" role="alert">@_wrong</p>
+        }
+        <label class="ttop-check"><input type="checkbox" checked="@token.Cutout" disabled="@(token.Picture is null)" @onchange="@(_ => SetAsync(token, "cutout", token.Cutout ? "0" : "1"))" /> @Text("cutout")</label>
+        <label class="ttop-field"><span>@Text("scale", _scale ?? token.Scale)</span><input type="range" min="50" max="200" step="5" value="@(_scale ?? token.Scale)" disabled="@(token.Picture is null)" @oninput="@(moved => _scale = int.Parse((string)moved.Value!, CultureInfo.InvariantCulture))" @onchange="() => ScaleAsync(token)" /></label>
+        <div class="ttop-swatches" role="group" aria-label="@Text("set-tone")">
+            @foreach (var tone in TabletopFace.Tones)
+            {
+                <button @key="tone" type="button" style="@Tone(tone)" aria-pressed="@(TabletopFace.ToneOf(token) == tone ? "true" : "false")" aria-label="@Text("tone-" + tone)" title="@Text("tone-" + tone)" @onclick="@(() => SetAsync(token, "tone", tone))"></button>
+            }
+        </div>
+        <button type="button" class="ttop-button ttop-button--main" @onclick="Close">@Text("done")</button>
+    </section>
+}
+
+@code {
+    private ElementReference _file;
+    private string _address = "";
+    private string? _wrong;
+
+    /// <summary>The size while the slider is dragged; null when it is the token's.</summary>
+    private int? _scale;
+
+    /// <summary>The pictures of the tokens and the people the reader sees, each once.</summary>
+    private IEnumerable<(string Address, string Name)> Pictures => (Table.View?.Tokens ?? []).Where(token => token.Picture is not null).Select(token => (Address: token.Picture!, token.Name))
+        .Concat((Table.Game?.People ?? []).Where(person => person.Picture is not null).Select(person => (Address: person.Picture!, person.Name))).DistinctBy(picture => picture.Address).Take(15);
+
+    private Task SetAsync(TokenView token, string setting, string value)
+    {
+        _wrong = null;
+        return DoAsync(() => Table.SetAsync([token.Id], setting, value));
+    }
+
+    private async Task ScaleAsync(TokenView token)
+    {
+        if (_scale is { } scale) await SetAsync(token, "scale", N(scale));
+        _scale = null;
+    }
+
+    private async Task TypeAsync(TokenView token)
+    {
+        if (_address.Trim() is not { Length: > 0 } address) return;
+        await SetAsync(token, "picture", address);
+        if (Table is { Refusal: null, Said.Count: 0 }) _address = "";
+    }
+
+    private Task UploadAsync(TokenView token) => DoAsync(async () =>
+    {
+        _wrong = null;
+        if (await ReadAsync() is not { } picture)
+        {
+            _wrong = Text("noImage");
+            return;
+        }
+        var answer = await Host.SendAsync("POST", "api/tabletops/pictures", JsonSerializer.Serialize(picture, PlayPackage.ReadOptions));
+        if (TabletopTable.Read<PictureView>(answer.Succeeded ? answer.Body : "null") is { } added) await Table.SetAsync([token.Id], "picture", added.Address);
+        else _wrong = Text("noUpload");
+    });
+
+    /// <summary>The picture the reader chose, made no larger than a token needs; null when it is none.</summary>
+    private async Task<PictureUpload?> ReadAsync()
+    {
+        try
+        {
+            await using var script = await JS.InvokeAsync<IJSObjectReference>("import", TabletopWords.Script);
+            return await script.InvokeAsync<PictureUpload?>("picture", _file);
+        }
+        catch (JSException)
+        {
+            return null;
+        }
+    }
+
+    private void Close()
+    {
+        Table.Dressed = null;
+        Table.Tell();
+    }
+}

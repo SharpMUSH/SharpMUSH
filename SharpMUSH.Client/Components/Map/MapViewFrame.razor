@@ -3,6 +3,9 @@
 @using SharpMUSH.Library.Models.Portal.Maps
 @implements IMapViewHost
 @implements IMapPicturesHost
+@implements IMapOverlaidHost
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Sections
 @inject NavigationManager Navigation
 @inject PluginComponentLoader Components
 @inject IStringLocalizer<SharedResource> Loc
@@ -25,6 +28,7 @@
     }
     else
     {
+        <SectionContent SectionId="Overlays" ChildContent="@(View.Overlays ? Above : null)" />
         <MapViewBoundary OnFailed="Failed">
             <DynamicComponent Type="_component" Parameters="_parameters" />
         </MapViewBoundary>
@@ -52,6 +56,10 @@
     /// <summary>Reads the open map's tile pictures over a window, what stands on the ground apart; null when it has none.</summary>
     [Parameter] public Func<int, (int Left, int Bottom, int Right, int Top), int, Task<MapPicturesDto?>>? ReadPictures { get; set; }
 
+    /// <summary>What plugins draw over the map, for a view with room for it, and the host of each of them.</summary>
+    [Parameter] public RenderFragment? Above { get; set; }
+    [Parameter] public IReadOnlyList<MapOverlayHost> OverlayHosts { get; set; } = [];
+
     /// <summary>The reader asked for the flat map after the view failed.</summary>
     [Parameter] public EventCallback OnFlat { get; set; }
 
@@ -59,10 +67,14 @@
     private Type? _component;
     private bool _failed;
     private string? _loaded;
-    private MapLayout? _placed;
-    private MapViewState? _state;
+    private MapViewStates? _states;
 
-    public MapViewState State => _state!;
+    public object Overlays { get; } = new();
+    public IReadOnlyList<MapSolid> Solids => View.Overlays ? [.. _overlaid.SelectMany(host => host.Solids)] : [];
+    public event Action? SolidsChanged;
+    private IReadOnlyList<MapOverlayHost> _overlaid = [];
+
+    public MapViewState State => _states!.State!;
     public event Action? Changed;
     public event Action<string>? Centring;
 
@@ -74,6 +86,7 @@
     protected override async Task OnParametersSetAsync()
     {
         Refresh();
+        Follow();
         if (_loaded == View.Key) return;
         var key = _loaded = View.Key;
         (_component, _failed) = (null, false);
@@ -84,23 +97,28 @@
 
     private void Refresh()
     {
-        var rooms = ReferenceEquals(_placed, Layout) && _state is not null ? _state.Rooms : Rooms(Layout);
-        var levels = ReferenceEquals(_placed, Layout) && _state is not null
-            ? _state.Levels
-            : [.. Layout.Levels.Select(level => new MapViewLevel(level, LevelName(level)))];
-        _placed = Layout;
-        var next = new MapViewState(Layout.Map with { Marker = MapMarker.Resolved(Layout.Map.Marker) }, rooms, levels, Level, Room,
-            Place is var (x, y) ? new MapViewPlace(x, y, Level) : null, Route ?? _noSteps) { Strays = Layout.StrayExits };
-        if (next == _state) return;
-        _state = next;
-        Changed?.Invoke();
+        _states ??= new MapViewStates(LevelName);
+        if (_states.Tell(Layout, Level, Room, Place, Route)) Changed?.Invoke();
     }
 
-    private static readonly IReadOnlyList<MapStepDto> _noSteps = [];
+    /// <summary>Hears the overlays on show, which are others once the reader hides one or opens another map.</summary>
+    private void Follow()
+    {
+        if (_overlaid.SequenceEqual(OverlayHosts)) return;
+        Unfollow();
+        _overlaid = [.. OverlayHosts];
+        foreach (var host in _overlaid) host.SolidsChanged += TellSolids;
+        TellSolids();
+    }
 
-    private static IReadOnlyList<MapViewRoom> Rooms(MapLayout layout) =>
-        [.. layout.Rooms.Values.Where(room => room.Placed).Concat(layout.Levels.SelectMany(layout.Unplaced))
-            .Select(room => new MapViewRoom(room.Room, room.X, room.Y, room.Width, room.Height, room.Level, room.Region, room.Placed))];
+    private void Unfollow()
+    {
+        foreach (var host in _overlaid) host.SolidsChanged -= TellSolids;
+    }
+
+    private void TellSolids() => SolidsChanged?.Invoke();
+
+    public void Dispose() => Unfollow();
 
     private void Failed(Exception error)
     {

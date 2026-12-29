@@ -1,0 +1,170 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The form that makes a dungeon in an area of the map: rooms, passages, walls and doors. It is added to the plan as one change. While that change
+   is in the plan, changing a setting makes the dungeon again. *@
+<h3 id="map-dungeon-title" class="map-builder-title">@Loc["NavMapDungeon"]</h3>
+<p class="map-note">@Loc["NavMapDungeonNote"]</p>
+@if (!Tool.Open)
+{
+    <div class="map-builder-row">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.MeetingRoom" OnClick="ToggleAsync">@Loc["NavMapLandStart"]</MudButton>
+    </div>
+}
+else
+{
+    <div id="map-dungeon-body" class="map-land">
+        <MudSelect T="string" Value="Recipe.Kind" ValueChanged="kind => SetAsync(Recipe with { Kind = kind })" Label="@Loc["NavMapLandKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var kind in DungeonKinds.All)
+            {
+                <MudSelectItem T="string" Value="kind">@Loc[kind == DungeonKinds.Cave ? "NavMapLandKindcave" : $"NavMapDungeonKind{kind}"]</MudSelectItem>
+            }
+        </MudSelect>
+
+        <h4 class="map-builder-subtitle">@Loc["NavMapLandArea"]</h4>
+        <div class="map-builder-row map-land-numbers">
+            @Number("x", Tool.Area.X, x => Tool.Area with { X = x })
+            @Number("y", Tool.Area.Y, y => Tool.Area with { Y = y })
+            @Number(Loc["NavMapWidth"], Tool.Area.Width, width => Tool.Area with { Width = Math.Max(1, width) })
+            @Number(Loc["NavMapHeight"], Tool.Area.Height, height => Tool.Area with { Height = Math.Max(1, height) })
+        </div>
+        <div class="map-builder-row">
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="PickAsync">@Loc["NavMapLandChoose"]</MudButton>
+        </div>
+        <p class="@(Tool.Fits ? "map-note" : "map-builder-warning")">
+            @(Tool.Fits ? Loc["NavMapLandCount", Tool.Area.Count.ToString("N0", CultureInfo.CurrentCulture)] : Loc["NavMapDungeonSize", DungeonRecipe.LeastSide, DungeonRecipe.MostSide])
+        </p>
+
+        <h4 class="map-builder-subtitle">@Loc["NavMapLandWhat"]</h4>
+        @Slider("NavMapDungeonRooms", "rooms", Recipe.Rooms, value => Recipe with { Rooms = value }, 1, DungeonRecipe.MostRooms)
+        @Slider("NavMapDungeonWays", "ways", Recipe.Ways, value => Recipe with { Ways = value }, 0, DungeonRecipe.MostWays)
+        @Slider("NavMapDungeonSecrets", "secrets", Recipe.Secrets, value => Recipe with { Secrets = value }, 0, DungeonRecipe.MostSecrets)
+        <div class="map-builder-row">
+            <MudNumericField T="int" Value="Recipe.Seed" ValueChanged="seed => SetAsync(Recipe with { Seed = seed })" Min="0" Max="LandRecipe.MostSeed"
+                             Label="@Loc["NavMapLandSeed"]" HelperText="@Loc["NavMapDungeonSeedNote"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Casino" Disabled="_making || !Tool.Fits" OnClick="AnotherAsync">@Loc["NavMapLandAnother"]</MudButton>
+        </div>
+        <div class="map-builder-row">
+            @if (InPlan)
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="_making" OnClick="TakeOutAsync">@Loc["NavMapLandTakeOut"]</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_making || !Tool.Fits)" OnClick="MakeAsync">@Loc["NavMapDungeonMake"]</MudButton>
+            }
+            <MudButton Variant="Variant.Outlined" Disabled="_making" OnClick="ToggleAsync">@Loc["NavMapPaletteClose"]</MudButton>
+        </div>
+        <p class="@(_state is MapLandState.NoTerrain or MapLandState.Unread ? "map-builder-warning" : "map-note")" role="status">@Said()</p>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapDungeonTool Tool { get; set; } = default!;
+
+    /// <summary>The size of the map with the changes in the plan.</summary>
+    [Parameter, EditorRequired] public MapSpaceDto Space { get; set; } = default!;
+
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>Raised when the area changes, or when choosing its corners starts or stops.</summary>
+    [Parameter] public EventCallback OnArea { get; set; }
+
+    /// <summary>Raised when the map is to show the whole of what was made.</summary>
+    [Parameter] public EventCallback OnFit { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool _making;
+    private MapLandState? _state;
+
+    private DungeonRecipe Recipe => Tool.Recipe;
+    private bool InPlan => Tool.IsIn(Plan, Level);
+
+    private string? Said() => _state switch
+    {
+        MapLandState.Made when InPlan && Tool.Dungeon is { } made => Loc["NavMapDungeonMade", made.Rooms, made.Count(DungeonSideKind.Door), made.Count(DungeonSideKind.Secret)].Value,
+        MapLandState.NoTerrain => Loc["NavMapDungeonNoFloor"].Value,
+        MapLandState.Unread => Loc["WidUnavailable"].Value,
+        _ => null,
+    };
+
+    private RenderFragment Number(string label, int value, Func<int, LandArea> moved) => __builder =>
+    {
+        <MudNumericField T="int" Value="value" ValueChanged="next => MoveAsync(moved(next))" Label="@label" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    };
+
+    /// <summary>Shows the number while a slider is dragged. The dungeon is made when the slider is released.</summary>
+    private RenderFragment Slider(string label, string name, int value, Func<int, DungeonRecipe> changed, int least, int most) => __builder =>
+    {
+        <label class="map-palette-slider">
+            <span>@Loc[label]</span>
+            <input type="range" name="@($"dungeon-{name}")" min="@least" max="@most" step="1" value="@value" @oninput="change => Tool.Recipe = changed(Value(change, least))"
+                   @onchange="change => SetAsync(changed(Value(change, least)))" />
+            <output>@value.ToString(CultureInfo.CurrentCulture)</output>
+        </label>
+    };
+
+    private static int Value(ChangeEventArgs change, int least) => int.TryParse(change.Value?.ToString(), CultureInfo.InvariantCulture, out var value) ? value : least;
+
+    private Task ToggleAsync()
+    {
+        if (Tool.Open) Tool.Hide();
+        else Tool.Show(Space);
+        return Tool.Open ? ShowAreaAsync() : OnArea.InvokeAsync();
+    }
+
+    /// <summary>The area is beside what is painted, so the map is zoomed out to show both.</summary>
+    private async Task ShowAreaAsync()
+    {
+        await OnArea.InvokeAsync();
+        await OnFit.InvokeAsync();
+    }
+
+    private Task PickAsync()
+    {
+        Tool.Pick();
+        return OnArea.InvokeAsync();
+    }
+
+    private Task MoveAsync(LandArea area)
+    {
+        Tool.Move(area);
+        _state = null;
+        return OnArea.InvokeAsync();
+    }
+
+    /// <summary>Called when a setting changes. If this dungeon is in the plan, it is made again.</summary>
+    private Task SetAsync(DungeonRecipe recipe)
+    {
+        Tool.Recipe = recipe;
+        return InPlan ? MakeAsync() : Task.CompletedTask;
+    }
+
+    private Task AnotherAsync()
+    {
+        Tool.Recipe = Recipe with { Seed = MapAreaTool.Next() };
+        return MakeAsync();
+    }
+
+    private async Task MakeAsync()
+    {
+        var again = InPlan;
+        _making = true;
+        var state = await Tool.MakeAsync(Plan, Level);
+        if (state == MapLandState.Overtaken) return;
+        (_making, _state) = (false, state);
+        await OnChanged.InvokeAsync();
+        if (!again && state == MapLandState.Made) await OnFit.InvokeAsync();
+    }
+
+    private Task TakeOutAsync()
+    {
+        Tool.TakeOut(Plan);
+        _state = null;
+        return OnChanged.InvokeAsync();
+    }
+}

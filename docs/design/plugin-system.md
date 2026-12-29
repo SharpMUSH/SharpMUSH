@@ -139,7 +139,8 @@ interface assembly, `<plugin>.Abstractions`, beside its own DLL in its folder, r
 | Assembly | Holds |
 |---|---|
 | `SharpMUSH.Plugins.Scene.Abstractions` | the scene models, `ISceneService`, `ISceneServiceBehavior`, `ISceneSystemBuilder` |
-| `SharpMUSH.Plugins.World.Abstractions` | `IWorldMaps` (read a stored map, a place's cell and record, where a room stands) and its records |
+| `SharpMUSH.Plugins.World.Abstractions` | `IWorldMaps` (read a stored map, a place's cell and record, where a room stands), `IWorldGround` (the walls, shut ways and kinds of land on a level) and their records |
+| `SharpMUSH.Plugins.Tabletop.Abstractions` | `ITabletops` (read the tabletops, their stages and their tokens), `ITabletopRules` (add rules to them) and their records |
 | `SharpMUSH.Plugins.Discord.Abstractions` | `IDiscordClientHandler` (attach to the bot's gateway client), `IDiscordMessages`, `IDiscordLinkedAccounts` |
 
 `PluginAbstractionsTests` checks that each plugin registers these services from its interface assembly.
@@ -612,7 +613,52 @@ disappearing with load/unload. A plugin can also ship compiled Blazor components
 - **Failure.** `MapViewFrame` puts the view inside an error boundary. A view that does not load, or throws, leaves a
   message and a button back to the flat map; the rest of the page goes on working.
 
-`SharpMUSH.Plugins.Map3D` is the shipped example: the 3D view, drawn with WebGL2 by a script inside the assembly.
+`SharpMUSH.Plugins.Map3D` is the shipped example: the 3D view, drawn with WebGL2 by a script inside the assembly. Its 2.5D is the
+same view with the camera at a fixed slant.
+
+## Drawing over the World map (`IMapOverlaySource`)
+
+An overlay draws over the map, where a view replaces it. A plugin adds one through the `engine/map-overlay` slot:
+
+- **`IMapOverlaySource`** gives `MapOverlay` records: a key, the label of the button that shows and hides it, the assembly and
+  type of a Blazor component, and the live messages it hears. It is **load-once**. `MapViewCatalog` turns what the loaded
+  plugins give into `GET api/maps/overlays`.
+- **Inside the map.** `MapOverlayLayer` draws the component in the element that pans and zooms, so it places things with
+  the map's custom properties (`--map-left`, `--map-top`, `--map-unit`) and never follows the zoom itself. What it gives
+  the `SectionContent` of its host is drawn beside the map, and what it gives that of `Host.Bar` in a bar over the map.
+- **In a view.** A `MapView` with `Overlays` shows them too. `MapViewFrame` is then an `IMapOverlaidHost`: it gives the view a
+  section with the overlays, which the view puts on a plane (`data-map-plane`) whose CSS transform is the way from the ground to the
+  screen. So an overlay is one component for the flat map, 2.5D and 3D, the browser does the perspective and finds what is under
+  the pointer, and no view knows what a token is. Walls and doors go the other way: an overlay names them
+  (`IMapSolidsHost.PutUp`) and the view draws them. The browser draws the plane over the view's canvas, so nothing on it can be hidden
+  by a wall; the view marks what is behind one (`data-map-behind`), and the tabletop makes it fainter.
+- **`IMapOverlayHost`** is everything a view's host is, with the tab's play session, limited to the packages the overlay
+  declared, `ChooseRealityAsync`, which shows the map in another of its realities, and `SendAsync`, which asks this server
+  as the signed-in reader and no other.
+- **Shown by a package.** An overlay with `Requires` is offered only while the game has that softcode package. So a plugin
+  can come with the server and be off until an administrator installs its package.
+- **Trust and failure** are as for a view.
+
+`SharpMUSH.Plugins.Tabletop` is the shipped example. Its component is in an assembly of its own,
+`SharpMUSH.Plugins.Tabletop.View`, because the browser can't load what the server half refers to. It changes nothing by itself:
+every button and drag runs `+tabletop`, the softcode command of the `tabletop` package, through `api/commands`.
+
+## A plugin's slots that softcode fills (`ISoftcodeSlots`)
+
+A plugin asks softcode through `ISoftcodeSlots`, and never reads another package's attributes itself. The slot is declared by
+the plugin's own package with `accepts: attribute` (format 1.36), or by a softcode package that goes with a plugin the server
+ships, as the bundled `tabletop` package does.
+
+- `RunAsync` evaluates what fills a slot, one package after the other in the administrator's order, and gives each answer. A
+  caller that stops reading stops the rest: a check stops at the first refusal.
+- `RunAttributeAsync` does the same with one attribute of an object, so a builder can bring a rule without a package.
+- `QueueAsync` and `QueueAttributeAsync` run them as commands, each a queue entry of its own, for what only hears that something
+  happened.
+
+Code runs as the object that holds it, with the player as `%#`. A caller passes `SoftcodeArgument`s, which softcode reads by name
+(`%<token>`), so one more can be added without moving the others. All that is asked for answers shares the time of one queue entry.
+An answer that begins with `#-`, a halted object and running out of time are failures, which the plugin sees as `Error<string>`:
+it decides what a broken rule means. The tabletop refuses the move and shows the storyteller why.
 
 ## Effects over the World map (`IMapEffectKindSource`)
 

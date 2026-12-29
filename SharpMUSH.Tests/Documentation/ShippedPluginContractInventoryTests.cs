@@ -4,6 +4,7 @@ extern alias LspPlugin;
 extern alias Map3DPlugin;
 extern alias McpPlugin;
 extern alias WorldPlugin;
+extern alias TabletopPlugin;
 
 using System.Text.Json;
 using System.Xml.Linq;
@@ -23,7 +24,8 @@ public class ShippedPluginContractInventoryTests
 			new LspPlugin::SharpMUSH.Plugins.Lsp.LspPlugin(),
 			new Map3DPlugin::SharpMUSH.Plugins.Map3D.Map3DPlugin(),
 			new McpPlugin::SharpMUSH.Plugins.Mcp.McpPlugin(),
-			new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin()
+			new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin(),
+			new TabletopPlugin::SharpMUSH.Plugins.Tabletop.TabletopPlugin()
 		];
 		var shipped = XDocument.Load(Path.Combine(TestPaths.RepositoryRoot, "SharpMUSH.Server", "SharpMUSH.Server.csproj"))
 			.Descendants("ProjectReference").Select(element => (string?)element.Attribute("Include"))

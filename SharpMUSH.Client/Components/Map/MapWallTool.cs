@@ -6,7 +6,7 @@ namespace SharpMUSH.Client.Components.Map;
 public readonly record struct MapSide(int X, int Y, string Side);
 
 /// <summary>What a builder can draw on the sides of places. Each brush sets whether people can walk through a side and see through it.</summary>
-/// <param name="Key">Its name: a side's state (<c>wall</c>, <c>oneway</c>, <c>lock</c>, <c>open</c> or <see cref="MapPlan.OrdinarySide"/>), or <c>window</c> or <c>curtain</c>.</param>
+/// <param name="Key">Its name: a side's state (<c>wall</c>, <c>door</c>, <c>secret</c>, <c>oneway</c>, <c>lock</c>, <c>open</c> or <see cref="MapPlan.OrdinarySide"/>), or <c>window</c> or <c>curtain</c>.</param>
 /// <param name="State">The state it gives a side.</param>
 /// <param name="Sight">Whether the side can be seen through; empty leaves it to the map's own setting, and null keeps what the side has.</param>
 public sealed record MapWallBrush(string Key, string State, string? Sight)
@@ -24,13 +24,13 @@ public sealed record MapWallBrush(string Key, string State, string? Sight)
 	/// <summary>Takes away what is on a side.</summary>
 	public static readonly MapWallBrush Erase = Plain("open");
 
-	private static readonly MapWallBrush[] Every = [Wall, Window, Plain("lock"), OneWay, Curtain, Erase];
+	private static readonly MapWallBrush[] Every = [Wall, Window, Plain("door"), Plain("lock"), Plain("secret"), OneWay, Curtain, Erase];
 
 	/// <summary>The brushes there are, with one that puts a side back as it ordinarily is when drawing for one reality.</summary>
 	public static IReadOnlyList<MapWallBrush> For(string? reality) => reality is null ? Every : [.. Every, Plain(MapPlan.OrdinarySide)];
 
 	/// <summary>Whether a refused mover is told why.</summary>
-	public bool Refuses => State is "wall" or "lock" or "oneway";
+	public bool Refuses => State is "wall" or "secret" or "lock" or "oneway";
 
 	private static MapWallBrush Plain(string state) => new(state, state, "");
 }

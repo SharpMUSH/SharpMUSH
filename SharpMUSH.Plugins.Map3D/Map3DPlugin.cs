@@ -15,5 +15,5 @@ public sealed class Map3DPlugin : PluginBase, IMapViewSource
 	public override string Version => "1.0.0";
 
 	public IEnumerable<MapView> GetMapViews() =>
-		[new("levels", "3D", "SharpMUSH.Plugins.Map3D.dll", "SharpMUSH.Plugins.Map3D.Map3DView")];
+		[new("levels", "3D", "SharpMUSH.Plugins.Map3D.dll", "SharpMUSH.Plugins.Map3D.Map3DView") { Overlays = true }];
 }

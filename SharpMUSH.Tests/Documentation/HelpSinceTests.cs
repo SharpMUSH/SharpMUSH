@@ -3,6 +3,7 @@ extern alias DiscordPlugin;
 extern alias LspPlugin;
 extern alias McpPlugin;
 extern alias WorldPlugin;
+extern alias TabletopPlugin;
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -24,7 +25,8 @@ public class HelpSinceTests
 		new DiscordPlugin::SharpMUSH.Plugins.Discord.DiscordPlugin(),
 		new LspPlugin::SharpMUSH.Plugins.Lsp.LspPlugin(),
 		new McpPlugin::SharpMUSH.Plugins.Mcp.McpPlugin(),
-		new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin()
+		new WorldPlugin::SharpMUSH.Plugins.World.WorldPlugin(),
+		new TabletopPlugin::SharpMUSH.Plugins.Tabletop.TabletopPlugin()
 	];
 
 	private static readonly Lazy<IReadOnlyList<HelpArticleParser.ParsedArticle>> Articles = new(() =>

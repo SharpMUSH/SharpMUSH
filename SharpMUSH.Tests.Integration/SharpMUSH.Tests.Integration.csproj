@@ -40,6 +40,8 @@
 		<ProjectReference Include="..\SharpMUSH.Plugins.Scene\SharpMUSH.Plugins.Scene.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
 		<!-- The World plugin, loaded the same way from plugins/world/ for the @world tests. -->
 		<ProjectReference Include="..\SharpMUSH.Plugins.World\SharpMUSH.Plugins.World.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+		<!-- The Tabletop plugin over it, from plugins/tabletop/. -->
+		<ProjectReference Include="..\SharpMUSH.Plugins.Tabletop\SharpMUSH.Plugins.Tabletop.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
 	</ItemGroup>
 
 	<Target Name="CopyLspPluginFixture" AfterTargets="Build">
@@ -102,6 +104,22 @@
 		</ItemGroup>
 		<MakeDir Directories="$(WorldPluginsTargetDir)" />
 		<Copy SourceFiles="@(WorldPluginFiles)" DestinationFolder="$(WorldPluginsTargetDir)" SkipUnchangedFiles="false" />
+	</Target>
+
+	<Target Name="CopyTabletopPlugin" AfterTargets="Build">
+		<PropertyGroup>
+			<TabletopPluginOutDir>$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Tabletop\bin\$(Configuration)\net11.0</TabletopPluginOutDir>
+			<TabletopPluginsTargetDir>$(OutDir)plugins\tabletop</TabletopPluginsTargetDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.dll" />
+			<TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.Abstractions.dll" />
+			<TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.View.dll" />
+			<TabletopPluginFiles Include="$(TabletopPluginOutDir)\SharpMUSH.Plugins.Tabletop.deps.json" />
+			<TabletopPluginFiles Include="$(MSBuildThisFileDirectory)..\SharpMUSH.Plugins.Tabletop\plugin.json" />
+		</ItemGroup>
+		<MakeDir Directories="$(TabletopPluginsTargetDir)" />
+		<Copy SourceFiles="@(TabletopPluginFiles)" DestinationFolder="$(TabletopPluginsTargetDir)" SkipUnchangedFiles="false" />
 	</Target>
 
 	<ItemGroup>

@@ -28,7 +28,7 @@ public partial class PackageInstallService
 				: new Error<string>($"There is no slot named '{slot}'. See @package/slots.");
 		}
 
-		if (spec is not { Accepts: PackageSlotForm.Attribute, Ref: not null, Attribute: not null })
+		if (spec.Accepts != PackageSlotForm.Attribute)
 		{
 			return new Error<string>($"{slot} takes plugin classes, which run in the order their dependencies give; there is nothing to order.");
 		}
@@ -48,8 +48,8 @@ public partial class PackageInstallService
 			return new Error<string>($"{twice.Key} is named twice.");
 		}
 
-		var byRef = await ObjidsByRefAsync(host);
-		if (HelperFunctions.ParseDbRef(byRef.GetValueOrDefault(spec.Ref) ?? "") is not DBRef store)
+		var objid = spec.Ref is null ? null : (await ObjidsByRefAsync(host)).GetValueOrDefault(spec.Ref);
+		if (StoreOf(host.Id, spec, objid) is not var (store, attribute))
 		{
 			return new Error<string>($"{host.Id} has no object '{spec.Ref}' to keep {slot}'s list on.");
 		}
@@ -73,7 +73,7 @@ public partial class PackageInstallService
 		IEnumerable<string> DependenciesOf(string id) => dependencies.GetValueOrDefault(id) ?? [];
 
 		await using var writes = await BeginWritesAsync(cancellationToken);
-		var path = await StoredPathAsync(store, spec.Attribute, cancellationToken);
+		var path = await StoredPathAsync(store, attribute, cancellationToken);
 		var current = (await writes.ReadAttributeAsync(store, path, cancellationToken))?.ToPlainText() ?? "";
 		var preferred = packages.Concat(PackageSlotCheck.ListedPackages(current, placed)).Distinct(StringComparer.Ordinal).ToList();
 		var listed = fillers.Where(f => placed.Any(p => p.Package == f.Package)).ToList();

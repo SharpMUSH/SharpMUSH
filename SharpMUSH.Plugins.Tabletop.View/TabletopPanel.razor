@@ -1,0 +1,439 @@
+@inherits TabletopPart
+
+@* What there is to read and to set beside the map: whose turn it is, the tokens, what the chosen one can do, and the storyteller's tools:
+   calling people to a stage, copying one, and setting up the map on show as one. *@
+<div class="ttop-panel" lang="@CultureInfo.CurrentUICulture.Name">
+    @* What a command answers is said over the map; before there is a stage, there is only this place for it. *@
+    @if (Table.View is null)
+    {
+        @if (Table.Lost || Table.Refusal is not null)
+        {
+            <p class="ttop-refusal" role="alert">@(Table.Lost ? Text("lost") : Table.Refusal)</p>
+        }
+        else if (Table.Said.Count > 0)
+        {
+            <p class="ttop-said" role="status">@string.Join('\n', Table.Said)</p>
+        }
+    }
+    else if (Table.Said.Count > 1)
+    {
+        <p class="ttop-said">@string.Join('\n', Table.Said)</p>
+    }
+    @if (Table.Looking && Table.Game is { } looked)
+    {
+        <p class="ttop-hint">
+            @Text("looking")
+            <button type="button" class="ttop-button" @onclick="() => DoAsync(Table.FollowAsync)">@Text(looked.Stage is null ? "stopLooking" : "back")</button>
+        </p>
+    }
+    @if (Table.View is null && Table.Game is { } empty)
+    {
+        <header class="ttop-head"><h2>@empty.Name</h2></header>
+        <p class="ttop-note">@Text(empty.Stages.Count > 0 ? "noStage" : empty.Runs ? "noStagesRuns" : "noStages")</p>
+    }
+    @if (Table.View is { } view)
+    {
+        <header class="ttop-head">
+            <h2>@view.Name</h2>
+            <p class="ttop-note">@Table.Game?.Name · @Text("runBy", view.Storyteller)@(view.Turn is null && view.Order.Count == 0 ? null : " · " + Text("round", view.Round))</p>
+        </header>
+        @if (!Table.OnMap)
+        {
+            <p class="ttop-note">@Text("otherMap") <a class="ttop-button" href="@($"{TabletopTable.Page(view.Map)}?stage={Uri.EscapeDataString(view.Id)}")">@Text("showMap")</a></p>
+        }
+        else if (!Table.OnShow)
+        {
+            <p class="ttop-note">@Text("elsewhere") <button type="button" class="ttop-button" @onclick="Table.ShowAsync">@Text("showStage")</button></p>
+        }
+        <TabletopDress Host="Host" Table="Table" Words="Words" />
+        <ul class="ttop-list" aria-label="@Text(view.Order.Count > 0 ? "order" : "tokens")">
+            @foreach (var token in view.Order.Select(Table.Token).OfType<TokenView>().Concat(view.Tokens.Where(token => !view.Order.Contains(token.Id))))
+            {
+                <li @key="token.Id">
+                    <button type="button" class="ttop-row" data-token-row="@token.Id" aria-pressed="@(Table.Picked.Contains(token.Id) ? "true" : "false")" aria-current="@(view.Turn == token.Id ? "true" : null)" @onclick="press => DoAsync(() => press.ShiftKey ? Table.ToggleAsync(token.Id) : Table.ChooseAsync(Table.Chosen == token.Id ? [] : [token.Id]))">
+                        <span class="ttop-small" style="@Tone(TabletopFace.ToneOf(token), "--token-tone")"><TabletopFace Token="token" /></span>
+                        <span class="ttop-row-name">@token.Name</span>
+                        @if (view.Turn == token.Id)
+                        {
+                            <span class="ttop-tag ttop-tag--turn">@Text("turnTag")</span>
+                        }
+                        @if (token.Hidden)
+                        {
+                            <span class="ttop-tag">@Text("hidden")</span>
+                        }
+                        @if (token.Bars.FirstOrDefault() is { } bar)
+                        {
+                            <span class="ttop-row-bar">@bar.Name @N(bar.Value)/@N(bar.Max)</span>
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+        @if (view.Tokens.Count == 0)
+        {
+            <p class="ttop-note">@Text(view.Runs ? "noTokensRuns" : "noTokens")</p>
+        }
+        <div class="ttop-buttons">
+            @if (view.Runs)
+            {
+                @if (view.Order.Count == 0)
+                {
+                    <button type="button" class="ttop-button" disabled="@(view.Tokens.Count == 0)" @onclick="@(() => TellAsync("turns " + view.Id))">@Text("startTurns")</button>
+                }
+                else
+                {
+                    <button type="button" class="ttop-button" @onclick="@(() => TellAsync("stop " + view.Id))">@Text("stopTurns")</button>
+                }
+            }
+        </div>
+        @if (Table.ChosenToken is { } chosen)
+        {
+            <section class="ttop-section" aria-label="@chosen.Name">
+                <h3>@chosen.Name</h3>
+                <p class="ttop-note">@Text("at", chosen.X, chosen.Y)@(chosen.Left is { } left && view.Turn == chosen.Id ? " · " + Text("left", Squares(left)) : null)</p>
+                @foreach (var bar in chosen.Bars)
+                {
+                    <div @key="bar.Name" class="ttop-amount"><span>@bar.Name</span><meter min="0" max="@N(bar.Max)" value="@N(bar.Value)" aria-label="@bar.Name"></meter><span>@N(bar.Value)/@N(bar.Max)</span></div>
+                }
+                @if (chosen.Conditions.Count > 0)
+                {
+                    <p class="ttop-tags">
+                        @foreach (var condition in chosen.Conditions)
+                        {
+                            <span @key="condition.Name" class="ttop-tag">@condition.Name</span>
+                        }
+                    </p>
+                }
+                @if (Table.Choice is { } choice)
+                {
+                    @if (choice.Others.Count > 0)
+                    {
+                        <h4>@Text("targets")</h4>
+                        <ul class="ttop-list">
+                            @foreach (var other in choice.Others.OrderBy(other => other.Distance))
+                            {
+                                if (Table.Token(other.Id) is not { } there) continue;
+                                <li @key="other.Id">
+                                    <button type="button" class="ttop-row" aria-pressed="@(chosen.Targets.Contains(other.Id) ? "true" : "false")" @onclick="() => DoAsync(() => Table.AimAsync(chosen, other.Id))">
+                                        <span class="ttop-row-name">@there.Name</span>
+                                        <span class="ttop-row-bar">@Text(other.Seen ? "distance" : "distanceUnseen", Squares(other.Distance))</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (choice.Actions.Count > 0)
+                    {
+                        <h4>@Text("actions")</h4>
+                        <TabletopActions Host="Host" Table="Table" Words="Words" Token="chosen" Actions="choice.Actions" />
+                    }
+                }
+                @if (chosen.Yours && Table.As is null)
+                {
+                    <button type="button" class="ttop-button" @onclick="() => Dress(chosen)">@Text("dress")</button>
+                }
+                @if (view.Runs)
+                {
+                    <details class="ttop-more">
+                        <summary>@Text("change")</summary>
+                        <form class="ttop-form" @onsubmit="() => SetAsync(view, chosen)" @onsubmit:preventDefault>
+                            <label class="ttop-field">
+                                <span>@Text("setting")</span>
+                                <select @bind="_setting">
+                                    @foreach (var setting in Settings)
+                                    {
+                                        <option value="@setting">@Text("set-" + setting)</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="ttop-field">
+                                <span>@Text("value")</span>
+                                <input @bind="_value" maxlength="500" placeholder="@Example(view)" />
+                            </label>
+                            <button class="ttop-button">@Text("set")</button>
+                        </form>
+                    </details>
+                }
+            </section>
+        }
+        @if (view.Runs)
+        {
+            @if (view.Problems.Count > 0)
+            {
+                <details class="ttop-more ttop-problems">
+                    <summary>@Text("problems", view.Problems.Count)</summary>
+                    <ul>
+                        @foreach (var problem in view.Problems)
+                        {
+                            <li>@problem</li>
+                        }
+                    </ul>
+                </details>
+            }
+            <details class="ttop-more">
+                <summary>@Text("copy")</summary>
+                <form class="ttop-form" @onsubmit="() => CopyAsync(view)" @onsubmit:preventDefault>
+                    <label class="ttop-field">
+                        <span>@Text("copyName")</span>
+                        <input @bind="_copy" maxlength="30" placeholder="@Text("eg-copy")" />
+                    </label>
+                    <label class="ttop-check"><input type="checkbox" @bind="_copyAll" /> @Text("copyAll")</label>
+                    <button class="ttop-button">@Text("copyIt")</button>
+                </form>
+            </details>
+            <details class="ttop-more">
+                <summary>@Text("stageSettings")</summary>
+                <div class="ttop-form">
+                    <label class="ttop-check"><input type="checkbox" checked="@view.Open" @onchange="@(_ => TellAsync($"set {view.Id}/open={(view.Open ? 0 : 1)}"))" /> @Text("open")</label>
+                    <label class="ttop-check"><input type="checkbox" checked="@view.Sight" @onchange="@(_ => TellAsync($"set {view.Id}/sight={(view.Sight ? 0 : 1)}"))" /> @Text("sight")</label>
+                    @Sure("removeStage", view.Id, () => TellAsync("remove " + view.Id, Table.FollowAsync))
+                </div>
+            </details>
+        }
+    }
+    @if (Table.Typed is { } typed)
+    {
+        <p class="ttop-typed"><span class="ttop-note">@Text("typed")</span> <code>@typed</code></p>
+    }
+    @if (Table.Game is { } game)
+    {
+        @if (game.Runs && game.Stages.Count > 0)
+        {
+            <details class="ttop-more">
+                <summary>@Text("call")</summary>
+                <form class="ttop-form" @onsubmit="() => CallAsync(game)" @onsubmit:preventDefault>
+                    <label class="ttop-field">
+                        <span>@Text("callTo")</span>
+                        <select value="@CallTo(game)" @onchange="@(chosen => _callTo = (string)chosen.Value!)">
+                            @foreach (var stage in game.Stages)
+                            {
+                                <option value="@stage.Id">@stage.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <fieldset class="ttop-people">
+                        <legend>@Text("callWho")</legend>
+                        @foreach (var person in Callable(game))
+                        {
+                            <label @key="person.Id" class="ttop-check">
+                                <input type="checkbox" checked="@Called(game, person)" @onchange="chosen => _called[person.Id] = (bool)chosen.Value!" />
+                                <span>@(person.You ? Text("you", person.Name) : person.Name)</span> <span class="ttop-row-bar">@StageOf(game, person)</span>
+                            </label>
+                        }
+                    </fieldset>
+                    <button class="ttop-button ttop-button--main" disabled="@(!Callable(game).Any(person => Called(game, person)))">@Text("callIt")</button>
+                </form>
+            </details>
+        }
+        <details class="ttop-more">
+            <summary>@Text("people", game.People.Count)</summary>
+            <ul class="ttop-list">
+                @foreach (var person in game.People)
+                {
+                    <li @key="person.Id" class="ttop-member">
+                        <span class="ttop-row-name">@person.Name</span>
+                        @if (game.Runs)
+                        {
+                            <select aria-label="@($"{person.Name}: {Text("part")}")" value="@person.Part" @onchange="@(chosen => TellAsync($"member {game.Id}/{person.Id}={chosen.Value}", Table.ReadGameAsync))">
+                                @foreach (var part in Parts)
+                                {
+                                    <option value="@part">@Text("part-" + part)</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <span class="ttop-tag">@Text("part-" + person.Part)</span>
+                        }
+                        <span class="ttop-row-bar">@StageOf(game, person)</span>
+                    </li>
+                }
+            </ul>
+            @if (game.Runs)
+            {
+                <form class="ttop-form" @onsubmit="() => InviteAsync()" @onsubmit:preventDefault>
+                    <label class="ttop-field">
+                        <span>@Text("invite")</span>
+                        <input @bind="_person" maxlength="60" required placeholder="@Text("eg-person")" />
+                    </label>
+                    <button class="ttop-button">@Text("inviteIt")</button>
+                </form>
+            }
+        </details>
+    }
+    @if (Table.List is { } list)
+    {
+        @if (Table.Game is { Runs: true } mine && list.MayUse)
+        {
+            <details class="ttop-more" open="@(mine.Stages.Count == 0)">
+                <summary>@Text("setUp")</summary>
+                <form class="ttop-form" @onsubmit="SetUpAsync" @onsubmit:preventDefault>
+                    <label class="ttop-field">
+                        <span>@Text("stageName")</span>
+                        <input @bind="_stage" maxlength="30" required placeholder="@Text("eg-stage")" />
+                    </label>
+                    <button class="ttop-button">@Text("setUpIt")</button>
+                </form>
+            </details>
+        }
+        <details class="ttop-more" open="@(Table.Game is null)">
+            <summary>@Text("tabletops")</summary>
+            <ul class="ttop-list">
+                @foreach (var entry in list.Tabletops)
+                {
+                    <li @key="entry.Id" class="ttop-member">
+                        <span class="ttop-row-name">@entry.Name</span>
+                        @if (entry.Id == list.Playing)
+                        {
+                            <span class="ttop-tag ttop-tag--turn">@Text("playing")</span>
+                        }
+                        else
+                        {
+                            <button type="button" class="ttop-button" @onclick="@(() => TellAsync("play " + entry.Id, Table.FollowAsync))">@Text("play")</button>
+                        }
+                        @if (entry.Runs)
+                        {
+                            @Sure("end", entry.Id, () => TellAsync("end " + entry.Id, Table.FollowAsync))
+                        }
+                    </li>
+                }
+            </ul>
+            @if (list.MayUse)
+            {
+                <form class="ttop-form" @onsubmit="StartAsync" @onsubmit:preventDefault>
+                    <label class="ttop-field">
+                        <span>@Text("start")</span>
+                        <input @bind="_name" maxlength="60" required placeholder="@Text("eg-start")" />
+                    </label>
+                    <button class="ttop-button">@Text("startIt")</button>
+                </form>
+            }
+        </details>
+    }
+</div>
+
+@code {
+    /// <summary>What can be set about a token that has no place on the map or in its menu.</summary>
+    private static readonly string[] Settings = ["name", "size", "speed", "sight", "order", "bar", "condition", "send"];
+
+    private string _setting = Settings[0];
+
+    private string _value = "";
+    private string _name = "";
+    private string _stage = "";
+    private string _person = "";
+    private string _copy = "";
+    private bool _copyAll;
+
+    /// <summary>The parts someone can have. Whoever is given none is taken off the tabletop.</summary>
+    private static readonly string[] Parts = ["storyteller", "player", "watcher", "none"];
+
+    /// <summary>The stage to call people to, as chosen; null for the one on show.</summary>
+    private string? _callTo;
+
+    /// <summary>Who was ticked, or not, by hand. The others are ticked while they are on the reader's own stage.</summary>
+    private readonly Dictionary<string, bool> _called = [];
+
+    /// <summary>What was asked for once and has to be asked for again, since it can't be undone.</summary>
+    private (string What, string Of)? _asked;
+
+    /// <summary>A button that asks once more before it does what can't be undone.</summary>
+    private RenderFragment Sure(string what, string of, Func<Task> act) => __builder =>
+    {
+        var sure = _asked == (what, of);
+        <button type="button" class="ttop-button @(sure ? "ttop-button--danger" : null)" @onclick="@(() => sure ? act() : Ask())">@Text(sure ? "really-" + what : what)</button>
+
+        Task Ask()
+        {
+            _asked = (what, of);
+            return Task.CompletedTask;
+        }
+    };
+
+    /// <summary>Whether the last command did what it was for, without a word against it.</summary>
+    private bool Done => Table is { Refusal: null, Said.Count: 0, Lost: false };
+
+    protected override Task DoAsync(Func<Task> act)
+    {
+        _asked = null;
+        return base.DoAsync(act);
+    }
+
+    private void Dress(TokenView token)
+    {
+        Table.Dressed = token.Id;
+        Table.Tell();
+    }
+
+    private string StageOf(TabletopGameView game, PersonView person) => game.Stages.FirstOrDefault(stage => stage.Id == person.Stage)?.Name ?? Text("onNone");
+
+    /// <summary>The chosen stage; else the one on show, or another that the reader runs, or the one they are on.</summary>
+    private string CallTo(TabletopGameView game) => game.Stages.FirstOrDefault(stage => stage.Id == _callTo)?.Id
+        ?? (Table.View?.Id is { } shown && shown != game.Stage ? shown : (game.Stages.FirstOrDefault(stage => stage.Id != game.Stage && Mine(game, stage)) ?? game.Stages.FirstOrDefault(stage => stage.Id == game.Stage) ?? game.Stages[0]).Id);
+
+    private static bool Mine(TabletopGameView game, StageEntry stage) => game.People.Any(person => person.You && person.Name == stage.Storyteller);
+
+    /// <summary>The reader first, then everyone who isn't there yet. Another storyteller is only called by name, so they are ticked by hand.</summary>
+    private IEnumerable<PersonView> Callable(TabletopGameView game) => game.People.Where(person => person.Stage != CallTo(game)).OrderByDescending(person => person.You);
+
+    private bool Called(TabletopGameView game, PersonView person) => _called.TryGetValue(person.Id, out var ticked) ? ticked
+        : person.You || (person.Part != "storyteller" && (person.Stage is null || person.Stage == game.Stage));
+
+    private async Task CallAsync(TabletopGameView game)
+    {
+        var people = string.Join(',', Callable(game).Where(person => Called(game, person)).Select(person => person.Id));
+        await TellAsync($"call {CallTo(game)}={people}", Table.ReadGameAsync);
+        if (!Done) return;
+        _callTo = null;
+        _called.Clear();
+    }
+
+    private async Task CopyAsync(StageView view)
+    {
+        await TellAsync($"copy{(_copyAll ? "/all" : null)} {view.Id}={_copy.Trim()}", Table.ReadGameAsync);
+        if (Done) _copy = "";
+    }
+
+    private async Task InviteAsync()
+    {
+        await TellAsync($"member {Table.Game?.Id}/{_person.Trim()}=player", Table.ReadGameAsync);
+        if (Done) _person = "";
+    }
+
+    /// <summary>Sets up the level on show, in the reality it is shown in.</summary>
+    private async Task SetUpAsync()
+    {
+        var shown = Host.State;
+        await TellAsync($"stage {shown.Map.Map.Id}/{shown.Level}{(shown.Map.Reality is { } reality ? "/" + reality : null)}={Table.Game?.Id}/{_stage.Trim()}", Table.ReadGameAsync);
+        if (Done) _stage = "";
+    }
+
+    private async Task StartAsync()
+    {
+        await TellAsync("new " + _name.Trim(), Table.FollowAsync);
+        if (Done) _name = "";
+    }
+
+    /// <summary>What the chosen setting may be, with a bar or a condition that is on offer here.</summary>
+    private string Example(StageView view) => _setting switch
+    {
+        "bar" => Text("eg-bar", view.Bars.FirstOrDefault()?.Name ?? Text("set-bar")),
+        "condition" => view.Conditions.FirstOrDefault()?.Name ?? "",
+        _ => Text("eg-" + _setting),
+    };
+
+    /// <summary>A bar is written as its name and its numbers, <c>Stress 7/12</c>; everything else is its value alone.</summary>
+    private async Task SetAsync(StageView view, TokenView token)
+    {
+        var (address, value) = ($"{view.Id}/{token.Id}", _value.Trim());
+        await TellAsync(_setting switch
+        {
+            "bar" when value.LastIndexOf(' ') is > 0 and var space => $"bar {address}/{value[..space].Trim()}={value[(space + 1)..]}",
+            "bar" => $"bar {address}/{value}=",
+            "condition" => $"condition {address}/{value}{(token.Conditions.Any(condition => condition.Name.Equals(value, StringComparison.OrdinalIgnoreCase)) ? "=off" : null)}",
+            "send" => $"send {address}={value}",
+            _ => $"set {address}/{_setting}={value}",
+        });
+        if (Done) _value = "";
+    }
+}

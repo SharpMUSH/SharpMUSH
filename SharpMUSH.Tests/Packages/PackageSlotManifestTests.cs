@@ -240,11 +240,36 @@ public class PackageSlotManifestTests
 	[Arguments("name: service\n    kind: pipeline\n    since: 1.0.0\n    description: x", "slots[0].interface")]
 	[Arguments("name: service\n    kind: pipeline\n    since: 1.0.0\n    interface: I Scene\n    description: x", "slots[0].interface")]
 	[Arguments("name: service\n    kind: pipeline\n    since: 1.0.0\n    interface: A.IB\n    object: x\n    description: x", "slots[0].object")]
-	[Arguments("name: service\n    kind: pipeline\n    accepts: attribute\n    since: 1.0.0\n    interface: A.IB\n    description: x", "slots[0].accepts")]
+	[Arguments("name: service\n    kind: pipeline\n    accepts: attribute\n    since: 1.0.0\n    description: x", "slots[0].accepts")]
+	[Arguments("name: service\n    kind: pipeline\n    accepts: classes\n    since: 1.0.0\n    interface: A.IB\n    description: x", "slots[0].accepts")]
 	public async Task APluginsSlotWithoutAnInterfaceIsRefused(string entry, string path)
 	{
 		await Assert.That(PluginRefusedPaths($"slots:\n  - {entry}")).Contains(path);
 	}
+
+	private PackageManifestResult<ParsedPackageManifest> PluginOf136(string slot) =>
+		Parse($"slots:\n  - {slot}", format: "1.36", package: "scene", kind: PluginKind, objects: "");
+
+	[Test]
+	public async Task APluginsSlotMayAcceptAttributes_WhichTheServerKeeps()
+	{
+		var manifest = PluginOf136("name: check\n    kind: list\n    accepts: attribute\n    since: 1.0.0\n    description: x")
+			.Expect<ParsedPackageManifest>().Manifest;
+
+		var slot = manifest.DeclaredSlots.Single();
+		await Assert.That(slot).IsEqualTo(new PackageSlotSpec("check", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(1, 0, 0), "x"));
+		await Assert.That(slot.KeptByServer).IsTrue();
+		await Assert.That(PackageSlotNames.ListAttribute("scene", slot.Name)).IsEqualTo("SLOT`SCENE`CHECK");
+		await Assert.That(_service.ParseManifest(PackageManifestWriter.Write(manifest)).Expect<ParsedPackageManifest>().Manifest.DeclaredSlots.Single()).IsEqualTo(slot);
+	}
+
+	[Test]
+	[Arguments("object: x")]
+	[Arguments("attribute: SLOT`X")]
+	[Arguments("interface: A.IB")]
+	public async Task APluginsSlotForAttributesNamesNoPlaceOrInterface(string extra) =>
+		await Assert.That(PluginOf136($"name: check\n    kind: list\n    accepts: attribute\n    since: 1.0.0\n    description: x\n    {extra}")
+			.Expect<PackageManifestFailure>().Issues.Select(issue => issue.Path)).Contains($"slots[0].{extra.Split(':')[0]}");
 
 	[Test]
 	public async Task ASoftcodeSlotNamesNoInterface()
