@@ -63,6 +63,15 @@ export function only(gl, height, part) {
     gl.scissor(part.left, height - part.bottom, Math.max(0, part.right - part.left), Math.max(0, part.bottom - part.top));
 }
 
+/**
+ * Puts a picture from the game into the texture bound. In a set of numbers only red and green say anything, unless the palette
+ * has other `pages`: blue is the page a number is on. Without them it takes half the memory, and blue reads as 0.
+ */
+export function upload(gl, bitmap, { smooth, pages }) {
+    const [kept, given] = smooth || pages?.length ? [gl.RGBA8, gl.RGBA] : [gl.RG8, gl.RG];
+    gl.texImage2D(gl.TEXTURE_2D, 0, kept, given, gl.UNSIGNED_BYTE, bitmap);
+}
+
 /** Uploads bytes as they are, and leaves how a page uploads its own pictures as it was. */
 export function exactly(gl, upload) {
     const names = [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL], before = names.map(name => gl.getParameter(name));
