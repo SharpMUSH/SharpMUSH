@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} из {count, plural, one {# персонажа} other {# персонажей}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Страница wiki</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Список участников скрыт.</value>
   </data>

@@ -19,6 +19,11 @@
       "lookup": "memo kept answers"
     },
     {
+      "id": "answers-not-kept",
+      "heading": "Answers not kept",
+      "lookup": "memo answers not kept"
+    },
+    {
       "id": "memo-examples",
       "heading": "Memo examples",
       "lookup": "memo examples"
@@ -74,13 +79,29 @@ Two calls are the same when they run the same code on the same object, called by
 A kept answer is dropped when:
 
 - an attribute the code read now reads differently, or is gone, or a list of attributes it read (lattr(), grep() and the like) has changed;
+- an object the code looked at has changed: its name, flags, roles, powers, locks, owner, location, home, parent or zone. A change to one of its attributes counts only if the code read that attribute;
+- what is in a room or container the code looked into has changed;
+- a @config option, or what a role allows, has changed;
 - the code itself is changed;
 - `memo_window` seconds have passed (an hour by default); or
 - `memo_max_entries` answers (10000 by default) or `memo_max_bytes` of memory (16 MiB by default) are kept and it is the least recently used.
 
 These options are under [@config limits].
 
-Other changes, such as a name, location, flag, lock or @function, are not noticed until the window passes. An answer that read an attribute some other way, such as through indexed() or an alias lookup, is not kept. Messages the code sends to the caller, such as "I can't see that here.", are only sent when it runs.
+A change to a @function, or to what a plugin's own functions answer, is not noticed until the window passes. See [memo answers not kept] for code that runs every time.
+
+Messages the code sends to the caller, such as "I can't see that here.", are only sent when it runs.
+
+## Answers not kept
+
+memo() runs the code every time when it cannot tell when the answer changes. That is so when the code:
+
+- searches the game, as lsearch() and children() do;
+- reads mail, id sets, channel members or wiki pages;
+- asks for a modification time, as mtime() does;
+- asks whether a player is connected through the flags, as hasflag(<player>,connected) and flags(<player>) do;
+- draws a layout at the width of the reader's client; or
+- reads an attribute through indexed() or an alias lookup.
 
 An answer that hit a function limit, or is longer than 65536 characters, is not kept.
 

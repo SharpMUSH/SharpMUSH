@@ -292,7 +292,8 @@ public partial class Functions
 	/// wikiaccess(&lt;page&gt;, &lt;action&gt;[, &lt;player&gt;])
 	/// 1 when the executor (or the player named) may read, edit or delete the page, by its wiki permissions
 	/// and what the page's namespace, categories and the page itself require; 0 when not. Asking about
-	/// another player needs the wiki.admin permission. A page the executor may not read is no page, unless it is a
+	/// another player needs the wiki.admin permission; #-1 for the player asks about a visitor to the web wiki who
+	/// isn't signed in, and needs none. A page the executor may not read is no page, unless it is a
 	/// listed private page, whose title anyone may see: that answers 0 to read.
 	/// </summary>
 	[SharpFunction(Name = "wikiaccess", MinArgs = 2, MaxArgs = 3,
@@ -319,22 +320,25 @@ public partial class Functions
 			return new CallState(ErrorMessages.Returns.NoSuchWikiPage);
 		}
 
-		var subject = executor;
+		var reader = await access.ForObjectAsync(executor);
 		if (args.TryGetValue("2", out var playerArg) && playerArg.Message.ToPlainText().Trim() is { Length: > 0 } name)
 		{
+			// Nobody: a visitor to the web wiki who isn't signed in.
+			if (name == "#-1") return await AnswerAsync(await access.AnonymousAsync());
 			if (await LocateService.LocatePlayerAndNotifyIfInvalid(parser, executor, executor, name.TrimStart('*'))
 				is not AnySharpObject who)
 				return new CallState(ErrorMessages.Returns.NoSuchObject);
 			if (who.Object().Key != executor.Object().Key
 				&& !(await WikiCommandHelper.ReaderAsync(parser, executor)).Has(Library.Authorization.PortalPermission.WikiAdmin))
 				return PermissionRefusal.Needs(Library.Authorization.PortalPermission.WikiAdmin).Return;
-			subject = who;
+			reader = await access.ForObjectAsync(who);
 		}
 
-		var reader = await access.ForObjectAsync(subject);
-		var allowed = (action != WikiAction.Read || access.MaySeeDraft(reader, page))
-			&& (await access.DecideAsync(reader, page, action)).Allowed;
-		return new CallState(allowed ? "1" : "0");
+		return await AnswerAsync(reader);
+
+		async ValueTask<CallState> AnswerAsync(WikiReader asker)
+			=> new((action != WikiAction.Read || access.MaySeeDraft(asker, page))
+				&& (await access.DecideAsync(asker, page, action)).Allowed ? "1" : "0");
 	}
 	/// <summary>
 	/// wikimembers(&lt;page&gt;)

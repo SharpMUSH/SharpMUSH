@@ -150,7 +150,9 @@ ROYALTY and power edges once. The flag and power definitions stay for
 Starter roles (`helper`, `moderator`) are seeded once into a new world. Roles
 are managed in game with `@role` and in the portal's Roles page; `roles()`,
 `hasrole()`, `permission()` and the `ROLE^`/`PERM^` lock keys read them, and
-`examine` shows an object's roles and overrides.
+`examine` shows an object's roles and overrides. All of them answer only
+about an object the asker, or its owner, controls, unless the asker is staff
+(`RoleSight`); a lock still works for whoever tries it.
 
 ### 1.5 Login Methods: Password, Passkeys and Four External Providers
 

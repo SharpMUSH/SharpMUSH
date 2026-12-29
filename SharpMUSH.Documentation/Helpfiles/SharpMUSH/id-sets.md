@@ -244,7 +244,7 @@ Errors:
 - `#-1 PERMISSION DENIED: NOT CONTROLLED`: you do not control the set's owner
 - `#-1 PERMISSION DENIED: NEEDS IDS.ADMIN`: you need `ids.admin` to define a set, or the set's owner no longer exists
 
-[memo()] does not refresh when a set changes. Do not use it on softcode that reads a set, unless you also pass it the set's ids as an argument.
+[memo()] does not keep the answer of softcode that reads a set.
 
 ## Examples
 

@@ -1,7 +1,7 @@
 format: "1.28"
 package: availability-alts
 title: "Availability: public alts"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Counts the characters an account lists in public with +alts as one person in +avail: their weeks, +avail/find and a scene card's free list all count them together. A hidden alt stays on its own."
 license: MIT
@@ -23,7 +23,7 @@ depends:
       path: examples/packages/availability/
       branch: main
   - package: alts
-    version: ">=1.4"
+    version: ">=1.8"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/alts/
@@ -38,16 +38,14 @@ contributes:
     attribute: TOPICS
 
 objects:
-  # On the Availability object, which u()s it: %0 the characters so far and %1 a player. When the player's account
-  # made its list public and the player is on it, every character on that list; else the characters as they were,
-  # so a hidden alt, and an account that keeps its list private, add nothing. Both objects are WIZARD, so the Alts
-  # object's reads answer it.
+  # On the Availability object, which u()s it: %0 the characters so far and %1 a player. Adds the characters +alts
+  # shows anyone who asks about the player, which is none when the list is private or the player is hidden.
   - ref: availability_together
     target: "{{availability/availability}}"
     attributes:
       TRANSFORM`AVAIL`TOGETHER`ALTS:
         value: |-
-          if(cand(strlen(setr(together_alts_key,u({{alts/alts}}/FUN`KEY`ACCOUNT,account(%1)))),u({{alts/alts}}/FUN`IS`PUBLIC,%q<together_alts_key>),u({{alts/alts}}/FUN`IS`LISTED,%1,%q<together_alts_key>)),setunion(%0,filterbool({{alts/alts}}/FUN`IS`LISTED,accountchars(%1),,,%q<together_alts_key>)),%0)
+          setunion(%0,u({{alts/alts}}/API`TOGETHER,%1))
         flags: [funsyntax]
 
   # The topic, beside the availability topics: +help avail alts once availability-help is installed too.
@@ -60,7 +58,9 @@ objects:
       TOPICS: |-
         {{availability_alts_help}}
       HELP`AVAIL`ALTS: |-
-        When your account's list of alts is public \(`+alts/public on`\), the characters on it count as one person in `+avail`: `+avail <name>` shows the week of every one of them, `+avail/find` counts one free only when all of them are, and a scene's card counts them the same way. Its footer names the others it counted.
+        When your account's list of alts is public \(`+alts/public on`\), the characters on it that are in the same group count as one person in `+avail`: `+avail <name>` shows the week of every one of them, `+avail/find` counts one free only when all of them are, and a scene's card counts them the same way. Its footer names the others it counted.
+
+        Everyone is in group 1 until you move them with `+alts/group`. Characters in different groups count separately.
 
         A character you keep off the list with `+alts/hide` counts on its own, so nothing ties it to the others. A private list counts each character on its own.
 

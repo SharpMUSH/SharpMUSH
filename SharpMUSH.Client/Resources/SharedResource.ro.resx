@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} din {count, plural, one {# personaj} few {# personaje} other {# de personaje}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Pagină wiki</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Lista membrilor este privată.</value>
   </data>

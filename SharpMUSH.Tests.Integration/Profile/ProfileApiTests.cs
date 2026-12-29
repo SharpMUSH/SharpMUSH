@@ -239,9 +239,8 @@ public class ProfileApiTests(ProfileApiServerFactory factory)
 	}
 
 	/// <summary>
-	/// The directory keeps each row with memo(), which drops a row when an attribute it read changes but not when a
-	/// name, role, power or flag does. FUN`PROFILE`KEPTENTRY passes those as arguments, so after the row is kept a
-	/// rename, the Guest power, a role and a parent's IMAGE made private each show on the next request.
+	/// The directory keeps each row with memo(), which drops a row when anything it looked at changes: after the row
+	/// is kept, a rename, the Guest power, a role and a parent's IMAGE made private each show on the next request.
 	/// </summary>
 	[Test]
 	public async Task Characters_KeptRowFollowsNameRoleAndPowerChanges()

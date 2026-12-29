@@ -145,6 +145,7 @@ public class AttributeService(
 		Func<T, string> LongNameOf,
 		Func<T, bool> IsNoInherit,
 		Func<T, bool> IsInternal,
+		Func<T, bool> IsMortalDark,
 		bool ServesWriteModes)
 		where T : class;
 
@@ -164,6 +165,7 @@ public class AttributeService(
 		static x => x.LongName,
 		static x => x.IsNoInherit(),
 		static x => x.IsInternal(),
+		static x => x.IsMortalDark(),
 		ServesWriteModes: true);
 
 	private AttributeReadShape<SharpAttribute>? _eagerShape;
@@ -180,6 +182,7 @@ public class AttributeService(
 		static x => x.LongName,
 		static x => x.IsNoInherit(),
 		static x => x.IsInternal(),
+		static x => x.IsMortalDark(),
 		ServesWriteModes: false);
 
 	private AttributeReadShape<LazySharpAttribute>? _lazyShape;
@@ -241,9 +244,9 @@ public class AttributeService(
 		{
 			SharpAttribute[] { Length: > 0 } eager when eager.Any(attribute => attribute.IsUnreadable)
 				=> "EStored attribute value is unreadable.",
-			SharpAttribute[] { Length: > 0 } eager => AttributeReadLog.Fingerprint(eager[^1].Value),
+			SharpAttribute[] { Length: > 0 } eager => AttributeReadLog.Fingerprint(eager[^1].Value, eager[^1].Flags),
 			LazySharpAttribute[] { Length: > 0 } lazy
-				=> AttributeReadLog.Fingerprint(await lazy[^1].Value.WithCancellation(ExecutionBudget.CurrentToken)),
+				=> AttributeReadLog.Fingerprint(await lazy[^1].Value.WithCancellation(ExecutionBudget.CurrentToken), lazy[^1].Flags),
 			Error<string> error => "E" + error.Value,
 			_ => AttributeReadLog.Absent
 		};
@@ -286,7 +289,10 @@ public class AttributeService(
 
 		if (result == null)
 		{
-			return new NotFound();
+			return mode is IAttributeService.AttributeMode.Read or IAttributeService.AttributeMode.Execute
+				&& await IsUnderHiddenBranchAsync(executor, obj, attributePath, parent, walk, shape, cancellationToken)
+				? new Error<string>(permissionFailureType)
+				: new NotFound();
 		}
 
 		var allowed = ReadWalkApplies(mode, result.Attributes, shape.LongNameOf)
@@ -303,6 +309,25 @@ public class AttributeService(
 		return allowed && !HidesWizardDark(executor, obj, mode, result.Attributes)
 			? result.Attributes
 			: new Error<string>(permissionFailureType);
+	}
+
+	/// <summary>
+	/// Whether <paramref name="path"/>, which does not exist, is below a <c>mortal_dark</c> branch
+	/// <paramref name="executor"/> may not read. It is then refused as an attribute that does exist there is, so the
+	/// refusal does not say which names the branch holds.
+	/// </summary>
+	private static async ValueTask<bool> IsUnderHiddenBranchAsync<T>(AnySharpObject executor, AnySharpObject obj, string[] path,
+		bool parent, InheritanceWalk? walk, AttributeReadShape<T> shape, CancellationToken cancellationToken) where T : class
+	{
+		if (path.Length == 1 || await executor.IsSee_All()) return false;
+
+		for (var length = path.Length - 1; length > 0; length--)
+		{
+			if (await shape.Resolve(obj.Object().DBRef, path[..length], parent, walk, cancellationToken) is not { } branch) continue;
+			return branch.Attributes.Any(shape.IsMortalDark) && !await CheckReadAsync(shape.CanView(executor, obj, branch.Attributes));
+		}
+
+		return false;
 	}
 
 	/// <summary>

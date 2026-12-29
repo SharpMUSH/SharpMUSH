@@ -15,9 +15,11 @@ namespace SharpMUSH.Library.Commands.Database;
 /// <see cref="CacheKeys.AttributeWriteTags"/>. A write that changes a watched attribute (<c>@attribute/watch</c>) publishes
 /// <see cref="Notifications.AttributeChangedNotification"/>, naming <c>Enactor</c> (null: God) as its cause.
 /// </remarks>
-public record WipeAttributeCommand(DBRef DBRef, string[] Attribute, DBRef? Enactor = null) : ICommand<bool>, ICacheInvalidating
+public record WipeAttributeCommand(DBRef DBRef, string[] Attribute, DBRef? Enactor = null) : ICommand<bool>, IPartialObjectWrite
 {
 	public string[] CacheKeys => Definitions.CacheKeys.AttributeEditTouches(DBRef, Attribute);
+
+	public bool ChangesObject(int number) => Definitions.CacheKeys.WritesAliases(Attribute);
 
 	public string[] CacheTags => Definitions.CacheKeys.AttributeWriteTags(DBRef, Attribute);
 }
