@@ -24,6 +24,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
+  again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
