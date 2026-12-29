@@ -184,7 +184,7 @@ public class WhoWhereIntegrationTests
 				await As(staff, "+config/reset who-where/idle-after");
 			}
 
-			await Assert.That(await As(staff, "+config who-where/who-order=sideways")).Contains("Choose name or idle.");
+			await Assert.That(await As(staff, "+config who-where/who-order=sideways")).Contains("Choose name, idle, or conn.");
 			await Assert.That(await As(staff, "+who/name")).Contains(staff.Name);
 		}
 		finally
@@ -222,6 +222,7 @@ public class WhoWhereIntegrationTests
 			await Assert.That(await As(ann, "+who Wz*")).Contains("Nobody connected has a name starting with Wz*.");
 
 			await Assert.That(await As(ann, "+who/idle")).Contains(ann.Name).And.Contains(cy.Name);
+			await Assert.That(await As(ann, "+who/conn")).Contains(ann.Name).And.Contains(cy.Name);
 			await Assert.That(await As(ann, "+who/bogus")).Contains("+who has no /bogus switch.");
 			await Assert.That(await As(ann, "+help who")).Contains("+who/idle");
 		}

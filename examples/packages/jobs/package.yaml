@@ -533,7 +533,7 @@ objects:
         create delete disable enable info list lock rename set
       # Switches typed in full: nothing is short for them, so they change no other switch's short form.
       DATA`SWITCHES`JOB`FULL: |-
-        bucketall bucketfinished
+        archive bucketall bucketfinished
       DATA`SWITCHES`BUCKET`FULL: |-
         describe grant options revoke unlock
       # The switches of %1 (JOB or BUCKET) that switch %0 is a prefix of.
@@ -1087,6 +1087,9 @@ objects:
       # +myjobs/old and +job/old [<bucket>]: closed jobs, newest first.
       INC`JOB`OLD: |-
         think setq(bucket_object,if(strlen(%q<cmd_argument>),u({{jobs}}/FUN`BUCKET`SEEN,%q<cmd_argument>,%#))); @assert cor(not(strlen(%q<cmd_argument>)),strlen(%q<bucket_object>))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @include/args {{jobs}}/INC`SHOW`PAGE=title,Closed jobs[if(strlen(%q<bucket_object>),%bin [name(%q<bucket_object>)])],footer,+job <#> reads one,jobs,u({{jobs}}/FUN`SORT`NEWEST,u({{jobs}}/FUN`SELECT`JOBS,%#,OLD,%q<bucket_object>))
+      # /archive: nothing to do, since closed jobs leave the queue by themselves.
+      INC`JOB`ARCHIVE: |-
+        @pemit %#=notice(JOBS,Closed jobs leave the queue by themselves. +job/old lists them.)
       INC`JOB`NEXT: |-
         @assert words(setr(unread_jobs,u({{jobs}}/FUN`SORT`QUEUE,u({{jobs}}/FUN`SELECT`JOBS,%#,UNREAD))))=@pemit %#=notice(JOBS,Nothing is unread.); think setqm(cmd_left_side,get(first(%q<unread_jobs>)/JOB`NUM),
         cmd_switch,); @include {{jobs}}/INC`JOB`VIEW

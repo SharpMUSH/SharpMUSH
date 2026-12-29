@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger
 title: "Finger profiles"
-version: 1.11.0
+version: 1.11.1
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT
@@ -373,7 +373,7 @@ objects:
       # Parses the command into registers every routine shares, checks the switch, and runs the routine.
       INC`COMMAND`RUN:
         value: |-
-          @assert hastype(%#,player)=@pemit %#=notice(FINGER,Only players use +%<word>.,warn); think u(%!/FUN`COMMAND`PARSE,%<word>,%<view>,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %#=notice(FINGER,Use one switch at a time.,warn); @assert strlen(%q<cmd_route>)=@pemit %#=notice(FINGER,+%q<cmd_word> has no /%q<cmd_switch> switch.[u(%!/FUN`HINT,SWITCHES)],warn); @include %!/INC`%q<cmd_route>
+          @assert hastype(%#,player)=@pemit %#=notice(FINGER,Only players use +%<word>.,warn); think u(%!/FUN`COMMAND`PARSE,%<word>,%<view>,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %#=notice(FINGER,Use one switch at a time.,warn); @assert strlen(%q<cmd_route>)=@pemit %#=notice(FINGER,+%q<cmd_word> has no /%q<cmd_switch> switch.[if(orflags(%#,Wr),%bIts settings are in +config finger.)][u(%!/FUN`HINT,SWITCHES)],warn); @include %!/INC`%q<cmd_route>
         flags: [cmdsyntax]
       # %0 the word, %1 its view, %2 the switches and %3 the argument, as typed. Sets cmd_word, cmd_view,
       # cmd_switch_list, cmd_switch, cmd_argument, cmd_has_equals, cmd_left_side and cmd_right_side around the

@@ -874,6 +874,29 @@ public class PlusHelpIntegrationTests
 		await Assert.That(switches).DoesNotContain("/write").Because("a reader is offered the switches a reader can use");
 	}
 
+	/// <summary>/rename moves a game topic's text and lock to the new name, and never over another topic.</summary>
+	[Test]
+	public async Task ATopic_CanBeRenamed()
+	{
+		await PutLibrarianInMasterRoomAsync();
+		var staff = await StaffAsync();
+		var (from, to) = ($"dock{Guid.NewGuid():N}"[..14], $"pier{Guid.NewGuid():N}"[..14]);
+
+		await Assert.That(Joined(await RunAs(staff, $"+help/add {from}=Boats leave at noon."))).Contains($"Wrote game/{from}.");
+		await RunAs(staff, $"+help/restrict {from}=flag^wizard");
+		await Assert.That(Joined(await RunAs(staff, $"+help/rename {from}={to}"))).Contains($"game/{from} is now game/{to}.");
+
+		await Assert.That(Joined(await RunAs(staff, $"+help {to}"))).Contains("Boats leave at noon.");
+		await Assert.That(Joined(await RunAs(await ReaderAsync(), $"+help {to}"))).DoesNotContain("Boats leave at noon.");
+		await Assert.That(Joined(await RunAs(staff, $"+help {from}"))).DoesNotContain("Boats leave at noon.");
+		await Assert.That(Joined(await RunAs(staff, $"+help/rename {from}={to}"))).Contains("No game topic by that name.");
+
+		await RunAs(staff, $"+help/add {from}=Other text.");
+		await Assert.That(Joined(await RunAs(staff, $"+help/rename {from}={to}"))).Contains("There is a game topic by that name already.");
+		await RunAs(staff, $"+help/delete {from}");
+		await RunAs(staff, $"+help/delete {to}");
+	}
+
 	/// <summary>
 	/// A line whose brackets do not close cannot be evaluated, so nothing in it runs. It used to say
 	/// nothing at all.

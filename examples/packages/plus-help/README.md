@@ -21,6 +21,8 @@ game installed and what *this* game's staff wrote. The two never merge.
 | `+help/search[/<page>] <text>` | all | Topic names and bodies containing the text |
 | `+help/sources` | all | What each source covers, its registry object and topic count |
 | `+help/write <topic>=<text>` | staff | Write a topic belonging to no package |
+| `+help/add <topic>=<text>` | staff | The same as `/write` |
+| `+help/rename <topic>=<new name>` | staff | Change a topic's name |
 | `+help/delete <topic>` | staff | Remove one |
 | `+help/restrict <topic>=<lock>` | staff | Show a game topic, and its subtopics, only to those passing the lock |
 | `+help/unrestrict <topic>` | staff | Take off its own lock; a lock on a topic above it still applies |
