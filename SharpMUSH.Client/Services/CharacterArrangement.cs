@@ -64,6 +64,15 @@ public record CharactersAddress(string Search, bool OnlyOnline, bool OnlyNew, st
 /// <param name="People">Null when the reader may not see who is on it.</param>
 public record ShownCard(CharacterCard Card, IReadOnlyList<CharacterSummary>? People, IReadOnlyList<ShownCard> Inside);
 
+/// <summary>One of a view's cards as a choice.</summary>
+/// <param name="People">How many characters it would show, or null when the reader may not see who is on it.</param>
+public record CardChoice(CharacterCard Card, int? People);
+
+/// <summary>The cards offered as buttons.</summary>
+/// <param name="Chosen">The key of the card chosen, or null.</param>
+/// <param name="Total">How many cards there are to choose from, with those not among the buttons.</param>
+public record CardChoices(IReadOnlyList<CardChoice> Shown, string? Chosen, int Total);
+
 /// <summary>Characters or cards under one heading; an empty heading is not drawn.</summary>
 public record Section<T>(string Heading, IReadOnlyList<T> Items);
 
@@ -130,6 +139,33 @@ public static class CharacterArrangement
 		}
 
 		static int NoValue(ShownCard card) => card.Card.Key.Length == 0 ? 1 : 0;
+	}
+
+	/// <summary>
+	/// The largest <paramref name="most"/> cards to choose from, "(not set)" last. Counts are of the
+	/// <paramref name="showing"/> characters, who meet every other choice made. The card chosen is always there; a
+	/// card that would show nobody is not, nor one inside another card, which the view's cards show.
+	/// </summary>
+	public static CardChoices Choices(IReadOnlyList<CharacterCard> cards, IReadOnlyList<CharacterSummary> showing,
+		bool narrowed, string? chosen, int most)
+	{
+		var people = showing.Select(c => c.Objid).ToHashSet(StringComparer.Ordinal);
+		var picked = chosen is null ? null : Find(cards, chosen);
+		var all = cards
+			.Select(c => new CardChoice(c, c.Members is null ? null : MembersOf(c).Count(people.Contains)))
+			.Where(c => c.Card == picked || (c.People is { } count ? count > 0 : !narrowed))
+			.OrderBy(c => c.Card.Key.Length == 0)
+			.ThenByDescending(c => c.People ?? 0)
+			.ThenBy(c => c.Card.Label, StringComparer.CurrentCultureIgnoreCase)
+			.ToList();
+		var shown = all.Where(c => ParentOf(cards, c.Card) is null || c.Card == picked).ToList();
+		if (shown.Count > most)
+		{
+			var first = shown.Take(most).ToList();
+			if (picked is not null && first.All(c => c.Card != picked)) first[^1] = shown.First(c => c.Card == picked);
+			shown = first;
+		}
+		return new CardChoices(shown, picked?.Key, all.Count);
 	}
 
 	/// <summary>The characters to draw, under their notes on <paramref name="onlyCard"/> when in its order.</summary>

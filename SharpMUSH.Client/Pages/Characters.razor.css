@@ -17,73 +17,42 @@
 	gap: var(--space-4);
 }
 
-.char-bar,
-.char-chosen {
+/* A label beside each row of buttons, the labels in one column. */
+.char-rows {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-3) var(--space-4);
+}
+
+.char-row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-3) var(--space-4);
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	gap: var(--space-2) var(--space-4);
+	min-width: 0;
 }
 
-.char-bar:empty {
-	display: none;
-}
-
-.char-bar-label,
-.char-sort {
+.char-row-label {
 	color: var(--text-dim);
 	font-size: var(--text-sm);
 }
 
-.char-sort {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2);
-	margin-left: auto;
-}
-
-.char-sort select {
-	min-height: 34px;
-	padding: 0 var(--space-3);
-	border: 1px solid var(--border);
-	border-radius: 10px;
-	background: var(--surface-2);
+/* The card chosen, named beside the label only where its button may be scrolled out of sight. */
+.char-row-picked {
+	display: none;
+	margin-left: var(--space-2);
 	color: var(--text);
-	font: inherit;
 }
 
-.char-sort select:focus-visible,
-.char-pill-x:focus-visible {
+.char-row-all {
+	color: var(--accent);
+	font-size: var(--text-sm);
+}
+
+.char-row-all:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
-}
-
-.char-pill {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2);
-	min-height: 32px;
-	padding: 0 var(--space-1) 0 var(--space-4);
-	border-radius: 16px;
-	background: color-mix(in srgb, var(--accent) 16%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-	font-size: var(--text-sm);
-}
-
-.char-pill-x {
-	display: grid;
-	place-items: center;
-	width: 28px;
-	height: 28px;
-	border-radius: 50%;
-	color: var(--text-dim);
-}
-
-.char-pill-x:hover {
-	color: var(--text);
 }
 
 .char-about {
@@ -117,7 +86,29 @@
 		gap: var(--space-4);
 	}
 
-	.char-sort {
-		margin-left: 0;
+	/* The label goes above its row, and a long row scrolls sideways instead of filling the screen. */
+	.char-rows {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-2);
+	}
+
+	.char-row-picked {
+		display: inline;
+	}
+
+	.char-row {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.char-row ::deep .kit-chips {
+		flex: none;
+		flex-wrap: nowrap;
+	}
+
+	.char-row ::deep .kit-chip,
+	.char-row-all {
+		white-space: nowrap;
 	}
 }

@@ -13026,10 +13026,4 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privat</value>
   </data>
-  <data name="NavCharChosen" xml:space="preserve">
-    <value>Nur angezeigt</value>
-  </data>
-  <data name="NavCharStopShowing" xml:space="preserve">
-    <value>{0}: {1} entfernen</value>
-  </data>
 </root>

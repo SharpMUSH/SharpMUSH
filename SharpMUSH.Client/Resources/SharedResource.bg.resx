@@ -13026,10 +13026,4 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Поверително</value>
   </data>
-  <data name="NavCharChosen" xml:space="preserve">
-    <value>Показани са само</value>
-  </data>
-  <data name="NavCharStopShowing" xml:space="preserve">
-    <value>Премахване на {0}: {1}</value>
-  </data>
 </root>

@@ -14,8 +14,8 @@
 
 @* The character directory in the D1 kit: the plain header, the game's categories (FUN`PROFILE`CHARACTERCATEGORY,
    opaque to the portal) as chips, and the characters as portrait tiles. A package can add views (CharacterViewsService),
-   such as by theme: each shows as cards under "Show by", and a card opens its characters. The address says what is
-   shown: ?q= by name (the sidebar search), ?online=1 to who is connected, ?new=1 to the last fortnight, ?by= a view,
+   such as by theme: each shows as cards under "Show by", where a card opens its characters, and as a row of buttons
+   that show only one card's characters. The address says what is shown: ?q= by name (the sidebar search), ?online=1 to who is connected, ?new=1 to the last fortnight, ?by= a view,
    ?<view>=<card> for each card chosen, ?sort= the order. *@
 <div class="char-page">
     <PageHeader Title="@Loc["Characters"]" Description="@HeaderDescription">
@@ -44,49 +44,39 @@
     }
     else
     {
-        @if (Chosen.Count > 0)
+        @if (_views.Count > 0)
         {
-            <ul class="char-chosen" aria-label="@Loc["NavCharChosen"]">
-                @foreach (var (view, key) in Chosen)
+            <div class="char-rows">
+                <span class="char-row-label" aria-hidden="true">@Loc["NavCharShowBy"]</span>
+                <div class="char-row"><TypeChips Items="@ViewChips" Selected="@(By?.Key ?? AllKey)" SelectedChanged="ShowBy" AriaLabel="@Loc["NavCharShowBy"]" /></div>
+                @foreach (var view in _views.Where(v => v != By && !_unread.Contains(v.Key)))
                 {
-                    var label = CardOf(view.Key, key)?.Label ?? key;
-                    <li class="char-pill">
-                        <span>@view.Label: <strong>@label</strong></span>
-                        <a class="char-pill-x" href="@(Leaving(view.Key).Href)" aria-label="@Loc["NavCharStopShowing", view.Label, label]">
-                            <MudIcon Icon="@Icons.Material.Outlined.Close" Size="Size.Small" />
-                        </a>
-                    </li>
+                    var choices = ChoicesOf(view);
+                    <span class="char-row-label" aria-hidden="true">
+                        @view.Label
+                        @if (choices.Chosen is { } chosen)
+                        {
+                            <strong class="char-row-picked">@CardOf(view.Key, chosen)?.Label</strong>
+                        }
+                    </span>
+                    <div class="char-row" @key="view.Key">
+                        <TypeChips Items="@FilterChips(choices)" Selected="@(choices.Chosen ?? (Chosen.Any(c => c.View == view) ? UnknownKey : AnyKey))" SelectedChanged="@(key => Pick(view, key))" AriaLabel="@view.Label" />
+                        @if (choices.Total > choices.Shown.Count)
+                        {
+                            <a class="char-row-all" href="@ShowingBy(view.Key).Href">@Loc["WidRecentSeeAll", choices.Total]</a>
+                        }
+                    </div>
                 }
-            </ul>
+                <span class="char-row-label" aria-hidden="true">@Loc["NavCharSort"]</span>
+                <div class="char-row"><TypeChips Items="@OrderChips" Selected="@Order" SelectedChanged="SortBy" AriaLabel="@Loc["NavCharSort"]" /></div>
+            </div>
         }
 
-        <div class="char-bar">
-            @if (Offered.Count > 0)
-            {
-                <span class="char-bar-label" aria-hidden="true">@Loc["NavCharShowBy"]</span>
-                <TypeChips Items="@ViewChips" Selected="@(By?.Key ?? AllKey)" SelectedChanged="ShowBy" AriaLabel="@Loc["NavCharShowBy"]" />
-            }
-            else if (_categories.Count > 1 && Chosen.Count == 0)
-            {
-                @CategoryPicker
-            }
-            @if (_views.Count > 0)
-            {
-                <label class="char-sort">
-                    <span>@Loc["NavCharSort"]</span>
-                    <select name="character-order" value="@Order" @onchange="SortBy">
-                        @foreach (var order in Orders)
-                        {
-                            <option value="@order">@OrderLabel(order)</option>
-                        }
-                    </select>
-                </label>
-            }
-        </div>
-
-        @if (Offered.Count > 0 && By is null && Chosen.Count == 0 && _categories.Count > 1)
+        @if (By is null && Chosen.Count == 0 && _categories.Count > 1)
         {
-            <div class="char-bar">@CategoryPicker</div>
+            <div class="char-row">
+                <TypeChips Items="@CategoryChips" Selected="@(_selectedCategory ?? AllKey)" SelectedChanged="SelectCategory" AriaLabel="@Loc["NavCharCategories"]" />
+            </div>
         }
 
         @if (OnlyCard?.Text is { Length: > 0 } about && By is null)
@@ -94,11 +84,11 @@
             <p class="char-about">@about</p>
         }
 
-        @if (_cardsFailed)
+        @if (CardsFailed)
         {
             <EmptyState Class="char-empty" Failed="true">
                 <ChildContent><p role="status">@Loc["WidUnavailable"]</p></ChildContent>
-                <Action><CapsuleButton Class="char-retry" OnClick="LoadCardsAsync">@Loc["Retry"]</CapsuleButton></Action>
+                <Action><CapsuleButton Class="char-retry" OnClick="RetryCardsAsync">@Loc["Retry"]</CapsuleButton></Action>
             </EmptyState>
         }
         else if (!CardsReady)
@@ -112,7 +102,7 @@
         }
         else if (By is not null)
         {
-            var sections = CharacterArrangement.Cards(_cards[By.Key], Showing, Narrowed, _search, Order);
+            var sections = CharacterArrangement.Cards(_cards[By.Key], Showing, Narrowed(Chosen), _search, Order);
             if (sections.Count == 0)
             {
                 <EmptyState Class="char-empty" Icon="@EmptyIcon">@Loc["NoCharactersFound"]</EmptyState>
@@ -161,6 +151,12 @@
 
 @code {
     private const string AllKey = "";
+    /// <summary>The button that takes a filter off; a card's own key may be empty.</summary>
+    private const string AnyKey = "\u0000";
+    /// <summary>Marks no button: the address names a card this view does not have.</summary>
+    private const string UnknownKey = "\u0001";
+    /// <summary>How many of a view's cards are buttons; its cards show the rest.</summary>
+    private const int ButtonsPerView = 8;
     private const string UncategorisedKey = "\u0000";
 
     private IReadOnlyList<CharacterSummary> _all = [];
@@ -176,7 +172,9 @@
     private IReadOnlyList<CharacterView> _views = [];
     /// <summary>The cards read so far, by view. They are this reader's own, so another character's turn clears them.</summary>
     private readonly Dictionary<string, IReadOnlyList<CharacterCard>> _cards = new(StringComparer.OrdinalIgnoreCase);
-    private bool _cardsFailed;
+    /// <summary>The views being read, and the views that could not be read.</summary>
+    private readonly HashSet<string> _reading = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _unread = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Goes up when the reader changes, so an answer asked for by the last one is dropped.</summary>
     private int _reader;
 
@@ -191,11 +189,6 @@
                     ? Loc.Plural("NavCharShownOfAll", "shown", Showing.Count, "count", _all.Count)
                     : Loc.Plural("NavCharactersRegistered", "count", _all.Count);
 
-    private RenderFragment CategoryPicker => __builder =>
-    {
-        <TypeChips Items="@CategoryChips" Selected="@(_selectedCategory ?? AllKey)" SelectedChanged="SelectCategory" AriaLabel="@Loc["NavCharCategories"]" />
-    };
-
     private IReadOnlyList<(string Key, string Label)> CategoryChips =>
         [(AllKey, Loc["All"].Value), .. _categories.Select(c => c.Length == 0 ? (UncategorisedKey, Loc["WkKindOther"].Value) : (c, c))];
 
@@ -208,14 +201,22 @@
     private IReadOnlyList<(CharacterView View, string Card)> Chosen =>
         _address.Filters.Select(f => (View: ViewOf(f.View), f.Card)).Where(f => f.View is not null).Select(f => (f.View!, f.Card)).ToList();
 
-    /// <summary>The views to show by: those no card is chosen from yet.</summary>
-    private IReadOnlyList<CharacterView> Offered => _views.Where(v => Chosen.All(c => c.View != v)).ToList();
-
     private IReadOnlyList<(string Key, string Label)> ViewChips =>
-        [(AllKey, Loc["NavCharShowByName"].Value), .. Offered.Select(v => (v.Key, v.Label))];
+        [(AllKey, Loc["NavCharShowByName"].Value), .. _views.Select(v => (v.Key, v.Label))];
+
+    private IReadOnlyList<(string Key, string Label)> OrderChips => Orders.Select(o => (o, OrderLabel(o))).ToList();
+
+    private CardChoices ChoicesOf(CharacterView view) =>
+        CharacterArrangement.Choices(_cards.GetValueOrDefault(view.Key) ?? [], ShowingOnly(Chosen.Where(c => c.View != view)),
+            Narrowed(Chosen.Where(c => c.View != view)), Chosen.Where(c => c.View == view).Select(c => c.Card).FirstOrDefault(), ButtonsPerView);
+
+    private IReadOnlyList<(string Key, string Label)> FilterChips(CardChoices choices) =>
+        [(AnyKey, Loc["All"].Value), .. choices.Shown.Select(c => (c.Card.Key, c.People is { } people ? $"{c.Card.Label} ({people})" : c.Card.Label))];
 
     /// <summary>The views whose cards the page needs.</summary>
     private IEnumerable<CharacterView> Needed => Chosen.Select(c => c.View).Concat(By is null ? [] : [By]).Distinct();
+
+    private bool CardsFailed => Needed.Any(v => _unread.Contains(v.Key));
 
     private bool CardsReady => Needed.All(v => _cards.ContainsKey(v.Key));
 
@@ -230,18 +231,18 @@
     /// <summary>The order chosen, when what is shown can take it, else its usual one.</summary>
     private string Order => Orders.FirstOrDefault(o => o == _address.Sort) ?? Orders[0];
 
-    private bool Narrowed => Chosen.Count > 0 || _address.OnlyOnline || _address.OnlyNew;
+    private bool Narrowed(IEnumerable<(CharacterView View, string Card)> chosen) =>
+        chosen.Any() || _address.OnlyOnline || _address.OnlyNew;
 
     /// <summary>The characters the address asks for, before the search.</summary>
-    private IReadOnlyList<CharacterSummary> Showing
+    private IReadOnlyList<CharacterSummary> Showing => ShowingOnly(Chosen);
+
+    private IReadOnlyList<CharacterSummary> ShowingOnly(IEnumerable<(CharacterView View, string Card)> chosen)
     {
-        get
-        {
-            var chosen = Chosen.Select(c => CharacterArrangement.MembersOf(CardOf(c.View.Key, c.Card))).ToList();
-            return _all.Where(c => CharacterArrangement.IsOnAll(c, chosen)
-                && (!_address.OnlyOnline || IsOnline(c))
-                && (!_address.OnlyNew || CharactersSidebar.IsNew(c))).ToList();
-        }
+        var on = chosen.Select(c => CharacterArrangement.MembersOf(CardOf(c.View.Key, c.Card))).ToList();
+        return _all.Where(c => CharacterArrangement.IsOnAll(c, on)
+            && (!_address.OnlyOnline || IsOnline(c))
+            && (!_address.OnlyNew || CharactersSidebar.IsNew(c))).ToList();
     }
 
     private IReadOnlyList<CharacterSummary> Filtered
@@ -299,19 +300,26 @@
         if (reader == _reader) _views = views;
     }
 
-    /// <summary>Reads the cards the address needs that are not read yet.</summary>
-    private async Task LoadCardsAsync()
+    /// <summary>Reads every view's cards, each drawn as it arrives. What the address needs no card for is shown meanwhile.</summary>
+    private Task LoadCardsAsync() => Task.WhenAll(_views
+        .Where(v => !_cards.ContainsKey(v.Key) && !_unread.Contains(v.Key) && _reading.Add(v.Key)).ToList()
+        .Select(ReadCardsAsync));
+
+    private async Task ReadCardsAsync(CharacterView view)
     {
-        _cardsFailed = false;
         var reader = _reader;
-        var missing = Needed.Where(v => !_cards.ContainsKey(v.Key)).ToList();
-        var answers = await Task.WhenAll(missing.Select(v => CharacterViews.CardsAsync(v.Key)));
+        var answer = await CharacterViews.CardsAsync(view.Key);
         if (reader != _reader) return;
-        foreach (var (view, answer) in missing.Zip(answers))
-        {
-            if (answer is IReadOnlyList<CharacterCard> cards) _cards[view.Key] = cards;
-        }
-        _cardsFailed = !CardsReady && missing.Any(v => !_cards.ContainsKey(v.Key) && Needed.Contains(v));
+        _reading.Remove(view.Key);
+        if (answer is IReadOnlyList<CharacterCard> cards) _cards[view.Key] = cards;
+        else _unread.Add(view.Key);
+        StateHasChanged();
+    }
+
+    private Task RetryCardsAsync()
+    {
+        _unread.Clear();
+        return LoadCardsAsync();
     }
 
     private CharacterView? ViewOf(string? key) =>
@@ -325,18 +333,19 @@
     private void SelectCategory(string key) =>
         _selectedCategory = key == AllKey ? null : key == UncategorisedKey ? string.Empty : key;
 
-    private void ShowBy(string key) =>
-        Nav.NavigateTo((_address with { By = key == AllKey ? null : key, Sort = null, Search = _search }).Href);
+    private void ShowBy(string key) => Nav.NavigateTo(ShowingBy(key == AllKey ? null : key).Href);
 
-    private void SortBy(ChangeEventArgs e)
-    {
-        var order = e.Value?.ToString();
+    /// <summary>The address of a view's cards, all of them, or of the characters when <paramref name="view"/> is null.</summary>
+    private CharactersAddress ShowingBy(string? view) =>
+        (view is null ? _address : _address.Without(view)) with { By = view, Sort = null, Search = _search };
+
+    /// <summary>Shows only one card's characters, or takes that filter off. The rest of the page stays as it is.</summary>
+    private void Pick(CharacterView view, string key) =>
+        Nav.NavigateTo(((key == AnyKey ? _address.Without(view.Key) : _address.Choose(view.Key, key))
+            with { By = _address.By, Sort = _address.Sort, Search = _search }).Href);
+
+    private void SortBy(string order) =>
         Nav.NavigateTo((_address with { Sort = order == Orders[0] ? null : order, Search = _search }).Href, replace: true);
-    }
-
-    /// <summary>The address without a view's card: back to that view's cards when it was the only one chosen.</summary>
-    private CharactersAddress Leaving(string view) =>
-        _address.Without(view) with { By = Chosen.Count == 1 && By is null ? view : _address.By, Sort = null };
 
     private string OrderLabel(string order) => order switch
     {
@@ -363,6 +372,8 @@
     {
         _reader++;
         _cards.Clear();
+        _reading.Clear();
+        _unread.Clear();
         await LoadViewsAsync();
         await LoadCardsAsync();
         StateHasChanged();

@@ -63,6 +63,14 @@ public class CharactersPageTests : TrackingBunitContext
 
 	private string Address => new Uri(Services.GetRequiredService<NavigationManager>().Uri).PathAndQuery;
 
+	/// <summary>The buttons of the row with this name, the one that is on in brackets.</summary>
+	private static string Row(IRenderedComponent<Characters> cut, string name) =>
+		string.Join(", ", cut.FindAll($"[role=radiogroup][aria-label={name}] button")
+			.Select(b => b.GetAttribute("aria-checked") == "true" ? $"[{b.TextContent}]" : b.TextContent));
+
+	private static Task Press(IRenderedComponent<Characters> cut, string row, string button) =>
+		cut.FindAll($"[role=radiogroup][aria-label={row}] button").Single(b => b.TextContent == button).ClickAsync();
+
 	private static string Texts(IRenderedComponent<Characters> cut, string selector) =>
 		string.Join(", ", cut.FindAll(selector).Select(e => string.Join(' ', e.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
 
@@ -71,9 +79,13 @@ public class CharactersPageTests : TrackingBunitContext
 	{
 		var cut = Open("/characters");
 		await Assert.That(Texts(cut, ".kit-portrait-name")).IsEqualTo("Ann, Bea, Cal");
-		await Assert.That(Texts(cut, ".kit-chip")).IsEqualTo("NavCharShowByName, Theme, Group");
+		await Assert.That(Row(cut, "NavCharShowBy")).IsEqualTo("[NavCharShowByName], Theme, Group");
+		await Assert.That(Row(cut, "Theme")).IsEqualTo("[All], Oz (2), (not set) (1)");
+		await Assert.That(Row(cut, "Group")).IsEqualTo("[All], The Navy (2), The House");
+		await Assert.That(Row(cut, "NavCharSort")).IsEqualTo("[NavCharSortName], NavCharSortNewest, NavCharSortOnline");
+		await Assert.That(cut.FindAll("select")).IsEmpty();
 
-		await cut.FindAll(".kit-chip")[1].ClickAsync();
+		await Press(cut, "NavCharShowBy", "Theme");
 		await Assert.That(Address).IsEqualTo("/characters?by=theme");
 		cut.WaitForState(() => cut.FindAll(".char-card").Count == 2);
 		// #99 is on the card but not in the directory, so it is neither counted nor drawn.
@@ -89,12 +101,10 @@ public class CharactersPageTests : TrackingBunitContext
 		await Assert.That(cut.Markup).Contains("NavCharMembersPrivate");
 
 		Services.GetRequiredService<NavigationManager>().NavigateTo("/characters?group=navy");
-		cut.WaitForState(() => cut.FindAll(".char-pill").Count == 1);
+		cut.WaitForState(() => cut.FindAll(".kit-portrait").Count == 2);
 		await Assert.That(Texts(cut, ".char-heading")).IsEqualTo("Captain 1, Crew 1");
-		await Assert.That(Texts(cut, ".char-sort option")).StartsWith("Rank, ");
+		await Assert.That(Row(cut, "NavCharSort")).StartsWith("[Rank], ");
 		await Assert.That(Texts(cut, ".char-about")).IsEqualTo("Ships.");
-		// Taking the only card away goes back to the cards.
-		await Assert.That(cut.Find(".char-pill-x").GetAttribute("href")).IsEqualTo("/characters?by=group");
 	}
 
 	[TUnit.Core.Test]
@@ -102,11 +112,56 @@ public class CharactersPageTests : TrackingBunitContext
 	{
 		var cut = Open("/characters?theme=oz&group=navy");
 		await Assert.That(Texts(cut, ".kit-portrait-name")).IsEqualTo("Bea");
-		await Assert.That(cut.FindAll(".kit-chip")).IsEmpty();
 
-		Services.GetRequiredService<NavigationManager>().NavigateTo("/characters?theme=oz&by=group");
+		await Press(cut, "NavCharShowBy", "Group");
+		await Assert.That(Address).IsEqualTo("/characters?theme=oz&by=group");
 		cut.WaitForState(() => cut.FindAll(".char-card").Count > 0);
 		await Assert.That(Texts(cut, ".char-card-top")).IsEqualTo("The Navy1");
+	}
+
+	[TUnit.Core.Test]
+	public async Task AFilterIsPickedChangedAndTakenOffFromItsOwnRow()
+	{
+		var cut = Open("/characters?sort=newest&q=e");
+		await Press(cut, "Theme", "Oz (2)");
+		await Assert.That(Address).IsEqualTo("/characters?theme=oz&sort=newest&q=e");
+		// The other rows count only who is left.
+		await Assert.That(Row(cut, "Theme")).IsEqualTo("All, [Oz (2)], (not set) (1)");
+		await Assert.That(Row(cut, "Group")).IsEqualTo("[All], The Navy (1)");
+
+		await Press(cut, "Theme", "(not set) (1)");
+		await Assert.That(Address).IsEqualTo("/characters?theme=&sort=newest&q=e");
+		await Assert.That(Row(cut, "Theme")).IsEqualTo("All, Oz (2), [(not set) (1)]");
+
+		await Press(cut, "Theme", "All");
+		await Assert.That(Address).IsEqualTo("/characters?sort=newest&q=e");
+	}
+
+	[TUnit.Core.Test]
+	public async Task AFilterCanBePickedWhileAnotherViewShowsItsCards()
+	{
+		var cut = Open("/characters?by=group");
+		await Press(cut, "Theme", "Oz (2)");
+		await Assert.That(Address).IsEqualTo("/characters?theme=oz&by=group");
+		await Assert.That(Texts(cut, ".char-card-top")).IsEqualTo("The Navy1");
+	}
+
+	[TUnit.Core.Test]
+	public async Task AnUnknownCardInTheAddressMarksNoButton()
+	{
+		var cut = Open("/characters?theme=gone");
+		await Assert.That(Row(cut, "Theme")).IsEqualTo("All, Oz (2), (not set) (1)");
+		await Assert.That(cut.FindAll(".kit-portrait")).IsEmpty();
+	}
+
+	[TUnit.Core.Test]
+	public async Task AFilterThatCannotBeReadIsLeftOutAndTheRestWorks()
+	{
+		_game.Answers["/http/characters/view?key=theme"] = null;
+		var cut = Open("/characters");
+		cut.WaitForState(() => cut.FindAll("[role=radiogroup][aria-label=Theme]").Count == 0);
+		await Assert.That(Texts(cut, ".kit-portrait-name")).IsEqualTo("Ann, Bea, Cal");
+		await Assert.That(Row(cut, "Group")).IsEqualTo("[All], The Navy (2), The House");
 	}
 
 	[TUnit.Core.Test]
@@ -126,7 +181,7 @@ public class CharactersPageTests : TrackingBunitContext
 		else _game.Answers["/http/characters/views"] = null;
 		var cut = Open("/characters?theme=oz");
 		await Assert.That(Texts(cut, ".kit-portrait-name")).IsEqualTo("Ann, Bea, Cal");
-		await Assert.That(cut.FindAll(".char-sort, .kit-chip, .char-pill")).IsEmpty();
+		await Assert.That(cut.FindAll(".char-rows, .kit-chip")).IsEmpty();
 	}
 
 	[TUnit.Core.Test]
