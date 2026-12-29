@@ -96,6 +96,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
