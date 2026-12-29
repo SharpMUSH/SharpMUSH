@@ -1,7 +1,8 @@
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
-using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
@@ -194,8 +195,8 @@ public class ProfileApiTests(ProfileApiServerFactory factory)
 	}
 
 	/// <summary>
-	/// With a window, the directory's answer is kept in CACHE`PROFILE`CHARACTERS: a rename is not seen until the window
-	/// passes or the attribute is cleared, and clearing it builds the list again at once.
+	/// With a window, the directory's answer is kept in memory for its address (@respond/cache): a rename is not seen
+	/// there until the window passes, and an address asked for the first time shows it.
 	/// </summary>
 	[Test]
 	public async Task Characters_KeptListWaitsForItsWindow()
@@ -211,9 +212,12 @@ public class ProfileApiTests(ProfileApiServerFactory factory)
 		var objid = $"#{player.Object.Key}:{player.Object.CreationTime}";
 		var http = factory.CreateHttpClient();
 
-		async Task<string?> Name()
+		// An address of this test's own, so that what is kept for it reaches no other test.
+		var address = $"http/characters?test={Guid.NewGuid():N}";
+
+		async Task<string?> Name(string at)
 		{
-			using var doc = JsonDocument.Parse(await (await http.GetAsync("http/characters")).Content.ReadAsStringAsync());
+			using var doc = JsonDocument.Parse(await (await http.GetAsync(at)).Content.ReadAsStringAsync());
 			return doc.RootElement.EnumerateArray()
 				.Where(row => row.GetProperty("objid").GetString() == objid)
 				.Select(row => row.GetProperty("name").GetString())
@@ -223,18 +227,145 @@ public class ProfileApiTests(ProfileApiServerFactory factory)
 		try
 		{
 			await SetHandlerAttributeAsync("DATA`PROFILE`CACHEWINDOW", "3600");
-			await factory.CommandParser.CommandParse(1, connectionService, MarkupText.Plain("&CACHE`PROFILE`CHARACTERS #8"));
-			await Assert.That(await Name()).IsEqualTo(name);
+			await Assert.That(await Name(address)).IsEqualTo(name);
 
 			await factory.CommandParser.CommandParse(1, connectionService, MarkupText.Plain($"@name #{player.Object.Key}={renamed}"));
-			await Assert.That(await Name()).IsEqualTo(name).Because("the kept list is younger than its window");
-
-			await factory.CommandParser.CommandParse(1, connectionService, MarkupText.Plain("&CACHE`PROFILE`CHARACTERS #8"));
-			await Assert.That(await Name()).IsEqualTo(renamed);
+			await Assert.That(await Name(address)).IsEqualTo(name).Because("the kept list is younger than its window");
+			await Assert.That(await Name(address + "2")).IsEqualTo(renamed);
 		}
 		finally
 		{
 			await SetHandlerAttributeAsync("DATA`PROFILE`CACHEWINDOW", "0");
+		}
+	}
+
+	private async Task<string> HandlerAsync(string attribute)
+		=> (await factory.FunctionParser.FunctionParse(MarkupText.Plain($"get(#8/{attribute})")))!.Message.ToPlainText();
+
+	/// <summary>
+	/// Has the directory built in parts of <paramref name="size"/> players, with no list built yet. The window is an hour,
+	/// so one test's request starts one build and none runs on into the next test. Returns an address of its own, for
+	/// which nothing is kept in memory.
+	/// </summary>
+	private async Task<string> BuildInPartsAsync(string size)
+	{
+		await SetHandlerAttributeAsync("DATA`PROFILE`CACHEWINDOW", "3600");
+		await SetHandlerAttributeAsync("DATA`PROFILE`PARTSFROM", "0");
+		await SetHandlerAttributeAsync("DATA`PROFILE`PARTSIZE", size);
+		foreach (var state in new[] { "CHARACTERS", "BUILDING", "BUILTAT", "NEXT", "ERROR" })
+			await SetHandlerAttributeAsync($"CACHE`PROFILE`{state}", "");
+		return $"http/characters?test={Guid.NewGuid():N}";
+	}
+
+	private async Task BuildWholeAsync()
+	{
+		await SetHandlerAttributeAsync("DATA`PROFILE`CACHEWINDOW", "0");
+		await SetHandlerAttributeAsync("DATA`PROFILE`PARTSFROM", "500");
+		await SetHandlerAttributeAsync("DATA`PROFILE`PARTSIZE", "100");
+	}
+
+	/// <summary>Waits for the build that a request started to end. Its parts run on the queue.</summary>
+	private async Task BuildEndedAsync()
+	{
+		using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+		while (await HandlerAsync("CACHE`PROFILE`NEXT") is "") await Task.Delay(20, limit.Token);
+	}
+
+	/// <summary>
+	/// A large game's list is built in parts: the first request answers 503 with the seconds to wait, and the finished
+	/// list holds what one built in a single pass does.
+	/// </summary>
+	[Test]
+	[Arguments("1")]
+	[Arguments("3")]
+	[Arguments("1000")]
+	public async Task Characters_InParts_ListTheSameRows(string partSize)
+	{
+		var home = new DBRef(0, null);
+		foreach (var _ in Enumerable.Range(0, 3))
+		{
+			await factory.Services.GetRequiredService<IMediator>().Send(
+				new CreatePlayerCommand(TestIsolationHelpers.GenerateUniqueName("Part, [x]"), "testpass", home, home, 1));
+		}
+
+		var http = factory.CreateHttpClient();
+		var whole = await http.GetStringAsync("http/characters");
+		try
+		{
+			var address = await BuildInPartsAsync(partSize);
+
+			var first = await http.GetAsync(address);
+			await Assert.That((int)first.StatusCode).IsEqualTo(503);
+			await Assert.That(first.Headers.RetryAfter?.Delta).IsEqualTo(TimeSpan.FromSeconds(2));
+
+			await BuildEndedAsync();
+			var built = await http.GetAsync(address);
+			await Assert.That((int)built.StatusCode).IsEqualTo(200);
+			await Assert.That((await built.Content.ReadAsStringAsync()).Trim()).IsEqualTo(whole.Trim());
+		}
+		finally
+		{
+			await BuildWholeAsync();
+		}
+	}
+
+	/// <summary>
+	/// A part that is an error ends the build: without an earlier list the answer is 500 and the error, and with one
+	/// that list is still answered.
+	/// </summary>
+	[Test]
+	public async Task Characters_InParts_AnErrorIsNotListed()
+	{
+		const string broken = "extract(#-1 BROKEN ROW,1,99)";
+		var http = factory.CreateHttpClient();
+		var row = await HandlerAsync("FUN`PROFILE`CHARACTERROW");
+		try
+		{
+			var address = await BuildInPartsAsync("2");
+			await SetHandlerAttributeAsync("FUN`PROFILE`CHARACTERROW", broken);
+			await http.GetAsync(address);
+			await BuildEndedAsync();
+
+			var failed = await http.GetAsync(address);
+			await Assert.That((int)failed.StatusCode).IsEqualTo(500).Because(await failed.Content.ReadAsStringAsync());
+			await Assert.That(await failed.Content.ReadAsStringAsync()).Contains("#-");
+			await Assert.That(await HandlerAsync("CACHE`PROFILE`CHARACTERS")).IsEqualTo("");
+
+			await SetHandlerAttributeAsync("CACHE`PROFILE`CHARACTERS", "[]");
+			await SetHandlerAttributeAsync("CACHE`PROFILE`BUILTAT", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString());
+			var earlier = await http.GetAsync(address);
+			await Assert.That((int)earlier.StatusCode).IsEqualTo(200);
+			await Assert.That((await earlier.Content.ReadAsStringAsync()).Trim()).IsEqualTo("[]");
+		}
+		finally
+		{
+			await SetHandlerAttributeAsync("FUN`PROFILE`CHARACTERROW", row);
+			await BuildWholeAsync();
+		}
+	}
+
+	/// <summary>A list longer than the handler's attributes may hold is not kept, and the answer says why.</summary>
+	[Test]
+	public async Task Characters_InParts_AListTooLongIsAnError()
+	{
+		var http = factory.CreateHttpClient();
+		var row = await HandlerAsync("FUN`PROFILE`CHARACTERROW");
+		try
+		{
+			var address = await BuildInPartsAsync("100");
+			await SetHandlerAttributeAsync("FUN`PROFILE`CHARACTERROW",
+				$"if(strmatch(%0,#1:*),json(string,repeat(x,inc({LimitOptions.DefaultMaxWizardAttributeValueLength}))))");
+			await http.GetAsync(address);
+			await BuildEndedAsync();
+
+			var failed = await http.GetAsync(address);
+			await Assert.That((int)failed.StatusCode).IsEqualTo(500);
+			await Assert.That(await failed.Content.ReadAsStringAsync()).Contains(ErrorMessages.Returns.AttrValueTooLong);
+		}
+		finally
+		{
+			await SetHandlerAttributeAsync("FUN`PROFILE`CHARACTERROW", row);
+			await BuildWholeAsync();
 		}
 	}
 

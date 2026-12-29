@@ -1,7 +1,7 @@
 format: "1.28"
 package: who-where
 title: "+who and +where"
-version: 1.11.1
+version: 1.12.0
 authors: [SharpMUSH]
 description: "+who and +where commands drawn with layout functions. +who lists name, alias, idle, connected, gender and location, by name or by idle, or matching a name; +where groups players under a line per location, or lists them by location or by name."
 license: MIT
@@ -29,9 +29,9 @@ objects:
       # +who: in the order the who-order setting names.
       CMD`WHO: |-
         $+who:@pemit %#=u({{ww_functions}}/FUN`WHO,mwho(),get({{ww_functions}}/DATA`CONFIG`WHO-ORDER),); @dolist/delimit | %q<screen_parts>|-=@pemit %#=u({{ww_functions}}/FUN`PART`DRAW,##)
-      # +who/idle: the least idle first. +who/name: by name.
+      # +who/idle: the least idle first. +who/conn: the longest connected first. +who/name: by name.
       CMD`WHO`SWITCH: |-
-        $+who/*:@assert member(idle name,lcstr(%0))=@pemit %#=notice(WHO,+who has no /%0 switch. +who/idle lists the least idle first%, +who/name by name.,warn); @pemit %#=u({{ww_functions}}/FUN`WHO,mwho(),lcstr(%0),); @dolist/delimit | %q<screen_parts>|-=@pemit %#=u({{ww_functions}}/FUN`PART`DRAW,##)
+        $+who/*:@assert member(idle conn name,lcstr(%0))=@pemit %#=notice(WHO,+who has no /%0 switch. +who/idle lists the least idle first%, +who/conn the longest connected%, +who/name by name.,warn); @pemit %#=u({{ww_functions}}/FUN`WHO,mwho(),lcstr(%0),); @dolist/delimit | %q<screen_parts>|-=@pemit %#=u({{ww_functions}}/FUN`PART`DRAW,##)
       # +who <name>: only the players whose name or alias starts with it.
       CMD`WHO`MATCH: |-
         $+who *:@pemit %#=u({{ww_functions}}/FUN`WHO,mwho(),name,%0); @dolist/delimit | %q<screen_parts>|-=@pemit %#=u({{ww_functions}}/FUN`PART`DRAW,##)
@@ -141,11 +141,11 @@ objects:
       DATA`CONFIG`WHO-ORDER`TYPE: |-
         choice
       DATA`CONFIG`WHO-ORDER`CHOICES: |-
-        name idle
+        name idle conn
       DATA`CONFIG`WHO-ORDER`DEFAULT: |-
         name
       DATA`CONFIG`WHO-ORDER`DESCRIPTION: |-
-        The order +who lists players in. +who/name and +who/idle pick one.
+        The order +who lists players in. +who/name, +who/idle and +who/conn pick one.
       DATA`CONFIG`WHO-ORDER`LABEL: |-
         Bare +who order
       DATA`CONFIG`WHO-ORDER`EXAMPLE: |-
@@ -207,6 +207,11 @@ objects:
         sortkey(%!/FUN`ORDER`IDLE`KEY,sort(%0,namei),n)
       FUN`ORDER`IDLE`KEY: |-
         idle(%0)
+      # %0 players: the longest connected first, and by name among the equal.
+      FUN`ORDER`CONN: |-
+        sortkey(%!/FUN`ORDER`CONN`KEY,sort(%0,namei),n)
+      FUN`ORDER`CONN`KEY: |-
+        sub(0,conn(%0))
       # %0 players, %1 the start of a name: the players whose name or first alias starts with it, ignoring
       # case. Compared as text, so a * or ? in it is a character, not a wildcard.
       FUN`MATCH`PLAYERS: |-
@@ -312,7 +317,8 @@ objects:
         connected, the first letter of their `@sex`, and where they are.
 
         - `+who` lists everyone, by name unless the game has set another order.
-        - `+who/name` lists them by name, and `+who/idle` the least idle first.
+        - `+who/name` lists them by name, and `+who/idle` the least idle first, and
+          `+who/conn` the longest connected first.
         - `+who <name>` lists only the players whose name or alias starts with `<name>`.
 
         A name is drawn muted once its player has been idle an hour, or as long as the game sets. A player who is unfindable, or

@@ -27,7 +27,7 @@
   `<players>` is a list of dbrefs or objids to look for. Only those players are matched; anything in the list that is not a player is skipped. Left out or empty, every player is matched.
 
 - [renderplayers() matching]: whole words, aliases and which name wins
-- [renderplayers() options]: a prefix such as `@`, no aliases and first names
+- [renderplayers() options]: a prefix such as `@`, no aliases, extra names and first names
 - [renderplayers() examples]: linking names in a pose
 
 ## How names are matched
@@ -38,7 +38,7 @@
 
   A name that two players answer to matches neither of them; a shorter name at the same place may match instead.
 
-  A first name (see [renderplayers() options]) is used only when no player has it as a full name, or as an alias when aliases are matched.
+  An extra name (the `names=` option) is used only when none of the players looked for has it as a full name, or as an alias when aliases are matched. A first name (the `first` option) is used only when none of them has it as any of those. See [renderplayers() options].
 
 ## Prefix and options
 
@@ -48,6 +48,7 @@
 
 - `noalias`: match full names only, not aliases.
 - `first`: for a name with a space in it, also match its first word, so `Jim` matches `Jim Bob`. A first word two players share matches neither.
+- `names=<attribute>`: also match the names in that attribute on each player, separated by `|`, as in `Red|Captain Vale`. It needs `<players>`, and skips an attribute you cannot read. Without `<players>` the function returns `#-1 THE NAMES OPTION NEEDS A LIST OF PLAYERS`.
 
 ## Examples
 
@@ -70,6 +71,13 @@ Output: only the executor's own name is a link, every time it is written.
 ```
 
 Output: `@jim, can you help?` with `@jim` in bold, if Jim Bob is a player.
+
+```sharp
+> &NICKNAMES me=Red|Captain Vale
+> think renderplayers(#10/LINK,Red salutes.,0,%#,,names=NICKNAMES)
+```
+
+Output: `Red` is a link to you.
 
 ::: seealso
 - [cmdlink()]

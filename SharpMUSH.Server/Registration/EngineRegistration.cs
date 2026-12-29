@@ -93,6 +93,7 @@ internal static class EngineRegistration
 
 		services.AddSingleton<ILocalizationService, LocalizationService>();
 		services.AddSingleton<IPuppetRelay, PuppetRelay>();
+		services.AddSingleton<IHearFormatService, HearFormatService>();
 		services.AddSingleton<IThrottleService>(sp => new ThrottleService(sp.GetRequiredService<Mediator.IMediator>(),
 			sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
 			sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ThrottleService>>(),
@@ -646,6 +647,12 @@ internal static class EngineRegistration
 				CompactionPercentage = 0.25,
 			}))
 			.AsKeyedServiceByCacheName();
+
+		// The answers @respond/cache keeps, bounded by their size in bytes.
+		services.AddFusionCache(HttpResponseCache.CacheName)
+			.WithMemoryCache(_ => new MemoryCache(new MemoryCacheOptions { SizeLimit = HttpResponseCache.MaxBytes }))
+			.AsKeyedServiceByCacheName();
+		services.AddSingleton<HttpResponseCache>();
 		services.AddQuartz(x =>
 		{
 			x.UseInMemoryStore();

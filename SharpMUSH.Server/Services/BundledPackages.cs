@@ -164,6 +164,10 @@ public static class BundledPackages
 		new("who-where", BundledPackageHandler.None, InstallAtFirstBoot: false, SuggestAtSetup: true),
 		new("who-where-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("who-where-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// Available, not installed: +color is a name a game may already use for its own code. It sets HEARFORMAT on the
+		// Ancestor Player.
+		new("colors", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		new("colors-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +status is a name a game may already use for its own code. A status shows in
 		// who-where's +who.
 		new("status", BundledPackageHandler.None, InstallAtFirstBoot: false),
@@ -177,10 +181,6 @@ public static class BundledPackages
 		new("finger", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("finger-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("finger-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
-		// Available, not installed: +summary is a name a game may already use for its own code.
-		new("summary", BundledPackageHandler.None, InstallAtFirstBoot: false),
-		new("summary-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
-		new("summary-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: case files are private wiki pages for plots behind +casefile; casefiles-scene files
 		// scenes into them and needs the Scene System, and casefiles-app is their portal page.
 		new("casefiles", BundledPackageHandler.Http, InstallAtFirstBoot: false),

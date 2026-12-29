@@ -64,6 +64,14 @@ Object delivery shares prepared output across that object's connections; handle 
 per recipient while sharing undecorated serialization. Handle routes capture and recheck character
 and session around asynchronous preparation and carry the captured session to transport publication.
 
+HEARFORMAT is the reader's side of SPEECHMOD. `NotifyService` asks `HearFormatService` for each connected
+recipient of a said, posed or emitted line, after listeners, puppets and captures have heard the body and
+before the recipient header is added. Channel lines and pages are skipped, since CHATFORMAT and PAGEFORMAT
+already ran. The attribute is found on the reader, their parents or the Ancestor Player, and runs with the
+speaker as enactor; a no-spoof line gives it the reader as enactor and an empty `%<speaker>`. It may use half
+of the time left to the line and at most one second. An error or a timeout leaves the line as it was sent,
+and a line sent from inside a format is not formatted again.
+
 Puppet relay publishes directly, so it invokes the same header formatter at its own publication
 boundary. Puppet NOSPOOF/PARANOID flags force the effective owner header even if the owner lacks
 those flags. Ordering is `Puppet> `, header, body; NS suppression and captured owner-binding checks

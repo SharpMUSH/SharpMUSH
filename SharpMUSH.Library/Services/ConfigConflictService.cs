@@ -28,6 +28,7 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 	private const string NameLength = nameof(LimitOptions.PlayerNameLen);
 	private const string AttributeCount = nameof(LimitOptions.MaxAttributesPerObj);
 	private const string ValueLength = nameof(LimitOptions.MaxAttributeValueLength);
+	private const string WizardValueLength = nameof(LimitOptions.MaxWizardAttributeValueLength);
 	private const string PageRetention = nameof(ChatOptions.PageLogRetentionDays);
 
 	/// <summary>Each checked property's path on <see cref="SharpMUSHOptions"/>, which the portal keys its fields by.</summary>
@@ -37,6 +38,7 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 		[NameLength] = $"{nameof(SharpMUSHOptions.Limit)}.{NameLength}",
 		[AttributeCount] = $"{nameof(SharpMUSHOptions.Limit)}.{AttributeCount}",
 		[ValueLength] = $"{nameof(SharpMUSHOptions.Limit)}.{ValueLength}",
+		[WizardValueLength] = $"{nameof(SharpMUSHOptions.Limit)}.{WizardValueLength}",
 		[PageRetention] = $"{nameof(SharpMUSHOptions.Chat)}.{PageRetention}"
 	};
 
@@ -67,8 +69,10 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 				await PlayersAsync(name => name.Length > proposed.Limit.PlayerNameLen, cancellationToken)),
 			AttributeCount => Report(property, ConfigConflictKind.AttributesPerObject, proposed,
 				await CrowdedObjectsAsync(proposed.Limit.MaxAttributesPerObj, cancellationToken)),
-			ValueLength => Report(property, ConfigConflictKind.AttributeValueLength, proposed,
-				await LongValuesAsync(proposed.Limit.MaxAttributeValueLength, cancellationToken)),
+			ValueLength or WizardValueLength => Report(property, ConfigConflictKind.AttributeValueLength, proposed,
+				await LongValuesAsync(proposed.Limit, property == WizardValueLength
+					? proposed.Limit.MaxWizardAttributeValueLength
+					: proposed.Limit.MaxAttributeValueLength, cancellationToken)),
 			PageRetention => await PageRetentionAsync(proposed, cancellationToken),
 			_ => new NotFound()
 		};
@@ -84,6 +88,7 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 		NameLength => proposed.Limit.PlayerNameLen < current.Limit.PlayerNameLen,
 		AttributeCount => proposed.Limit.MaxAttributesPerObj < current.Limit.MaxAttributesPerObj,
 		ValueLength => proposed.Limit.MaxAttributeValueLength < current.Limit.MaxAttributeValueLength,
+		WizardValueLength => proposed.Limit.MaxWizardAttributeValueLength < current.Limit.MaxWizardAttributeValueLength,
 		PageRetention => proposed.Chat.PageLogRetentionDays != PageLogService.KeepForever
 			&& (current.Chat.PageLogRetentionDays == PageLogService.KeepForever
 				|| proposed.Chat.PageLogRetentionDays < current.Chat.PageLogRetentionDays),
@@ -121,8 +126,11 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 		return found.Result;
 	}
 
-	/// <summary>Every attribute value longer than <paramref name="limit"/> bytes, measured as <see cref="AttributeWriter"/> measures a write.</summary>
-	private async ValueTask<(int Total, List<ConfigConflictExample> Examples)> LongValuesAsync(uint limit,
+	/// <summary>
+	/// Every attribute value longer than <paramref name="limit"/> bytes that a write to its object would refuse, measured
+	/// as <see cref="AttributeWriter"/> measures it: a wizard's objects may hold longer values than <c>max_attribute_value_length</c>.
+	/// </summary>
+	private async ValueTask<(int Total, List<ConfigConflictExample> Examples)> LongValuesAsync(LimitOptions limits, uint limit,
 		CancellationToken cancellationToken)
 	{
 		var found = new Tally();
@@ -134,7 +142,10 @@ public sealed class ConfigConflictService(IMediator mediator, TimeProvider time)
 			{
 				if (attribute.IsUnreadable) continue;
 				var bytes = Encoding.UTF8.GetByteCount(attribute.Value.ToPlainText());
-				if (bytes > limit) found.Add(new ConfigConflictExample(Label(obj), attribute.LongName, bytes));
+				if (bytes > limit && await AttributeValueLimit.IsTooLongAsync(limits, obj, bytes, cancellationToken))
+				{
+					found.Add(new ConfigConflictExample(Label(obj), attribute.LongName, bytes));
+				}
 			}
 		}
 

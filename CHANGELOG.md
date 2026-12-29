@@ -11,6 +11,17 @@ Two version numbers matter:
 
 ### Added
 
+- `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
+  the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
+  every player without one of their own.
+- `+color`, for the colours a player sees names in: choose a colour for one person, for your own name, for whoever is
+  speaking, for everyone else, and for quoted words, in what people around you say, pose and emit. Colours are picked by
+  name, such as `green` or `primary`, and are drawn from your own theme. They change your screen only, and every
+  character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
+  The `colors` package is bundled and not installed by default.
+- A package can name the Ancestor Player as `{{$ancestor_player}}`.
+- `renderplayers()` can also look for names kept in an attribute of each player, such as nicknames, with the option
+  `names=<attribute>`.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
@@ -18,12 +29,27 @@ Two version numbers matter:
   group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
+- `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
+  room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
+  since. `+pot/brief` leaves the summaries out.
+- `+summary` is part of the Scene System now, and `+pot` shows its line beside your name until your next pose or the end
+  of the scene. It is never in the scene's log. Its length limit is `+config scene/summary-length`, and its slot is
+  `scene/summary`. The separate `summary` package is no longer bundled. If your game has it, uninstall `summary-help`
+  and `summary-config`, then `summary`; until then its own `+summary` answers, and `+pot` does not show the line.
+- `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
+  lists the scenes you and that character were both in.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
   `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
   approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
+- `+job`, `+bucket` and `+bb` take more names for what they do: `+job/staffcomment`, `/finished` and `/pending`, `+bbcreate`,
+  `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a bucket's locks
+  (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and `+bucket/revoke` give and take a bucket's role,
+  `+bucket/describe` sets its description, `+bucket/unlock` clears a lock, and `+job/due` reads `8d 5h`.
+- `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes the
+  name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
 - Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
   player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
   without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
@@ -79,14 +105,24 @@ Two version numbers matter:
 - When the game refuses to give or take the approved role, `+app/approve`, `+app/unapprove` and the portal say why: a missing
   permission, a character or role ranked too high, a guarded role, or an account that holds the role. The reviewers are told when
   a character on the waitlist is refused it.
+- `@respond/cache <seconds>` keeps the response of a softcode web page in the server's memory. Everyone who asks for the same
+  address gets it until the time has passed, and the softcode does not run.
+- `max_wizard_attribute_value_length`, an `@config` option: attributes on objects owned by a wizard can hold up to 2 MB.
+  Everyone else's keep the 64 KB limit of `max_attribute_value_length`.
 
 ### Changed
 
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
   role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
+- The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
+  commands run in between, and the last finished list is shown until the next one is ready.
+- The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a
+  game with thousands of them.
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite]` or its player
+  limit.
 - `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
   roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
   an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.

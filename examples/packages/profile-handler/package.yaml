@@ -1,7 +1,7 @@
 format: "1.28"
 package: profile-handler
 title: "Character directory"
-version: 1.5.3
+version: 1.6.0
 authors: [SharpMUSH]
 description: "Read-only character directory, online list, and profile API, served through the HTTP verb routers."
 license: MIT
@@ -115,17 +115,44 @@ objects:
       FUN`PROFILE`KEPTENTRY: |-
         memo(FUN`PROFILE`ENTRY,%0,%1)
 
-      # Seconds a list route's answer is kept in its CACHE`PROFILE`* attribute on this handler. Rows are already kept
-      # by memo(), so this saves the remaining per-player calls; a rename, a role, an image made private, a login or
-      # logout, or a player turning DARK can show this much later. 0 builds the list on every request.
+      # Seconds a list route's answer is kept in the server's memory (@respond/cache) and given to everyone who asks. A
+      # rename, a role, an image made private, a login or logout, or a player turning DARK can show this much later. 0
+      # builds the online list, and a directory of up to DATA`PROFILE`PARTSFROM players, on every request.
       DATA`PROFILE`CACHEWINDOW: |-
         30
-      # A list route's answer: the value of attribute %0 while it is younger than DATA`PROFILE`CACHEWINDOW, else
-      # u(%1) stored there. A list longer than max_attribute_value_length cannot be stored and is built every time.
-      # With function_side_effects off, cache() is disabled, and the list is built every time. An answer that is an
-      # error (json_array() refusing a row) is cleared again, so it is not served for the whole window.
-      FUN`PROFILE`CACHED: |-
-        setq(profile_cached,cache(me,%0,u(%1),v(DATA`PROFILE`CACHEWINDOW)))[cond(strmatch(%q<profile_cached>,#-1 FUNCTION DISABLED),u(%1),strmatch(%q<profile_cached>,#-1*),[attrib_set(me/%0)]%q<profile_cached>,%q<profile_cached>)]
+
+      # ── The directory of a large game ────────────────────────────────────
+      # One queue entry cannot build a row for each of thousands of players: it runs out of function calls or time, and
+      # everyone's commands wait for it. So a game with more than DATA`PROFILE`PARTSFROM players has its list built in
+      # parts of DATA`PROFILE`PARTSIZE players, each a queue entry of its own, and commands run in between. The finished
+      # list is kept in CACHE`PROFILE`CHARACTERS and is what GET`CHARACTERS answers, also while the next one is built.
+      DATA`PROFILE`PARTSFROM: |-
+        500
+      DATA`PROFILE`PARTSIZE: |-
+        100
+      # Starts a build, unless one is running: started since the server did, and less than ten minutes ago. Above 5000
+      # players memo() cannot hold every row at its default size, so the rows are built without it.
+      DO`PROFILE`BUILD: |-
+        @break gt(v(CACHE`PROFILE`BUILDING),max(restartsecs(),sub(secs(),600))); &CACHE`PROFILE`BUILDING me=[secs()]; think setq(profile_players,searchobjid(all,type,player)); @trigger/quiet me/DO`PROFILE`BUILDPART=%q<profile_players>,,[if(gt(words(%q<profile_players>),5000),FUN`PROFILE`ENTRY,FUN`PROFILE`KEPTENTRY)]
+      # One part. %0 = the players left, %1 = the rows so far, without the brackets around them, %2 = the attribute that
+      # builds a row. A part that is an error ends the build and leaves the last finished list as it is.
+      DO`PROFILE`BUILDPART: |-
+        @break not(words(%0))={@include me/DO`PROFILE`BUILT=\[%1\]}; think setq(profile_rows,u(FUN`PROFILE`ROWS,extract(%0,1,v(DATA`PROFILE`PARTSIZE)),%2)); @break strmatch(%q<profile_rows>,#-*)={@include me/DO`PROFILE`BUILDEND=%q<profile_rows>}; @trigger/quiet me/DO`PROFILE`BUILDPART=[extract(%0,inc(v(DATA`PROFILE`PARTSIZE)),words(%0))],[u(FUN`PROFILE`JOIN,%1,mid(%q<profile_rows>,1,sub(strlen(%q<profile_rows>),2)))],%2
+      # Keeps the finished list, %0. One longer than max_wizard_attribute_value_length is not stored, and is an error.
+      # Written with &, since attrib_set() does nothing where function_side_effects is off.
+      DO`PROFILE`BUILT: |-
+        &CACHE`PROFILE`CHARACTERS me=%0; &CACHE`PROFILE`ERROR me=[if(comp(v(CACHE`PROFILE`CHARACTERS),%0),#-1 ATTRIBUTE VALUE TOO LONG)]; @if not(strlen(v(CACHE`PROFILE`ERROR)))=&CACHE`PROFILE`BUILTAT me=[secs()]; @include me/DO`PROFILE`BUILDEND=[v(CACHE`PROFILE`ERROR)]
+      # Ends a build. %0 = its error, or nothing. The next one is due after DATA`PROFILE`CACHEWINDOW seconds, or ten
+      # times as long as this one took if that is longer, so building takes at most a tenth of the game's time.
+      DO`PROFILE`BUILDEND: |-
+        &CACHE`PROFILE`ERROR me=%0; &CACHE`PROFILE`NEXT me=[add(secs(),max(v(DATA`PROFILE`CACHEWINDOW),mul(10,sub(secs(),v(CACHE`PROFILE`BUILDING)))))]; &CACHE`PROFILE`BUILDING me
+      # %0 and %1 with a comma between them, or the one that is not empty.
+      FUN`PROFILE`JOIN: |-
+        %0[if(cand(strlen(%0),strlen(%1)),\,)]%1
+      # The directory rows of the players in %0, as a JSON array. %1 = the attribute that builds a row: FUN`PROFILE`KEPTENTRY
+      # or FUN`PROFILE`ENTRY.
+      FUN`PROFILE`ROWS: |-
+        json_array(iter(%0,u(me/%1,%i0,FUN`PROFILE`CHARACTERVISIBLE),,%r),%r)
 
       # ── Slots ────────────────────────────────────────────────────────────
       # Another package changes the profile by filling one of these slots; uninstalling it takes its
@@ -146,9 +173,13 @@ objects:
       # who EXISTS, not who is connected. For connections see GET`ONLINE. Rows are FUN`PROFILE`CHARACTERROW:
       # {name, objid, created, category, image}.
       GET`CHARACTERS: |-
-        @respond/type application/json; think u(me/FUN`PROFILE`CACHED,CACHE`PROFILE`CHARACTERS,FUN`PROFILE`CHARACTERS)
-      FUN`PROFILE`CHARACTERS: |-
-        json_array(iter(searchobjid(all,type,player),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`CHARACTERVISIBLE),,%r),%r)
+        @respond/type application/json; @break gt(words(setr(profile_players,searchobjid(all,type,player))),v(DATA`PROFILE`PARTSFROM))={@include me/GET`CHARACTERS`LARGE}; @respond/cache [v(DATA`PROFILE`CACHEWINDOW)]; think u(FUN`PROFILE`ROWS,%q<profile_players>,FUN`PROFILE`KEPTENTRY)
+      # The last finished list, and a new build when CACHE`PROFILE`NEXT has passed. The old list is then kept in memory for
+      # five seconds only, so the new one is picked up soon after it is finished. A list more than an hour old
+      # is not answered, since it may show what has been hidden since. Without a list the answer is the error that ended
+      # the last build, or 503 with the seconds to wait before asking again, which the portal does.
+      GET`CHARACTERS`LARGE: |-
+        @if lte(setr(profile_left,sub(v(CACHE`PROFILE`NEXT),secs())),0)=@trigger/quiet me/DO`PROFILE`BUILD; @break cand(not(setr(profile_ready,cand(strlen(v(CACHE`PROFILE`CHARACTERS)),lt(sub(secs(),v(CACHE`PROFILE`BUILTAT)),max(3600,v(DATA`PROFILE`CACHEWINDOW)))))),strlen(v(CACHE`PROFILE`ERROR)))={@respond 500 LIST NOT BUILT; think v(CACHE`PROFILE`ERROR)}; @assert %q<profile_ready>={@respond 503 LIST BEING BUILT; @respond/header Retry-After=2; think \[\]}; @respond/cache [min(v(DATA`PROFILE`CACHEWINDOW),max(5,%q<profile_left>))]; think v(CACHE`PROFILE`CHARACTERS)
       # GET /http/characters/views: the views the packages in the character-views slot offer this reader, a JSON array
       # of {key, label, order, note}. [] when none does.
       GET`CHARACTERS`VIEWS: |-
@@ -171,7 +202,7 @@ objects:
       # answers "who is here", not "how many sockets are open". A redefinition built on lwho()/
       # ports() would reintroduce per-connection rows and make the portal's presence counts wrong.
       GET`ONLINE: |-
-        @respond/type application/json; think u(me/FUN`PROFILE`CACHED,CACHE`PROFILE`ONLINE,FUN`PROFILE`ONLINE)
+        @respond/type application/json; @respond/cache [v(DATA`PROFILE`CACHEWINDOW)]; think u(FUN`PROFILE`ONLINE)
       FUN`PROFILE`ONLINE: |-
         json_array(iter(mwhoid(),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`ONLINEVISIBLE),,%r),%r)
       DATA`TEMPLATE`GET`PROFILE: |-

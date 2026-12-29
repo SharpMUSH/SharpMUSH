@@ -112,7 +112,8 @@ public class AttributeValueRestrictionTests
 		var limit = (int)WebAppFactoryArg.Services.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>()
 			.CurrentValue.Limit.MaxAttributeValueLength;
 		var attr = TestIsolationHelpers.GenerateUniqueName("LONG").ToUpperInvariant();
-		var thing = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "LongSet");
+		var thing = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services,
+			WebAppFactoryArg.Services.GetRequiredService<Mediator.IMediator>(), "LongSet");
 		await CommandAsync($"&{attr} {thing}={new string('x', limit)}");
 
 		await CommandAsync($"&{attr} {thing}={new string('y', limit + 1)}");
@@ -120,6 +121,22 @@ public class AttributeValueRestrictionTests
 		await Assert.That(await FunctionAsync($"strlen(get({thing}/{attr}))")).IsEqualTo(limit.ToString());
 		await Assert.That(await FunctionAsync($"left(get({thing}/{attr}),1)")).IsEqualTo("x");
 		await Assert.That(Told(ErrorMessages.Returns.AttrValueTooLong)).IsTrue();
+	}
+
+	[Test]
+	[Arguments(300_000, true)]
+	[Arguments(300_001, false)]
+	public async Task Set_OnAWizardsObject_TakesMaxWizardAttributeValueLength(int length, bool taken)
+	{
+		using var limit = TestOptionsOverride.Scope(options => options with
+		{
+			Limit = options.Limit with { MaxWizardAttributeValueLength = 300_000 }
+		});
+		var thing = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "LongWizard");
+
+		await CommandAsync($"&LONG {thing}={new string('x', length)}");
+
+		await Assert.That(await FunctionAsync($"strlen(get({thing}/LONG))")).IsEqualTo(taken ? "300000" : "0");
 	}
 
 	[Test]
