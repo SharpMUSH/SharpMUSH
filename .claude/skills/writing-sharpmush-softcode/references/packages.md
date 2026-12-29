@@ -23,7 +23,7 @@ objects:
 ```
 
 - `format:` is the lowest format that has everything the manifest uses. An older server ignores blocks it doesn't know, with a warning.
-- `{{` starts a ref. Write constant JSON as `lit({"title":"left"})`, and `json(object,…)` when a value is computed.
+- `{{` starts a ref. Write a short constant option as `lit({"title":"left"})`. Keep any longer JSON in an attribute of its own and fill it with `json_fill()` ([platform.md](platform.md)).
 - A manifest's `#` comments don't reach the game. Put them in the code (`@@ <text>;` or `@@(<text>)`).
 
 ## Refs
