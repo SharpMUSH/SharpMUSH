@@ -54,4 +54,57 @@ public class DiscordLinkSenderTests
 		await Assert.That(posts.Select(post => $"{post.Speaker}: {post.Content}"))
 			.IsEquivalentTo(new[] { "Ann: one\ntwo", "Bo: three" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
+
+	private sealed class FailsFirst(Action failed) : IDiscordPoster
+	{
+		public List<string> Tried { get; } = [];
+
+		public TaskCompletionSource Posted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task<ulong> PostAsync(DiscordPost post, CancellationToken cancellationToken)
+		{
+			Tried.Add(post.Content);
+			if (Tried.Count == 1)
+			{
+				failed();
+				throw new HttpRequestException("Discord did not answer.");
+			}
+
+			Posted.TrySetResult();
+			return Task.FromResult(1UL);
+		}
+	}
+
+	[Test, Timeout(30_000)]
+	public async Task WhenPostingIsNoLongerAllowed_TheRetryAndTheWaitingLinesAreDropped(CancellationToken cancellationToken)
+	{
+		var options = new DiscordOutboxOptions(Gather: TimeSpan.Zero, BackoffBase: TimeSpan.Zero);
+		var allowed = true;
+		var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var poster = new FailsFirst(() => Volatile.Write(ref allowed, false));
+		var sender = new DiscordLinkSender(poster, new DiscordOutbox(options, new Random(1)), options, new FixedClock(),
+			NullLogger.Instance, mayPost: () =>
+			{
+				if (Volatile.Read(ref allowed))
+				{
+					return true;
+				}
+
+				asked.TrySetResult();
+				return false;
+			});
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+		sender.Send(new OutboundLine("Ann", null, "retried", Now));
+		sender.Send(new OutboundLine("Bo", null, "waiting", Now));
+		var running = sender.RunAsync(stop.Token);
+		await asked.Task.WaitAsync(cancellationToken);
+		Volatile.Write(ref allowed, true);
+		sender.Send(new OutboundLine("Ann", null, "after", Now));
+		await poster.Posted.Task.WaitAsync(cancellationToken);
+		await stop.CancelAsync();
+		await Assert.That(async () => await running).Throws<OperationCanceledException>();
+
+		await Assert.That(poster.Tried).IsEquivalentTo(new[] { "retried", "after" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
 }

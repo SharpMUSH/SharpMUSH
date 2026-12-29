@@ -19,6 +19,12 @@ Two version numbers matter:
   option, as `+bbconfig` does.
 - `+job/finished`, `/old`, `/pending` and `/list` with a job's number show that job.
 - `+help/delete <topic>=<topic>` deletes a topic when the two names are the same.
+- A lock can decide who sees a linked Discord channel: `@discord/restrict <channel id>=<lock>`, `@discord/link <channel
+  id>=<lock>`, or "Who sees it" on the portal's Discord page. Discord members see the channel while one of their
+  characters passes the lock, and nothing is posted there until it is hidden from everyone else.
+- The bot can create Discord channels in a category staff choose, and delete the ones it created: `@discord/category`,
+  `@discord/create <name>[=<lock>]` and `@discord/delete <channel id>=<name>`, or "New channels" on the portal's Discord
+  page. A channel created with a lock is hidden from the start. The bot needs the Manage Channels permission.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
   every player without one of their own.

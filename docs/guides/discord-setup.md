@@ -42,7 +42,7 @@ The bot bridge's `discord.token` is separate from optional **Sign in with Discor
 
 After Discord accepts the token, the portal displays **Add the bot to a server**. `@discord` also prints the invite URL. Use that generated link: it selects the correct application and requests both `bot` and `applications.commands` scopes with the permissions this implementation uses.
 
-Choose your server in Discord's authorization screen and keep the requested permissions. The normal invite requests **View Channels**, **Send Messages**, **Send Messages in Threads**, **Read Message History**, **Manage Messages**, **Manage Webhooks**, **Manage Roles** and **Create Events**. **Ban Members** is additionally required if you enable game-ban mirroring. Administrator permission is unnecessary.
+Choose your server in Discord's authorization screen and keep the requested permissions. The normal invite requests **View Channels**, **Send Messages**, **Send Messages in Threads**, **Read Message History**, **Manage Messages**, **Manage Webhooks**, **Manage Roles** and **Create Events**. **Ban Members** is additionally required if you enable game-ban mirroring, and **Manage Channels** if the bot creates channels (step 6). The link asks for each once you turn that feature on. Administrator permission is unnecessary.
 
 You need **Manage Server** to add the bot. If the server requires two-factor authentication for moderation, enable it on the application's owner account as well. In **Server Settings > Roles**, put the bot's role above the **Linked** role and any roles it must manage. Channel/category overrides must also allow the bot's work; a successful server invite does not override a channel denial.
 
@@ -82,6 +82,29 @@ New links are **Restricted**: only members holding the bot-managed **Linked** ro
 *Representative example: the real channel access controls at a 390-pixel viewport. Each mode applies to one channel.*
 
 `@discord/unlink <channel id>` stops forwarding, removes the webhook and restores the posting-permission bits SharpMUSH changed where safe. The game feed/history remain. If cleanup is refused, the link remains visible with an error so you can fix permissions and retry. **Resume** is for a stopped existing link, not for creating a new one.
+
+### Let the bot create channels
+
+The bot can create Discord channels in one category you choose, link them, and delete them again. Choose the category under **New channels** on the game's Discord page, or list and choose one in the game:
+
+```sharp
+@discord/category
+@discord/category 1234567890123456780
+```
+
+The bot needs **Manage Channels**. A bot already in your server does not have it from the normal invite: give it to the bot's role in **Server Settings > Roles**, or open the invite link again after choosing the category. Then create a channel, with a lock if only some members should see it:
+
+```sharp
+@discord/create navy=role^group-navy
+```
+
+A channel with a lock is hidden from the moment it exists. Discord allows 50 channels in a category; when it is full, the command says so.
+
+To delete a channel the bot created, press **Unlink** and then **Delete on Discord**, or type its ID and name. Discord deletes every message with it and cannot undo that.
+
+```sharp
+@discord/delete 1234567890123456789=navy
+```
 
 ## 7. Link a member and choose a speaker
 

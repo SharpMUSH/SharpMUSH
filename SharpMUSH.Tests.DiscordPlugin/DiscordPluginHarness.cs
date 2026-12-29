@@ -83,17 +83,20 @@ public sealed class DiscordPluginHarness : IAsyncDisposable
 	private readonly LightningDatabase _database;
 	private readonly IHouseLookService _look = Substitute.For<IHouseLookService>();
 	private readonly Action<IServiceCollection>? _configure;
+	private readonly Action<IServiceCollection>? _replace;
 	private readonly FixedClock _clock = new();
 	private ServiceProvider? _owned;
 	private IServiceProvider? _host;
 	private readonly ConcurrentQueue<(DBRef To, string Text)> _told = new();
 	private readonly SemaphoreSlim _toldSignal = new(0);
 
-	private DiscordPluginHarness(string path, LightningDatabase database, Action<IServiceCollection>? configure)
+	private DiscordPluginHarness(string path, LightningDatabase database, Action<IServiceCollection>? configure,
+		Action<IServiceCollection>? replace)
 	{
 		_path = path;
 		_database = database;
 		_configure = configure;
+		_replace = replace;
 
 		var notify = Substitute.For<INotifyService>();
 		notify.Notify(Arg.Any<AnySharpObject>(), Arg.Any<SharpMessage>(), Arg.Any<AnySharpObject?>(), Arg.Any<INotifyService.NotificationType>())
@@ -115,13 +118,16 @@ public sealed class DiscordPluginHarness : IAsyncDisposable
 		Objects[God.Object().Key] = God;
 	}
 
-	public static async Task<DiscordPluginHarness> StartAsync(Action<IServiceCollection>? configure = null)
+	/// <param name="configure">Registers services before the plugin does.</param>
+	/// <param name="replace">Registers services after the plugin, in place of its own.</param>
+	public static async Task<DiscordPluginHarness> StartAsync(Action<IServiceCollection>? configure = null,
+		Action<IServiceCollection>? replace = null)
 	{
 		var path = Path.Join(Path.GetTempPath(), "sharpmush-discord-" + Guid.NewGuid().ToString("N"));
 		var database = new LightningDatabase(NullLogger<LightningDatabase>.Instance,
 			new LightningStoreOptions { Path = path, MapSize = 64L << 20 }, Substitute.For<IPasswordService>(), relations: null);
 		await database.Migrate();
-		return new DiscordPluginHarness(path, database, configure);
+		return new DiscordPluginHarness(path, database, configure, replace);
 	}
 
 	/// <summary>
@@ -149,6 +155,7 @@ public sealed class DiscordPluginHarness : IAsyncDisposable
 		new SharpMUSH.Plugins.Discord.DiscordPlugin().RegisterServices(services);
 		// The plugin mints /link tickets against the system clock; these expire against the harness's.
 		services.AddSingleton(new SharpMUSH.Plugins.Discord.Members.DiscordLinkTickets(_clock));
+		_replace?.Invoke(services);
 	}
 
 	/// <summary>Reads the plugin's services from a host that called <see cref="Register"/>.</summary>
@@ -235,7 +242,14 @@ public sealed class DiscordPluginHarness : IAsyncDisposable
 				return found;
 			}
 
-			await _toldSignal.WaitAsync(cancellation.Token);
+			try
+			{
+				await _toldSignal.WaitAsync(cancellation.Token);
+			}
+			catch (OperationCanceledException)
+			{
+				throw new TimeoutException($"Nobody said '{text}'. Told instead: {string.Join(" | ", ToldTo(who))}");
+			}
 		}
 	}
 

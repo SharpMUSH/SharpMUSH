@@ -41,7 +41,39 @@ public sealed record DiscordChannelView(
 	IReadOnlyList<string>? OpenTo,
 	DateTimeOffset LinkedAt,
 	bool Unrestricted = false,
-	string? PermissionProblem = null);
+	string? PermissionProblem = null)
+{
+	/// <summary>The lock that decides who sees it on Discord, or null when Discord alone decides.</summary>
+	public DiscordChannelLockView? Lock { get; init; }
+
+	/// <summary>Whether the bot created the channel, and so may delete it.</summary>
+	public bool Made { get; init; }
+}
+
+/// <summary>The lock that decides who sees a linked channel on Discord.</summary>
+/// <param name="Applied">Whether the channel is hidden from everyone who does not pass; nothing is posted there until it is.</param>
+/// <param name="Members">How many Discord members the bot lets in.</param>
+/// <param name="Problem">Why the channel does not follow the lock now, or null while it does.</param>
+/// <param name="AlsoSeenBy">Discord roles that see the channel whatever the lock says, or null when the bot cannot tell.</param>
+public sealed record DiscordChannelLockView(string Lock, bool Applied, int Members, string? Problem, IReadOnlyList<string>? AlsoSeenBy);
+
+/// <summary>A category on a server the bot is in.</summary>
+/// <param name="Problem">Why the bot cannot make a channel there, or null when it can.</param>
+public sealed record DiscordCategoryView(string CategoryId, string Name, string GuildName, string? Problem);
+
+/// <summary>Where the bot makes channels (<c>GET api/discord/admin/categories</c>).</summary>
+/// <param name="Chosen">The category's id, or null when the bot makes none.</param>
+public sealed record DiscordCategoriesView(string? Chosen, IReadOnlyList<DiscordCategoryView> Categories);
+
+/// <summary>Chooses where the bot makes channels, or with null stops it (<c>PUT api/discord/admin/categories</c>).</summary>
+public sealed record DiscordCategoryRequest(string? CategoryId);
+
+/// <summary>Makes a Discord channel and links it (<c>POST api/discord/admin/channels/made</c>).</summary>
+/// <param name="Lock">Who sees it on Discord, or null for everyone who sees the category.</param>
+public sealed record DiscordMakeChannelRequest(string Name, string? Lock = null);
+
+/// <summary>Sets who sees a linked channel on Discord (<c>PUT api/discord/admin/channels/{id}/lock</c>).</summary>
+public sealed record DiscordChannelLockRequest(string Lock);
 
 /// <summary>A text channel the bot can see, to link (<c>GET api/discord/admin/channels/available</c>).</summary>
 /// <param name="Missing">The permissions a link needs there that the bot lacks.</param>
