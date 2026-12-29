@@ -13,12 +13,13 @@ namespace SharpMUSH.Plugins.Discord.Commands;
 public static class DiscordFunctions
 {
 	/// <summary>
-	/// <c>discordlink(&lt;channel id&gt;)</c>: <c>restricted</c> or <c>unrestricted</c> for a linked Discord channel,
-	/// <c>#-1 NO SUCH LINK</c> for one that is not. Needs <c>discord.admin</c>, as <c>@discord</c> does.
+	/// <c>discordlink(&lt;channel id&gt;[, &lt;fact&gt;])</c>: one fact about a linked Discord channel, <c>access</c> unless
+	/// named: <c>locked</c>, <c>restricted</c> or <c>unrestricted</c>. <c>#-1 NO SUCH LINK</c> for a channel that is not
+	/// linked. Needs <c>discord.admin</c>, as <c>@discord</c> does.
 	/// </summary>
-	[SharpFunction(Name = "discordlink", MinArgs = 1, MaxArgs = 1,
+	[SharpFunction(Name = "discordlink", MinArgs = 1, MaxArgs = 2,
 		Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
-		ParameterNames = ["channel id"])]
+		ParameterNames = ["channel id", "fact"])]
 	public static async ValueTask<CallState> DiscordLink(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var services = parser.ServiceProvider;
@@ -34,11 +35,27 @@ public static class DiscordFunctions
 			return new CallState("#-1 INVALID CHANNEL ID");
 		}
 
-		return services.GetRequiredService<IDiscordLinkStore>().Get(channelId) switch
+		if (services.GetRequiredService<IDiscordLinkStore>().Get(channelId) is not { } link)
 		{
-			{ Unrestricted: true } => new CallState("unrestricted"),
-			{ } => new CallState("restricted"),
-			null => new CallState("#-1 NO SUCH LINK"),
-		};
+			return new CallState("#-1 NO SUCH LINK");
+		}
+
+		var fact = parser.CurrentState.ArgumentList.GetValueOrDefault(1)?.Message?.ToPlainText().Trim().ToLowerInvariant();
+		return new CallState(fact switch
+		{
+			null or "" or "access" => link switch
+			{
+				{ Key: not null } => "locked",
+				{ Unrestricted: true } => "unrestricted",
+				_ => "restricted",
+			},
+			"name" => link.ChannelName,
+			"server" => link.GuildName,
+			"lock" => link.Key?.Lock ?? "",
+			"members" => link.Key?.Granted.Count.ToString(CultureInfo.InvariantCulture) ?? "",
+			"created" => link.Made ? "1" : "0",
+			"problem" => link.Fault?.Reason ?? link.Key?.Problem ?? link.PermissionProblem ?? "",
+			_ => "#-1 INVALID FACT",
+		});
 	}
 }

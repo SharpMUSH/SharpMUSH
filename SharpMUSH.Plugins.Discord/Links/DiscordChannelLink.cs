@@ -13,6 +13,8 @@ namespace SharpMUSH.Plugins.Discord.Links;
 /// <param name="LinkedAt">When it was linked.</param>
 /// <param name="LinkedBy">Who linked it, by objid.</param>
 /// <param name="Fault">Why the link stopped, until an admin resumes it; null while it posts.</param>
+/// <param name="Key">The lock that decides who sees the channel on Discord, or null when Discord alone decides.</param>
+/// <param name="Made">Whether the bot made the channel, and so may delete it.</param>
 public sealed record DiscordChannelLink(
 	ulong ChannelId,
 	ulong GuildId,
@@ -25,7 +27,9 @@ public sealed record DiscordChannelLink(
 	bool Unrestricted = false,
 	SharpMUSH.Plugins.Discord.Members.DiscordGateSnapshot? GateSnapshot = null,
 	string? PermissionProblem = null,
-	bool PermissionHistoryKnown = false)
+	bool PermissionHistoryKnown = false,
+	SharpMUSH.Plugins.Discord.Members.DiscordChannelKey? Key = null,
+	bool Made = false)
 {
 	/// <summary>The feed kind every linked channel's feed belongs to.</summary>
 	public const string FeedKind = "discord";

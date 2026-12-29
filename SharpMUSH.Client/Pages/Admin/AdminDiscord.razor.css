@@ -129,6 +129,34 @@
 	color: var(--danger);
 }
 
+.adm-discord-lock-form {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-3);
+	flex-wrap: wrap;
+	margin-top: var(--space-2);
+}
+
+.adm-discord-lock-form ::deep .adm-discord-field {
+	flex: 1 1 260px;
+	min-width: 0;
+	margin: 0;
+}
+
+::deep .adm-discord-categories {
+	padding: var(--space-3) var(--space-5);
+}
+
+::deep .adm-discord-categories .mud-radio-group {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-2);
+}
+
+::deep .adm-discord-category-problem {
+	display: block;
+}
+
 .adm-discord-missing {
 	margin-left: 6px;
 	font-size: var(--text-sm);
@@ -157,6 +185,11 @@
 	flex-wrap: wrap;
 }
 
+/* the hint under Lock would push the other fields down */
+.adm-discord-make-form {
+	align-items: flex-start;
+}
+
 .adm-discord-form ::deep .adm-discord-field {
 	flex: 1 1 200px;
 	min-width: 0;
@@ -181,6 +214,10 @@
 
 	.adm-discord-form {
 		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.adm-discord-make-form {
 		align-items: stretch;
 	}
 

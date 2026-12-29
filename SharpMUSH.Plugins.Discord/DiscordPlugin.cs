@@ -48,6 +48,7 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 		services.AddSingleton(Token);
 		services.AddSingleton<DiscordGatewayService>();
 		services.AddHostedService(provider => provider.GetRequiredService<DiscordGatewayService>());
+		services.AddSingleton<IDiscordWebhooks>(provider => provider.GetRequiredService<DiscordGatewayService>());
 		services.AddSingleton<IDiscordLinkStore, LightningDiscordLinkStore>();
 		services.AddSingleton<DiscordMessages>();
 		services.AddSingleton<IDiscordMessages>(provider => provider.GetRequiredService<DiscordMessages>());
@@ -58,12 +59,12 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 		{
 			var secrets = provider.GetRequiredService<ISecretStore>();
 			return new DiscordRelay(provider.GetRequiredService<IDiscordLinkStore>(), secrets,
-				provider.GetRequiredService<DiscordGatewayService>(), provider.GetRequiredService<IDiscordMessagePairs>(),
+				provider.GetRequiredService<IDiscordWebhooks>(), provider.GetRequiredService<IDiscordMessagePairs>(),
 				provider.GetRequiredService<IDiscordMessages>(),
 				link => new DiscordWebhookPoster(link.ChannelId, link.WebhookId, secrets),
 				new DiscordOutboxOptions(), TimeProvider.System, provider.GetRequiredService<ILogger<DiscordRelay>>(),
 				provider.GetRequiredService<IDiscordChannelGate>(), provider.GetRequiredService<DiscordLinkMutationGate>(),
-				provider.GetRequiredService<IDiscordAvatars>());
+				provider.GetRequiredService<IDiscordAvatars>(), provider.GetRequiredService<IDiscordChannels>());
 		});
 		services.AddSingleton<IFeedLineListener>(provider => provider.GetRequiredService<DiscordRelay>());
 		services.AddHostedService(provider => provider.GetRequiredService<DiscordRelay>());
@@ -75,7 +76,8 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 		services.AddSingleton<IDiscordStandings, DiscordStandings>();
 		services.AddSingleton<DiscordLinkedRole>();
 		services.AddSingleton<IDiscordLinkedRole>(provider => new DiscordLinkedMember(
-			provider.GetRequiredService<DiscordLinkedRole>(), provider.GetRequiredService<DiscordRoleSync>()));
+			provider.GetRequiredService<DiscordLinkedRole>(), provider.GetRequiredService<DiscordRoleSync>(),
+			provider.GetRequiredService<DiscordChannelKeys>()));
 		services.AddSingleton(provider => new DiscordAccounts(provider.GetRequiredService<IDiscordAccountStore>(),
 			provider.GetRequiredService<IDiscordSpeakerStore>(), provider.GetRequiredService<DiscordLinkTickets>(),
 			provider.GetRequiredService<IAccountService>(), provider.GetRequiredService<IDiscordLinkedRole>(), TimeProvider.System,
@@ -84,6 +86,17 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 		services.AddSingleton<DiscordLinkMutationGate>();
 		services.AddSingleton<IDiscordPermissionChannels>(provider => provider.GetRequiredService<DiscordLinkedRole>());
 		services.AddSingleton<IDiscordChannelGate, DiscordChannelAccess>();
+		services.AddSingleton<DiscordChannels>();
+		services.AddSingleton<IDiscordChannels>(provider => provider.GetRequiredService<DiscordChannels>());
+		services.AddSingleton<IDiscordClientHandler>(provider => provider.GetRequiredService<DiscordChannels>());
+		services.AddSingleton<IDiscordKeyCheck, DiscordKeyCheck>();
+		services.AddSingleton(provider => new DiscordChannelKeys(provider.GetRequiredService<IDiscordLinkStore>(),
+			provider.GetRequiredService<IDiscordAccountStore>(), provider.GetRequiredService<IDiscordChannels>(),
+			provider.GetRequiredService<IDiscordKeyCheck>(), provider.GetRequiredService<DiscordLinkMutationGate>(), TimeProvider.System,
+			provider.GetRequiredService<ILogger<DiscordChannelKeys>>()));
+		services.AddSingleton<IDiscordClientHandler>(provider => provider.GetRequiredService<DiscordChannelKeys>());
+		services.AddSingleton<IAccountChangeListener>(provider => provider.GetRequiredService<DiscordChannelKeys>());
+		services.AddHostedService(provider => provider.GetRequiredService<DiscordChannelKeys>());
 		services.AddSingleton<IDiscordClientHandler, DiscordChannelAccessReconciler>();
 		services.AddSingleton<DiscordSlashCommands>();
 		services.AddSingleton<IDiscordClientHandler>(provider => provider.GetRequiredService<DiscordLinkedRole>());

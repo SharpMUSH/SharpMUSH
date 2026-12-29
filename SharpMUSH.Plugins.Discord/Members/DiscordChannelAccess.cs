@@ -22,18 +22,53 @@ public sealed record DiscordGateRole(ulong RoleId, PermValue Messages, PermValue
 public sealed record DiscordGateSnapshot(DiscordGateRole Everyone, DiscordGateRole Linked);
 
 /// <summary>Persists undo information before touching Discord; retrying restores only values still owned by the bot.</summary>
-public sealed class DiscordChannelAccess(IDiscordLinkStore links, IDiscordPermissionChannels channels, DiscordLinkMutationGate? mutations = null) : IDiscordChannelGate
+public sealed class DiscordChannelAccess(IDiscordLinkStore links, IDiscordPermissionChannels channels, DiscordLinkMutationGate? mutations = null, DiscordChannelKeys? keys = null) : IDiscordChannelGate
 {
 	private readonly DiscordLinkMutationGate changing = mutations ?? new();
 	public IReadOnlyList<string>? OpenTo(ulong channelId) => channels.OpenTo(channelId);
-	public Task<string?> GateAsync(ulong channelId, CancellationToken cancellationToken) => SetUnrestrictedAsync(channelId, false, cancellationToken);
+	public Task<string?> GateAsync(ulong channelId, CancellationToken cancellationToken)
+		=> changing.RunAsync(async () => await ChangeAsync(channelId, false, cancellationToken) ?? await HideAsync(channelId, cancellationToken), cancellationToken);
+
+	public Task<string?> KeyAsync(ulong channelId, string lockText, string holder, CancellationToken cancellationToken)
+		=> changing.RunAsync(async () =>
+		{
+			// Stored before Discord is asked: until the channel is hidden, its key says so and no line is posted there.
+			var link = await links.UpdateAsync(channelId, current => current with
+			{
+				Unrestricted = false,
+				Key = current.Key is { } old
+					? old with { Lock = lockText, Holder = holder, Applied = false, Problem = null }
+					: new DiscordChannelKey(lockText, holder),
+			}, cancellationToken);
+			return link is null ? "That channel is not linked." : await GateAsync(channelId, cancellationToken);
+		}, cancellationToken);
+
 	public Task<string?> SetUnrestrictedAsync(ulong channelId, bool unrestricted, CancellationToken cancellationToken)
-		=> ChangeAsync(channelId, unrestricted, cancellationToken);
-	public Task<string?> RestoreAsync(ulong channelId, CancellationToken cancellationToken) => ChangeAsync(channelId, null, cancellationToken);
+		=> ReleaseAndChangeAsync(channelId, unrestricted, cancellationToken);
+
+	public Task<string?> RestoreAsync(ulong channelId, CancellationToken cancellationToken)
+		=> ReleaseAndChangeAsync(channelId, null, cancellationToken);
 
 	public Task<string?> ReconcileAsync(ulong channelId, CancellationToken ct)
-		=> changing.RunAsync<string?>(() => links.Get(channelId) is { } current
-			? ChangeAsync(channelId, current.Unrestricted, ct) : Task.FromResult<string?>("That channel is not linked."), ct);
+		=> changing.RunAsync<string?>(async () => links.Get(channelId) is { } current
+			? await ChangeAsync(channelId, current.Unrestricted, ct) ?? await HideAsync(channelId, ct)
+			: "That channel is not linked.", ct);
+
+	private async Task<string?> HideAsync(ulong channelId, CancellationToken ct)
+	{
+		if (keys is null || links.Get(channelId)?.Key is null)
+		{
+			return null;
+		}
+
+		var problem = await keys.HideAsync(channelId, ct);
+		keys.PassSoon(channelId);
+		return problem;
+	}
+
+	private Task<string?> ReleaseAndChangeAsync(ulong channelId, bool? unrestricted, CancellationToken ct)
+		=> changing.RunAsync(async () => (keys is null ? null : await keys.ReleaseAsync(channelId, ct))
+			?? await ChangeAsync(channelId, unrestricted, ct), ct);
 
 	private Task<string?> ChangeAsync(ulong channelId, bool? unrestricted, CancellationToken ct)
 		=> changing.RunAsync<string?>(async () =>
