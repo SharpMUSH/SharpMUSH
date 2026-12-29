@@ -397,6 +397,13 @@ objects:
         value: |-
           if(u(%!/FUN`REACH`MAY,%0,%1),filterbool(%!/FUN`REACH`MAY,remove(u(%!/FUN`TOGETHER,%0),objid(%0)),,,%1))
         flags: [funsyntax]
+      # %0 a player watched with their alts, %1 a watcher: the alts the watcher follows. When it is the account that
+      # watches them, only those who let the character who added the player through as well, since a page lock that
+      # keeps that character out keeps out the whole account.
+      FUN`REACH`FOLLOWED:
+        value: |-
+          if(member(get({{store}}/WATCH`[u(%!/FUN`PLAYER`KEY,%1)]`ALTS),objid(%0)),u(%!/FUN`REACH`OTHERS,%0,%1),setinter(u(%!/FUN`REACH`OTHERS,%0,%1),u(%!/FUN`REACH`OTHERS,%0,u(%!/FUN`ACCOUNT`ADDER,u(%!/FUN`ACCOUNT`OF,%1),u(%!/FUN`PLAYER`KEY,%0)))))
+        flags: [funsyntax]
       # %0 a player's key, %1 their account key: those they watch with their alts. Nobody when no package says who
       # is whose alt.
       FUN`REACH`MARKED:
@@ -411,7 +418,7 @@ objects:
           setqm(watch_account_list,u(%!/FUN`ACCOUNT`LIST,u(%!/FUN`ACCOUNT`OF,%0)),
           watch_direct,setunion(u(%!/FUN`WATCH`LIST,u(%!/FUN`PLAYER`KEY,%0)),%q<watch_account_list>),
           watch_marked,u(%!/FUN`REACH`MARKED,u(%!/FUN`PLAYER`KEY,%0),u(%!/FUN`ACCOUNT`OF,%0)),
-          watch_through,squish(iter(%q<watch_marked>,iter(setdiff(u(%!/FUN`REACH`OTHERS,%i0,%0),%q<watch_direct>),%i0~%i1))),
+          watch_through,squish(iter(%q<watch_marked>,iter(setdiff(u(%!/FUN`REACH`FOLLOWED,%i0,%0),%q<watch_direct>),%i0~%i1))),
           watch_list,remove(setunion(%q<watch_direct>,iter(%q<watch_through>,before(%i0,~))),objid(%0)))
         flags: [funsyntax]
       # %0 an objid, after FUN`REACH`SET: the player whose alt they are watched as, or nothing.
@@ -476,7 +483,7 @@ objects:
       # +watch/accadd <player>: every character on the account watches them.
       INC`WATCH`ACCADD:
         value: |-
-          @include %!/INC`WATCH`NEED`ACCOUNT; @include %!/INC`WATCH`NEED`TARGET; @assert comp(u(%!/FUN`ACCOUNT`OF,%q<watch_target>),%q<viewer_account>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] is on your own account.,warn); @break u(%!/FUN`ACCOUNT`HOLDS,%q<viewer_account>,%q<watch_target_key>)=@pemit %#=notice(WATCH,Your account already watches [name(%q<watch_target>)].,warn); @assert u(%!/FUN`WATCH`SHOWN,%q<watch_target>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] does not allow being watched.,warn); @assert lt(words(u(%!/FUN`ACCOUNT`KEYS,%q<viewer_account>)),get(%!/DATA`CONFIG`MAX))=@pemit %#=notice(WATCH,Your account watches [get(%!/DATA`CONFIG`MAX)] people%, as many as it can. +%q<cmd_word>/accdel <name> makes room.,warn); @assert u(%!/FUN`ROOM,7)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`WATCH`ACCADD`WRITE; @pemit %#=notice(WATCH,Every character on your account watches [name(%q<watch_target>)] now. Their +%q<cmd_word>/watchers names only [name(%#)].[u(%!/FUN`HINT,ADD,%q<watch_target>)],ok)
+          @include %!/INC`WATCH`NEED`ACCOUNT; @include %!/INC`WATCH`NEED`TARGET; @assert comp(u(%!/FUN`ACCOUNT`OF,%q<watch_target>),%q<viewer_account>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] is on your own account.,warn); @break u(%!/FUN`ACCOUNT`HOLDS,%q<viewer_account>,%q<watch_target_key>)=@pemit %#=notice(WATCH,Your account already watches [name(%q<watch_target>)].,warn); @assert u(%!/FUN`WATCH`SHOWN,%q<watch_target>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] does not allow being watched.,warn); @assert lt(words(u(%!/FUN`ACCOUNT`LIST,%q<viewer_account>)),get(%!/DATA`CONFIG`MAX))=@pemit %#=notice(WATCH,Your account watches [get(%!/DATA`CONFIG`MAX)] people%, as many as it can. +%q<cmd_word>/accdel <name> makes room.,warn); @assert u(%!/FUN`ROOM,7)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`WATCH`ACCADD`WRITE; @pemit %#=notice(WATCH,Every character on your account watches [name(%q<watch_target>)] now. Their +%q<cmd_word>/watchers names only [name(%#)].[u(%!/FUN`HINT,ADD,%q<watch_target>)],ok)
         flags: [cmdsyntax]
       # Moves %q<watch_target> from %#'s own list, when they are on it, to the account's.
       INC`WATCH`ACCADD`WRITE:
@@ -500,7 +507,7 @@ objects:
       # The checks stop only the braces they run in, so the second @assert stops the rest when one of them refused.
       INC`WATCH`TOGETHER`ON:
         value: |-
-          @break member(%q<watch_marked>,%q<watch_target>)=@pemit %#=notice(WATCH,You already watch [name(%q<watch_target>)] and their alts.,warn); @if not(cor(%q<watch_by_account>,member(get({{store}}/WATCH`%q<viewer_key>`LIST),%q<watch_target>)))={@include %!/INC`WATCH`ADD`CHECK; @include %!/INC`WATCH`ADD`WRITE}; @assert cor(%q<watch_by_account>,member(get({{store}}/WATCH`%q<viewer_key>`LIST),%q<watch_target>)); @assert u(%!/FUN`ROOM,1)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @if %q<watch_by_account>={&ACCOUNT`%q<viewer_account>`WATCH`%q<watch_target_key>`ALTS {{store}}=1},{&WATCH`%q<viewer_key>`ALTS {{store}}=setunion(get({{store}}/WATCH`%q<viewer_key>`ALTS),%q<watch_target>)}; @pemit %#=notice(WATCH,u(%!/FUN`DISPLAY`TOGETHER,%q<watch_target>,remove(u(%!/FUN`REACH`OTHERS,%q<watch_target>,%#),%q<viewer_objid>)),ok)
+          @break member(%q<watch_marked>,%q<watch_target>)=@pemit %#=notice(WATCH,You already watch [name(%q<watch_target>)] and their alts.,warn); @if not(cor(%q<watch_by_account>,member(get({{store}}/WATCH`%q<viewer_key>`LIST),%q<watch_target>)))={@include %!/INC`WATCH`ADD`CHECK; @include %!/INC`WATCH`ADD`WRITE}; @assert cor(%q<watch_by_account>,member(get({{store}}/WATCH`%q<viewer_key>`LIST),%q<watch_target>)); @assert u(%!/FUN`ROOM,1)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @if %q<watch_by_account>={&ACCOUNT`%q<viewer_account>`WATCH`%q<watch_target_key>`ALTS {{store}}=1},{&WATCH`%q<viewer_key>`ALTS {{store}}=setunion(get({{store}}/WATCH`%q<viewer_key>`ALTS),%q<watch_target>)}; @pemit %#=notice(WATCH,u(%!/FUN`DISPLAY`TOGETHER,%q<watch_target>,remove(u(%!/FUN`REACH`FOLLOWED,%q<watch_target>,%#),%q<viewer_objid>)),ok)
         flags: [cmdsyntax]
       INC`WATCH`TOGETHER`OFF:
         value: |-
@@ -632,13 +639,13 @@ objects:
           @assert get({{store}}/WATCH`%q<viewer_key>`MUTE)=@pemit %#=notice(WATCH,You already hear of the people you watch.,warn); &WATCH`%q<viewer_key>`MUTE {{store}}; @pemit %#=notice(WATCH,You hear when the people you watch connect and leave again.,ok)
         flags: [cmdsyntax]
       # ---- who is told ------------------------------------------------------------
-      # %0 a player, %1 ALTS for only those who watch their alts too: the connected characters told of them, as
-      # dbrefs. Those who watch them, and every character on an account that does, less the ones who muted their
-      # list or whom the player's page lock keeps out. A lock that keeps out the character who added the player to an
-      # account's list keeps out the whole account.
+      # %0 a player, %1 ALTS for only those who watch their alts too, %2 the alt of %0 who connected or left, when it was
+      # not %0: the connected characters to tell, as dbrefs. Those who watch %0, and every character on an account that
+      # does, less the ones who muted their list or whom %0's page lock keeps out. When %0's or %2's lock keeps out the
+      # character who added %0 to an account's list, it keeps out the whole account.
       FUN`HEARERS`OF:
         value: |-
-          setq(hearers_key,u(%!/FUN`PLAYER`KEY,%0))[filterbool(%!/FUN`WATCH`HEARS,u(%!/FUN`WATCH`CONNECTED,setunion(if(strlen(%1),filterbool(%!/FUN`HEARERS`MARKED,get({{store}}/WATCH`%q<hearers_key>`BY),,,%0),get({{store}}/WATCH`%q<hearers_key>`BY)),iter(u(%!/FUN`ACCOUNT`WATCHING,%q<hearers_key>),if(cand(cor(not(strlen(%1)),get({{store}}/ACCOUNT`%i0`WATCH`%q<hearers_key>`ALTS)),elock(%0/page,u(%!/FUN`ACCOUNT`ADDER,%i0,%q<hearers_key>))),accountchars(u(%!/FUN`ACCOUNT`ADDER,%i0,%q<hearers_key>)))))),,,%0)]
+          setq(hearers_key,u(%!/FUN`PLAYER`KEY,%0))[filterbool(%!/FUN`WATCH`HEARS,u(%!/FUN`WATCH`CONNECTED,setunion(if(strlen(%1),filterbool(%!/FUN`HEARERS`MARKED,get({{store}}/WATCH`%q<hearers_key>`BY),,,%0),get({{store}}/WATCH`%q<hearers_key>`BY)),iter(u(%!/FUN`ACCOUNT`WATCHING,%q<hearers_key>),if(cand(cor(not(strlen(%1)),get({{store}}/ACCOUNT`%i0`WATCH`%q<hearers_key>`ALTS)),elock(%0/page,u(%!/FUN`ACCOUNT`ADDER,%i0,%q<hearers_key>)),elock([firstof(%2,%0)]/page,u(%!/FUN`ACCOUNT`ADDER,%i0,%q<hearers_key>))),accountchars(u(%!/FUN`ACCOUNT`ADDER,%i0,%q<hearers_key>)))))),,,%0)]
         flags: [funsyntax]
       # %0 a watcher, %1 a player: 1 when the watcher watches the player's alts too.
       FUN`HEARERS`MARKED:
@@ -649,7 +656,7 @@ objects:
       # each <hearer>~<whose alt>. Both characters' page locks must let the hearer through, and neither may be hidden.
       FUN`HEARERS`THROUGH:
         value: |-
-          iter(remove(u(%!/FUN`TOGETHER,%0),objid(%0)),if(u(%!/FUN`WATCH`SHOWN,%i0),iter(filterbool(%!/FUN`WATCH`HEARS,u(%!/FUN`HEARERS`OF,%i0,ALTS),,,%0),%i0~%i1)))
+          iter(remove(u(%!/FUN`TOGETHER,%0),objid(%0)),if(u(%!/FUN`WATCH`SHOWN,%i0),iter(filterbool(%!/FUN`WATCH`HEARS,u(%!/FUN`HEARERS`OF,%i0,ALTS,%0),,,%0),%i0~%i1)))
         flags: [funsyntax]
       # %0 a player. Sets hear_direct (those told who watch them), hear_through and hear_alts (those told only because
       # they watch an alt of theirs).

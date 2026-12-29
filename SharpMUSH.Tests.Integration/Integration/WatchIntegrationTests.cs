@@ -448,6 +448,16 @@ public class WatchIntegrationTests
 			await Assert.That(await As(ann, "+watch/watchers")).Contains(boAlt.Name).And.DoesNotContain(bo.Name);
 			await Assert.That(await As(boAlt, $"+watch/accdel {ann.Name}")).Contains($"Your account no longer watches {ann.Name}.");
 			await Assert.That(await As(boAlt, $"+watch/accdel {ann.Name}")).Contains($"Your account does not watch {ann.Name}.");
+
+			// Someone destroyed takes no place on a full list.
+			var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("watch");
+			await God($"&DATA`CONFIG`MAX {objects.First(o => o.Ref == "watch").Objid}=1");
+			await As(boAlt, $"+watch/accadd {loner.Name}");
+			await Assert.That(await As(boAlt, $"+watch/accadd {ann.Name}")).Contains("Your account watches 1 people, as many as it can.");
+			await Disconnect(loner);
+			await God($"@nuke #{loner.DbRef.Number}");
+			await God($"@nuke #{loner.DbRef.Number}");
+			await Assert.That(await As(boAlt, $"+watch/accadd {ann.Name}")).Contains($"Every character on your account watches {ann.Name} now.");
 		}
 		finally
 		{
@@ -577,16 +587,31 @@ public class WatchIntegrationTests
 			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(2);
 			await As(bo, $"+watch/del {brand.Name}");
 
+			// On an account's list, Brand's lock against the character who added Ann keeps out the whole account.
+			var dee = await Player("PaDee");
+			var deeAlt = await Player("PaAltOfDee");
+			await Account(dee, deeAlt);
+			await As(dee, $"+watch/accadd {ann.Name}");
+			await As(dee, $"+watch/alts {ann.Name}");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(deeAlt, $"{brand.Name} has connected.")).Count().IsEqualTo(1);
+			await Assert.That(await As(deeAlt, "+watch")).Contains(brand.Name);
+			await As(brand, $"@lock/page me=!#{dee.DbRef.Number}");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(deeAlt, $"{brand.Name} has connected.")).Count().IsEqualTo(1);
+			await Assert.That(await As(deeAlt, "+watch")).Contains(ann.Name).And.DoesNotContain(brand.Name);
+			await God($"@unlock/page #{brand.DbRef.Number}");
+
 			// In a group of her own, she is not followed through Ann.
 			await As(ann, $"+alts/group {brand.Name}=2");
 			brand = await Reconnect(brand);
-			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(2);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(4);
 			await As(ann, $"+alts/group {brand.Name}=1");
 
 			// Private again, she is on her own again; and off, only she is watched.
 			await As(ann, "+alts/public off");
 			brand = await Reconnect(brand);
-			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(2);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(4);
 			await Assert.That(await As(bo, "+watch")).DoesNotContain(brand.Name);
 			await As(ann, "+alts/public on");
 			await Assert.That(await As(bo, $"+watch/alts {ann.Name}=off")).Contains($"You watch only {ann.Name} now");
