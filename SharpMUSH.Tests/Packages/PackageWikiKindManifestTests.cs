@@ -344,6 +344,19 @@ public class PackageWikiKindManifestTests
 	}
 
 	[Test]
+	public async Task APackageListsAtMost100Images()
+	{
+		string Images(int count) => Header() + "\n" + Pages + "\nimages:\n"
+			+ string.Concat(Enumerable.Range(1, count).Select(n => $"  - images/{n}.webp\n"));
+
+		var full = Parse(Images(100)).Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(full.WikiImages.Count).IsEqualTo(100);
+
+		await Assert.That(Errors(Images(101)).Any(e => e.Path == "images"
+			&& e.Message == "A package lists at most 100 pictures; this one lists 101.")).IsTrue();
+	}
+
+	[Test]
 	public async Task ImagesPointPagesAndSettingsAtWhereTheGameServesThem()
 	{
 		var manifest = Parse(Header() + """

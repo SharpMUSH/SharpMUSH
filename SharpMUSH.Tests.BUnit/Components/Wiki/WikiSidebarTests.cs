@@ -75,6 +75,8 @@ public class WikiSidebarTests : TrackingBunitContext
 		await Assert.That(rows[0].QuerySelector(".kit-row-count")!.TextContent).IsEqualTo("2");
 		await Assert.That(rows[0].QuerySelector("img.kit-row-img")!.GetAttribute("src")).IsEqualTo("/api/wiki-assets/a/intro.jpg");
 		await Assert.That(rows[1].GetAttribute("href")).StartsWith("/wiki/category/lore?");
+		await Assert.That(rows[1].QuerySelector("img.kit-row-img")!.GetAttribute("src")).IsEqualTo("/api/wiki-assets/c/lore.png")
+			.Because("a category whose own page has an image shows that one, as its card on the wiki home does");
 		await Assert.That(cut.Find(".wiki-side-members[href='/wiki/collections/game?category=lore']")).IsNotNull();
 		await Assert.That(rows.Any(r => r.TextContent.Contains("Uncategorized"))).IsFalse();
 	}

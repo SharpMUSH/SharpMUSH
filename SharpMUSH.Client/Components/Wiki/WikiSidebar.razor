@@ -58,7 +58,7 @@
                 var route = WikiJourneyLinks.Collection(WikiBrowseState.FromUri(Nav.Uri, navigation.Collection) with { Category = category.Key, Skip = 0 });
                 var introduction = WikiJourneyLinks.Article(WikiCategories.Route(category.Key), _returnState, membersCollection: navigation.Collection, locale: _locale);
                 <div class="wiki-side-category">
-                    <SidebarRow Lead="SidebarRow.SidebarLead.Image" Icon="@Icons.Material.Outlined.Description" ImageUrl="@category.Image" Name="@category.Name" Label="@category.Name" Count="@category.Pages" Href="@(category.HasPage ? introduction : route)" IsCurrent="@(_category == category.Key)" Collapsed="@Collapsed" />
+                    <SidebarRow Lead="SidebarRow.SidebarLead.Image" Icon="@Icons.Material.Outlined.Description" ImageUrl="@(category.CategoryImage ?? category.Image)" Name="@category.Name" Label="@category.Name" Count="@category.Pages" Href="@(category.HasPage ? introduction : route)" IsCurrent="@(_category == category.Key)" Collapsed="@Collapsed" />
                     @* The row opens the category's own page; its members are a button in the row, not a line under it. *@
                     @if (category.HasPage && !Collapsed)
                     {
