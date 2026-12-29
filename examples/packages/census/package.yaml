@@ -660,7 +660,8 @@ objects:
         `everyone`. Everyone then sees its values, as the census reads them, unless an attribute is mortal_dark.
 
         With the census-profile package installed, a dimension whose `page` is on is also a way to arrange the
-        portal's Characters page. It has to be of kind `attribute` or `role`, compared as `text`.
+        portal's Characters page. It is off for every dimension until staff turn it on. The dimension has to
+        be of kind `attribute` or `role`, compared as `text`.
 
         Example:
 

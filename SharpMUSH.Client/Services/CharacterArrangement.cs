@@ -2,7 +2,7 @@ using static SharpMUSH.Client.Services.CharacterDirectoryService;
 
 namespace SharpMUSH.Client.Services;
 
-/// <summary>What the Characters page's address asks for: <c>?theme=camelot&amp;group=navy&amp;by=gender&amp;sort=name</c>.</summary>
+/// <summary>What the Characters page's address asks for: <c>?theme=camelot&amp;group=navy&amp;by=rank&amp;sort=name</c>.</summary>
 /// <param name="By">The view shown as cards, or null for the characters themselves.</param>
 /// <param name="Sort">The order chosen, or null for the usual one.</param>
 /// <param name="Filters">The cards chosen, by view key.</param>

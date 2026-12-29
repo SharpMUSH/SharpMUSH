@@ -46,8 +46,8 @@ theme, gender, role or how long since they were last on, and who they are. Filte
   dimension sees the values the census reads, which is any attribute not flagged `mortal_dark`; a
   mortal_dark one is read only for a reader with `game.see_all`.
 - **The Characters page.** With [`census-profile`](../census-profile/) installed, a dimension whose `page`
-  is on is also a way to arrange the portal's Characters page. It has to be of kind `attribute` or `role`,
-  compared as `text`.
+  is on is also a way to arrange the portal's Characters page. It is off for every dimension until staff turn
+  it on. The dimension has to be of kind `attribute` or `role`, compared as `text`.
 - **Big games.** The command finds the characters, then counts them in parts of 200 with `@dolist`, as
   `+who` does, each part its own queue entry with its own `function_invocation_limit`. An `=` filter with
   no wildcard on an attribute with an index (`@attribute/index`) starts from the index instead of every
