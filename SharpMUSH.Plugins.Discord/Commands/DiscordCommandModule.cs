@@ -66,7 +66,7 @@ public static class DiscordCommandModule
 			if (switches.Contains("CREATE"))
 			{
 				await DiscordMakeCommands.TellAsync(services, executor, parser.CurrentState.Enactor ?? executor.Object().DBRef,
-					$"#-1 {PermissionRefusal.Needs(DiscordPlugin.AdminPermission).Text}", argument);
+					PermissionRefusal.Needs(DiscordPlugin.AdminPermission).ReturnText, argument);
 			}
 
 			return new CallState(PermissionDenied);

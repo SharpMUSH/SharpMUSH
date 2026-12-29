@@ -27,7 +27,7 @@ namespace SharpMUSH.Plugins.Discord.Commands;
 /// </remarks>
 internal static class DiscordMakeCommands
 {
-	/// <summary>Run on the object that asked for a channel: <c>%0</c> its id, or <c>#-1</c> and why there is none; <c>%1</c> the name asked for.</summary>
+	/// <summary>Run on the object that asked for a channel: <c>%0</c> its id, or <c>#-1</c> and why there is none, in capitals; <c>%1</c> the name asked for.</summary>
 	public const string CreatedAttribute = "DISCORD`CREATED";
 
 	private static MString Notice(string text, NoticeKind kind) => DiscordCommandModule.Notice(text, kind);
@@ -134,7 +134,7 @@ internal static class DiscordMakeCommands
 							answer = link.FeedKey;
 							return await DiscordCommandModule.LinkedAsync(feeds, link, await gate.GateAsync(link.ChannelId, cancellationToken));
 						case Error<string> error:
-							answer = $"#-1 {error.Value}";
+							answer = Failure(error.Value);
 							return Notice(error.Value, NoticeKind.Error);
 						default:
 							return MarkupText.Empty;
@@ -142,7 +142,7 @@ internal static class DiscordMakeCommands
 				}
 				finally
 				{
-					await TellAsync(services, executor, enactor, answer ?? "#-1 The channel could not be created.", name);
+					await TellAsync(services, executor, enactor, answer ?? "#-1 THE CHANNEL COULD NOT BE CREATED", name);
 				}
 			}));
 		}
@@ -152,10 +152,13 @@ internal static class DiscordMakeCommands
 		async ValueTask<Option<CallState>> RefusedAsync(string reason, string result)
 		{
 			await notify.Notify(executor, Notice(reason, NoticeKind.Warn));
-			await TellAsync(services, executor, enactor, $"#-1 {reason}", name);
+			await TellAsync(services, executor, enactor, Failure(reason), name);
 			return new CallState(result);
 		}
 	}
+
+	/// <summary>A reason as softcode errors are written: <c>#-1</c>, then capitals without a full stop.</summary>
+	private static string Failure(string reason) => $"#-1 {reason.TrimEnd('.').ToUpperInvariant()}";
 
 	/// <summary>Queues <see cref="CreatedAttribute"/> on the object that asked, when it has one.</summary>
 	internal static async ValueTask TellAsync(IServiceProvider services, AnySharpObject executor, DBRef enactor, string result, string name)

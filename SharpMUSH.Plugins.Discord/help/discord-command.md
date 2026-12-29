@@ -212,7 +212,7 @@ Output: Created and linked #navy in My Game. Lines sent on the feed discord/1234
 - `/create` creates a text channel and links it. A category holds 50 channels. A channel created with a lock is hidden from the start: see [@discord locks]. If you later unlink it or remove its lock, it stays hidden until you change who sees it on Discord.
 - `/delete` deletes a linked channel the bot created, with every message in it. Discord cannot undo that, so the command needs the channel's name too. After `@discord/unlink`, the bot can no longer delete the channel.
 
-When an object runs `/create`, its ``DISCORD`CREATED`` attribute runs once the channel is linked or could not be created. `%0` is the channel's id, or `#-1` and the reason. `%1` is the name asked for.
+When an object runs `/create`, its ``DISCORD`CREATED`` attribute runs once the channel is linked or could not be created. `%0` is the channel's id, or `#-1` and the reason in capitals, such as `#-1 ROLEPLAY IS FULL`. `%1` is the name asked for.
 
 ## Linking members
 

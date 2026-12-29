@@ -126,9 +126,9 @@ public class DiscordMakeChannelTests
 	}
 
 	[Test]
-	[Arguments(false, "navy", Lock, "#-1 Choose the category")]
-	[Arguments(true, "", Lock, "#-1 @discord/create takes a name")]
-	[Arguments(true, "navy", "bad lock", "#-1 'bad lock' is not a valid lock.")]
+	[Arguments(false, "navy", Lock, "#-1 CHOOSE THE CATEGORY")]
+	[Arguments(true, "", Lock, "#-1 @DISCORD/CREATE TAKES A NAME")]
+	[Arguments(true, "navy", "bad lock", "#-1 'BAD LOCK' IS NOT A VALID LOCK")]
 	public async Task Create_RunsTheAttribute_WhenItIsRefusedAtOnce(bool category, string name, string lockText, string reason)
 	{
 		if (category) await ChooseAsync();
@@ -159,7 +159,7 @@ public class DiscordMakeChannelTests
 		await ChooseAsync();
 		_discord.CreateProblem = "Roleplay is full.";
 		var state = await CreatedRunsAsync();
-		await Assert.That(state.ArgumentList["0"].Message!.ToPlainText()).IsEqualTo("#-1 Roleplay is full.");
+		await Assert.That(state.ArgumentList["0"].Message!.ToPlainText()).IsEqualTo("#-1 ROLEPLAY IS FULL");
 		await _harness.WaitForAsync(God, "Roleplay is full.");
 		await Assert.That(Links.List()).IsEmpty();
 	}
