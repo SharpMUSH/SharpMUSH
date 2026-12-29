@@ -22,8 +22,9 @@ Two version numbers matter:
   room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
   since. `+pot/brief` leaves the summaries out.
 - `+summary` is part of the Scene System now, and keeps its line with your last pose in a scene, where `+pot` and
-  `+scene/last` show it. Its length limit is `+config scene/summary-length`, and its slot is `scene/summary`. The `summary`
-  package and its bridges are gone: if your game has `summary`, uninstall it, or its older `+summary` answers first.
+  `+scene/last` show it. Its length limit is `+config scene/summary-length`, and its slot is `scene/summary`. The separate
+  `summary` package is no longer bundled. If your game has it, uninstall `summary-help` and `summary-config`, then
+  `summary`; until then its own `+summary` answers and keeps nothing.
 - `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
   lists the scenes you and that character were both in.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
