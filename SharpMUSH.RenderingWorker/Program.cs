@@ -39,7 +39,7 @@ public static class Program
 		}
 		builder.WebHost.ConfigureKestrel(options =>
 		{
-			options.Limits.MaxRequestBodySize = 16 * 1024 * 1024;
+			options.Limits.MaxRequestBodySize = RenderingEndpoints.MaxRequestBytes;
 			switch (endpoint)
 			{
 				case RenderSocket unix:

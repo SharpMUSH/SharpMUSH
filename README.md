@@ -84,7 +84,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 When launching projects separately on Linux, set `Rendering__SocketPath` to the same writable path (for example `/tmp/sharpmush-render.sock`) for both SocketServer and RenderingWorker, and provide `NATS_URL` to SocketServer and the main server. To start NATS on its own, on this computer only:
 
 ```bash
-docker run -d --name sharpmush-dev-nats -p 127.0.0.1:4222:4222 -v "$PWD/nats.conf:/etc/nats/nats.conf:ro" nats:2-alpine -js -c /etc/nats/nats.conf
+docker run -d --name sharpmush-dev-nats -p 127.0.0.1:4222:4222 -v "$PWD/nats.conf:/etc/nats/nats.conf:ro" nats:2.14-alpine -js -c /etc/nats/nats.conf
 export NATS_URL=nats://localhost:4222
 ```
 

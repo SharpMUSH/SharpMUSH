@@ -18,6 +18,9 @@ public static class RenderingEndpoints
 {
 	public const string DefaultSocketPath = "/run/sharpmush/render.sock";
 
+	/// <summary>The largest request the worker takes, in bytes.</summary>
+	public const int MaxRequestBytes = 16 * 1024 * 1024;
+
 	/// <summary><c>Rendering:Address</c> when it is set, else <c>Rendering:SocketPath</c>.</summary>
 	public static RenderingEndpoint FromConfiguration(IConfiguration configuration) =>
 		configuration["Rendering:Address"] is { Length: > 0 } address

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using MarkupString;
 using SharpMUSH.SocketServer.Models;
 using SharpMUSH.Library.Markup;
@@ -39,37 +41,38 @@ public sealed class RemoteOutputRenderer : IMarkupOutputRenderer, IOutputTransfo
 		ConnectionServerService.ConnectionData connection, bool prompt = false, CancellationToken ct = default,
 		CommOutput comm = CommOutput.None)
 	{
-		try
+		var request = RequestFor(markup, connection, prompt, comm);
+		// Measured here rather than left to the worker: Kestrel can fail with a 500 when it refuses a body part way through.
+		if (request.Length > RenderingEndpoints.MaxRequestBytes)
 		{
-			return await RenderOnceAsync(markup, connection, prompt, comm, ct);
-		}
-		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
-		{
-			_logger.LogError(ex, "Output for connection {Handle} was too large to render", connection.Handle);
+			_logger.LogError("Output for connection {Handle} was too large to render: {Bytes} bytes", connection.Handle, request.Length);
 			var notice = GameNotice.Of(GameNotice.OutputTooLarge, NoticeKind.Error);
-			return await RenderOnceAsync(MarkupTextSerializer.Serialize(notice), connection, prompt, comm, ct);
+			request = RequestFor(MarkupTextSerializer.Serialize(notice), connection, prompt, comm);
 		}
+		return await SendAsync(request, ct);
 	}
 
-	private ValueTask<RenderedOutput> RenderOnceAsync(string markup, ConnectionServerService.ConnectionData connection,
-		bool prompt, CommOutput comm, CancellationToken ct) =>
-		SendAsync(new RenderRequest(markup, null,
+	private byte[] RequestFor(string markup, ConnectionServerService.ConnectionData connection, bool prompt, CommOutput comm) =>
+		Serialize(new RenderRequest(markup, null,
 			new RenderContext(connection.ConnectionType, connection.Capabilities, connection.Preferences,
 				connection.Handle, connection.SessionId, _mssp?.Website,
 				// Only a connection that is not sent UTF-8 uses them.
 				connection.Capabilities.Utf8 ? null : _settings?.AsciiTranslations,
-				_settings?.MaxPictureColumns ?? 200, _settings?.MaxPictureRows ?? 100), prompt, comm), ct);
+				_settings?.MaxPictureColumns ?? 200, _settings?.MaxPictureRows ?? 100), prompt, comm));
+
+	private static byte[] Serialize(RenderRequest request) =>
+		JsonSerializer.SerializeToUtf8Bytes(request, HttpJsonContext.Default.RenderRequest);
 
 	public async ValueTask<byte[]> TransformAsync(byte[] rawOutput, ProtocolCapabilities capabilities,
 		CancellationToken ct = default) =>
-		(await SendAsync(new RenderRequest(null, rawOutput, new RenderContext("telnet", capabilities, null,
-			AsciiTranslations: capabilities.Utf8 ? null : _settings?.AsciiTranslations)), ct)).Data;
+		(await SendAsync(Serialize(new RenderRequest(null, rawOutput, new RenderContext("telnet", capabilities, null,
+			AsciiTranslations: capabilities.Utf8 ? null : _settings?.AsciiTranslations))), ct)).Data;
 
 	/// <summary>
 	/// The worker's answer: the bytes to write, already transformed, and the GMCP messages to send before them,
 	/// which a worker from before them never sends.
 	/// </summary>
-	private async ValueTask<RenderedOutput> SendAsync(RenderRequest payload, CancellationToken ct)
+	private async ValueTask<RenderedOutput> SendAsync(byte[] request, CancellationToken ct)
 	{
 		using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, _stopping);
 		await _concurrency.WaitAsync(lifetime.Token);
@@ -82,7 +85,9 @@ public sealed class RemoteOutputRenderer : IMarkupOutputRenderer, IOutputTransfo
 				attempt.CancelAfter(TimeSpan.FromSeconds(10));
 				try
 				{
-					using var response = await _client.PostAsJsonAsync("/render", payload, HttpJsonContext.Default.RenderRequest, attempt.Token);
+					using var content = new ByteArrayContent(request);
+					content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+					using var response = await _client.PostAsync("/render", content, attempt.Token);
 					response.EnsureSuccessStatusCode();
 					var bytes = await response.Content.ReadAsByteArrayAsync(attempt.Token);
 					if (recovering) _logger.LogInformation("Rendering worker recovered; resuming pending output");
