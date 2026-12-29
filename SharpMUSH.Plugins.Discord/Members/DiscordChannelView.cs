@@ -143,9 +143,9 @@ public sealed class DiscordChannels : IDiscordClientHandler, IDiscordChannels
 		var guild = category.Guild;
 		var problem = guild.CurrentUser.GuildPermissions switch
 		{
-			{ ManageChannels: false } => $"The bot lacks Manage Channels in {guild.Name}.",
-			{ ManageRoles: false } => $"The bot lacks Manage Roles in {guild.Name}.",
-			_ when category.Channels.Count >= CategoryLimit => $"{category.Name} is full: Discord allows {CategoryLimit} channels in a category.",
+			{ ManageChannels: false } => $"The bot lacks Manage Channels in {guild.Name}. Give its role that permission in Server Settings, Roles.",
+			{ ManageRoles: false } => $"The bot lacks Manage Roles in {guild.Name}. Give its role that permission in Server Settings, Roles.",
+			_ when category.Channels.Count >= CategoryLimit => $"{category.Name} is full: Discord allows {CategoryLimit} channels in a category. Delete some, or choose another category.",
 			_ => null,
 		};
 		return new DiscordCategory(category.Id, category.Name, guild.Id, guild.Name, problem);
@@ -168,6 +168,8 @@ public sealed class DiscordChannels : IDiscordClientHandler, IDiscordChannels
 			return new Error<string>(problem);
 		}
 
+		// Past this point the request is not cancelled: a caller who left would not learn of a channel Discord had created.
+		cancellationToken.ThrowIfCancellationRequested();
 		var guild = category.Guild;
 		ulong made;
 		try
@@ -185,13 +187,21 @@ public sealed class DiscordChannels : IDiscordClientHandler, IDiscordChannels
 						new(client.CurrentUser.Id, PermissionTarget.User, OverwritePermissions.InheritAll.Modify(viewChannel: PermValue.Allow)),
 					};
 				}
-			}, new RequestOptions { CancelToken = cancellationToken, AuditLogReason = "Made for the game" });
+			}, new RequestOptions { AuditLogReason = "Created from the game" });
 			made = channel.Id;
 			name = channel.Name;
 		}
 		catch (HttpException exception)
 		{
-			return new Error<string>($"Discord refused to make #{name}: {exception.Reason ?? exception.Message}");
+			return new Error<string>($"Discord refused to create #{name}: {exception.Reason ?? exception.Message}");
+		}
+		catch (RateLimitedException)
+		{
+			return new Error<string>($"Discord limits how fast the bot may create channels, so #{name} was not created. Try again in a few minutes.");
+		}
+		catch (Exception exception) when (Unanswered(exception))
+		{
+			return new Error<string>($"Discord did not answer, so #{name} may exist without being linked. Look in {category.Name} on Discord before creating it again.");
 		}
 
 		// The channel is made. The bot's connection hears of it a moment later, and linking it needs that.
@@ -230,7 +240,14 @@ public sealed class DiscordChannels : IDiscordClientHandler, IDiscordChannels
 		{
 			return $"Discord refused to delete the channel: {exception.Reason ?? exception.Message}";
 		}
+		catch (Exception exception) when (Unanswered(exception))
+		{
+			return "Discord did not answer, so the channel may still be there. Try again.";
+		}
 	}
+
+	private static bool Unanswered(Exception exception)
+		=> exception is HttpRequestException or TimeoutException or OperationCanceledException;
 
 	private sealed class View(DiscordSocketClient client, SocketTextChannel channel) : IDiscordChannelView
 	{

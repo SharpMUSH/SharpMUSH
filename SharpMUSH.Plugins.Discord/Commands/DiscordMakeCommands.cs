@@ -47,7 +47,7 @@ internal static class DiscordMakeCommands
 		if (argument.Equals("off", StringComparison.OrdinalIgnoreCase))
 		{
 			await settings.SaveAsync(settings.Get() with { Category = null }, CancellationToken.None);
-			await notify.Notify(executor, Notice("The bot makes no more channels. Those it made stay linked.", NoticeKind.Ok));
+			await notify.Notify(executor, Notice("The bot creates no more channels. Those it created stay linked.", NoticeKind.Ok));
 			return CallState.Empty;
 		}
 
@@ -62,7 +62,7 @@ internal static class DiscordMakeCommands
 			case DiscordCategory category:
 				await settings.SaveAsync(settings.Get() with { Category = id }, CancellationToken.None);
 				await notify.Notify(executor, category.Problem is { } problem
-					? Notice($"New channels go in {category.Name}, but the bot cannot make one yet: {problem}", NoticeKind.Warn)
+					? Notice($"New channels go in {category.Name}, but the bot cannot create one yet: {problem}", NoticeKind.Warn)
 					: Notice($"New channels go in {category.Name} on {category.GuildName}.", NoticeKind.Ok));
 				return new CallState(argument);
 			case Error<string> error:
@@ -76,8 +76,8 @@ internal static class DiscordMakeCommands
 	private static MString Listing(LayoutTheme look, IReadOnlyList<DiscordCategory> categories, ulong? chosen)
 		=> ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Discord categories"),
 			ServerLayout.Body(MarkupText.Plain(chosen is null
-				? "The bot makes no channels yet. @discord/category <id> chooses where it makes them."
-				: "@discord/create makes channels in the chosen category. @discord/category off stops that.")),
+				? "The bot creates no channels yet. @discord/category <id> chooses where it creates them."
+				: "@discord/create creates channels in the chosen category. @discord/category off stops that.")),
 			categories.Count == 0
 				? ServerLayout.Body(MarkupText.Plain("The bot sees no categories, or is not connected."))
 				: ServerLayout.Listing(
@@ -127,19 +127,17 @@ internal static class DiscordMakeCommands
 		{
 			_ = Task.Run(() => DiscordCommandModule.AnswerAsync(notify, executor, logger, async cancellationToken =>
 			{
-				var answered = false;
+				string? answer = null;
 				try
 				{
 					switch (await relay.MakeAsync(category, name, objid, new SecretAuthor(objid, executor.Object().Name), key, cancellationToken))
 					{
 						case DiscordChannelLink link:
-							answered = true;
-							var problem = await gate.GateAsync(link.ChannelId, cancellationToken);
-							await TellAsync(services, executor, enactor, link.FeedKey, name);
-							return await DiscordCommandModule.LinkedAsync(feeds, link, problem);
+							// The channel exists from here on, whatever becomes of its permissions.
+							answer = link.FeedKey;
+							return await DiscordCommandModule.LinkedAsync(feeds, link, await gate.GateAsync(link.ChannelId, cancellationToken));
 						case Error<string> error:
-							answered = true;
-							await TellAsync(services, executor, enactor, $"#-1 {error.Value}", name);
+							answer = $"#-1 {error.Value}";
 							return Notice(error.Value, NoticeKind.Error);
 						default:
 							return MarkupText.Empty;
@@ -147,10 +145,7 @@ internal static class DiscordMakeCommands
 				}
 				finally
 				{
-					if (!answered)
-					{
-						await TellAsync(services, executor, enactor, "#-1 Discord did not answer.", name);
-					}
+					await TellAsync(services, executor, enactor, answer ?? "#-1 The channel could not be created.", name);
 				}
 			}));
 		}

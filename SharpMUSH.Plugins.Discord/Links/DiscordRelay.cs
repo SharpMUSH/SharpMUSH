@@ -112,7 +112,7 @@ public sealed class DiscordRelay(
 			DiscordChannelLink link => link,
 			// Nobody has written in it yet, so nothing is lost by taking it away again.
 			Error<string> error => await making.DeleteAsync(channel.ChannelId, CancellationToken.None) is { } left
-				? new Error<string>($"{error.Value} #{channel.Name} was made but could not be removed again: {left}")
+				? new Error<string>($"{error.Value} #{channel.Name} was created but could not be deleted again: {left}")
 				: error,
 		};
 	}
@@ -129,7 +129,7 @@ public sealed class DiscordRelay(
 
 			if (!link.Made || channels is null)
 			{
-				return new Error<string>($"The bot did not make #{link.ChannelName}, so it does not delete it. Delete it on Discord instead.");
+				return new Error<string>($"The bot did not create #{link.ChannelName}, so it will not delete it. Delete it on Discord instead.");
 			}
 
 			if (!string.Equals(name.TrimStart('#'), link.ChannelName, StringComparison.OrdinalIgnoreCase))

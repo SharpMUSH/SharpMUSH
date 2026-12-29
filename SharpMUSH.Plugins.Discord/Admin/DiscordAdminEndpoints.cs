@@ -163,7 +163,7 @@ public static class DiscordAdminEndpoints
 			if (request.CategoryId is null)
 			{
 				await settings.SaveAsync(settings.Get() with { Category = null }, cancellationToken);
-				return Answer("The bot makes no more channels. Those it made stay linked.", "ok");
+				return Answer("The bot creates no more channels. Those it created stay linked.", "ok");
 			}
 
 			if (Parse(request.CategoryId) is not { } id)
@@ -176,7 +176,7 @@ public static class DiscordAdminEndpoints
 				case DiscordCategory category:
 					await settings.SaveAsync(settings.Get() with { Category = id }, cancellationToken);
 					return category.Problem is { } problem
-						? Answer($"New channels go in {category.Name}, but the bot cannot make one yet: {problem}", "warn")
+						? Answer($"New channels go in {category.Name}, but the bot cannot create one yet: {problem}", "warn")
 						: Answer($"New channels go in {category.Name} on {category.GuildName}.", "ok");
 				case Error<string> error:
 					return Answer(error.Value, "error");
@@ -194,7 +194,7 @@ public static class DiscordAdminEndpoints
 				return Answer("Choose the category new channels go in first.", "error");
 			}
 
-			if (request.Name.Trim() is not { Length: > 0 and <= 100 } name)
+			if (request.Name?.Trim() is not { Length: > 0 and <= 100 } name)
 			{
 				return Answer("A channel's name is 1 to 100 characters.", "error");
 			}

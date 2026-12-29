@@ -73,8 +73,12 @@ public sealed class FakeDiscordServer : IDiscordChannels, IDiscordChannelView
 
 	public bool MadeHidden { get; private set; }
 
+	/// <summary>Why the next channel is not created, or null when it is.</summary>
+	public string? CreateProblem { get; set; }
+
 	public Task<Result<DiscordMadeChannel>> CreateAsync(ulong categoryId, string name, bool hidden, CancellationToken cancellationToken)
 	{
+		if (CreateProblem is { } problem) return Task.FromResult<Result<DiscordMadeChannel>>(new Error<string>(problem));
 		MadeHidden = hidden;
 		if (hidden)
 		{

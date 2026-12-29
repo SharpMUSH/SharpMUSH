@@ -21,6 +21,9 @@ public class DiscordMakeChannelTests
 	private const string Lock = "role^group-navy";
 
 	private readonly FakeDiscordServer _discord = new() { MadeId = Channel };
+	private readonly TaskCompletionSource<(string Code, ParserState State)> _ran = new();
+	private readonly IDiscordPermissionChannels _permissions = Substitute.For<IDiscordPermissionChannels>();
+	private SharpAttribute? _created;
 	private DiscordPluginHarness _harness = null!;
 
 	private AnySharpObject God => _harness.God;
@@ -36,19 +39,22 @@ public class DiscordMakeChannelTests
 		var locks = Substitute.For<ILockService>();
 		locks.Validate(Arg.Any<string>(), Arg.Any<AnySharpObject>()).Returns(call => !call.Arg<string>().StartsWith("bad", StringComparison.Ordinal));
 		var attributes = Substitute.For<IAttributeService>();
-		attributes.GetAttributeAsync(default!, default!, default!, default).ReturnsForAnyArgs(new None());
+		attributes.GetAttributeAsync(default!, default!, default!, default).ReturnsForAnyArgs(_ => _created is null
+			? new None()
+			: new[] { _created });
 		var scheduler = Substitute.For<ITaskScheduler>();
+		scheduler.WhenForAnyArgs(queue => queue.AdmitCommandList(default!, default!))
+			.Do(call => _ran.TrySetResult((call.Arg<MString>().ToPlainText(), call.Arg<ParserState>())));
 		var posting = Substitute.For<IDiscordPermissionChannel>();
 		posting.EveryoneRoleId.Returns(1UL);
 		posting.LinkedRoleId.Returns(2UL);
 		posting.ReadAsync(Arg.Any<ulong>(), Arg.Any<CancellationToken>()).Returns(global::Discord.OverwritePermissions.InheritAll);
-		var permissions = Substitute.For<IDiscordPermissionChannels>();
-		permissions.OpenAsync(Arg.Any<ulong>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(posting));
+		_permissions.OpenAsync(Arg.Any<ulong>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(posting));
 		_harness = await DiscordPluginHarness.StartAsync(replace: services =>
 		{
 			services.AddSingleton<IDiscordChannels>(_discord);
 			services.AddSingleton(webhooks);
-			services.AddSingleton(permissions);
+			services.AddSingleton(_permissions);
 			services.AddSingleton(locks);
 			services.AddSingleton(attributes);
 			services.AddSingleton(scheduler);
@@ -65,7 +71,7 @@ public class DiscordMakeChannelTests
 	public async Task Category_ListsChoosesAndTurnsOff()
 	{
 		await _harness.RunAsync(God, "category");
-		await Assert.That(_harness.ToldTo(God).Last()).Contains("Roleplay").And.Contains("The bot makes no channels yet.");
+		await Assert.That(_harness.ToldTo(God).Last()).Contains("Roleplay").And.Contains("The bot creates no channels yet.");
 
 		await Assert.That(await _harness.RunAsync(God, "category", "500")).IsEqualTo("500");
 		await Assert.That(_harness.ToldTo(God).Last()).IsEqualTo("[DISCORD] Done: New channels go in Roleplay on Guild.");
@@ -104,6 +110,70 @@ public class DiscordMakeChannelTests
 		await Assert.That(link.Key!.Lock).IsEqualTo(Lock);
 		await Assert.That(link.Key.Holder).IsEqualTo(God.Object().DBRef.ToString());
 		await Assert.That(_discord.MadeHidden).IsTrue();
+	}
+
+	private async Task<ParserState> CreatedRunsAsync()
+	{
+		_created = new SharpAttribute("", "", "CREATED", [], null, "DISCORD`CREATED", null!, null!, null!)
+		{
+			Value = MarkupString.MarkupText.Plain("think %0 %1"),
+		};
+		await _harness.RunAsync(God, "create", "Navy Radio", Lock);
+		var (code, state) = await _ran.Task.WaitAsync(TimeSpan.FromSeconds(30));
+		await Assert.That(code).IsEqualTo("think %0 %1");
+		await Assert.That(state.ArgumentList["1"].Message!.ToPlainText()).IsEqualTo("Navy Radio");
+		return state;
+	}
+
+	[Test]
+	public async Task Create_RunsTheAttributeWithTheNewId()
+	{
+		await ChooseAsync();
+		var state = await CreatedRunsAsync();
+		await Assert.That(state.ArgumentList["0"].Message!.ToPlainText()).IsEqualTo(Channel.ToString());
+	}
+
+	[Test]
+	public async Task Create_StillGivesTheId_WhenThePermissionsFail()
+	{
+		await ChooseAsync();
+		_permissions.OpenAsync(Arg.Any<ulong>(), Arg.Any<CancellationToken>()).Returns<Task<IDiscordPermissionChannel>>(_ => throw new NotSupportedException());
+		var state = await CreatedRunsAsync();
+		await Assert.That(state.ArgumentList["0"].Message!.ToPlainText()).IsEqualTo(Channel.ToString());
+	}
+
+	[Test]
+	public async Task Create_SaysWhy_WhenTheCategoryIsFull()
+	{
+		await ChooseAsync();
+		_discord.CreateProblem = "Roleplay is full.";
+		var state = await CreatedRunsAsync();
+		await Assert.That(state.ArgumentList["0"].Message!.ToPlainText()).IsEqualTo("#-1 Roleplay is full.");
+		await _harness.WaitForAsync(God, "Roleplay is full.");
+		await Assert.That(Links.List()).IsEmpty();
+	}
+
+	[Test]
+	public async Task Create_TakesTheChannelAwayAgain_WhenItCannotBeLinked()
+	{
+		await ChooseAsync();
+		_harness.Get<IDiscordWebhooks>().CreateWebhookAsync(Arg.Any<ulong>(), Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<WebhookCreation>(new Error<string>("No webhook.")));
+		await _harness.RunAsync(God, "create", "navy");
+		await _harness.WaitForAsync(God, "No webhook.");
+		await Assert.That(_discord.Removed).IsEquivalentTo(new[] { Channel });
+		await Assert.That(Links.List()).IsEmpty();
+	}
+
+	[Test]
+	public async Task Delete_LeavesAChannelTheBotDidNotCreate()
+	{
+		await _harness.RunAsync(God, "link", Channel.ToString());
+		await _harness.WaitForAsync(God, "Linked #navy in Guild.");
+		await _harness.RunAsync(God, "delete", Channel.ToString(), "navy");
+		await _harness.WaitForAsync(God, "The bot did not create #navy");
+		await Assert.That(_discord.Removed).IsEmpty();
+		await Assert.That(Links.List()).HasSingleItem();
 	}
 
 	[Test]

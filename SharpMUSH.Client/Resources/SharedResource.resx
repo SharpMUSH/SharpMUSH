@@ -10299,19 +10299,19 @@
     <value>New channels</value>
   </data>
   <data name="AdmDiscordNewSub" xml:space="preserve">
-    <value>The bot can make Discord channels itself, in the category you choose here.</value>
+    <value>The bot can create Discord channels in the category you choose here.</value>
   </data>
   <data name="AdmDiscordCategoryOff" xml:space="preserve">
-    <value>Stop making channels</value>
+    <value>Stop creating channels</value>
   </data>
   <data name="AdmDiscordCategoriesNone" xml:space="preserve">
-    <value>The bot sees no categories. Make one in your Discord server, where the bot can see it.</value>
+    <value>The bot sees no categories. Create one in your Discord server and let the bot view it.</value>
   </data>
   <data name="AdmDiscordNewName" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="AdmDiscordNewMake" xml:space="preserve">
-    <value>Make channel</value>
+    <value>Create channel</value>
   </data>
   <data name="AdmDiscordAccessRestricted" xml:space="preserve">
     <value>Linked accounts only</value>
