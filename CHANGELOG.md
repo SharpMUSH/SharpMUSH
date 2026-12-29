@@ -9,8 +9,19 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
+  character is on.
+- World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
+  views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
+
 ### Changed
 
+- The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
+- Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
+  checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
+  and logging out or closing the tab removes it.
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
@@ -24,6 +35,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
+  map. It used to stop on the way there when the map's pictures arrived.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start

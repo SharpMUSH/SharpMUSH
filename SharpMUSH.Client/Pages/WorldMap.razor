@@ -221,6 +221,7 @@
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
                                                Draw="@(DrawingArea ? _box : Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
+                                    <MapLoading @ref="_mapLoading" />
                                     <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
                                         <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
                                                        OnClick="() => ZoomBy(ZoomStep)" />
@@ -374,6 +375,12 @@
     {
         // A press while an earlier one is still reading the map starts nothing again.
         if (_layout is null || _editing || _startingEdit) return;
+        // A plan is made on the map as the game has it, never on one kept from before the browser was reloaded.
+        _startingEdit = true;
+        await Maps.CheckedAsync();
+        await _refreshing;
+        _startingEdit = false;
+        if (_layout is null) return;
         _looked = _layout.Map.Reality;
         if (_looked is not null && _looked == _layout.Map.Realities[0].Layer)
         {
@@ -1404,6 +1411,7 @@
     protected override async Task OnInitializedAsync()
     {
         AccountAuth.ActiveCharacterChanged += OnActingChanged;
+        Maps.Changed += OnMapChanged;
         Hub.OnCharacterMoved += OnMoved;
         // Not awaited: the map does not wait for the live connection, which only tells it when the character moves.
         _ = Hub.ConnectAsync();
@@ -1436,7 +1444,7 @@
     private async Task LoadListAsync()
     {
         if (AccountAuth.ActiveCharacter is null) return;
-        var result = await Maps.ListAsync();
+        var result = await Maps.ListAsync(keep: true);
         (_maps, _listFailed) = result switch
         {
             IReadOnlyList<MapSummaryDto> maps => (maps, false),
@@ -1457,7 +1465,7 @@
         if (Id is not { } id || AccountAuth.ActiveCharacter is null) return;
         _loading = true;
         _realityAsked++;
-        var result = await Maps.GetAsync(id, _reality);
+        var result = await Maps.GetAsync(id, _reality, keep: true);
         _loading = false;
         switch (result)
         {
@@ -1566,7 +1574,7 @@
         }
         var (asked, level) = (++_cellsAsked, _level);
         if ((again || !Shown.Holds(_cells, level, view)) && Shown.Window(view) is var (left, bottom, right, top)
-            && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
+            && await LoadingAsync(Maps.CellsAsync(id, level, left, bottom, right, top, Reality, keep: true)) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
         await ReadSeenAsync();
         FreshenPictures();
     }
@@ -1743,11 +1751,11 @@
         (_picturesOf, var asked) = (read, ++_picturesAsked);
         var changed = set == stored.Set ? null : set;
         var result = read.Ground.Length == 0 && read.Details.Length <= MostInAddress
-            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, details: read.Details, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open)
-            : await Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, NullIfEmpty(read.Ground))
+            ? await LoadingAsync(Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, details: read.Details, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open, keep: !_editing))
+            : await LoadingAsync(Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, NullIfEmpty(read.Ground))
             {
                 Tiles = changed, Seed = read.Seed, Edge = read.Edge, Details = NullIfEmpty(read.Details), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Heights = NullIfEmpty(read.Heights), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality, Open = NullIfEmpty(read.Open),
-            });
+            }));
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         if (_untouched && _pictures is not null) (_untouched, _fit) = (false, true);
@@ -1823,6 +1831,40 @@
         (_layout, _presence) = (new MapLayout(fresh), MapPresence.Of(fresh));
         if (_cells?.Explored is not null) await ReadCellsAsync(again: true);
         else FreshenPictures();
+        StateHasChanged();
+    }
+
+    private MapLoading? _mapLoading;
+
+    private Task<T> LoadingAsync<T>(Task<T> read) => _mapLoading?.During(read) ?? read;
+
+    private Task _refreshing = Task.CompletedTask;
+
+    /// <summary>What was kept from before the browser was reloaded is not what the game has now.</summary>
+    private void OnMapChanged() => _refreshing = InvokeAsync(RefreshAsync);
+
+    /// <summary>Reads everything on show again: the list, the map, its places and its pictures.</summary>
+    private async Task RefreshAsync()
+    {
+        await LoadListAsync();
+        if (Id is not { } id || _layout is null || _editing) return;
+        var reality = Reality;
+        var read = await Maps.GetAsync(id, reality);
+        if (_layout is null || _editing || (id, reality) != (Id, Reality)) return;
+        if (read is ApiFailure { Status: System.Net.HttpStatusCode.NotFound })
+        {
+            await LoadMapAsync();
+        }
+        else if (read is MapDto fresh)
+        {
+            var was = _layout.Map.Here;
+            (_layout, _presence) = (new MapLayout(fresh), MapPresence.Of(fresh));
+            if (_selected is { } chosen && !_layout.Rooms.ContainsKey(chosen)) (_selected, _details) = (null, false);
+            if (fresh.Here != was && fresh.Here is { } here && _layout.Rooms.TryGetValue(here, out var room)) (_level, _centre) = (room.Level, here);
+            else if (!_layout.Levels.Contains(_level)) _level = _layout.Levels[0];
+            await ReadCellsAsync(again: true);
+            await ReadPicturesAsync(again: true);
+        }
         StateHasChanged();
     }
 
@@ -2601,6 +2643,7 @@
         _closed.Cancel();
         _closed.Dispose();
         AccountAuth.ActiveCharacterChanged -= OnActingChanged;
+        Maps.Changed -= OnMapChanged;
         Hub.OnCharacterMoved -= OnMoved;
     }
 }

@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Zmień wysokość gruntu (miejsca: {0})</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Wczytywanie mapy…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Wyśrodkuj na swojej postaci</value>
+  </data>
 </root>

@@ -5,15 +5,38 @@ using SharpMUSH.Library.Models.Portal.Setup;
 namespace SharpMUSH.Client.Services;
 
 /// <summary>
-/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/{dbref}/seen</c>, <c>GET api/maps/{dbref}/pictures</c>, <c>GET api/tile-maps</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/marker</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
-/// a builder's change shows on the next read.
+/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/{dbref}/seen</c>, <c>GET api/maps/{dbref}/pictures</c>, <c>GET api/tile-maps</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/marker</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Every read asks
+/// the game, so a builder's change shows on the next one. A read with <c>keep</c> set may answer from <see cref="KeptMaps"/> the first
+/// time after the page was loaded; <see cref="Changed"/> then says when the game has something else, and what is on show is to be read again.
 /// </summary>
-public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoService? serverInfo = null)
+public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoService? serverInfo = null, KeptMaps? kept = null)
 {
 	private HttpClient Client => httpClientFactory.CreateClient("api");
 
-	public async Task<ApiResult<IReadOnlyList<MapSummaryDto>>> ListAsync()
-		=> await Client.GetFeatureApiAsync<List<MapSummaryDto>>(serverInfo, GameFeatures.WorldMap, "api/maps",
+	/// <inheritdoc cref="KeptMaps.Changed"/>
+	public event Action? Changed
+	{
+		add
+		{
+			if (kept is not null) kept.Changed += value;
+		}
+		remove
+		{
+			if (kept is not null) kept.Changed -= value;
+		}
+	}
+
+	/// <inheritdoc cref="KeptMaps.CheckedAsync"/>
+	public Task CheckedAsync() => kept?.CheckedAsync() ?? Task.CompletedTask;
+
+	private Task<ApiResult<T>> ReadAsync<T>(bool keep, string address, string whenEmpty) => keep && kept is not null
+		? kept.ReadAsync<T>(address, async () => serverInfo is null || await serverInfo.HasFeatureAsync(GameFeatures.WorldMap)
+			? await Client.GetTextApiAsync(address)
+			: ApiFailure.NotEnabled(GameFeatures.WorldMap), whenEmpty)
+		: Client.GetFeatureApiAsync<T>(serverInfo, GameFeatures.WorldMap, address, whenEmpty);
+
+	public async Task<ApiResult<IReadOnlyList<MapSummaryDto>>> ListAsync(bool keep = false)
+		=> await ReadAsync<List<MapSummaryDto>>(keep, "api/maps",
 				"The server returned no map list.") switch
 		{
 			List<MapSummaryDto> maps => (IReadOnlyList<MapSummaryDto>)maps,
@@ -21,8 +44,8 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 		};
 
 	/// <param name="reality">The reality to draw the map in; null for the one last chosen, or the first.</param>
-	public Task<ApiResult<MapDto>> GetAsync(int dbref, string? reality = null)
-		=> Client.GetFeatureApiAsync<MapDto>(serverInfo, GameFeatures.WorldMap, $"api/maps/{dbref}" + (reality is null ? "" : $"?reality={Uri.EscapeDataString(reality)}"),
+	public Task<ApiResult<MapDto>> GetAsync(int dbref, string? reality = null, bool keep = false)
+		=> ReadAsync<MapDto>(keep, $"api/maps/{dbref}" + (reality is null ? "" : $"?reality={Uri.EscapeDataString(reality)}"),
 			"The server returned no map.");
 
 	/// <summary>Who is where on a map, and what packages mark its rooms with, in <paramref name="reality"/>.</summary>
@@ -31,8 +54,8 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 			"The server did not say who is where.");
 
 	/// <summary>The places of a stored map's window, <c>[left, right] × [bottom, top]</c> on <paramref name="level"/>, in <paramref name="reality"/>.</summary>
-	public Task<ApiResult<MapCellsDto>> CellsAsync(int dbref, int level, int left, int bottom, int right, int top, string? reality = null)
-		=> Client.GetFeatureApiAsync<MapCellsDto>(serverInfo, GameFeatures.WorldMap,
+	public Task<ApiResult<MapCellsDto>> CellsAsync(int dbref, int level, int left, int bottom, int right, int top, string? reality = null, bool keep = false)
+		=> ReadAsync<MapCellsDto>(keep,
 			$"api/maps/{dbref}/cells?level={level}&left={left}&bottom={bottom}&right={right}&top={top}" + (reality is null ? "" : $"&reality={Uri.EscapeDataString(reality)}"),
 			"The server returned no places.");
 
@@ -51,8 +74,8 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 	/// </summary>
 	public Task<ApiResult<MapPicturesDto>> PicturesAsync(int dbref, int level, (int Left, int Bottom, int Right, int Top) window,
 		int detail = 0, string? tiles = null, int? seed = null, bool apart = false, string? edge = null,
-		string? details = null, string? own = null, string? types = null, string? reality = null, string? rooms = null, int? spacing = null, string? open = null, string? heights = null)
-		=> Client.GetFeatureApiAsync<MapPicturesDto>(serverInfo, GameFeatures.WorldMap,
+		string? details = null, string? own = null, string? types = null, string? reality = null, string? rooms = null, int? spacing = null, string? open = null, string? heights = null, bool keep = false)
+		=> ReadAsync<MapPicturesDto>(keep,
 			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}&detail={detail}"
 			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : "") + (edge is null ? "" : $"&edge={Uri.EscapeDataString(edge)}")
 			+ (string.IsNullOrEmpty(details) ? "" : $"&details={Uri.EscapeDataString(details)}") + (string.IsNullOrEmpty(own) ? "" : $"&own={Uri.EscapeDataString(own)}")
@@ -90,8 +113,8 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 		=> Client.GetFeatureApiAsync<MapMarkerDto>(serverInfo, GameFeatures.WorldMap,
 			string.Create(System.Globalization.CultureInfo.InvariantCulture, $"api/maps/marker?picture={Uri.EscapeDataString(picture)}&size={size}"), "The server returned no marker.");
 
-	public Task<ApiResult<MapHereDto>> HereAsync()
-		=> Client.GetFeatureApiAsync<MapHereDto>(serverInfo, GameFeatures.WorldMap, "api/maps/here", "The server returned no location.");
+	public Task<ApiResult<MapHereDto>> HereAsync(bool keep = false)
+		=> ReadAsync<MapHereDto>(keep, "api/maps/here", "The server returned no location.");
 
 	public Task<ApiResult<MapRouteDto>> RouteAsync(string room)
 		=> Client.GetFeatureApiAsync<MapRouteDto>(serverInfo, GameFeatures.WorldMap, $"api/maps/route/{room.TrimStart('#')}",

@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Schimbă înălțimea solului (locuri: {0})</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Se încarcă harta…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrează pe personajul tău</value>
+  </data>
 </root>

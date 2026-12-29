@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Endre bakkens høyde på {0} steder</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Laster kartet…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Sentrer på figuren din</value>
+  </data>
 </root>

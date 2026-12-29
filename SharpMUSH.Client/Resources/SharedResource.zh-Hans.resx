@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>更改 {0} 个地点的地面高度</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>正在加载地图…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>以你的角色为中心</value>
+  </data>
 </root>

@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>{0} hely talajmagasságának módosítása</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Térkép betöltése…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Középre a karaktered</value>
+  </data>
 </root>
