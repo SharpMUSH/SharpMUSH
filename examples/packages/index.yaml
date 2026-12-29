@@ -4,7 +4,7 @@ packages:
   - path: softcode-editor/
     name: Softcode Editor
     package: softcode-editor
-    version: 1.3.4
+    version: 1.3.7
     description: "@editor — an @input-driven line editor for function and command softcode"
   - path: mail-composer/
     name: Mail composer
@@ -37,19 +37,19 @@ packages:
     description: Inbound HTTP verb routers (attach mode)
   - path: profile-handler/
     package: profile-handler
-    version: 1.5.1
+    version: 1.5.3
     description: Read-only character directory, online list + profile API (requires http-handler)
   - path: room-contents/
     package: room-contents
-    version: 1.4.3
+    version: 1.4.4
     description: room.info/room.contents/room.exits OOB v2 pushes, per viewer, for the portal Play page (bundled default)
   - path: comm-feed/
     package: comm-feed
-    version: 1.5.1
+    version: 1.5.2
     description: comm.channels/comm.message/comm.who/mail.new OOB v2 pushes — channels, pages only to who received them, live channel member lists, and new @mail — for the portal Play sidebar and new-mail notice (bundled default)
   - path: chargen/
     package: chargen
-    version: 2.13.1
+    version: 2.13.2
     description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap (requires http-handler)
   - path: chargen-help/
     name: Character applications help
@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.23.2
+    version: 1.23.3
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
@@ -152,7 +152,7 @@ packages:
   - path: typing/
     name: Typing indicators
     package: typing
-    version: 1.0.1
+    version: 1.0.2
     description: Who in the room is typing, passed on from each client's Client.Typing to the room as Client.Typing.Local, for the portal Play page and GMCP clients (bundled default)
   - path: typing-help/
     name: Typing indicators help
@@ -167,7 +167,7 @@ packages:
   - path: typing-scene/
     name: Typing indicators in scenes
     package: typing-scene
-    version: 1.0.0
+    version: 1.0.1
     description: Passes each Client.Typing on to the members focused on the typer's scene as Client.Typing.CurrentScene (requires typing and scene)
   - path: scene-safety/
     name: Scene safety
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.15.2
+    version: 1.15.3
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -297,7 +297,7 @@ packages:
   - path: casefiles/
     name: Case files
     package: casefiles
-    version: 1.2.1
+    version: 1.2.2
     description: +casefile — private wiki pages for plots, with members by character or role, and developments
   - path: casefiles-help/
     name: Case files help
@@ -332,7 +332,7 @@ packages:
   - path: multidescer/
     name: Multi-descer
     package: multidescer
-    version: 1.2.5
+    version: 1.2.6
     description: +desc, +wear and +remove — saved descriptions, pieces worn by slot, outfits, and +shortdesc
   - path: multidescer-help/
     name: Multi-descer help
@@ -352,7 +352,7 @@ packages:
   - path: achievements/
     name: Achievements
     package: achievements
-    version: 1.3.1
+    version: 1.3.2
     description: "+achievements — plaques staff award to characters, each with a name, a description and its own colour, border and theme, and the ones a character features"
   - path: achievements-help/
     name: Achievements help
@@ -482,7 +482,7 @@ packages:
   - path: relationships/
     name: Relationships
     package: relationships
-    version: 1.7.2
+    version: 1.7.3
     description: +rel — typed relationships both players confirm, a card for any character with your private note, and the routes the portal draws the web and the name card from
   - path: relationships-help/
     name: Relationships help
@@ -572,7 +572,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.1.0
+    version: 1.2.0
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -592,7 +592,7 @@ packages:
   - path: groups-profile/
     name: "Groups: Characters page"
     package: groups-profile
-    version: 1.0.0
+    version: 1.1.0
     description: Shows the portal's Characters page by group, once staff turn it on (requires groups and profile-handler)
   - path: roster/
     name: Roster
@@ -652,7 +652,7 @@ packages:
   - path: gmcp/
     name: GMCP
     package: gmcp
-    version: 1.1.5
+    version: 1.1.6
     description: The standard GMCP modules MUD clients read — Room (a mapper and who is here), Comm (channel lines and pages), Char.Items (an inventory window), Char (name, gauges and status, sent as their attributes change) and Char.Commands (the commands a player's context offers, and words for tab completion), each module on or off in +config
   - path: gmcp-help/
     name: GMCP help
@@ -667,7 +667,7 @@ packages:
   - path: gmcp-mudlet/
     name: GMCP for Mudlet
     package: gmcp-mudlet
-    version: 1.2.4
+    version: 1.2.5
     description: A gmcp add-on for Mudlet — +gui, +edit (an attribute in Mudlet's own editor), and Client.GUI (the game's own interface, or the one the server ships), Client.Map and Mudlet's Discord rich presence (External.Discord.Info and Status) from its settings
   - path: gmcp-mudlet-help/
     name: GMCP for Mudlet help
@@ -682,7 +682,7 @@ packages:
   - path: gmcp-beip/
     name: GMCP for BeipMU
     package: gmcp-beip
-    version: 1.0.1
+    version: 1.0.2
     description: A gmcp add-on for BeipMU — the speaker's portrait beside each line they speak (Beip.Line.Id and Beip.Ids), gmcp's vitals and status as a stat pane (Beip.Stats), and a portal page docked in the client (WebView.Open)
   - path: gmcp-beip-help/
     name: GMCP for BeipMU help
@@ -697,7 +697,7 @@ packages:
   - path: gmcp-mudforge/
     name: GMCP for MudForge
     package: gmcp-mudforge
-    version: 1.2.0
+    version: 1.2.1
     description: A gmcp add-on for MudForge's graphical map — the people and creatures in the rooms around a player, locked and closed doors, kinds of building, and the hour and weather (MudForge.Map), and the player's own figure (Char.Base)
   - path: gmcp-mudforge-help/
     name: GMCP for MudForge help
@@ -739,7 +739,7 @@ packages:
   - path: world-map/
     name: World map
     package: world-map
-    version: 1.7.2
+    version: 1.7.3
     description: The World map, in the portal and in the game with +map — maps marked with MAP`KIND, each drawn from the rooms zoned to it, as a coordinate grid, by compass exits, or as a free graph
   - path: scene-map/
     name: Scenes on the World map

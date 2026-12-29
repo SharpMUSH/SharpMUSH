@@ -87,11 +87,24 @@ public static class WikiSections
 			(definitions.Count == 0 ? body : $"{body}\n\n{string.Join("\n", definitions)}") + "\n");
 	}
 
+	/// <summary>
+	/// The plain text of the first paragraph of <paramref name="markdown"/>, for a sentence or two about the page. Headings,
+	/// pictures, callouts, spoilers, embeds and lists are passed over; empty when there is no paragraph.
+	/// </summary>
+	public static string Opening(string markdown)
+	{
+		ArgumentNullException.ThrowIfNull(markdown);
+		return Markdown.Parse(markdown, Pipeline.Value)
+			.OfType<ParagraphBlock>()
+			.Select(paragraph => paragraph.Inline is { } inline ? Text(inline, pictures: false) : string.Empty)
+			.FirstOrDefault(text => text.Length > 0) ?? string.Empty;
+	}
+
 	// The heading's text as a reader sees it: a link gives its words, never its markup.
-	private static string Text(ContainerInline inline)
+	private static string Text(ContainerInline inline, bool pictures = true)
 	{
 		var text = new StringBuilder();
-		Append(inline, text);
+		Append(inline, text, pictures);
 		return text.ToString().Trim();
 	}
 
@@ -101,7 +114,7 @@ public static class WikiSections
 			text.Append(slice.Text, slice.Start, slice.Length);
 	}
 
-	private static void Append(Inline inline, StringBuilder text)
+	private static void Append(Inline inline, StringBuilder text, bool pictures)
 	{
 		switch (inline)
 		{
@@ -120,8 +133,10 @@ public static class WikiSections
 			case LineBreakInline:
 				text.Append(' ');
 				break;
+			case LinkInline { IsImage: true } when !pictures:
+				break;
 			case ContainerInline container:
-				foreach (var child in container) Append(child, text);
+				foreach (var child in container) Append(child, text, pictures);
 				break;
 		}
 	}

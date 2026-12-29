@@ -1,14 +1,14 @@
 format: "1.25"
 package: gmcp-mudlet
 title: "GMCP for Mudlet"
-version: 1.2.4
+version: 1.2.5
 authors: [SharpMUSH]
 description: "A gmcp add-on for Mudlet: offers Mudlet an interface and the game's map over GMCP (Client.GUI and Client.Map), answers its Discord rich presence (External.Discord.Info and Status), gives players +gui on and +gui off, and +edit, which opens an attribute in Mudlet's own editor."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [gmcp, mudlet, gui, discord, editor]
 category: MUD clients
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 # An add-on to gmcp, which sends the standard modules every MUD client reads (Room, Comm, Char.Items, Char).
 # This package adds only what is Mudlet's own, so a game whose players use other clients leaves it out.
@@ -236,14 +236,15 @@ objects:
         json_fill(v(DATA`TEMPLATE`PAYLOAD`GUI),/version,u(%!/FUN`GUI`VERSION),/url,u(%!/FUN`GUI`URL))
       FUN`PAYLOAD`MAP: |-
         json(object,url,json(string,v(DATA`CONFIG`MAP-URL)))
-      # A setting as a JSON string, or null when it is empty, so a json_mod() patch leaves it out.
-      FUN`PAYLOAD`OPTIONAL: |-
-        if(strlen(%0),json(string,%0),null)
+      DATA`TEMPLATE`PAYLOAD`DISCORDINFO: |-
+        {"inviteurl":"","applicationid":""}
       FUN`PAYLOAD`DISCORDINFO: |-
-        json_mod(json(object),patch,json(object,inviteurl,u(%!/FUN`PAYLOAD`OPTIONAL,v(DATA`CONFIG`DISCORD-INVITE)),applicationid,u(%!/FUN`PAYLOAD`OPTIONAL,v(DATA`CONFIG`DISCORD-APPLICATION))))
+        json_fill(v(DATA`TEMPLATE`PAYLOAD`DISCORDINFO),/inviteurl?,v(DATA`CONFIG`DISCORD-INVITE),/applicationid?,v(DATA`CONFIG`DISCORD-APPLICATION))
+      DATA`TEMPLATE`PAYLOAD`DISCORDSTATUS: |-
+        {"game":"","details":"","starttime":0}
       # %0 the player, or nothing before login: the game, and once someone plays, who and since when.
       FUN`PAYLOAD`DISCORDSTATUS: |-
-        json_mod(json(object,game,json(string,strfirstof(v(DATA`CONFIG`DISCORD-GAME),mudname()))),patch,json(object,details,u(%!/FUN`PAYLOAD`OPTIONAL,if(cand(strlen(%0),v(DATA`CONFIG`DISCORD-CHARACTER)),Playing [name(%0)])),starttime,if(strlen(%0),json(number,sub(secs(),trunc(conn(%0)))),null)))
+        json_fill(v(DATA`TEMPLATE`PAYLOAD`DISCORDSTATUS),/game,strfirstof(v(DATA`CONFIG`DISCORD-GAME),mudname()),/details?,if(cand(strlen(%0),v(DATA`CONFIG`DISCORD-CHARACTER)),Playing [name(%0)]),/starttime?,if(strlen(%0),sub(secs(),trunc(conn(%0)))))
 
       # ── Sending ──────────────────────────────────────────────────────────
       # Each takes %0 where to send (a player or a descriptor) and returns how many connections took it.

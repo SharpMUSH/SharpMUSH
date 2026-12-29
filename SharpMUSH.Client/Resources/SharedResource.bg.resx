@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} от {count, plural, one {# персонаж} other {# персонажа}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wiki страница</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Списъкът на участниците е поверителен.</value>
   </data>
