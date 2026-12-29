@@ -1,7 +1,7 @@
 format: "1.25"
 package: notifications
 title: "Push notifications"
-version: 1.3.5
+version: 1.3.6
 authors: [SharpMUSH]
 description: "Notifications: a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses with +notify."
 license: MIT
@@ -119,8 +119,8 @@ objects:
       WEB`FORM`FIELD: |-
         json_fill(v(DATA`TEMPLATE`WEB`FORM`FIELD),/key,lcstr(%0),/label,u(%!/FUN`SETTING`LABEL,%0),/default,u(%!/FUN`PREFERENCE`WANTS,%1,%0))
       # The answer when the viewer is no character.
-      WEB`FORM`NOVIEWER: |-
-        lit({"ok":false,"errors":{"_global":"Choose a character first."}})
+      DATA`TEMPLATE`WEB`FORM`NOVIEWER: |-
+        {"ok":false,"errors":{"_global":"Choose a character first."}}
 
   # The help, on a plain thing: the librarian cannot u() a privileged object's attributes. Bodies are evaluated,
   # so they hold no brackets, parentheses or percent signs.
@@ -176,5 +176,5 @@ objects:
       GET`NOTIFICATIONS`SCHEMA: |-
         @respond/type application/json; think u({{notifier}}/WEB`FORM`SCHEMA,%<viewer>)
       POST`NOTIFICATIONS`SAVE: |-
-        @respond/type application/json; @assert isdbref(%<viewer>)={think u({{notifier}}/WEB`FORM`NOVIEWER)}; think setqm(notify_viewer,%<viewer>,
+        @respond/type application/json; @assert isdbref(%<viewer>)={think get({{notifier}}/DATA`TEMPLATE`WEB`FORM`NOVIEWER)}; think setqm(notify_viewer,%<viewer>,
           notify_choices,iter(u({{notifier}}/FUN`SETTING`LIST),if(json_query(%<body>,exists,lcstr(%i0)),%i0:[t(match(1 true,json_query(%<body>,extract,$.[lcstr(%i0)])))]))); @trigger/inline/quiet/nobreak {{notifier}}/INC`WEB`SAVE; think lit({"ok":true,"message":"Saved."})

@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.23.1
+version: 1.23.2
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -1632,8 +1632,10 @@ objects:
       # bucket gets why instead of a form.
       WEB`SCHEMA`NEW: |-
         if(words(u({{jobs}}/WEB`BUCKET`FILEABLE,%0)),u({{jobs}}/WEB`SCHEMA`NEW`FORM,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,New request,u({{jobs}}/WEB`ELEMENT`SECTION,,1,u({{jobs}}/WEB`ELEMENT`MARKDOWN,u({{jobs}}/FUN`WHY`NOWHERE,%0)))))
+      DATA`TEMPLATE`WEB`SCHEMA`NEW`OP: |-
+        {"kind":"field","key":"op","type":"hidden","default":"draftreview"}
       WEB`SCHEMA`NEW`FORM: |-
-        setqm(new_op_field,lit({"kind":"field","key":"op","type":"hidden","default":"draftreview"}),
+        setqm(new_op_field,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`NEW`OP),
         new_fields,iter(lnum(0,dec(json_query(get({{jobs}}/FORM),size))),if(strmatch(u({{jobs}}/FORM`VALUE,json_query(get({{jobs}}/FORM),get,%i0),key),bucket),u({{jobs}}/WEB`SCHEMA`NEW`BUCKET,%0),json_query(get({{jobs}}/FORM),get,%i0)),%b,%r),
         new_section,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<new_op_field>%r%q<new_fields>))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,New request,%q<new_section>,json(object,submit,u({{jobs}}/WEB`ACTION`KEEP)))]
       # The new-request form's bucket field for viewer %0: each bucket they may file in, with how soon it
@@ -1652,12 +1654,16 @@ objects:
         setq(page_job,u({{jobs}}/FUN`JOB`FIND,%1))[if(cand(strlen(%q<page_job>),u({{jobs}}/FUN`CAN`SEE,%q<page_job>,%0)),u({{jobs}}/WEB`SCHEMA`JOB`SEEN,%0,%q<page_job>),u({{jobs}}/WEB`SCHEMA`MISSING,%1))]
       WEB`SCHEMA`MISSING: |-
         setq(missing_note,u({{jobs}}/WEB`ELEMENT`MARKDOWN,There is no job %0.))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Job %0,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<missing_note>))]
+      DATA`TEMPLATE`WEB`SCHEMA`JOB`STEPS: |-
+        {"kind":"timeline","rows_field":"steps"}
+      DATA`TEMPLATE`WEB`SCHEMA`JOB`ENTRIES: |-
+        {"kind":"timeline","rows_field":"entries","empty":"No messages."}
       # Job object %1 for viewer %0: its details, the messages, the reply box and the buttons.
       # Its checklist sits under the details when it has one; staff get the update box, and anyone who may
       # attach a scene log gets that field while the scene plugin runs and the job is open.
       WEB`SCHEMA`JOB`SEEN: |-
         setqm(page_staff,u({{jobs}}/FUN`CAN`WORK,get(%1/JOB`BUCKET),%0),
-        page_job_open,not(strmatch(get(%1/JOB`STATE),closed)))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Job [get(%1/JOB`NUM)]: [get(%1/JOB`TITLE)],u({{jobs}}/WEB`ELEMENT`SECTION,,1,json(object,kind,json(string,keyvalue),fields,u({{jobs}}/WEB`JOB`LABELS,%1,%0)))[if(words(u({{jobs}}/FUN`STEP`LIST,%1)),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Checklist,2,lit({"kind":"timeline","rows_field":"steps"}))])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,Messages,3,lit({"kind":"timeline","rows_field":"entries","empty":"No messages."}))]%r[u({{jobs}}/WEB`JOB`REPLY,%1,%0)][u({{jobs}}/WEB`SCHEMA`JOB`SCENE,%0,%1)][u({{jobs}}/WEB`SCHEMA`JOB`UPDATE,%0,%1)][if(strlen(setr(page_buttons,u({{jobs}}/WEB`BUTTON`ROW,%1,%0))),%r[u({{jobs}}/WEB`ELEMENT`SECTION,,7,%q<page_buttons>,4)])],json(object,act,u({{jobs}}/WEB`ACTION`RESET)))]
+        page_job_open,not(strmatch(get(%1/JOB`STATE),closed)))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Job [get(%1/JOB`NUM)]: [get(%1/JOB`TITLE)],u({{jobs}}/WEB`ELEMENT`SECTION,,1,json(object,kind,json(string,keyvalue),fields,u({{jobs}}/WEB`JOB`LABELS,%1,%0)))[if(words(u({{jobs}}/FUN`STEP`LIST,%1)),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Checklist,2,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`JOB`STEPS))])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,Messages,3,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`JOB`ENTRIES))]%r[u({{jobs}}/WEB`JOB`REPLY,%1,%0)][u({{jobs}}/WEB`SCHEMA`JOB`SCENE,%0,%1)][u({{jobs}}/WEB`SCHEMA`JOB`UPDATE,%0,%1)][if(strlen(setr(page_buttons,u({{jobs}}/WEB`BUTTON`ROW,%1,%0))),%r[u({{jobs}}/WEB`ELEMENT`SECTION,,7,%q<page_buttons>,4)])],json(object,act,u({{jobs}}/WEB`ACTION`RESET)))]
       DATA`TEMPLATE`WEB`SCHEMA`JOB`SCENE: |-
         {"op":"scene","job":0}
       # Job %1's scene-log section for viewer %0, after a line break: while the scene plugin runs and the job
@@ -1905,9 +1911,11 @@ objects:
       WEB`QUEUE`COUNT: |-
         words(u({{jobs}}/FUN`SELECT`JOBS,%0,%1,%2))
 
+      DATA`TEMPLATE`WEB`SCHEMA`BUCKETS: |-
+        {"kind":"table","rows_field":"buckets","columns":[{"key":"name","label":"Bucket","link":"/apps/jobs/buckets/{slug}"},{"key":"status","label":"Status","type":"chip","color_key":"status_color"},{"key":"open","label":"Open"},{"key":"turnaround","label":"Turnaround"},{"key":"about","label":"What it is for"}],"empty":"You work no buckets."}
       # Bucket settings: /apps/jobs/buckets lists the buckets the viewer works; buckets/<slug> edits one.
       WEB`SCHEMA`BUCKETS: |-
-        setq(bucket_table,lit({"kind":"table","rows_field":"buckets","columns":[{"key":"name","label":"Bucket","link":"/apps/jobs/buckets/{slug}"},{"key":"status","label":"Status","type":"chip","color_key":"status_color"},{"key":"open","label":"Open"},{"key":"turnaround","label":"Turnaround"},{"key":"about","label":"What it is for"}],"empty":"You work no buckets."}))[if(u({{jobs}}/FUN`IS`ADMIN,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)%r[u({{jobs}}/WEB`ELEMENT`SECTION,New bucket,2,u({{jobs}}/WEB`ELEMENT`FIELD,new_name,Name,text,Up to 20 letters\, digits\, spaces and dashes. Its permission and role are named after it.)%r[u({{jobs}}/WEB`ELEMENT`FIELD,new_description,What it is for,text,Shown in +buckets and the new-request form.)]%r[u({{jobs}}/WEB`ELEMENT`SAVEBUTTON,Create bucket,lit({"op":"newbucket"}),primary)])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP))),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)))]
+        setq(bucket_table,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`BUCKETS))[if(u({{jobs}}/FUN`IS`ADMIN,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)%r[u({{jobs}}/WEB`ELEMENT`SECTION,New bucket,2,u({{jobs}}/WEB`ELEMENT`FIELD,new_name,Name,text,Up to 20 letters\, digits\, spaces and dashes. Its permission and role are named after it.)%r[u({{jobs}}/WEB`ELEMENT`FIELD,new_description,What it is for,text,Shown in +buckets and the new-request form.)]%r[u({{jobs}}/WEB`ELEMENT`SAVEBUTTON,Create bucket,lit({"op":"newbucket"}),primary)])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP))),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)))]
       DATA`TEMPLATE`WEB`DATA`BUCKETS: |-
         {"slug":"","name":"","status":"","status_color":"","open":"","turnaround":"","about":""}
       WEB`DATA`BUCKETS: |-
@@ -1917,10 +1925,10 @@ objects:
         setq(page_bucket,u({{jobs}}/WEB`FILTER`BUCKET,%0,%1))[if(strlen(%q<page_bucket>),u({{jobs}}/WEB`SCHEMA`BUCKET`SEEN,%q<page_bucket>,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,u({{jobs}}/WEB`ELEMENT`MARKDOWN,You do not work a bucket called %1.))))]
       # Bucket %0's page for viewer %1: what it is, its settings, and for a Job Admin, managing it.
       WEB`SCHEMA`BUCKET`SEEN: |-
-        u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,name(%0),u({{jobs}}/WEB`ELEMENT`SECTION,,1,u({{jobs}}/WEB`SCHEMA`BUCKET`FACTS))%r[u({{jobs}}/WEB`ELEMENT`SECTION,Settings,2,u({{jobs}}/WEB`SCHEMA`BUCKET`SETTINGS)[if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`SCHEMA`BUCKET`LOCKS)])])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,,3,u({{jobs}}/WEB`SCHEMA`BUCKET`SAVE,%0))][if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Manage,4,u({{jobs}}/WEB`MANAGE,%0))])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP)))
+        u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,name(%0),u({{jobs}}/WEB`ELEMENT`SECTION,,1,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`BUCKET`FACTS))%r[u({{jobs}}/WEB`ELEMENT`SECTION,Settings,2,u({{jobs}}/WEB`SCHEMA`BUCKET`SETTINGS)[if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`SCHEMA`BUCKET`LOCKS)])])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,,3,u({{jobs}}/WEB`SCHEMA`BUCKET`SAVE,%0))][if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Manage,4,u({{jobs}}/WEB`MANAGE,%0))])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP)))
       # The bucket page's facts, read from the data's fields of the same names.
-      WEB`SCHEMA`BUCKET`FACTS: |-
-        lit({"kind":"keyvalue","fields":["Status","Open jobs","First answer","Closed in","Permission","Role","Hooks"]})
+      DATA`TEMPLATE`WEB`SCHEMA`BUCKET`FACTS: |-
+        {"kind":"keyvalue","fields":["Status","Open jobs","First answer","Closed in","Permission","Role","Hooks"]}
       # The bucket page's settings, one field per line.
       WEB`SCHEMA`BUCKET`SETTINGS: |-
         u({{jobs}}/WEB`ELEMENT`FIELD,description,About,text,Shown in +buckets and the new-request form.)%r[u({{jobs}}/WEB`ELEMENT`FIELD,turnaround,Turnaround in days,number,A new job is due this many days after it is filed. 0 sets no due date.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,reopen,Reopen window in days,number,A player's reply opens a closed job again for this many days. 0 never.)]%r[u({{jobs}}/WEB`ELEMENT`SELECT,anonymous,Hide who is talking,none None|filer The filer\, from staff|staff Staff\, from the filer)]%r[u({{jobs}}/WEB`ELEMENT`SELECT,priority,Priority of new jobs,low Low|normal Normal|high High)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,keep,Keep closed jobs for days,text,Empty keeps them forever.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,hidden,Hidden from players,boolean,Players do not see the bucket or file in it.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,acknowledge,First reply to a new job,textarea,Sent at once on every new job\, with how soon the bucket usually answers. Empty sends none.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,checklist,Checklist,list,Steps every new job here gets. Start a step with scene: to ask for a scene log.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,audit,Approve at once\, check later,boolean,A job filed here is approved as soon as it is filed and its ON`APPROVE runs. Staff check it under To check\, and Revert runs ON`REVERT to undo it.)]
