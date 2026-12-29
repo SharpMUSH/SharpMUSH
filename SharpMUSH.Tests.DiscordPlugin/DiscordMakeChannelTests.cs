@@ -112,17 +112,28 @@ public class DiscordMakeChannelTests
 		await Assert.That(_discord.MadeHidden).IsTrue();
 	}
 
-	private async Task<ParserState> CreatedRunsAsync()
+	private async Task<ParserState> CreatedRunsAsync(string name = "Navy Radio", string lockText = Lock)
 	{
 		_created = new SharpAttribute("", "", "CREATED", [], null, "DISCORD`CREATED", null!, null!, null!)
 		{
 			Value = MarkupString.MarkupText.Plain("think %0 %1"),
 		};
-		await _harness.RunAsync(God, "create", "Navy Radio", Lock);
+		await _harness.RunAsync(God, "create", name, lockText);
 		var (code, state) = await _ran.Task.WaitAsync(TimeSpan.FromSeconds(30));
 		await Assert.That(code).IsEqualTo("think %0 %1");
-		await Assert.That(state.ArgumentList["1"].Message!.ToPlainText()).IsEqualTo("Navy Radio");
+		await Assert.That(state.ArgumentList["1"].Message!.ToPlainText()).IsEqualTo(name);
 		return state;
+	}
+
+	[Test]
+	[Arguments(false, "navy", Lock, "#-1 Choose the category")]
+	[Arguments(true, "", Lock, "#-1 @discord/create takes a name")]
+	[Arguments(true, "navy", "bad lock", "#-1 'bad lock' is not a valid lock.")]
+	public async Task Create_RunsTheAttribute_WhenItIsRefusedAtOnce(bool category, string name, string lockText, string reason)
+	{
+		if (category) await ChooseAsync();
+		var state = await CreatedRunsAsync(name, lockText);
+		await Assert.That(state.ArgumentList["0"].Message!.ToPlainText()).StartsWith(reason);
 	}
 
 	[Test]

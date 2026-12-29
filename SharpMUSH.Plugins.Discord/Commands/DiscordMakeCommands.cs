@@ -23,7 +23,7 @@ namespace SharpMUSH.Plugins.Discord.Commands;
 /// </summary>
 /// <remarks>
 /// Making a channel waits on Discord, so its id comes later. An object that ran <c>/create</c> and has the attribute
-/// <see cref="CreatedAttribute"/> gets it run then, with the id and the name asked for.
+/// <see cref="CreatedAttribute"/> gets it run once for each request, with the id or why there is none, and the name asked for.
 /// </remarks>
 internal static class DiscordMakeCommands
 {
@@ -97,31 +97,28 @@ internal static class DiscordMakeCommands
 	{
 		var services = parser.ServiceProvider;
 		var notify = services.GetRequiredService<INotifyService>();
+		var enactor = parser.CurrentState.Enactor ?? executor.Object().DBRef;
 		if (name.Length is 0 or > 100)
 		{
-			await notify.Notify(executor, Notice("@discord/create takes a name of up to 100 characters.", NoticeKind.Warn));
-			return new CallState("#-1 INVALID NAME");
+			return await RefusedAsync("@discord/create takes a name of 1 to 100 characters.", "#-1 INVALID NAME");
 		}
 
 		if (services.GetRequiredService<IDiscordSettingsStore>().Get().Category is not { } category)
 		{
-			await notify.Notify(executor, Notice("Choose where new channels go first: @discord/category lists the categories.", NoticeKind.Warn));
-			return new CallState("#-1 NO CATEGORY");
+			return await RefusedAsync("Choose the category new channels go in first: @discord/category lists them.", "#-1 NO CATEGORY");
 		}
 
 		var objid = executor.Object().DBRef.ToString();
 		var key = lockText.Length > 0 ? new DiscordChannelKey(lockText, objid) : null;
 		if (key is not null && await services.GetRequiredService<IDiscordKeyCheck>().ProblemAsync(key, ExecutionBudget.CurrentToken) is { } wrong)
 		{
-			await notify.Notify(executor, Notice(wrong, NoticeKind.Error));
-			return new CallState(DiscordCommandModule.BadLock);
+			return await RefusedAsync(wrong, DiscordCommandModule.BadLock);
 		}
 
 		var relay = services.GetRequiredService<DiscordRelay>();
 		var gate = services.GetRequiredService<IDiscordChannelGate>();
 		var feeds = services.GetRequiredService<IFeedService>();
 		var logger = services.GetRequiredService<ILogger<DiscordRelay>>();
-		var enactor = parser.CurrentState.Enactor ?? executor.Object().DBRef;
 		// As for linking: the answer comes outside this command's queue entry.
 		using (ExecutionContext.SuppressFlow())
 		{
@@ -151,10 +148,17 @@ internal static class DiscordMakeCommands
 		}
 
 		return CallState.Empty;
+
+		async ValueTask<Option<CallState>> RefusedAsync(string reason, string result)
+		{
+			await notify.Notify(executor, Notice(reason, NoticeKind.Warn));
+			await TellAsync(services, executor, enactor, $"#-1 {reason}", name);
+			return new CallState(result);
+		}
 	}
 
 	/// <summary>Queues <see cref="CreatedAttribute"/> on the object that asked, when it has one.</summary>
-	private static async ValueTask TellAsync(IServiceProvider services, AnySharpObject executor, DBRef enactor, string result, string name)
+	internal static async ValueTask TellAsync(IServiceProvider services, AnySharpObject executor, DBRef enactor, string result, string name)
 	{
 		if (await services.GetRequiredService<IAttributeService>().GetAttributeAsync(executor, executor, CreatedAttribute,
 			IAttributeService.AttributeMode.Execute) is not SharpAttribute[] chain)
