@@ -55,6 +55,20 @@ public class JobsIntegrationTests
 		return string.Join("\n", Notifications.For(player.DbRef).Skip(before).Concat(Notifications.ForHandle(player.Handle).Skip(beforeHandle)));
 	}
 
+	/// <summary>As <see cref="As"/>, as an MXP client gets it: every link and menu with the commands it runs.</summary>
+	private async Task<string> LinksAs(TestIsolationHelpers.TestPlayer player, string command)
+	{
+		await SettleCommandsAsync();
+		var before = Notifications.CountFor(player.DbRef);
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
+		await SettleCommandsAsync();
+		return string.Join("\n", Notifications.DeliveriesFor(player.DbRef).Skip(before).Select(told => told.Raw switch
+		{
+			MString text => text.Render(MarkupFormat.Mxp),
+			string text => text
+		}));
+	}
+
 	/// <summary>A connected player in a room of its own, holding <paramref name="role"/> when one is named.</summary>
 	private async Task<TestIsolationHelpers.TestPlayer> Player(string prefix, string? role = null)
 	{
@@ -999,6 +1013,61 @@ public class JobsIntegrationTests
 
 		await As(staff, "+bucket/lock Bugs/file=role^approved");
 		await Assert.That(await As(player, "+job/create Bugs/Lamp=It is out.")).Contains("Permission denied. Filing in Bugs needs the approved role.");
+	}
+
+	/// <summary>
+	/// A job's number, title and bucket are links and menus, holding only what the reader may do to that job as
+	/// it stands: every choice offered to staff runs, and a player is offered nothing but reading.
+	/// </summary>
+	[Test]
+	public async Task LinksAndMenusOfferOnlyWhatTheReaderMayDo()
+	{
+		await FreshInstallAsync();
+		var player = await Player("JobsLinkP");
+		var staff = await Player("JobsLinkS", "job-admin");
+		await As(staff, "+bucket/set Bugs/checklist=Seen it");
+		await Assert.That(await LinksAs(player, "+ticket/create Bugs/Stuck door=It will not open.")).Contains("HREF=\"+job 1\"");
+
+		string[] staffOnly = ["+job/claim", "+job/watch", "+job/hold", "+job/act", "+job/reopen", "+job/check "];
+		foreach (var command in new[] { "+jobs", "+job 1" })
+		{
+			var seen = await LinksAs(player, command);
+			await Assert.That(seen).Contains("\"+jobs Bugs\"");
+			foreach (var hidden in staffOnly)
+			{
+				await Assert.That(seen).DoesNotContain(hidden).Because($"{command} offers a player nothing only staff may do");
+			}
+		}
+
+		await Assert.That(await LinksAs(player, "+jobs")).Contains("\"+job 1\"");
+		await Assert.That(await LinksAs(staff, "+jobs")).Contains("\"+job 1|+job/claim 1|+job/watch 1|+job/hold 1|+job/act 1\"");
+		await Assert.That(await LinksAs(staff, "+job 1")).Contains("\"+job/check 1=1\"");
+		foreach (var (choice, answer) in new[]
+		{
+			("+job/claim 1", "You handle job 1 now."), ("+job/watch 1", "You watch job 1."), ("+job/hold 1", "Job 1 is on hold."),
+			("+job/check 1=1", "Step 1 of job 1 is done")
+		})
+		{
+			await Assert.That(await As(staff, choice)).Contains(answer);
+		}
+
+		var changed = await LinksAs(staff, "+job 1");
+		await Assert.That(changed).Contains("\"+job 1|+job/unclaim 1|+job/unwatch 1|+job/state 1=staff|+job/act 1\"")
+			.And.Contains("\"+job/uncheck 1=1\"");
+		await Assert.That(await As(staff, "+job/state 1=staff")).Contains("Job 1 needs staff.");
+
+		await As(staff, "+job/complete 1=Fixed.");
+		var closed = await LinksAs(staff, "+job 1");
+		await Assert.That(closed).Contains("\"+job 1|+job/unclaim 1|+job/unwatch 1|+job/reopen 1|+job/act 1\"")
+			.And.DoesNotContain("+job/uncheck 1");
+		await Assert.That(await As(staff, "+job/reopen 1")).Contains("Job 1 is open again");
+
+		await Assert.That(await LinksAs(player, "+buckets")).Contains("\"+bucket Bugs|+jobs Bugs|+job/old Bugs\"").And.Contains("\"+jobs Bugs\"");
+		await As(staff, "+job/trans 1=Staff");
+		await Assert.That(await LinksAs(player, "+job 1")).DoesNotContain("+jobs Staff")
+			.Because("a hidden bucket is not listed for a player, so its name is no link");
+
+		await Assert.That(await LinksAs(player, "think [mail(1)]")).Contains("HREF=\"+job 1\"");
 	}
 
 	/// <summary>
