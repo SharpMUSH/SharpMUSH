@@ -49,8 +49,8 @@ packages:
     description: comm.channels/comm.message/comm.who/mail.new OOB v2 pushes — channels, pages only to who received them, live channel member lists, and new @mail — for the portal Play sidebar and new-mail notice (bundled default)
   - path: chargen/
     package: chargen
-    version: 2.13.1
-    description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap (requires http-handler)
+    version: 2.14.0
+    description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap; +approve and +unapprove for characters with or without one (requires http-handler)
   - path: chargen-help/
     name: Character applications help
     package: chargen-help
@@ -83,7 +83,7 @@ packages:
   - path: chargen-jobs/
     name: Character applications in the job queue
     package: chargen-jobs
-    version: 1.1.0
+    version: 1.2.0
     description: Each +app submission files or reopens a job in the Applications bucket, and each decision is written on it (requires chargen and jobs)
   - path: chargen-jobs-help/
     name: Character applications in the job queue help
@@ -734,7 +734,7 @@ packages:
     description: Bridge — the checklist's steps and settings in +config onboarding (requires onboarding and plus-config)
   - path: onboarding-chargen/
     package: onboarding-chargen
-    version: 1.1.0
+    version: 1.1.1
     description: Bridge — the Get approved step says where the player's +app application stands (requires onboarding and chargen)
   - path: world-map/
     name: World map

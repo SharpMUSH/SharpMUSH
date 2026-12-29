@@ -47,8 +47,15 @@ Two version numbers matter:
   exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
   becomes 6: an older server cannot open a world that this one has opened.
 
+- Staff approve a character with `+approve <name>`, whether or not the character has an application, and take the approval
+  back with `+unapprove <name>`. Both take a message, record who decided and when, and tell the character and the other
+  reviewers. The character applications page in the portal has the same: **Approve a character** in its sidebar, and
+  **Take approval back** on an approved character. They are part of the `chargen` package.
+
 ### Changed
 
+- The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
+  role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.

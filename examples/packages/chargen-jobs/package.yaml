@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen-jobs
 title: "Character applications in the job queue"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Joins character applications to the job queue: each +app submission files a job in the Applications bucket, or writes on the one it filed before, and each decision in +app or the portal is written on the job, which approval closes. Reviewers still decide in +app."
 license: MIT
@@ -18,7 +18,7 @@ requires_server: ">=1.1.2"
 # already filed stay.
 depends:
   - package: chargen
-    version: ">=2.13"
+    version: ">=2.14"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/chargen/
@@ -49,6 +49,9 @@ contributes:
   - slot: chargen/on-retire
     object: chargen_hooks
     attribute: ON`RETIRE`JOBS
+  - slot: chargen/on-unapprove
+    object: chargen_hooks
+    attribute: ON`UNAPPROVE`JOBS
 
 objects:
   # The tracker: JOB`<application key> holds the number of the job that follows that application, for as long
@@ -105,6 +108,9 @@ objects:
       # %<actor> retired %<character>: a staff note on the job.
       INC`RETIRE: |-
         @include/args {{tracker}}/INC`WRITE=character,%<character>,kind,NOTE,text,[name(%<actor>)] retired [name(%<character>)].
+      # %<actor> took %<character>'s approval back: a staff note on the job, with %<message> when they gave a reason.
+      INC`UNAPPROVE: |-
+        @include/args {{tracker}}/INC`WRITE=character,%<character>,kind,NOTE,text,[name(%<actor>)] took the approval back.[u({{tracker}}/FUN`TEXT`SAID,%<actor>,%<message>)]
       # Writes %<text> on the job following %<character>'s application, as this object: a public REPLY or a staff
       # NOTE (%<kind>). Quiet, since chargen tells the applicant itself; %<keep> 1 leaves whose turn it is. Nothing
       # when no job follows it.
@@ -127,6 +133,8 @@ objects:
         @trigger/inline/nobreak/args {{tracker}}/INC`APPROVE=character,%<character>,actor,%<actor>,message,%<message>,record,%<record>
       ON`RETIRE`JOBS: |-
         @trigger/inline/nobreak/args {{tracker}}/INC`RETIRE=character,%<character>,actor,%<actor>
+      ON`UNAPPROVE`JOBS: |-
+        @trigger/inline/nobreak/args {{tracker}}/INC`UNAPPROVE=character,%<character>,actor,%<actor>,message,%<message>
 
   # The help, on a plain thing the +help librarian can read (chargen-jobs-help registers it). Bodies are
   # evaluated, so brackets, parentheses and percent signs are escaped.
@@ -148,7 +156,8 @@ objects:
         - `+app/withdraw` writes on the job, which then waits on the applicant.
         - `+app/return` writes what the reviewer asked for, and the job waits on the applicant.
         - `+app/approve` closes the job as approved. With every place taken, it writes that the application waits for one, and closes the job when a place opens; the job stays with staff while it waits.
-        - `+app/retire` adds a staff note.
+        - `+app/retire` and `+unapprove` add a staff note.
+        - `+approve` closes the job as `+app/approve` does. A character with no application has no job, so nothing is written.
 
         The portal's buttons at /apps/chargen do the same as these commands. Chargen tells the applicant about each decision, so the job's entries reach only staff; the applicant reads them with `+job <number>`.
 

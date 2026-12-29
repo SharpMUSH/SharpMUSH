@@ -16,6 +16,9 @@ place in the queue and the typical wait. An optional cap on active characters ke
 - `+app/set <field>=<text>` and `+app/write <field>` fill in a field.
 - `+app/submit` sends it to staff, and `+app/withdraw` takes it back.
 - `+app/comment <section>=<text>` answers staff; `+app/diff` shows what you changed since a round.
+- `+approve <name>[=<message>]` approves a character, with or without an application, and
+  `+unapprove <name>[=<reason>]` takes the approval back. Both record who did it and when, and tell the character
+  and the other reviewers. Wizards, royalty and the `application-reviewer` role can use them.
 
 The `chargen-app` package is the same application in the web portal, at `/apps/chargen`.
 
