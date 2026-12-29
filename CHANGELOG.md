@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Added
 
+- A lock can decide who sees a linked Discord channel: `@discord/restrict <channel id>=<lock>`, `@discord/link <channel
+  id>=<lock>`, or "Who sees it" on the portal's Discord page. Discord members see the channel while one of their
+  characters passes the lock, and nothing is posted there until it is hidden from everyone else.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

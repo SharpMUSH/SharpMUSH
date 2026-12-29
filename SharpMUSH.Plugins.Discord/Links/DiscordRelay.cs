@@ -7,6 +7,7 @@ using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Plugins.Discord.Members;
 using SharpMUSH.Plugins.Discord.Outbox;
 
 namespace SharpMUSH.Plugins.Discord.Links;
@@ -30,7 +31,8 @@ public sealed class DiscordRelay(
 	DiscordOutboxOptions options,
 	TimeProvider time,
 	ILogger<DiscordRelay> logger,
-	SharpMUSH.Plugins.Discord.Members.IDiscordChannelGate? channelGate = null, DiscordLinkMutationGate? mutations = null, IDiscordAvatars? avatars = null) : IHostedService, IFeedLineListener
+	IDiscordChannelGate? channelGate = null, DiscordLinkMutationGate? mutations = null, IDiscordAvatars? avatars = null,
+	IDiscordChannels? channels = null) : IHostedService, IFeedLineListener
 {
 	/// <summary>Who the secret store records as having stored a webhook token the relay made by itself.</summary>
 	public static readonly SecretAuthor Author = new("discord", "Discord link");
@@ -69,11 +71,16 @@ public sealed class DiscordRelay(
 	/// token as a secret, and starts posting the feed's lines there.
 	/// </summary>
 	/// <param name="linkedBy">Who asked, by objid.</param>
+	/// <param name="key">
+	/// The lock on who sees the channel, or null for none. Nothing is posted there until the channel is hidden from
+	/// everyone else, which the caller does next (<see cref="Members.IDiscordChannelGate.GateAsync"/>).
+	/// </param>
 	public Task<Result<DiscordChannelLink>> LinkAsync(ulong channelId, string linkedBy, SecretAuthor author,
-		CancellationToken cancellationToken)
-		=> _changing.RunAsync(() => LinkNewAsync(channelId, linkedBy, author, cancellationToken), cancellationToken);
+		CancellationToken cancellationToken, DiscordChannelKey? key = null)
+		=> _changing.RunAsync(() => LinkNewAsync(channelId, linkedBy, author, key, cancellationToken), cancellationToken);
+
 	private async Task<Result<DiscordChannelLink>> LinkNewAsync(ulong channelId, string linkedBy, SecretAuthor author,
-		CancellationToken cancellationToken)
+		DiscordChannelKey? key, CancellationToken cancellationToken)
 	{
 		if (store.Get(channelId) is { } existing)
 		{
@@ -82,7 +89,7 @@ public sealed class DiscordRelay(
 
 		return await webhooks.CreateWebhookAsync(channelId, cancellationToken) switch
 		{
-			CreatedWebhook created => await LinkCreatedAsync(channelId, created, linkedBy, author),
+			CreatedWebhook created => await LinkCreatedAsync(channelId, created, linkedBy, author, key),
 			Error<string> error => error,
 		};
 	}
@@ -98,9 +105,18 @@ public sealed class DiscordRelay(
 			return new NotFound();
 		}
 
-		if (channelGate is not null && await channelGate.RestoreAsync(channelId, cancellationToken) is { } problem)
+		// A channel deleted on Discord has no permissions left to put back.
+		if (channelGate is not null && await channelGate.RestoreAsync(channelId, cancellationToken) is { } problem
+			&& !(channels is not null && await channels.GoneAsync(channelId, cancellationToken)))
 			return new Error<string>(problem);
 
+		await ForgetAsync(link, cancellationToken);
+		return link;
+	}
+
+	private async Task ForgetAsync(DiscordChannelLink link, CancellationToken cancellationToken)
+	{
+		var channelId = link.ChannelId;
 		if (_links.TryRemove(channelId, out var runner))
 		{
 			await runner.StopAsync();
@@ -110,7 +126,6 @@ public sealed class DiscordRelay(
 
 		await secrets.ClearAsync(link.TokenSecret, cancellationToken);
 		await store.RemoveAsync(channelId, cancellationToken);
-		return link;
 	}
 
 	/// <summary>An admin fixed what stopped the link; it posts again, starting with what is still young enough.</summary>
@@ -145,6 +160,7 @@ public sealed class DiscordRelay(
 	/// named with <c>@feed/send/to</c>, or marked by its system (a channel's <c>seeall</c> line). A line that came in
 	/// from this channel replaces the member's message it came in as, so the channel shows what the game made of it,
 	/// unless the message had files attached: Discord deletes those with it, so it stays, paired with the line.
+	/// A channel with a lock gets nothing until it is hidden from everyone who does not pass.
 	/// The post carries the speaker's picture as its avatar (<see cref="IDiscordAvatars"/>).
 	/// </summary>
 	public async ValueTask LineSentAsync(FeedLine line, CancellationToken cancellationToken)
@@ -164,6 +180,12 @@ public sealed class DiscordRelay(
 					await pairs.SaveAsync(new DiscordMessagePair(kept, channelId, [message.Id]), cancellationToken);
 				}
 
+				return;
+			}
+
+			// Anyone on the server might read it: the channel is not hidden from those who do not pass its lock.
+			if (store.Get(channelId) is { Key.Applied: false })
+			{
 				return;
 			}
 
@@ -242,7 +264,7 @@ public sealed class DiscordRelay(
 	}
 
 	private async Task<Result<DiscordChannelLink>> LinkCreatedAsync(ulong channelId, CreatedWebhook created,
-		string linkedBy, SecretAuthor author)
+		string linkedBy, SecretAuthor author, DiscordChannelKey? key)
 	{
 		// The webhook exists now; a timeout past this point must not leave it with no link to delete it by.
 		if (await secrets.SetAsync(DiscordChannelLink.TokenSecretFor(channelId), created.Token, author, CancellationToken.None)
@@ -252,7 +274,7 @@ public sealed class DiscordRelay(
 		}
 
 		var link = new DiscordChannelLink(channelId, created.GuildId, created.WebhookId, created.ChannelName,
-			created.GuildName, time.GetUtcNow(), linkedBy, PermissionHistoryKnown: true);
+			created.GuildName, time.GetUtcNow(), linkedBy, PermissionHistoryKnown: true, Key: key);
 		await store.SaveAsync(link, CancellationToken.None);
 		Start(link);
 		logger.LogInformation("[Discord] Linked #{Channel} in {Guild}.", link.ChannelName, link.GuildName);

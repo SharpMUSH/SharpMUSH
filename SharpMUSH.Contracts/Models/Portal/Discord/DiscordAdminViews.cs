@@ -29,7 +29,7 @@ public sealed record DiscordSettingsRequest(bool MirrorBans);
 /// <param name="State">ok, backlogged or stopped.</param>
 /// <param name="Waiting">How many lines are waiting to be posted.</param>
 /// <param name="Fault">Why it stopped, while it is stopped.</param>
-/// <param name="OpenTo">Who besides linked members may post there: empty when nobody, null when the bot cannot tell.</param>
+/// <param name="Lock">The lock that decides who sees it on Discord, or null when Discord alone decides.</param>
 public sealed record DiscordChannelView(
 	string ChannelId,
 	string ChannelName,
@@ -41,7 +41,18 @@ public sealed record DiscordChannelView(
 	IReadOnlyList<string>? OpenTo,
 	DateTimeOffset LinkedAt,
 	bool Unrestricted = false,
-	string? PermissionProblem = null);
+	string? PermissionProblem = null,
+	DiscordChannelLockView? Lock = null);
+
+/// <summary>The lock that decides who sees a linked channel on Discord.</summary>
+/// <param name="Applied">Whether the channel is hidden from everyone who does not pass; nothing is posted there until it is.</param>
+/// <param name="Members">How many Discord members the bot lets in.</param>
+/// <param name="Problem">Why the channel does not follow the lock now, or null while it does.</param>
+/// <param name="AlsoSeenBy">Discord roles that see the channel whatever the lock says, or null when the bot cannot tell.</param>
+public sealed record DiscordChannelLockView(string Lock, bool Applied, int Members, string? Problem, IReadOnlyList<string>? AlsoSeenBy);
+
+/// <summary>Sets who sees a linked channel on Discord (<c>PUT api/discord/admin/channels/{id}/lock</c>).</summary>
+public sealed record DiscordChannelLockRequest(string Lock);
 
 /// <summary>A text channel the bot can see, to link (<c>GET api/discord/admin/channels/available</c>).</summary>
 /// <param name="Missing">The permissions a link needs there that the bot lacks.</param>

@@ -31,7 +31,7 @@ public interface IDiscordRoles
 	void Settle(ulong? roleId);
 }
 
-/// <summary>Tells role mapping that a Discord user linked or unlinked.</summary>
+/// <summary>Hears that a Discord user linked or unlinked.</summary>
 public interface IDiscordMemberSync
 {
 	void UserChanged(ulong userId);

@@ -29,6 +29,8 @@ namespace SharpMUSH.Plugins.Discord.Commands;
 /// its token or intents change. <c>/gate</c> lets only linked members post in a linked channel again, as linking does.
 /// These need <c>discord.admin</c>. <c>/speak &lt;channel id&gt;</c>, run by any character on a linked account, makes it the
 /// character its Discord user speaks as there; <c>/speak/off</c> stops that. <c>/bans on|off</c> mirrors game bans to Discord bans.
+/// <c>/link</c> and <c>/restrict</c> take a lock after <c>=</c>, which decides who sees the channel on Discord, and
+/// <c>/refresh</c> asks it again.
 /// <c>/event</c> publishes Discord Scheduled Events (<see cref="DiscordEventCommands"/>).
 /// Linking, unlinking, resuming and gating return the channel id at once and tell the admin how it went when it is done.
 /// </summary>
@@ -37,13 +39,14 @@ public static class DiscordCommandModule
 	private const string Badge = "DISCORD";
 	private const string PermissionDenied = "#-1 PERMISSION DENIED";
 	private const string NoSuchLink = "#-1 NO SUCH LINK";
+	internal const string BadLock = "#-1 INVALID LOCK";
 	private const string BadChannel = "#-1 INVALID CHANNEL ID";
 
 	/// <summary>How long a link or unlink waits on Discord before the admin is told it did not answer.</summary>
 	private static readonly TimeSpan DiscordTimeout = TimeSpan.FromSeconds(60);
 
 	[SharpCommand(Name = "@DISCORD", Switches = ["LINK", "UNLINK", "RESUME", "CONNECT", "GATE", "UNRESTRICTED", "RESTRICT", "SPEAK", "OFF", "MAP", "UNMAP",
-			"CONFIRM", "ENFORCE", "REPORT", "DRIFT", "APPLY", "BANS", "EVENT", "START", "END"],
+			"CONFIRM", "ENFORCE", "REPORT", "DRIFT", "APPLY", "BANS", "EVENT", "START", "END", "REFRESH"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoGuest | CB.NoGagged, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "role"])]
 	public static async ValueTask<Option<CallState>> Discord(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -82,7 +85,7 @@ public static class DiscordCommandModule
 
 		var relay = services.GetRequiredService<DiscordRelay>();
 		var gateway = services.GetRequiredService<DiscordGatewayService>();
-		var mirrorBans = services.GetRequiredService<IDiscordSettingsStore>().Get().MirrorBans;
+		var settings = services.GetRequiredService<IDiscordSettingsStore>().Get();
 		if (switches.Contains("CONNECT"))
 		{
 			gateway.Reconnect();
@@ -90,16 +93,28 @@ public static class DiscordCommandModule
 			return CallState.Empty;
 		}
 
+		var typed = parser.CurrentState.ArgumentList.GetValueOrDefault(1)?.Message?.ToPlainText().Trim() ?? "";
+		if (switches.Contains("REFRESH") && argument.Length == 0)
+		{
+			foreach (var status in relay.Links().Where(status => status.Link.Key is not null))
+			{
+				services.GetRequiredService<DiscordChannelKeys>().PassSoon(status.Link.ChannelId);
+			}
+
+			await notify.Notify(executor, Notice("Checking who may see every channel with a lock.", NoticeKind.Ok));
+			return CallState.Empty;
+		}
+
 		var gate = services.GetRequiredService<IDiscordChannelGate>();
-		var action = switches.FirstOrDefault(name => name is "LINK" or "UNLINK" or "RESUME" or "GATE" or "UNRESTRICTED" or "RESTRICT");
+		var action = switches.FirstOrDefault(name => name is "LINK" or "UNLINK" or "RESUME" or "GATE" or "UNRESTRICTED" or "RESTRICT" or "REFRESH");
 		if (action is null)
 		{
 			var state = gateway.State;
-			await notify.Notify(executor, Overview(parser.HouseLook(), state, mirrorBans, relay.Links(), gate));
+			await notify.Notify(executor, Overview(parser.HouseLook(), state, settings.MirrorBans, relay.Links(), gate));
 			// Outside the panel, so it copies whole.
 			if (state.ApplicationId is { } applicationId)
 			{
-				await notify.Notify(executor, MarkupText.Plain($"Add the bot to a server: {DiscordSetup.InviteUrl(applicationId, mirrorBans)}"));
+				await notify.Notify(executor, MarkupText.Plain($"Add the bot to a server: {DiscordSetup.InviteUrl(applicationId, settings.MirrorBans)}"));
 			}
 
 			return CallState.Empty;
@@ -113,6 +128,26 @@ public static class DiscordCommandModule
 			return new CallState(BadChannel);
 		}
 
+		var key = action is "LINK" or "RESTRICT" && typed.Length > 0 ? new DiscordChannelKey(typed, executor.Object().DBRef.ToString()) : null;
+		if (key is not null && await services.GetRequiredService<IDiscordKeyCheck>().ProblemAsync(key, ExecutionBudget.CurrentToken) is { } wrong)
+		{
+			await notify.Notify(executor, Notice(wrong, NoticeKind.Error));
+			return new CallState(BadLock);
+		}
+
+		if (action is "REFRESH")
+		{
+			if (services.GetRequiredService<IDiscordLinkStore>().Get(channelId) is not { Key: not null } locked)
+			{
+				await notify.Notify(executor, Notice("That channel has no lock to check.", NoticeKind.Warn));
+				return new CallState(NoSuchLink);
+			}
+
+			services.GetRequiredService<DiscordChannelKeys>().PassSoon(channelId);
+			await notify.Notify(executor, Notice($"Checking who may see #{locked.ChannelName}.", NoticeKind.Ok));
+			return new CallState(locked.FeedKey);
+		}
+
 		// Linking and unlinking wait on Discord, and resuming waits behind them; the game's queue must not, so the answer
 		// follows when it comes.
 		var feeds = services.GetRequiredService<IFeedService>();
@@ -123,9 +158,11 @@ public static class DiscordCommandModule
 		{
 			_ = Task.Run(() => AnswerAsync(notify, executor, logger, cancellationToken => action switch
 			{
-				"LINK" => LinkAsync(relay, feeds, gate, executor, channelId, cancellationToken),
+				"LINK" => LinkAsync(relay, feeds, gate, executor, channelId, key, cancellationToken),
 				"UNLINK" => UnlinkAsync(relay, channelId, cancellationToken),
-				"GATE" or "RESTRICT" => AccessAsync(relay, gate, channelId, false, cancellationToken),
+				"RESTRICT" when key is not null => KeyAsync(relay, gate, channelId, key, cancellationToken),
+				"GATE" => GateAsync(relay, gate, channelId, cancellationToken),
+				"RESTRICT" => AccessAsync(relay, gate, channelId, false, cancellationToken),
 				"UNRESTRICTED" => AccessAsync(relay, gate, channelId, true, cancellationToken),
 				_ => ResumeAsync(relay, channelId, cancellationToken),
 			}));
@@ -158,30 +195,45 @@ public static class DiscordCommandModule
 	}
 
 	private static async ValueTask<MString> LinkAsync(DiscordRelay relay, IFeedService feeds, IDiscordChannelGate gate,
-		AnySharpObject executor, ulong channelId, CancellationToken cancellationToken)
+		AnySharpObject executor, ulong channelId, DiscordChannelKey? key, CancellationToken cancellationToken)
 	{
 		var objid = executor.Object().DBRef.ToString();
-		return await relay.LinkAsync(channelId, objid, new SecretAuthor(objid, executor.Object().Name), cancellationToken) switch
+		return await relay.LinkAsync(channelId, objid, new SecretAuthor(objid, executor.Object().Name), cancellationToken, key) switch
 		{
 			DiscordChannelLink link => await LinkedAsync(feeds, link, await gate.GateAsync(channelId, cancellationToken)),
 			Error<string> error => Notice(error.Value, NoticeKind.Error),
 		};
 	}
 
-	private static async ValueTask<MString> AccessAsync(DiscordRelay relay, IDiscordChannelGate gate, ulong channelId, bool unrestricted,
+	/// <summary>Repairs the channel's permissions; one with a lock keeps it.</summary>
+	private static ValueTask<MString> GateAsync(DiscordRelay relay, IDiscordChannelGate gate, ulong channelId, CancellationToken cancellationToken)
+		=> ChangeAsync(relay, channelId, token => gate.GateAsync(channelId, token), link => link.Key is { } key
+			? $"Only members who pass {key.Lock} see #{link.ChannelName} and post there."
+			: $"Only linked members may post in #{link.ChannelName} now.", cancellationToken);
+
+	private static ValueTask<MString> KeyAsync(DiscordRelay relay, IDiscordChannelGate gate, ulong channelId, DiscordChannelKey key,
 		CancellationToken cancellationToken)
+		=> ChangeAsync(relay, channelId, token => gate.KeyAsync(channelId, key.Lock, key.Holder, token),
+			link => $"Only members who pass {key.Lock} see #{link.ChannelName} and post there. Letting them in now.", cancellationToken);
+
+	private static async ValueTask<MString> ChangeAsync(DiscordRelay relay, ulong channelId, Func<CancellationToken, Task<string?>> change,
+		Func<DiscordChannelLink, string> done, CancellationToken cancellationToken)
 	{
 		if (relay.Links().FirstOrDefault(status => status.Link.ChannelId == channelId) is not { Link: var link })
 		{
 			return Notice("That channel is not linked.", NoticeKind.Warn);
 		}
 
-		return await gate.SetUnrestrictedAsync(channelId, unrestricted, cancellationToken) is { } problem
+		return await change(cancellationToken) is { } problem
 			? Notice($"Could not change access in #{link.ChannelName}: {problem}", NoticeKind.Error)
-			: Notice(unrestricted
-				? $"#{link.ChannelName} is unrestricted. Discord members may speak under their Discord identity without a game account."
-				: $"Only linked members may post in #{link.ChannelName} now.", NoticeKind.Ok);
+			: Notice(done(link), NoticeKind.Ok);
 	}
+
+	private static ValueTask<MString> AccessAsync(DiscordRelay relay, IDiscordChannelGate gate, ulong channelId, bool unrestricted,
+		CancellationToken cancellationToken)
+		=> ChangeAsync(relay, channelId, token => gate.SetUnrestrictedAsync(channelId, unrestricted, token), link => unrestricted
+			? $"#{link.ChannelName} is unrestricted. Discord members may speak under their Discord identity without a game account."
+			: $"Only linked members may post in #{link.ChannelName} now.", cancellationToken);
 
 	/// <summary>
 	/// <c>@discord/speak</c>: the executor, a character, becomes (or with <c>/off</c> stops being) who its account's
@@ -223,6 +275,12 @@ public static class DiscordCommandModule
 	private static async Task<bool> MaySendAsync(IMUSHCodeParser parser, AnySharpObject character, ulong channelId)
 	{
 		var services = parser.ServiceProvider;
+		if (services.GetRequiredService<IDiscordLinkStore>().Get(channelId) is { Key: not null } link
+			&& !await services.GetRequiredService<IDiscordKeyCheck>().PassesAsync(link, character, ExecutionBudget.CurrentToken))
+		{
+			return false;
+		}
+
 		var feeds = services.GetRequiredService<IFeedService>();
 		if (await feeds.GetKindAsync(DiscordChannelLink.FeedKind) is not SharpFeedKind kind)
 		{
@@ -241,7 +299,7 @@ public static class DiscordCommandModule
 	private static async ValueTask<MString> UnlinkAsync(DiscordRelay relay, ulong channelId, CancellationToken cancellationToken)
 		=> await relay.UnlinkAsync(channelId, cancellationToken) switch
 		{
-			DiscordChannelLink link => Notice($"Unlinked #{link.ChannelName} and removed its Linked-role requirement. Its feed discord/{link.FeedKey} stays, with its lines.", NoticeKind.Ok),
+			DiscordChannelLink link => Notice($"Unlinked #{link.ChannelName} and put back who may see and post in it. Its feed discord/{link.FeedKey} stays, with its lines.", NoticeKind.Ok),
 			Error<string> error => Notice(error.Value, NoticeKind.Error),
 			_ => Notice("That channel is not linked.", NoticeKind.Warn),
 		};
@@ -253,7 +311,7 @@ public static class DiscordCommandModule
 			_ => Notice("That channel is not linked.", NoticeKind.Warn),
 		};
 
-	private static async ValueTask<MString> LinkedAsync(IFeedService feeds, DiscordChannelLink link, string? gateProblem)
+	internal static async ValueTask<MString> LinkedAsync(IFeedService feeds, DiscordChannelLink link, string? gateProblem)
 	{
 		var linked = $"Linked #{link.ChannelName} in {link.GuildName}. Lines sent on the feed discord/{link.FeedKey} are posted there.";
 		if (await feeds.GetKindAsync(DiscordChannelLink.FeedKind) is Error<string>)
@@ -261,9 +319,13 @@ public static class DiscordCommandModule
 			return Notice($"{linked} Install the discord package for the feed kind they are sent on.", NoticeKind.Warn);
 		}
 
-		return gateProblem is null
-			? Notice($"{linked} Only linked members may post there.", NoticeKind.Ok)
-			: Notice($"{linked} It is still open to everyone: {gateProblem} Fix that, then @discord/gate {link.FeedKey}.", NoticeKind.Warn);
+		return (gateProblem, link.Key) switch
+		{
+			(null, { } key) => Notice($"{linked} Only members who pass {key.Lock} see it and post there.", NoticeKind.Ok),
+			(null, null) => Notice($"{linked} Only linked members may post there.", NoticeKind.Ok),
+			(_, not null) => Notice($"{linked} It is not hidden from everyone else yet, so nothing is posted there: {gateProblem} Fix that, then @discord/gate {link.FeedKey}.", NoticeKind.Warn),
+			_ => Notice($"{linked} It is still open to everyone: {gateProblem} Fix that, then @discord/gate {link.FeedKey}.", NoticeKind.Warn),
+		};
 	}
 
 	/// <summary>
@@ -361,11 +423,20 @@ public static class DiscordCommandModule
 			_ => "posting",
 		};
 		if (status.Link.PermissionProblem is { } problem) posting += $"; permissions: {problem}";
+		if (status.Link.Key is { } key)
+		{
+			return key.Applied
+				? $"{posting}; seen by {Members(key.Granted.Count)} who pass {key.Lock}{(key.Problem is { } late ? $"; {late}" : "")}"
+				: $"nothing is posted until it is hidden from everyone who does not pass {key.Lock}{(key.Problem is { } why ? $": {why}" : "")}";
+		}
+
 		if (status.Link.Unrestricted) return $"{posting}; unrestricted (Discord identities allowed)";
 		return openTo is [_, ..]
 			? $"{posting}; {string.Join(" and ", openTo)} may post without linking: @discord/gate {status.Link.FeedKey}"
 			: posting;
 	}
 
-	private static MString Notice(string text, NoticeKind kind) => NoticeMarkup.Message(Badge, text, kind);
+	private static string Members(int count) => count == 1 ? "1 member" : $"{count} members";
+
+	internal static MString Notice(string text, NoticeKind kind) => NoticeMarkup.Message(Badge, text, kind);
 }

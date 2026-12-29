@@ -97,13 +97,45 @@
                                             <span class="adm-discord-name">#@channel.ChannelName</span>
                                             <span class="adm-discord-sub">@channel.GuildName</span>
                                             <Pill Tag="true" Warn="@(channel.State != "ok")">@ChannelState(channel)</Pill>
-                                            <Pill Tag="true" Class="adm-discord-access">@Loc[channel.Unrestricted ? "AdmDiscordAccessUnrestricted" : "AdmDiscordAccessRestricted"]</Pill>
+                                            <Pill Tag="true" Class="adm-discord-access">@Loc[channel switch { { Lock: not null } => "AdmDiscordAccessLocked", { Unrestricted: true } => "AdmDiscordAccessUnrestricted", _ => "AdmDiscordAccessRestricted" }]</Pill>
                                             @if (!channel.Unrestricted && channel.OpenTo is [_, ..] open)
                                             {
                                                 <Pill Tag="true" Warn="true" Class="adm-discord-open">@string.Format(Loc["AdmDiscordOpenTo"], string.Join(", ", open))</Pill>
                                             }
                                         </span>
                                         <span class="adm-discord-sub"><code>@channel.Feed</code> · @string.Format(Loc["AdmDiscordLinkedOn"], Date(channel.LinkedAt))</span>
+                                        @if (channel.Lock is { } locked)
+                                        {
+                                            <span class="adm-discord-sub adm-discord-lock">
+                                                @if (locked.Applied)
+                                                {
+                                                    @Loc.Plural("AdmDiscordLockSeen", "members", locked.Members)
+                                                }
+                                                else
+                                                {
+                                                    @Loc["AdmDiscordLockPending"]
+                                                }
+                                                <code>@locked.Lock</code>
+                                            </span>
+                                            @if (locked.AlsoSeenBy is [_, ..] others)
+                                            {
+                                                <span class="adm-discord-sub adm-discord-also">@string.Format(Loc["AdmDiscordAlsoSeenBy"], string.Join(", ", others))</span>
+                                            }
+                                            @if (locked.Problem is { } lockProblem)
+                                            {
+                                                <span class="adm-discord-sub adm-discord-fault">@lockProblem</span>
+                                            }
+                                        }
+                                        @if (_locking == channel.ChannelId)
+                                        {
+                                            <div class="adm-discord-lock-form">
+                                                <MudTextField T="string" @bind-Value="_lock" Label="@Loc["AdmDiscordLock"]" Placeholder="role^approved" Variant="Variant.Outlined"
+                                                              Margin="Margin.Dense" Immediate="true" HelperText="@Loc["AdmDiscordLockHint"]" Class="adm-discord-field adm-discord-lock-text" />
+                                                <CapsuleButton Primary="true" Class="adm-discord-lock-save" Disabled="@(_busy || string.IsNullOrWhiteSpace(_lock))"
+                                                               OnClick="@(() => SaveLockAsync(channel.ChannelId))">@Loc["Save"]</CapsuleButton>
+                                                <CapsuleButton Class="adm-discord-lock-cancel" OnClick="@(() => _locking = null)">@Loc["Cancel"]</CapsuleButton>
+                                            </div>
+                                        }
                                         @if (channel.Fault is { } fault)
                                         {
                                             <span class="adm-discord-sub adm-discord-fault">@fault</span>
@@ -114,7 +146,16 @@
                                         }
                                     </div>
                                     <div class="adm-discord-row-actions">
-                                        @if (channel.Unrestricted)
+                                        @if (_locking != channel.ChannelId)
+                                        {
+                                            <CapsuleButton Class="adm-discord-who" Disabled="@_busy" OnClick="@(() => EditLock(channel))">@Loc["AdmDiscordWhoSees"]</CapsuleButton>
+                                        }
+                                        @if (channel.Lock is not null)
+                                        {
+                                            <CapsuleButton Class="adm-discord-refresh" Disabled="@_busy"
+                                                           OnClick="@(() => ActAsync(Discord.RefreshAsync(channel.ChannelId)))">@Loc["AdmDiscordRefresh"]</CapsuleButton>
+                                        }
+                                        @if (channel.Unrestricted || channel.Lock is not null)
                                         {
                                             <CapsuleButton Class="adm-discord-restrict" Disabled="@_busy"
                                                            OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, false)))">@Loc["AdmDiscordRestrict"]</CapsuleButton>
@@ -379,6 +420,8 @@
     private IReadOnlyList<PortalRoleModel> _gameRoles = [];
     private string? _confirm;
     private string? _linkChannel;
+    private string? _locking;
+    private string? _lock;
     private string? _mapRole;
     private string? _mapDiscordRole;
     private bool _mapConfirm;
@@ -488,6 +531,20 @@
         if (_linkChannel is { } channel && await ActAsync(Discord.LinkAsync(channel)))
         {
             _linkChannel = null;
+        }
+    }
+
+    private void EditLock(DiscordChannelView channel)
+    {
+        _locking = channel.ChannelId;
+        _lock = channel.Lock?.Lock;
+    }
+
+    private async Task SaveLockAsync(string channelId)
+    {
+        if (await ActAsync(Discord.LockAsync(channelId, _lock!.Trim())))
+        {
+            _locking = null;
         }
     }
 
