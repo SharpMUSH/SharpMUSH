@@ -7,7 +7,7 @@ namespace SharpMUSH.Library.Services.Interfaces;
 /// <summary>
 /// Finds what is already in the world that a tighter <c>@config</c> value conflicts with, for the options whose
 /// rules the engine applies to new data only: <c>player_name_spaces</c>, <c>player_name_len</c>,
-/// <c>max_attrs_per_obj</c>, <c>max_attribute_value_length</c>, and <c>page_log_retention_days</c>, whose next
+/// <c>max_attrs_per_obj</c>, <c>max_attribute_value_length</c>, <c>max_wizard_attribute_value_length</c>, and <c>page_log_retention_days</c>, whose next
 /// purge deletes the older pages. Reads only; nothing it finds is changed.
 /// </summary>
 public interface IConfigConflictService

@@ -1,0 +1,61 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The end of a long list of which only the first part is drawn: more is drawn when this comes into view, or when the
+   button is pressed. Give it an @key that changes with each part, so it is watched anew after each. *@
+<div class="char-more" @ref="_end">
+    <CapsuleButton OnClick="More">@Loc["NavCharScenesMore"]</CapsuleButton>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback More { get; set; }
+
+    private ElementReference _end;
+    private DotNetObjectReference<MoreAsSeen>? _self;
+    private IJSObjectReference? _watch;
+    private bool _disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            _watch = await JS.InvokeAsync<IJSObjectReference?>("SharpMUSH.watchInView", _end, _self);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // Without portal-interop.js the button still works.
+        }
+        if (_disposed) await ReleaseAsync();
+    }
+
+    [JSInvokable]
+    public Task InView(bool shown) => shown && !_disposed ? InvokeAsync(More.InvokeAsync) : Task.CompletedTask;
+
+    private async Task ReleaseAsync()
+    {
+        if (_watch is { } watch)
+        {
+            _watch = null;
+            try
+            {
+                await watch.InvokeVoidAsync("dispose");
+                await watch.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+            {
+                // The page is gone, and the watch with it.
+            }
+        }
+        _self?.Dispose();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await ReleaseAsync();
+    }
+}

@@ -332,6 +332,7 @@ public static partial class ReadPennMushConfig
 				UnsignedInteger(Get(nameof(LimitOptions.ChunkMigrate)), d.Limit.ChunkMigrate),
 				UnsignedInteger(Get(nameof(LimitOptions.MaxAttributeValueLength)), d.Limit.MaxAttributeValueLength))
 			{
+				MaxWizardAttributeValueLength = UnsignedInteger(Get(nameof(LimitOptions.MaxWizardAttributeValueLength)), d.Limit.MaxWizardAttributeValueLength),
 				GlobalQueueLimit = UnsignedInteger(Get(nameof(LimitOptions.GlobalQueueLimit)), d.Limit.GlobalQueueLimit),
 				GuestOutputLimit = UnsignedInteger(Get(nameof(LimitOptions.GuestOutputLimit)), d.Limit.GuestOutputLimit),
 				InputLimit = UnsignedInteger(Get(nameof(LimitOptions.InputLimit)), d.Limit.InputLimit),

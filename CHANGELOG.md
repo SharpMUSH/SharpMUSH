@@ -88,9 +88,17 @@ Two version numbers matter:
   `help json_get()`.
 - `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
 - In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
+- `@respond/cache <seconds>` keeps the response of a softcode web page in the server's memory. Everyone who asks for the same
+  address gets it until the time has passed, and the softcode does not run.
+- `max_wizard_attribute_value_length`, an `@config` option: attributes on objects owned by a wizard can hold up to 2 MB.
+  Everyone else's keep the 64 KB limit of `max_attribute_value_length`.
 
 ### Changed
 
+- The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
+  commands run in between, and the last finished list is shown until the next one is ready.
+- The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a
+  game with thousands of them.
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.

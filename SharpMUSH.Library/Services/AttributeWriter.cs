@@ -159,7 +159,7 @@ internal sealed class AttributeWriter(
 
 		if (!write.IsCopy)
 		{
-			if (Encoding.UTF8.GetByteCount(plain) > limits.MaxAttributeValueLength)
+			if (await AttributeValueLimit.IsTooLongAsync(limits, obj.Object(), Encoding.UTF8.GetByteCount(plain)))
 			{
 				return new Error<string>(ErrorMessages.Returns.AttrValueTooLong);
 			}
@@ -184,7 +184,7 @@ internal sealed class AttributeWriter(
 				if (!resolved.Equals(plain, StringComparison.Ordinal))
 				{
 					// An objid can be longer than the name it replaced.
-					if (Encoding.UTF8.GetByteCount(resolved) > limits.MaxAttributeValueLength)
+					if (await AttributeValueLimit.IsTooLongAsync(limits, obj.Object(), Encoding.UTF8.GetByteCount(resolved)))
 					{
 						return new Error<string>(ErrorMessages.Returns.AttrValueTooLong);
 					}
@@ -206,7 +206,8 @@ internal sealed class AttributeWriter(
 					value = MarkupText.Plain(stored);
 					break;
 				// The store writes each dbref as an objid, which is longer.
-				case string when restriction.ObjidList && !write.IsCopy && ObjidList.StoredLength(plain) > limits.MaxAttributeValueLength:
+				case string when restriction.ObjidList && !write.IsCopy
+					&& await AttributeValueLimit.IsTooLongAsync(limits, obj.Object(), ObjidList.StoredLength(plain)):
 					return new Error<string>(ErrorMessages.Returns.AttrValueTooLong);
 			}
 		}

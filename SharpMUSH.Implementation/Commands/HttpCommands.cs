@@ -10,6 +10,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Requests;
 using SharpMUSH.Library.Secrets;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using CB = SharpMUSH.Library.Definitions.CommandBehavior;
 using SharpMUSH.Library.Definitions;
@@ -462,7 +463,30 @@ public partial class Commands
 		}
 	}
 
-	[SharpCommand(Name = "@RESPOND", Switches = ["HEADER", "TYPE"], Behavior = CB.Default | CB.NoGagged | CB.EqSplit,
+	/// <summary><c>@respond/cache &lt;seconds&gt;</c>: keep this answer and give it to every reader until then.</summary>
+	private async ValueTask<Option<CallState>> RespondCacheAsync(IMUSHCodeParser parser, AnySharpObject executor)
+	{
+		parser.CurrentState.ArgumentList.TryGet(0, out var secondsArg);
+		if (!int.TryParse(secondsArg?.Message.ToPlainText().Trim(), out var seconds)
+			|| seconds is < 0 or > HttpResponseCache.MaxSeconds)
+		{
+			await NotifyService.Notify(executor, $"Give the seconds to keep the response, from 0 to {HttpResponseCache.MaxSeconds}.", executor);
+			return new CallState(ErrorMessages.Returns.UInteger);
+		}
+
+		if (parser.CurrentState.HttpResponse is { } response)
+		{
+			response.CacheSeconds = seconds;
+		}
+		else
+		{
+			await NotifyService.Notify(executor, $"(HTTP): Response kept for {seconds} seconds", executor);
+		}
+
+		return CallState.Empty;
+	}
+
+	[SharpCommand(Name = "@RESPOND", Switches = ["HEADER", "TYPE", "CACHE"], Behavior = CB.Default | CB.NoGagged | CB.EqSplit,
 		MinArgs = 1, MaxArgs = 2, ParameterNames = ["connection", "response"])]
 	public async ValueTask<Option<CallState>> Respond(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -474,6 +498,11 @@ public partial class Commands
 
 		var hasTypeSwitch = switches.Contains("TYPE");
 		var hasHeaderSwitch = switches.Contains("HEADER");
+
+		if (switches.Contains("CACHE"))
+		{
+			return await RespondCacheAsync(parser, executor);
+		}
 
 		if (hasTypeSwitch)
 		{
