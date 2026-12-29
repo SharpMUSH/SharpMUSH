@@ -1,9 +1,8 @@
 name: Release preflight
 
+# Checks a version before its release is published. Pull requests and main check the current metadata in the
+# .NET workflow's checks job.
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -27,9 +26,5 @@ jobs:
         env:
           INTENDED_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            python3 .github/scripts/release_preflight.py "$INTENDED_VERSION"
-          else
-            python3 .github/scripts/release_preflight.py
-          fi
+          python3 .github/scripts/release_preflight.py "$INTENDED_VERSION"
           echo "Validated checkout: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

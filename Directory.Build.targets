@@ -42,7 +42,7 @@
 
     Cost: ~0.8s for one project. Inputs/Outputs keep it incremental, so it runs only for
     projects whose .cs files changed since the last build — usually one, often none. CI's
-    build job opts out entirely because the dedicated `format` job already covers the repo
+    build job opts out entirely because the `checks` job already covers the repo
     in a single ~2s pass.
 
     Opt out with -p:SkipFormatVerification=true.
@@ -80,7 +80,7 @@
            Text="Formatting in $(MSBuildProjectName) does not match .editorconfig. Fix it with: dotnet format whitespace --folder &quot;$(MSBuildProjectDirectory)&quot; --exclude &quot;**/bin/**&quot; --exclude &quot;**/obj/**&quot;  (run until it reports no changes — the formatter needs two passes to converge)" />
 
     <!--
-      A broken formatter must not block the build: the CI `format` job is authoritative and
+      A broken formatter must not block the build: the CI `checks` job is authoritative and
       will fail loudly with the real output. Warn so the local gate cannot degrade silently.
     -->
     <Warning Condition="'$(FormatVerificationExitCode)' != '0' AND '$(FormatVerificationExitCode)' != '2'"

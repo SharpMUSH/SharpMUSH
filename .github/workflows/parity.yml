@@ -4,17 +4,14 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    # Any change that can alter server output, so product PRs are ratcheted against baseline.json.
+    # Only changes to the harness itself. Product changes are compared with baseline.json on main; to compare
+    # one before it merges, start this workflow on its branch by hand.
     paths:
-      - 'SharpMUSH.*/**'
-      - 'Directory.Build.props'
-      - 'Directory.Build.targets'
-      - 'global.json'
-      - 'SharpMUSH.sln'
       - 'tools/parity/**'
       - '.github/workflows/parity.yml'
   push:
     branches: [main]
+    # Any change that can alter server output.
     paths:
       - 'SharpMUSH.*/**'
       - 'Directory.Build.props'
@@ -29,7 +26,7 @@ permissions:
 
 concurrency:
   group: parity-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # The reference the harness compares against. Bump deliberately, together with the sample report.

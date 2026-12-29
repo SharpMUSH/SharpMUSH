@@ -8,7 +8,8 @@ on:
       - '.github/workflows/deployment-smoke.yml'
       - '.github/scripts/smoke_*.py'
       - '.github/scripts/test_*smoke*.py'
-      - 'deploy/**'
+      - 'deploy/Caddyfile'
+      - 'deploy/docker-compose*.yml'
       - '**/Dockerfile'
       - 'Dockerfile'
   workflow_dispatch:
@@ -44,6 +45,7 @@ jobs:
 
   arm64:
     name: arm64 images start
+    if: github.event_name != 'pull_request'
     # A native arm64 runner: .NET does not run reliably under QEMU, so emulation proves nothing here.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
