@@ -560,7 +560,7 @@ public class GroupsIntegrationTests
 			await God($"+group/nochannel {group}={channel}");
 			await God($"+group/delete {group}=confirm");
 			groups.Clear();
-			await Assert.That(await God($"think match(iter(lnum(1,5),if(hasrole(me,access-{group}-%i0,1),1)),1)")).IsEqualTo("0")
+			await Assert.That(await God($"think iter(lnum(1,5),strmatch(hasrole(me,access-{group}-%i0,1),#-1*))")).IsEqualTo("1 1 1 1 1")
 				.Because("a place that is no longer the group's takes its access role with it");
 		}
 		finally
@@ -732,6 +732,117 @@ public class GroupsIntegrationTests
 			await Assert.That(await HasRank(member, crew, 4)).IsFalse();
 
 			await Assert.That(await As(leader, $"+group/remove {group}/{member.Name}")).Contains("You removed");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task JoiningOrLeavingAnAccountJoinsOrLeavesItsGroups()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpNLead");
+			var first = await Player("GrpNFirst");
+			var alt = await Player("GrpNAlt");
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var account = (await accounts.CreateAccountAsync(first.Name, null, "Groups-Test-Password-83!")).Expect<SharpAccount>();
+			await accounts.LinkCharacterAsync(account.Id!, first.DbRef);
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/channel {group}={channel}");
+			await God($"@role/assign/account #{first.DbRef.Number}=group-{group}");
+
+			await accounts.LinkCharacterAsync(account.Id!, alt.DbRef);
+			// The event is queued, and its attribute on the event handler queues the Groups object's own.
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await HasRank(alt, group, 4)).IsTrue();
+			await Assert.That(await OnChannel(alt, channel)).IsTrue();
+			await As(leader, $"+group/grant {group}/{alt.Name}=invite");
+
+			await accounts.UnlinkCharacterAsync(account.Id!, alt.DbRef);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await OnChannel(alt, channel)).IsFalse();
+			await Assert.That(await May(alt, $"group.{group}.invite")).IsFalse();
+			await Assert.That(await God($"think lattrp(#{alt.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty();
+			await Assert.That(await OnChannel(first, channel)).IsTrue().Because("the character still on the account stays a member");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task ChangingAnOocRoleKeepsAHeadOnTheChannelsBelow()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpKLead");
+			var head = await Player("GrpKHead");
+			var group = await Group(leader);
+			groups.Add(group);
+			var crew = $"sub{group}";
+			await As(leader, $"+group/subgroup {group}={crew}");
+			groups.Insert(0, crew);
+			await God($"+group/channel {crew}={channel}");
+			await God($"+group/add {group}/{head.Name}");
+			await As(leader, $"+group/assign {group}/{head.Name}=organizer");
+			await As(head, $"@channel/on {channel}");
+			await Assert.That(await OnChannel(head, channel)).IsTrue();
+
+			await As(leader, $"+group/addrole {group}/Organizer=subgroups title");
+			await Assert.That(await OnChannel(head, channel)).IsTrue();
+			await Assert.That(await May(head, $"group.{group}.title")).IsTrue();
+			await Assert.That(await May(head, $"group.{group}.manage")).IsFalse();
+
+			await As(leader, $"+group/addrole {group}/Organizer=title");
+			await Assert.That(await OnChannel(head, channel)).IsFalse().Because("the role no longer makes them a head");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task AccessHeldThroughAnAccountIsNotReportedAsTakenAway()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpHLead");
+			var guest = await Player("GrpHGuest");
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var account = (await accounts.CreateAccountAsync(guest.Name, null, "Groups-Test-Password-83!")).Expect<SharpAccount>();
+			await accounts.LinkCharacterAsync(account.Id!, guest.DbRef);
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/channel {group}={channel}");
+			await As(leader, $"+group/allow {group}/{guest.Name}={channel}");
+			await God($"@role/assign/account #{guest.DbRef.Number}=access-{group}-1");
+
+			await Assert.That(await As(leader, $"+group/disallow {group}/{guest.Name}={channel}"))
+				.Contains($"may still use {channel}").And.DoesNotContain("may no longer use");
+			await God($"@role/unassign/account #{guest.DbRef.Number}=access-{group}-1");
 		}
 		finally
 		{

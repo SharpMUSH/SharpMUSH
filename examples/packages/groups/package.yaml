@@ -1074,7 +1074,12 @@ objects:
       # allowed to them in line with it. Whoever no longer has the subgroups power is no longer a head.
       INC`MEMBER`WRITE:
         value: |-
-          think setq(own_before,u(%!/FUN`POWER`OWN,%<player>,%<key>)); @if strlen(%<value>)={&GROUPS`MEMBER`%<key>`%<leaf> %<player>=%<value>},{&GROUPS`MEMBER`%<key>`%<leaf> %<player>}; think setqm(own_after,u(%!/FUN`POWER`OWN,%<player>,%<key>),
+          think setq(own_before,u(%!/FUN`POWER`OWN,%<player>,%<key>)); @if strlen(%<value>)={&GROUPS`MEMBER`%<key>`%<leaf> %<player>=%<value>},{&GROUPS`MEMBER`%<key>`%<leaf> %<player>}; @include/args/nobreak %!/INC`MEMBER`REPOWER=player,%<player>,key,%<key>,before,%q<own_before>
+        flags: [cmdsyntax]
+      # Brings the permissions allowed to %<player> in group %<key> in line with their powers, which were %<before>.
+      INC`MEMBER`REPOWER:
+        value: |-
+          think setq(own_before,%<before>); think setqm(own_after,u(%!/FUN`POWER`OWN,%<player>,%<key>),
           own_lost,setdiff(%q<own_before>,%q<own_after>)); @dolist/inline setdiff(%q<own_after>,%q<own_before>)={@include/args/nobreak %!/INC`ROLE`ALLOW=player,%<player>,permission,group.%<key>.##}; @dolist/inline %q<own_lost>={@include/args/nobreak %!/INC`ROLE`CLEAR=player,%<player>,permission,group.%<key>.##}; @if member(%q<own_lost>,subgroups)={@include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>}
         flags: [cmdsyntax]
       # The permission power %<power> of group %<key> is.
@@ -1269,7 +1274,7 @@ objects:
         flags: [cmdsyntax]
       INC`CMD`DISALLOW:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,moderate; @include %!/INC`NEED`PLAYER; @include %!/INC`NEED`PLACE; @assert cand(strlen(%q<access_role>),hasrole(%q<target>,%q<access_role>))=@pemit %#=notice(GROUPS,name(%q<target>) was not given access to %q<access_place> with +group/allow.,warn); @include/args/nobreak %!/INC`ROLE`TAKE=player,%q<target>,role,%q<access_role>; @include/args/nobreak %!/INC`ACCESS`RUN=step,EXPEL,entry,%q<access_entry>,player,%q<target>; @pemit %q<target>=notice(GROUPS,name(%#) took away your access to %q<access_place>.); @pemit %#=notice(GROUPS,name(%q<target>) may no longer use %q<access_place>.,ok)
+          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,moderate; @include %!/INC`NEED`PLAYER; @include %!/INC`NEED`PLACE; @assert cand(strlen(%q<access_role>),hasrole(%q<target>,%q<access_role>))=@pemit %#=notice(GROUPS,name(%q<target>) was not given access to %q<access_place> with +group/allow.,warn); @include/args/nobreak %!/INC`ROLE`TAKE=player,%q<target>,role,%q<access_role>; @break hasrole(%q<target>,%q<access_role>)=@pemit %#=notice(GROUPS,name(%q<target>) may still use %q<access_place>: their account holds the role %q<access_role>. @role/unassign/account takes it away.,error); @include/args/nobreak %!/INC`ACCESS`RUN=step,EXPEL,entry,%q<access_entry>,player,%q<target>; @pemit %q<target>=notice(GROUPS,name(%#) took away your access to %q<access_place>.); @pemit %#=notice(GROUPS,name(%q<target>) may no longer use %q<access_place>.,ok)
         flags: [cmdsyntax]
       INC`ACCESS`SHOW:
         value: |-
@@ -1303,6 +1308,16 @@ objects:
       EVENT`UNASSIGN:
         value: |-
           @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think setq(role_group,u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>))); @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed; @if strlen(%q<groups_error>)={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%q<role_group>; @if hastype(%#,player)={@pemit %#=notice(GROUPS,name(%<player>) stays in [u(%!/FUN`GROUP`NAME,%q<role_group>)]: %q<groups_error>,warn)}},{@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed}
+        flags: [cmdsyntax]
+      # PLAYER`LINK and PLAYER`UNLINK, from the Event Handler: %<player> joined or left an account. Its roles count for the
+      # account's characters, so they are now in the groups it is in, or no longer.
+      EVENT`LINK:
+        value: |-
+          @dolist/inline iter(u(%!/FUN`GROUP`ALL),if(cand(u(%!/FUN`MEMBER`IS,%<player>,%i0),not(strlen(u(%!/FUN`MEMBER`GET,%<player>,%i0,SINCE)))),%i0))={@include/args/nobreak %!/EVENT`ASSIGN=player,%<player>,role,group-##}
+        flags: [cmdsyntax]
+      EVENT`UNLINK:
+        value: |-
+          @dolist/inline iter(u(%!/FUN`GROUP`ALL),if(cand(strlen(u(%!/FUN`MEMBER`GET,%<player>,%i0,SINCE)),not(u(%!/FUN`MEMBER`IS,%<player>,%i0))),%i0))={@include/args/nobreak %!/EVENT`UNASSIGN=player,%<player>,role,group-##}
         flags: [cmdsyntax]
 
       # ---- everyone -------------------------------------------------------------
@@ -1549,11 +1564,11 @@ objects:
           @if comp(%q<target>,%:)={@pemit %q<target>=notice(GROUPS,You are %<word> %q<role_name> of [u(%!/FUN`GROUP`NAME,%q<group_key>)].)}; @pemit %#=notice(GROUPS,if(strmatch(%q<target>,%:),You are,name(%q<target>) is) %<word> %q<role_name> of [u(%!/FUN`GROUP`NAME,%q<group_key>)].,ok)
         flags: [cmdsyntax]
       # +group/addrole [<group>/]<name>[=<powers>]: a new OOC role, or other powers for one there is. One without powers is only a
-      # name.
+      # name. Whoever has the role keeps the powers it had and still has, so a head stays on the channels below.
       INC`CMD`ADDROLE:
         value: |-
           @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/addrole <group>/<name>=<powers>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include %!/INC`NEED`POWERS; think setqm(role_key,u(%!/FUN`GROUP`KEYOF,%q<cmd_rest>),
-          role_list,u(%!/FUN`OOC`LIST,%q<group_key>)); @assert cor(member(%q<role_list>,%q<role_key>),lt(words(%q<role_list>),v(DATA`LIMIT`ROLES)))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`ROLES)] OOC roles.,warn); think setq(role_holders,u(%!/FUN`OOC`HOLDERS,%q<group_key>,%q<role_key>)); @include/args/nobreak %!/INC`OOC`DROP=key,%q<role_key>; &GROUP`%q<group_key>`ROLE`%q<role_key> {{store}}=%q<cmd_rest>; @if words(%q<power_list>)={&GROUP`%q<group_key>`ROLE`%q<role_key>`POWERS {{store}}=%q<power_list>},{&GROUP`%q<group_key>`ROLE`%q<role_key>`POWERS {{store}}}; @dolist/inline %q<role_holders>={@include/args/nobreak %!/INC`MEMBER`WRITE=player,##,key,%q<group_key>,leaf,ROLES,value,setunion(u(%!/FUN`OOC`HELDBY,##,%q<group_key>),%q<role_key>)}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has the OOC role %q<cmd_rest>[if(words(%q<power_list>),%, which may: [u(%!/FUN`DISPLAY`POWERLIST,%q<group_key>,%q<power_list>)],%, which brings no powers)]. +group/assign %q<group_key>/<player>=%q<cmd_rest> gives it to a member.,ok)
+          role_list,u(%!/FUN`OOC`LIST,%q<group_key>)); @assert cor(member(%q<role_list>,%q<role_key>),lt(words(%q<role_list>),v(DATA`LIMIT`ROLES)))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`ROLES)] OOC roles.,warn); think setq(role_holders,u(%!/FUN`OOC`HOLDERS,%q<group_key>,%q<role_key>)); think setq(role_powers,u(%!/FUN`OOC`POWERS,%q<group_key>,%q<role_key>)); &GROUP`%q<group_key>`ROLE`%q<role_key> {{store}}=%q<cmd_rest>; @if words(%q<power_list>)={&GROUP`%q<group_key>`ROLE`%q<role_key>`POWERS {{store}}=%q<power_list>},{&GROUP`%q<group_key>`ROLE`%q<role_key>`POWERS {{store}}}; @dolist/inline %q<role_holders>={@include/args/nobreak %!/INC`MEMBER`REPOWER=player,##,key,%q<group_key>,before,setunion(setdiff(u(%!/FUN`POWER`OWN,##,%q<group_key>),setdiff(%q<power_list>,%q<role_powers>)),%q<role_powers>)}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has the OOC role %q<cmd_rest>[if(words(%q<power_list>),%, which may: [u(%!/FUN`DISPLAY`POWERLIST,%q<group_key>,%q<power_list>)],%, which brings no powers)]. +group/assign %q<group_key>/<player>=%q<cmd_rest> gives it to a member.,ok)
         flags: [cmdsyntax]
       # Takes OOC role %<key> from everyone in role_holders.
       INC`OOC`DROP:
@@ -1994,7 +2009,7 @@ objects:
       GROUP: |-
         The groups, one branch each.
 
-  # What the event handler hands on when a character's roles change. An account's roles have no objid here.
+  # What the event handler hands on when a character's roles change, or it joins or leaves an account. An account's roles have no objid here.
   - ref: event_hooks
     target: "{{$event_handler}}"
     attributes:
@@ -2002,6 +2017,10 @@ objects:
         @assert strmatch(%<role>,group-*); @trigger/args {{groups}}/EVENT`ASSIGN=player,%<objid>,role,%<role>,account,%<account>
       ROLE`UNASSIGN`GROUPS: |-
         @assert strmatch(%<role>,group-*); @trigger/args {{groups}}/EVENT`UNASSIGN=player,%<objid>,role,%<role>,account,%<account>
+      PLAYER`LINK`GROUPS: |-
+        @trigger/args {{groups}}/EVENT`LINK=player,%<objid>
+      PLAYER`UNLINK`GROUPS: |-
+        @trigger/args {{groups}}/EVENT`UNLINK=player,%<objid>
 
   # The +help topics, on a plain thing: the librarian cannot u() a privileged object's attributes. groups-help registers
   # it. Bodies are evaluated, so brackets, parentheses and percent signs are escaped.

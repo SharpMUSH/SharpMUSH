@@ -69,7 +69,8 @@ names the headings staff may use and their order; without it, any text will do a
 ## Heads
 
 Members with the `subgroups` power in a group are the heads of every group below it: they can do there what rank 1 can, and
-its channels, boards and radio frequencies are open to them. Rank 1 always has the power.
+its channels are open to them. So are its boards with `groups-bboards`, and its radio frequencies with `groups-radio`. Rank 1
+always has the power.
 
 - `+group/set navy/parent=fleet` puts a group under another, and so under its heads. Only group staff can.
 - `+group/grant fleet/Raya=subgroups` makes a member a head.
