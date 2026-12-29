@@ -77,10 +77,77 @@ public sealed class DiscordRelay(
 	/// </param>
 	public Task<Result<DiscordChannelLink>> LinkAsync(ulong channelId, string linkedBy, SecretAuthor author,
 		CancellationToken cancellationToken, DiscordChannelKey? key = null)
-		=> _changing.RunAsync(() => LinkNewAsync(channelId, linkedBy, author, key, cancellationToken), cancellationToken);
+		=> _changing.RunAsync(() => LinkNewAsync(channelId, linkedBy, author, key, made: false, cancellationToken), cancellationToken);
+
+	/// <summary>
+	/// Makes a text channel in the category and links it. With a <paramref name="key"/> only the bot sees the channel
+	/// until its members are let in.
+	/// </summary>
+	public Task<Result<DiscordChannelLink>> MakeAsync(ulong categoryId, string name, string linkedBy, SecretAuthor author,
+		DiscordChannelKey? key, CancellationToken cancellationToken)
+		=> _changing.RunAsync(async () => channels is null
+			? new Error<string>("The bot is not connected to Discord. @discord shows why.")
+			: await channels.CreateAsync(categoryId, name, hidden: key is not null, cancellationToken) switch
+			{
+				DiscordMadeChannel channel => await LinkMadeAsync(channels, channel, linkedBy, author, key, cancellationToken),
+				Error<string> error => (Result<DiscordChannelLink>)error,
+			}, cancellationToken);
+
+	private async Task<Result<DiscordChannelLink>> LinkMadeAsync(IDiscordChannels making, DiscordMadeChannel channel, string linkedBy,
+		SecretAuthor author, DiscordChannelKey? key, CancellationToken cancellationToken)
+	{
+		Result<DiscordChannelLink> linked;
+		try
+		{
+			linked = await LinkNewAsync(channel.ChannelId, linkedBy, author, key, made: true, cancellationToken);
+		}
+		catch when (store.Get(channel.ChannelId) is null)
+		{
+			await making.DeleteAsync(channel.ChannelId, CancellationToken.None);
+			throw;
+		}
+
+		return linked switch
+		{
+			DiscordChannelLink link => link,
+			// Nobody has written in it yet, so nothing is lost by taking it away again.
+			Error<string> error => await making.DeleteAsync(channel.ChannelId, CancellationToken.None) is { } left
+				? new Error<string>($"{error.Value} #{channel.Name} was made but could not be removed again: {left}")
+				: error,
+		};
+	}
+
+	/// <summary>Deletes a channel the bot made, with every message in it, and forgets the link. Discord cannot undo it.</summary>
+	/// <param name="name">The channel's name, typed again to confirm.</param>
+	public Task<FoundResult<DiscordChannelLink>> DeleteAsync(ulong channelId, string name, CancellationToken cancellationToken)
+		=> _changing.RunAsync<FoundResult<DiscordChannelLink>>(async () =>
+		{
+			if (store.Get(channelId) is not { } link)
+			{
+				return new NotFound();
+			}
+
+			if (!link.Made || channels is null)
+			{
+				return new Error<string>($"The bot did not make #{link.ChannelName}, so it does not delete it. Delete it on Discord instead.");
+			}
+
+			if (!string.Equals(name.TrimStart('#'), link.ChannelName, StringComparison.OrdinalIgnoreCase))
+			{
+				return new Error<string>($"To delete #{link.ChannelName} and every message in it, type @discord/delete {link.FeedKey}={link.ChannelName}");
+			}
+
+			if (await channels.DeleteAsync(channelId, cancellationToken) is { } problem)
+			{
+				return new Error<string>(problem);
+			}
+
+			await ForgetAsync(link, CancellationToken.None);
+			return link;
+		}, cancellationToken);
 
 	private async Task<Result<DiscordChannelLink>> LinkNewAsync(ulong channelId, string linkedBy, SecretAuthor author,
-		DiscordChannelKey? key, CancellationToken cancellationToken)
+		DiscordChannelKey? key, bool made, CancellationToken cancellationToken)
 	{
 		if (store.Get(channelId) is { } existing)
 		{
@@ -89,7 +156,7 @@ public sealed class DiscordRelay(
 
 		return await webhooks.CreateWebhookAsync(channelId, cancellationToken) switch
 		{
-			CreatedWebhook created => await LinkCreatedAsync(channelId, created, linkedBy, author, key),
+			CreatedWebhook created => await LinkCreatedAsync(channelId, created, linkedBy, author, key, made),
 			Error<string> error => error,
 		};
 	}
@@ -264,7 +331,7 @@ public sealed class DiscordRelay(
 	}
 
 	private async Task<Result<DiscordChannelLink>> LinkCreatedAsync(ulong channelId, CreatedWebhook created,
-		string linkedBy, SecretAuthor author, DiscordChannelKey? key)
+		string linkedBy, SecretAuthor author, DiscordChannelKey? key, bool made)
 	{
 		// The webhook exists now; a timeout past this point must not leave it with no link to delete it by.
 		if (await secrets.SetAsync(DiscordChannelLink.TokenSecretFor(channelId), created.Token, author, CancellationToken.None)
@@ -274,7 +341,7 @@ public sealed class DiscordRelay(
 		}
 
 		var link = new DiscordChannelLink(channelId, created.GuildId, created.WebhookId, created.ChannelName,
-			created.GuildName, time.GetUtcNow(), linkedBy, PermissionHistoryKnown: true, Key: key);
+			created.GuildName, time.GetUtcNow(), linkedBy, PermissionHistoryKnown: true, Key: key, Made: made);
 		await store.SaveAsync(link, CancellationToken.None);
 		Start(link);
 		logger.LogInformation("[Discord] Linked #{Channel} in {Guild}.", link.ChannelName, link.GuildName);

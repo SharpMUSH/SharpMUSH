@@ -267,6 +267,53 @@ public class DiscordChannelKeysTests
 	}
 
 	[Test]
+	public async Task MakingAChannelWithALock_HidesItFromTheStart_AndItCanBeDeletedByName()
+	{
+		var harness = new Harness();
+		await harness.Links.RemoveAsync(Channel);
+		var relay = Relay(harness, out _, out _);
+
+		var made = await relay.MakeAsync(500, "navy", "#1:1", new SecretAuthor("#1:1", "God"), new DiscordChannelKey(Lock, "#5:5"), default);
+		var unnamed = await relay.DeleteAsync(Channel, "", default);
+		var stays = harness.Links.Get(Channel);
+		var deleted = await relay.DeleteAsync(Channel, "#navy", default);
+
+		await Assert.That(made is DiscordChannelLink { Made: true, Key.Applied: false }).IsTrue();
+		await Assert.That(harness.Discord.MadeHidden).IsTrue();
+		await Assert.That(unnamed is Error<string>).IsTrue();
+		await Assert.That(stays).IsNotNull();
+		await Assert.That(deleted is DiscordChannelLink).IsTrue();
+		await Assert.That(harness.Discord.Removed).IsEquivalentTo(new[] { Channel });
+		await Assert.That(harness.Links.Get(Channel)).IsNull();
+	}
+
+	[Test]
+	public async Task AChannelTheBotDidNotMake_IsNeverDeleted()
+	{
+		var harness = new Harness();
+		var relay = Relay(harness, out _, out _);
+
+		var answer = await relay.DeleteAsync(Channel, "navy", default);
+
+		await Assert.That(answer is Error<string>).IsTrue();
+		await Assert.That(harness.Discord.Removed).IsEmpty();
+	}
+
+	[Test]
+	public async Task AMadeChannelThatCannotBeLinked_IsTakenAwayAgain()
+	{
+		var harness = new Harness();
+		await harness.Links.RemoveAsync(Channel);
+		var relay = Relay(harness, out _, out var webhooks);
+		webhooks.CreateWebhookAsync(Channel, Arg.Any<CancellationToken>()).Returns(Task.FromResult<WebhookCreation>(new Error<string>("No webhooks left.")));
+
+		var made = await relay.MakeAsync(500, "navy", "#1:1", new SecretAuthor("#1:1", "God"), null, default);
+
+		await Assert.That(made is Error<string> { Value: "No webhooks left." }).IsTrue();
+		await Assert.That(harness.Discord.Removed).IsEquivalentTo(new[] { Channel });
+	}
+
+	[Test]
 	public async Task UnlinkingAChannelDeletedOnDiscord_ForgetsIt()
 	{
 		var harness = new Harness();

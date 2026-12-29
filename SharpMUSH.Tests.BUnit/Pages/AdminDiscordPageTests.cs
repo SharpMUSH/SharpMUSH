@@ -55,6 +55,10 @@ public class AdminDiscordPageTests : TrackingBunitContext
 
 		public DiscordChannelLockView? Lock { get; set; }
 
+		public bool Made { get; set; }
+
+		public string? Category { get; set; }
+
 		/// <summary>The body of the last write to each path, by method and path.</summary>
 		public Dictionary<string, string> Bodies { get; } = [];
 
@@ -116,13 +120,18 @@ public class AdminDiscordPageTests : TrackingBunitContext
 					new { ChannelId = "1427000000000000001", ChannelName = "rp-general", GuildName = "Test Server",
 						Feed = "discord/1427000000000000001", State = ChannelState, Waiting = 0,
 						Fault = ChannelState == "stopped" ? "The webhook was deleted twice." : null,
-						OpenTo = new[] { "@everyone" }, LinkedAt = At, Unrestricted, Lock },
+						OpenTo = new[] { "@everyone" }, LinkedAt = At, Unrestricted, Lock, Made },
 				}),
 				"/api/discord/admin/channels/available" => Json(new List<DiscordTextChannelView>
 				{
 					new("1427000000000000001", "rp-general", "Test Server", [], true),
 					new("1427000000000000002", "ooc", "Test Server", ["Manage Webhooks"], false),
 				}),
+				"/api/discord/admin/categories" => Json(new DiscordCategoriesView(Category,
+					[
+						new DiscordCategoryView("500", "Roleplay", "Test Server", null),
+						new DiscordCategoryView("501", "Archive", "Test Server", "This category already has 50 channels."),
+					])),
 				"/api/discord/admin/roles" => Json(new DiscordRolesView(
 					[new DiscordRoleMappingView("1427000000000000102", "Approved", "approved", "report", null, 1, At)],
 					[new DiscordDriftView("1427000000000000102", "Approved", "approved", "2002", "bob.k", true, At)])),
@@ -314,6 +323,47 @@ public class AdminDiscordPageTests : TrackingBunitContext
 		Sent(cut, call);
 		await Assert.That(_api.Bodies[call]).Contains("role^approved");
 		cut.WaitForState(() => cut.FindAll(".adm-discord-lock-form").Count == 0, TimeSpan.FromSeconds(5));
+	}
+
+	[Test]
+	public async Task ChoosingACategory_SavesIt()
+	{
+		var cut = RenderPage();
+		await Assert.That(cut.FindAll(".adm-discord-make-name").Count).IsEqualTo(0).Because("no category is chosen");
+
+		await cut.InvokeAsync(() => cut.FindComponent<MudBlazor.MudRadioGroup<string>>().Instance.ValueChanged.InvokeAsync("500"));
+		Sent(cut, "PUT /api/discord/admin/categories");
+		await Assert.That(_api.Bodies["PUT /api/discord/admin/categories"]).Contains("500");
+	}
+
+	[Test]
+	public async Task MakingAChannel_SendsItsNameAndLock()
+	{
+		_api.Category = "500";
+		var cut = RenderPage(".adm-discord-make-name input");
+		await cut.Find(".adm-discord-make-name input").InputAsync("navy");
+		await cut.Find(".adm-discord-make-lock input").InputAsync("role^group-navy");
+		await cut.Find("button.adm-discord-make-save").ClickAsync();
+		Sent(cut, "POST /api/discord/admin/channels/made");
+		await Assert.That(_api.Bodies["POST /api/discord/admin/channels/made"]).Contains("navy").And.Contains("role^group-navy");
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task OnlyAChannelTheBotMade_CanBeDeletedOnDiscord(bool made)
+	{
+		_api.Made = made;
+		var cut = RenderPage();
+
+		await Assert.That(cut.FindAll("button.adm-discord-delete").Count).IsEqualTo(0).Because("it is offered only after Unlink");
+		await cut.Find("button.adm-discord-unlink").ClickAsync();
+
+		await Assert.That(cut.FindAll("button.adm-discord-delete").Count).IsEqualTo(made ? 1 : 0);
+		if (!made) return;
+		await Assert.That(cut.Find(".adm-discord-delete-hint").TextContent).Contains("Discord cannot undo that");
+		await cut.Find("button.adm-discord-delete").ClickAsync();
+		Sent(cut, "DELETE /api/discord/admin/channels/1427000000000000001/made?name=rp-general");
 	}
 
 	[Test]

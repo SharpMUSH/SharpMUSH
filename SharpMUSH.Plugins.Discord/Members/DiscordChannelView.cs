@@ -1,4 +1,6 @@
+using System.Net;
 using Discord;
+using Discord.Net;
 using Discord.WebSocket;
 using SharpMUSH.Library.DiscriminatedUnions;
 
@@ -29,7 +31,14 @@ public sealed record DiscordViewState(PermValue Everyone, IReadOnlyDictionary<ul
 	public PermValue Member(ulong userId) => Members.GetValueOrDefault(userId, PermValue.Inherit);
 }
 
-/// <summary>Finds Discord channels.</summary>
+/// <summary>A category on a Discord server, which the bot makes channels in.</summary>
+/// <param name="Problem">Why the bot cannot make a channel there, or null when it can.</param>
+public sealed record DiscordCategory(ulong CategoryId, string Name, ulong GuildId, string GuildName, string? Problem);
+
+/// <summary>A channel the bot made.</summary>
+public sealed record DiscordMadeChannel(ulong ChannelId, string Name);
+
+/// <summary>Finds, makes and deletes Discord channels.</summary>
 public interface IDiscordChannels
 {
 	bool IsConnected { get; }
@@ -46,11 +55,32 @@ public interface IDiscordChannels
 	/// with Administrator. Null when the bot cannot tell.
 	/// </summary>
 	IReadOnlyList<string>? AlsoSeenBy(ulong channelId);
+
+	/// <summary>The categories in every server the bot is in; empty while it is away.</summary>
+	IReadOnlyList<DiscordCategory> Categories();
+
+	Result<DiscordCategory> Category(ulong categoryId);
+
+	/// <summary>Makes a text channel in the category.</summary>
+	/// <param name="hidden">Whether only the bot sees it to begin with.</param>
+	Task<Result<DiscordMadeChannel>> CreateAsync(ulong categoryId, string name, bool hidden, CancellationToken cancellationToken);
+
+	/// <summary>Deletes a channel, with every message in it. Discord cannot undo this.</summary>
+	/// <returns>Null once it is gone, else why it is not.</returns>
+	Task<string?> DeleteAsync(ulong channelId, CancellationToken cancellationToken);
 }
 
 /// <summary>The Discord side of <see cref="IDiscordChannels"/>, over the bot's connection.</summary>
 public sealed class DiscordChannels : IDiscordClientHandler, IDiscordChannels
 {
+	/// <summary>How many channels Discord allows in a category.</summary>
+	public const int CategoryLimit = 50;
+
+	private const string NotConnected = "The bot is not connected to Discord. @discord shows why.";
+
+	/// <summary>How long a new channel may take to reach the bot's connection, after Discord has made it.</summary>
+	private static readonly TimeSpan SeenWithin = TimeSpan.FromSeconds(10);
+
 	private DiscordSocketClient? _client;
 
 	public void Attach(DiscordSocketClient client) => _client = client;
@@ -92,6 +122,115 @@ public sealed class DiscordChannels : IDiscordClientHandler, IDiscordChannels
 				.Select(role => "@" + role.Name.TrimStart('@'))
 				.ToList()
 			: null;
+
+	public IReadOnlyList<DiscordCategory> Categories()
+		=> Connected is { } client
+			? client.Guilds
+				.OrderBy(guild => guild.Name, StringComparer.OrdinalIgnoreCase)
+				.SelectMany(guild => guild.CategoryChannels.OrderBy(category => category.Position).Select(Described))
+				.ToList()
+			: [];
+
+	public Result<DiscordCategory> Category(ulong categoryId)
+		=> Connected is not { } client
+			? new Error<string>(NotConnected)
+			: client.GetChannel(categoryId) is SocketCategoryChannel category
+				? Described(category)
+				: new Error<string>("The bot cannot see a category with that id.");
+
+	private static DiscordCategory Described(SocketCategoryChannel category)
+	{
+		var guild = category.Guild;
+		var problem = guild.CurrentUser.GuildPermissions switch
+		{
+			{ ManageChannels: false } => $"The bot lacks Manage Channels in {guild.Name}.",
+			{ ManageRoles: false } => $"The bot lacks Manage Roles in {guild.Name}.",
+			_ when category.Channels.Count >= CategoryLimit => $"{category.Name} is full: Discord allows {CategoryLimit} channels in a category.",
+			_ => null,
+		};
+		return new DiscordCategory(category.Id, category.Name, guild.Id, guild.Name, problem);
+	}
+
+	public async Task<Result<DiscordMadeChannel>> CreateAsync(ulong categoryId, string name, bool hidden, CancellationToken cancellationToken)
+	{
+		if (Connected is not { } client)
+		{
+			return new Error<string>(NotConnected);
+		}
+
+		if (client.GetChannel(categoryId) is not SocketCategoryChannel category)
+		{
+			return new Error<string>("The category new channels go in is gone. Choose another with @discord/category.");
+		}
+
+		if (Described(category).Problem is { } problem)
+		{
+			return new Error<string>(problem);
+		}
+
+		var guild = category.Guild;
+		ulong made;
+		try
+		{
+			var channel = await guild.CreateTextChannelAsync(name, properties =>
+			{
+				properties.CategoryId = categoryId;
+				if (hidden)
+				{
+					// Hidden from the moment it exists. The category's own permissions are not copied: a role allowed to see
+					// the category would see the channel too.
+					properties.PermissionOverwrites = new List<Overwrite>
+					{
+						new(guild.EveryoneRole.Id, PermissionTarget.Role, OverwritePermissions.InheritAll.Modify(viewChannel: PermValue.Deny)),
+						new(client.CurrentUser.Id, PermissionTarget.User, OverwritePermissions.InheritAll.Modify(viewChannel: PermValue.Allow)),
+					};
+				}
+			}, new RequestOptions { CancelToken = cancellationToken, AuditLogReason = "Made for the game" });
+			made = channel.Id;
+			name = channel.Name;
+		}
+		catch (HttpException exception)
+		{
+			return new Error<string>($"Discord refused to make #{name}: {exception.Reason ?? exception.Message}");
+		}
+
+		// The channel is made. The bot's connection hears of it a moment later, and linking it needs that.
+		var waited = System.Diagnostics.Stopwatch.StartNew();
+		while (client.GetChannel(made) is null && waited.Elapsed < SeenWithin)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(100), CancellationToken.None);
+		}
+
+		return new DiscordMadeChannel(made, name);
+	}
+
+	public async Task<string?> DeleteAsync(ulong channelId, CancellationToken cancellationToken)
+	{
+		if (Connected is not { } client)
+		{
+			return NotConnected;
+		}
+
+		try
+		{
+			var options = new RequestOptions { CancelToken = cancellationToken, AuditLogReason = "Deleted from the game" };
+			if (await client.Rest.GetChannelAsync(channelId, options) is IGuildChannel channel)
+			{
+				await channel.DeleteAsync(options);
+			}
+
+			return null;
+		}
+		catch (HttpException exception) when (exception.HttpCode == HttpStatusCode.NotFound)
+		{
+			// Somebody deleted it on Discord first.
+			return null;
+		}
+		catch (HttpException exception)
+		{
+			return $"Discord refused to delete the channel: {exception.Reason ?? exception.Message}";
+		}
+	}
 
 	private sealed class View(DiscordSocketClient client, SocketTextChannel channel) : IDiscordChannelView
 	{

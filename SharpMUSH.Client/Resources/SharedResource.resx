@@ -10286,6 +10286,33 @@
   <data name="AdmDiscordLockHint" xml:space="preserve">
     <value>A Discord member sees the channel when one of their characters passes this lock. role^approved is everyone with the approved role.</value>
   </data>
+  <data name="AdmDiscordNewLockHint" xml:space="preserve">
+    <value>Who sees it on Discord. Leave it empty for everyone who sees the category.</value>
+  </data>
+  <data name="AdmDiscordDeleteHint" xml:space="preserve">
+    <value>Unlink leaves the channel on Discord. Delete on Discord removes it with every message in it, and Discord cannot undo that.</value>
+  </data>
+  <data name="AdmDiscordDelete" xml:space="preserve">
+    <value>Delete on Discord</value>
+  </data>
+  <data name="AdmDiscordNew" xml:space="preserve">
+    <value>New channels</value>
+  </data>
+  <data name="AdmDiscordNewSub" xml:space="preserve">
+    <value>The bot can make Discord channels itself, in the category you choose here.</value>
+  </data>
+  <data name="AdmDiscordCategoryOff" xml:space="preserve">
+    <value>Stop making channels</value>
+  </data>
+  <data name="AdmDiscordCategoriesNone" xml:space="preserve">
+    <value>The bot sees no categories. Make one in your Discord server, where the bot can see it.</value>
+  </data>
+  <data name="AdmDiscordNewName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AdmDiscordNewMake" xml:space="preserve">
+    <value>Make channel</value>
+  </data>
   <data name="AdmDiscordAccessRestricted" xml:space="preserve">
     <value>Linked accounts only</value>
   </data>

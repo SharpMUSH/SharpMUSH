@@ -53,6 +53,20 @@ public class DiscordAdminService(IHttpClientFactory httpClientFactory)
 	public Task<ApiResult<DiscordAdminAnswer>> RefreshAsync(string channelId) =>
 		Client.PostApiAsync<object?, DiscordAdminAnswer>($"{Base}/channels/{Uri.EscapeDataString(channelId)}/refresh", null, NoAnswer);
 
+	public Task<ApiResult<DiscordCategoriesView>> CategoriesAsync() =>
+		Client.GetApiAsync<DiscordCategoriesView>($"{Base}/categories", "The server returned no categories.");
+
+	/// <summary>Chooses the category the bot makes channels in; null stops it making any.</summary>
+	public Task<ApiResult<DiscordAdminAnswer>> CategoryAsync(string? categoryId) =>
+		Client.PutApiAsync<DiscordCategoryRequest, DiscordAdminAnswer>($"{Base}/categories", new DiscordCategoryRequest(categoryId), NoAnswer);
+
+	public Task<ApiResult<DiscordAdminAnswer>> MakeAsync(string name, string? lockText) =>
+		Client.PostApiAsync<DiscordMakeChannelRequest, DiscordAdminAnswer>($"{Base}/channels/made", new DiscordMakeChannelRequest(name, lockText), NoAnswer);
+
+	/// <summary>Deletes a channel the bot made, with its messages. Discord cannot undo it.</summary>
+	public Task<ApiResult<DiscordAdminAnswer>> DeleteAsync(string channelId, string name) =>
+		Client.DeleteApiAsync<DiscordAdminAnswer>($"{Base}/channels/{Uri.EscapeDataString(channelId)}/made?name={Uri.EscapeDataString(name)}", NoAnswer);
+
 	public Task<ApiResult<DiscordRolesView>> RolesAsync() =>
 		Client.GetApiAsync<DiscordRolesView>($"{Base}/roles", "The server returned no roles.");
 

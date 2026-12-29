@@ -235,13 +235,23 @@ public class DiscordAdminEndpointsTests
 	}
 
 	[Test]
-	public async Task Refresh_NeedsALock()
+	public async Task LocksCategoriesAndMadeChannels_AnswerWhileTheBotIsAway()
 	{
 		await LinkAsync(Channel, "general");
 
+		var categories = await ReadAsync<DiscordCategoriesView>(Admin, HttpMethod.Get, "api/discord/admin/categories");
+		var noCategory = await AnswerAsync(HttpMethod.Post, "api/discord/admin/channels/made", new DiscordMakeChannelRequest("navy"));
 		var refresh = await AnswerAsync(HttpMethod.Post, $"api/discord/admin/channels/{Channel}/refresh");
+		var notMade = await AnswerAsync(HttpMethod.Delete, $"api/discord/admin/channels/{Channel}/made?name=general");
+		var off = await AnswerAsync(HttpMethod.Put, "api/discord/admin/categories", new DiscordCategoryRequest(null));
 
+		await Assert.That(categories.Chosen).IsNull();
+		await Assert.That(categories.Categories).IsEmpty();
+		await Assert.That(noCategory).IsEqualTo(new DiscordAdminAnswer("Choose the category new channels go in first.", "error"));
 		await Assert.That(refresh.Kind).IsEqualTo("warn");
+		await Assert.That(notMade.Kind).IsEqualTo("error");
+		await Assert.That(off.Kind).IsEqualTo("ok");
+		await Assert.That(_harness.Get<IDiscordLinkStore>().Get(Channel)).IsNotNull();
 	}
 
 	[Test]

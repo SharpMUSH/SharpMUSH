@@ -32,6 +32,12 @@
       "aliases": ["@discord/refresh"]
     },
     {
+      "id": "discord-create",
+      "heading": "Creating and deleting channels",
+      "lookup": "@discord create",
+      "aliases": ["@discord/category", "@discord/delete"]
+    },
+    {
       "id": "discord-members",
       "heading": "Linking members",
       "lookup": "@discord members"
@@ -87,6 +93,7 @@ Discord ids are numbers. With Developer Mode on (User Settings, Advanced), right
 - [@discord channels]: linking, unlinking and resuming channels
 - [@discord restrict]: who may post in a linked channel
 - [@discord locks]: who sees a linked channel on Discord
+- [@discord create]: letting the bot create and delete Discord channels
 - [@discord members]: linking Discord accounts to game accounts
 - [@discord speak]: choosing who speaks for you in a channel
 - [@discord avatars]: the pictures shown with lines, both ways
@@ -176,6 +183,29 @@ To hide the channel, the bot denies View Channel to `@everyone` and allows it to
 - A Discord role with the Administrator permission sees every channel. So does a role that staff allow View Channel on this one. The portal's Discord page lists those roles.
 - A member staff allow or deny View Channel by hand keeps that setting.
 - A member speaks in the channel as a character of theirs that passes the lock.
+
+## Creating and deleting channels
+
+- `@discord/category`
+- `@discord/category <category id>`
+- `@discord/category off`
+- `@discord/create <name>[=<lock>]`
+- `@discord/delete <channel id>=<channel name>`
+
+The bot can create Discord channels itself, in one category you choose. It needs the Manage Channels permission, which the link `@discord` shows asks for once a category is chosen.
+
+```sharp
+> @discord/category 1234567890123456780
+> @discord/create navy=role^group-navy
+```
+
+Output: Linked #navy in My Game. Lines sent on the feed discord/1234567890123456789 are posted there. Only members who pass role^group-navy see it and post there.
+
+- `@discord/category` alone lists the categories the bot sees, with their ids. `off` stops new channels; those already created stay.
+- `/create` makes a text channel and links it. With a lock the channel is hidden from the start: see [@discord locks]. Discord writes the name in lower case with dashes for spaces. A category holds 50 channels.
+- `/delete` deletes a channel on Discord and unlinks it, with every message in it. Discord cannot undo that, so the command needs the channel's name too. The bot deletes only channels it created. `@discord/unlink` leaves the channel on Discord.
+
+An object that runs `/create` can learn the new channel's id. When Discord answers, its ``DISCORD`CREATED`` attribute runs, with `%0` the channel's id, or `#-1` and the reason there is none, and `%1` the name asked for.
 
 ## Linking members
 

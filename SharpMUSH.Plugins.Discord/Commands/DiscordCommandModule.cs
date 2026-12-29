@@ -30,7 +30,7 @@ namespace SharpMUSH.Plugins.Discord.Commands;
 /// These need <c>discord.admin</c>. <c>/speak &lt;channel id&gt;</c>, run by any character on a linked account, makes it the
 /// character its Discord user speaks as there; <c>/speak/off</c> stops that. <c>/bans on|off</c> mirrors game bans to Discord bans.
 /// <c>/link</c> and <c>/restrict</c> take a lock after <c>=</c>, which decides who sees the channel on Discord, and
-/// <c>/refresh</c> asks it again.
+/// <c>/refresh</c> asks it again. <c>/category</c> chooses where <c>/create</c> makes channels, and <c>/delete</c> deletes one it made.
 /// <c>/event</c> publishes Discord Scheduled Events (<see cref="DiscordEventCommands"/>).
 /// Linking, unlinking, resuming and gating return the channel id at once and tell the admin how it went when it is done.
 /// </summary>
@@ -46,7 +46,7 @@ public static class DiscordCommandModule
 	private static readonly TimeSpan DiscordTimeout = TimeSpan.FromSeconds(60);
 
 	[SharpCommand(Name = "@DISCORD", Switches = ["LINK", "UNLINK", "RESUME", "CONNECT", "GATE", "UNRESTRICTED", "RESTRICT", "SPEAK", "OFF", "MAP", "UNMAP",
-			"CONFIRM", "ENFORCE", "REPORT", "DRIFT", "APPLY", "BANS", "EVENT", "START", "END", "REFRESH"],
+			"CONFIRM", "ENFORCE", "REPORT", "DRIFT", "APPLY", "BANS", "EVENT", "START", "END", "REFRESH", "CATEGORY", "CREATE", "DELETE"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoGuest | CB.NoGagged, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "role"])]
 	public static async ValueTask<Option<CallState>> Discord(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -94,6 +94,16 @@ public static class DiscordCommandModule
 		}
 
 		var typed = parser.CurrentState.ArgumentList.GetValueOrDefault(1)?.Message?.ToPlainText().Trim() ?? "";
+		if (switches.Contains("CATEGORY"))
+		{
+			return await DiscordMakeCommands.CategoryAsync(parser, executor, argument);
+		}
+
+		if (switches.Contains("CREATE"))
+		{
+			return await DiscordMakeCommands.CreateAsync(parser, executor, argument, typed);
+		}
+
 		if (switches.Contains("REFRESH") && argument.Length == 0)
 		{
 			foreach (var status in relay.Links().Where(status => status.Link.Key is not null))
@@ -106,7 +116,7 @@ public static class DiscordCommandModule
 		}
 
 		var gate = services.GetRequiredService<IDiscordChannelGate>();
-		var action = switches.FirstOrDefault(name => name is "LINK" or "UNLINK" or "RESUME" or "GATE" or "UNRESTRICTED" or "RESTRICT" or "REFRESH");
+		var action = switches.FirstOrDefault(name => name is "LINK" or "UNLINK" or "RESUME" or "GATE" or "UNRESTRICTED" or "RESTRICT" or "REFRESH" or "DELETE");
 		if (action is null)
 		{
 			var state = gateway.State;
@@ -114,7 +124,7 @@ public static class DiscordCommandModule
 			// Outside the panel, so it copies whole.
 			if (state.ApplicationId is { } applicationId)
 			{
-				await notify.Notify(executor, MarkupText.Plain($"Add the bot to a server: {DiscordSetup.InviteUrl(applicationId, settings.MirrorBans)}"));
+				await notify.Notify(executor, MarkupText.Plain($"Add the bot to a server: {DiscordSetup.InviteUrl(applicationId, settings.MirrorBans, settings.Category is not null)}"));
 			}
 
 			return CallState.Empty;
@@ -160,6 +170,7 @@ public static class DiscordCommandModule
 			{
 				"LINK" => LinkAsync(relay, feeds, gate, executor, channelId, key, cancellationToken),
 				"UNLINK" => UnlinkAsync(relay, channelId, cancellationToken),
+				"DELETE" => DiscordMakeCommands.DeleteAsync(relay, channelId, typed, cancellationToken),
 				"RESTRICT" when key is not null => KeyAsync(relay, gate, channelId, key, cancellationToken),
 				"GATE" => GateAsync(relay, gate, channelId, cancellationToken),
 				"RESTRICT" => AccessAsync(relay, gate, channelId, false, cancellationToken),

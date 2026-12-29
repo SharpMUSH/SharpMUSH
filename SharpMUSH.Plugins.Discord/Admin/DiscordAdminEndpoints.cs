@@ -153,6 +153,87 @@ public static class DiscordAdminEndpoints
 			return Answer($"Checking who may see #{link.ChannelName}.", "ok");
 		});
 
+		group.MapGet("categories", (IDiscordChannels discord, IDiscordSettingsStore settings)
+			=> new DiscordCategoriesView(settings.Get().Category is { } chosen ? Id(chosen) : null,
+				discord.Categories().Select(category => new DiscordCategoryView(Id(category.CategoryId), category.Name, category.GuildName, category.Problem)).ToList()));
+
+		group.MapPut("categories", async (DiscordCategoryRequest request, IDiscordChannels discord, IDiscordSettingsStore settings,
+			CancellationToken cancellationToken) =>
+		{
+			if (request.CategoryId is null)
+			{
+				await settings.SaveAsync(settings.Get() with { Category = null }, cancellationToken);
+				return Answer("The bot makes no more channels. Those it made stay linked.", "ok");
+			}
+
+			if (Parse(request.CategoryId) is not { } id)
+			{
+				return Answer("That is not a Discord category id.", "error");
+			}
+
+			switch (discord.Category(id))
+			{
+				case DiscordCategory category:
+					await settings.SaveAsync(settings.Get() with { Category = id }, cancellationToken);
+					return category.Problem is { } problem
+						? Answer($"New channels go in {category.Name}, but the bot cannot make one yet: {problem}", "warn")
+						: Answer($"New channels go in {category.Name} on {category.GuildName}.", "ok");
+				case Error<string> error:
+					return Answer(error.Value, "error");
+				default:
+					return Answer("That is not a Discord category id.", "error");
+			}
+		});
+
+		group.MapPost("channels/made", async (DiscordMakeChannelRequest request, ClaimsPrincipal user, DiscordRelay relay,
+			IDiscordChannelGate gate, IFeedService feeds, IDiscordSettingsStore settings, IServiceProvider services,
+			CancellationToken cancellationToken) =>
+		{
+			if (settings.Get().Category is not { } category)
+			{
+				return Answer("Choose the category new channels go in first.", "error");
+			}
+
+			if (request.Name.Trim() is not { Length: > 0 and <= 100 } name)
+			{
+				return Answer("A channel's name is 1 to 100 characters.", "error");
+			}
+
+			DiscordChannelKey? key = null;
+			if (!string.IsNullOrWhiteSpace(request.Lock))
+			{
+				switch (await KeyAsync(services, request.Lock, cancellationToken))
+				{
+					case DiscordChannelKey valid:
+						key = valid;
+						break;
+					case Error<string> error:
+						return Answer(error.Value, "error");
+				}
+			}
+
+			using var timeout = Timeout(cancellationToken);
+			var actor = Account(user)!;
+			return await relay.MakeAsync(category, name, $"account:{actor}", new SecretAuthor(actor, user.Identity?.Name ?? actor), key, timeout.Token) switch
+			{
+				DiscordChannelLink link => await LinkedAsync(feeds, link, await gate.GateAsync(link.ChannelId, timeout.Token)),
+				Error<string> error => Answer(error.Value, "error"),
+			};
+		});
+
+		// Discord cannot undo this, so the channel's name comes with it.
+		group.MapDelete("channels/{channelId}/made", async (string channelId, string? name, DiscordRelay relay, CancellationToken cancellationToken) =>
+		{
+			using var timeout = Timeout(cancellationToken);
+			if (Parse(channelId) is not { } id) return Answer("That is not a Discord channel id.", "error");
+			return await relay.DeleteAsync(id, name ?? "", timeout.Token) switch
+			{
+				DiscordChannelLink link => Answer($"Deleted #{link.ChannelName} on Discord. Its feed discord/{link.FeedKey} stays, with its lines.", "ok"),
+				Error<string> error => Answer(error.Value, "error"),
+				_ => Answer("That channel is not linked.", "warn"),
+			};
+		});
+
 		group.MapGet("roles", (DiscordRoleMaps maps, IDiscordRoleStore store) => Roles(maps, store));
 
 		group.MapPost("roles", async (DiscordMapRequest request, ClaimsPrincipal user, DiscordRoleMaps maps,
@@ -237,7 +318,7 @@ public static class DiscordAdminEndpoints
 
 	public static DiscordConnectionView Connection(DiscordGatewayState state, DiscordSettings settings)
 	{
-		var setup = DiscordSetup.View(state, settings.MirrorBans);
+		var setup = DiscordSetup.View(state, settings.MirrorBans, settings.Category is not null);
 		return new DiscordConnectionView(JsonName(state.Status.ToString()), state.BotName, setup.InviteUrl, state.Guilds,
 			setup.Steps.Select(step => new DiscordSetupStepView(step.Key, step.Title, step.Done, step.Todo, step.Link)).ToList(),
 			settings.MirrorBans);
@@ -254,7 +335,8 @@ public static class DiscordAdminEndpoints
 				_ => "ok",
 			},
 			status.Depth, status.Link.Fault?.Reason, openTo, status.Link.LinkedAt, status.Link.Unrestricted, status.Link.PermissionProblem,
-			status.Link.Key is { } key ? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy) : null);
+			status.Link.Key is { } key ? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy) : null,
+			status.Link.Made);
 
 	public static DiscordRolesView Roles(DiscordRoleMaps maps, IDiscordRoleStore store)
 	{

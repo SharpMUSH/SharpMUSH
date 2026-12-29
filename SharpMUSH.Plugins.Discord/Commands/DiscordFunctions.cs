@@ -53,6 +53,7 @@ public static class DiscordFunctions
 			"server" => link.GuildName,
 			"lock" => link.Key?.Lock ?? "",
 			"members" => link.Key?.Granted.Count.ToString(CultureInfo.InvariantCulture) ?? "",
+			"created" => link.Made ? "1" : "0",
 			"problem" => link.Fault?.Reason ?? link.Key?.Problem ?? link.PermissionProblem ?? "",
 			_ => "#-1 INVALID FACT",
 		});

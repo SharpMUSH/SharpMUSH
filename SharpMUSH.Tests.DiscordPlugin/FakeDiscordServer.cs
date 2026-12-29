@@ -1,4 +1,5 @@
 using Discord;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Plugins.Discord.Members;
 
 namespace SharpMUSH.Tests.DiscordPlugin;
@@ -18,8 +19,13 @@ public sealed class FakeDiscordServer : IDiscordChannels, IDiscordChannelView
 
 	public bool Deleted { get; set; }
 
+	public List<ulong> Removed { get; } = [];
+
 	/// <summary>Whether the bot could ever no longer see the channel.</summary>
 	public bool BotLostIt { get; private set; }
+
+	/// <summary>The id the next created channel gets.</summary>
+	public ulong MadeId { get; set; } = 42;
 
 	public ulong BotId => 7;
 
@@ -56,4 +62,32 @@ public sealed class FakeDiscordServer : IDiscordChannels, IDiscordChannelView
 	public Task<bool> GoneAsync(ulong channelId, CancellationToken cancellationToken) => Task.FromResult(Deleted);
 
 	public IReadOnlyList<string>? AlsoSeenBy(ulong channelId) => [];
+
+	public IReadOnlyList<DiscordCategory> Categories() => [Roleplay];
+
+	public Result<DiscordCategory> Category(ulong categoryId) => categoryId == Roleplay.CategoryId
+		? Roleplay
+		: new Error<string>("The bot sees no category with that id.");
+
+	public DiscordCategory Roleplay { get; set; } = new(500, "Roleplay", 9, "Guild", null);
+
+	public bool MadeHidden { get; private set; }
+
+	public Task<Result<DiscordMadeChannel>> CreateAsync(ulong categoryId, string name, bool hidden, CancellationToken cancellationToken)
+	{
+		MadeHidden = hidden;
+		if (hidden)
+		{
+			Members[BotId] = PermValue.Allow;
+			Everyone = PermValue.Deny;
+		}
+
+		return Task.FromResult<Result<DiscordMadeChannel>>(new DiscordMadeChannel(MadeId, name));
+	}
+
+	public Task<string?> DeleteAsync(ulong channelId, CancellationToken cancellationToken)
+	{
+		Removed.Add(channelId);
+		return Task.FromResult<string?>(null);
+	}
 }
