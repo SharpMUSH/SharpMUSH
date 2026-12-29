@@ -58,6 +58,8 @@ Two version numbers matter:
   name, such as `green` or `primary`, and are drawn from your own theme. They change your screen only, and every
   character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
   The `colors` package is bundled and not installed by default.
+- A package's wiki pages can show up to 100 pictures. The limit was 50. The size limits are the same: 4 MB for each
+  picture and 32 MB in all.
 - A package can name the Ancestor Player as `{{$ancestor_player}}`.
 - `renderplayers()` can also look for names kept in an attribute of each player, such as nicknames, with the option
   `names=<attribute>`.
@@ -215,11 +217,8 @@ Two version numbers matter:
 
 ### Fixed
 
-- On a game with RhostMUSH's staff levels, immortals, councilors and architects have the permissions a package gives
-  wizards, royalty and builders. Before, an immortal could not work jobs, review applications or pose in a scene unless
-  each permission was given by hand. An immortal's staff level on the portal is Wizard.
-- Installing a package that gives a role a permission no longer clears the limits set on that role.
-- `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
+- The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
+  one of the category's pages.
 - The permissions of a single wiki page can be saved in the portal. It answered "Not found."
 - The portal says "You don't have access to this page." on a wiki page whose permissions keep the reader out. It said the page
   was for its members, also when the page had none.
@@ -278,6 +277,11 @@ Two version numbers matter:
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 - `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
   destroyed while they run.
+- On a game with RhostMUSH's staff levels, immortals, councilors and architects have the permissions a package gives
+  wizards, royalty and builders. Before, an immortal could not work jobs, review applications or pose in a scene unless
+  each permission was given by hand. An immortal's staff level on the portal is Wizard.
+- Installing a package that gives a role a permission no longer clears the limits set on that role.
+- `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
 
 ## [1.3.1] - 2026-12-28
 

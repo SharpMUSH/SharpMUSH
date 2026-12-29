@@ -1573,7 +1573,7 @@ lists them under `images:`, and a page names one by its path in the package:
 ![The harbour at Greywater](images/greywater.jpg)
 ```
 
-- `images` lists PNG, JPEG, GIF, WebP, AVIF or SVG files, at most 50 a
+- `images` lists PNG, JPEG, GIF, WebP, AVIF or SVG files, at most 100 a
   package, 4 MB each and 32 MB in all. A picture whose bytes are not what its
   name says, or an SVG holding script, is refused. Only a package with
   `wiki:` pages may list them.
