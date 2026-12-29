@@ -715,13 +715,31 @@ objects:
       # 1 when board %0 sets its own %1 lock (bbread, bbpost, bbcomment or bbmoderate).
       FUN`PERMISSION`SETSLOCK: |-
         setq(lock_value,lock(%0/%1))[cand(strlen(%q<lock_value>),not(strmatch(%q<lock_value>,*UNLOCKED*)))]
-      # The board nearest %0, itself included, that sets its own %1 lock, or empty.
+      # What sets board %0's %1 lock (bbread, bbpost, bbcomment or bbmoderate): the board itself, else the category it is in,
+      # as <level>/CAT`<key>, else nothing.
+      FUN`PERMISSION`LOCKHOLDER: |-
+        if(u(%!/FUN`PERMISSION`SETSLOCK,%0,%1),%0,if(strlen(setr(holder_category,get(%0/CATEGORY))),if(strlen(get(setr(holder_category,firstof(get(%0/UP),{{store}})/CAT`%q<holder_category>)`%1)),%q<holder_category>)))
+      # 1 when lock holder %0 is a category, not a board.
+      FUN`PERMISSION`ISCATEGORY: |-
+        strmatch(%0,*/CAT`*)
+      # The %1 lock lock holder %0 sets.
+      FUN`PERMISSION`LOCKOF: |-
+        if(u(%!/FUN`PERMISSION`ISCATEGORY,%0),get(%0`%1),lock(%0/%1))
+      # 1 when viewer %2 passes the %1 lock lock holder %0 sets. A category's lock is text, tested as it is.
+      FUN`PERMISSION`PASSES: |-
+        if(u(%!/FUN`PERMISSION`ISCATEGORY,%0),t(testlock(get(%0`%1),%2)),elock(%0/%1,%2))
+      # 1 when viewer %1 passes board %0's own read lock, or its category's when it has none, whatever the boards above it say.
+      # A screen asks once per board, so it looks at the category only when that has a read lock.
+      FUN`PERMISSION`PASSESREAD: |-
+        cand(elock(%0/bbread,%1),cor(not(strlen(setr(read_category,get(%0/CATEGORY)))),not(strlen(setr(read_category,get(firstof(get(%0/UP),{{store}})/CAT`%q<read_category>`BBREAD)))),u(%!/FUN`PERMISSION`SETSLOCK,%0,bbread),t(testlock(%q<read_category>,%1))))
+      # The lock holder nearest board %0 that sets a %1 lock, or empty: the board, its category, the board above, that
+      # board's category, and so on up.
       FUN`PERMISSION`NEARESTLOCK: |-
-        first(squish(iter(u(%!/FUN`STORE`ANCESTRY,%0),if(u(%!/FUN`PERMISSION`SETSLOCK,%i0,%1),%i0[ibreak()]))))
-      # 1 when viewer %1 passes the read lock of board %0 and of every board above it. A lock a board
-      # does not set passes everyone.
+        first(squish(iter(u(%!/FUN`STORE`ANCESTRY,%0),setq(nearest_holder,u(%!/FUN`PERMISSION`LOCKHOLDER,%i0,%1))[if(strlen(%q<nearest_holder>),%q<nearest_holder>[ibreak()])])))
+      # 1 when viewer %1 passes the read lock of board %0 and of every board above it, each its own
+      # or its category's. A lock nothing sets passes everyone.
       FUN`PERMISSION`CANREADCHAIN: |-
-        setq(board_read_allowed,1)[null(iter(u(%!/FUN`STORE`ANCESTRY,%0),if(elock(%i0/bbread,%1),,setq(board_read_allowed,0)[ibreak()])))]%q<board_read_allowed>
+        setq(board_read_allowed,1)[null(iter(u(%!/FUN`STORE`ANCESTRY,%0),if(u(%!/FUN`PERMISSION`PASSESREAD,%i0,%1),,setq(board_read_allowed,0)[ibreak()])))]%q<board_read_allowed>
       # 1 when %0 holds softcode.bboards.admin. Kept for the rest of the queue entry, since a screen asks
       # once per board.
       FUN`PERMISSION`ISADMIN: |-
@@ -734,13 +752,13 @@ objects:
       # the nearest post or comment lock (none at all lets anyone who reads); moderate needs read and the
       # nearest moderate lock (none lets nobody) or softcode.bboards.moderate.
       FUN`PERMISSION`CAN: |-
-        cand(u(%!/FUN`PERMISSION`CANREAD,%0,%2),cor(u(%!/FUN`PERMISSION`ISADMIN,%2),setq(lock_nearest,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[switch(%1,moderate,cor(permission(%2,softcode.bboards.moderate),cand(strlen(%q<lock_nearest>),elock(%q<lock_nearest>/bbmoderate,%2))),if(strlen(%q<lock_nearest>),elock(%q<lock_nearest>/bb%1,%2),1))]))
+        cand(u(%!/FUN`PERMISSION`CANREAD,%0,%2),cor(u(%!/FUN`PERMISSION`ISADMIN,%2),setq(lock_nearest,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[switch(%1,moderate,cor(permission(%2,softcode.bboards.moderate),cand(strlen(%q<lock_nearest>),u(%!/FUN`PERMISSION`PASSES,%q<lock_nearest>,bbmoderate,%2))),if(strlen(%q<lock_nearest>),u(%!/FUN`PERMISSION`PASSES,%q<lock_nearest>,bb%1,%2),1))]))
       # Why viewer %2 may not %1 (post or comment) on board %0, as "Permission denied. <reason>".
       FUN`PERMISSION`WHY: |-
         setqm(why_label,u(%!/FUN`PATH`OFBOARD,%0) [name(%0)],
         why_doing,switch(%1,comment,Commenting,Posting),
         why_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1),
-        why_lock,if(strlen(%q<why_holder>),lock(%q<why_holder>/bb%1)),
+        why_lock,if(strlen(%q<why_holder>),u(%!/FUN`PERMISSION`LOCKOF,%q<why_holder>,bb%1)),
         why_needs,u(%!/FUN`PERMISSION`NEEDS,%q<why_lock>))Permission denied. [cond(not(u(%!/FUN`PERMISSION`CANREAD,%0,%2)),You can't read %q<why_label>.,strmatch(%q<why_lock>,#FALSE),Nobody may %1 on %q<why_label>.,strlen(%q<why_needs>),%q<why_doing> on %q<why_label> needs %q<why_needs>.,%q<why_doing> on %q<why_label> is limited by its %1 lock%, and you don't pass it.)]
       # What lock %0 asks for in words, when it is only roles or only permissions joined by |: "the
       # approved role", "the staff or approved role", "the softcode.bboards.admin permission". Empty
@@ -750,7 +768,7 @@ objects:
         needs_plain,not(cor(strmatch(%0,*&*),strmatch(%0,*!*),strmatch(%0,*%(*),strmatch(%0,*%b*))))[cond(not(cand(strlen(%0),%q<needs_plain>)),,not(words(squish(iter(%q<needs_parts>,if(strmatch(%i0,ROLE^?*),,x),|)))),the [itemize(iter(%q<needs_parts>,after(%i0,^),|,|),|,or)] role,not(words(squish(iter(%q<needs_parts>,if(strmatch(%i0,PERM^?*),,x),|)))),the [itemize(iter(%q<needs_parts>,after(%i0,^),|,|),|,or)] permission,)]
       # Why viewer %0 may post on no board: what the post locks of the boards they read ask for.
       FUN`PERMISSION`NOWHERE: |-
-        setq(nowhere_needs,setunion(trim(squish(iter(u(%!/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),setq(nowhere_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,first(%i0,~),bbpost))[if(strlen(%q<nowhere_holder>),u(%!/FUN`PERMISSION`NEEDS,lock(%q<nowhere_holder>/bbpost)))],%b,|),|),b,|),,|))Permission denied. There is no board you may post on.[if(words(%q<nowhere_needs>,|),%bPosting needs [itemize(%q<nowhere_needs>,|,or)].)]
+        setq(nowhere_needs,setunion(trim(squish(iter(u(%!/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),setq(nowhere_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,first(%i0,~),bbpost))[if(strlen(%q<nowhere_holder>),u(%!/FUN`PERMISSION`NEEDS,u(%!/FUN`PERMISSION`LOCKOF,%q<nowhere_holder>,bbpost)))],%b,|),|),b,|),,|))Permission denied. There is no board you may post on.[if(words(%q<nowhere_needs>,|),%bPosting needs [itemize(%q<nowhere_needs>,|,or)].)]
       # 1 when viewer %2 may edit or remove post %0, or its comment %1: its author, or a moderator.
       FUN`PERMISSION`CANEDIT: |-
         cor(strmatch(get(%0/[if(strlen(%1),C`%1`)]BY),objid(%2)),u(%!/FUN`PERMISSION`CAN,u(%!/FUN`STORE`PARENT,%0),moderate,%2))
@@ -860,7 +878,7 @@ objects:
         think setq(category_new_id,inc(get({{store}}/SEQ)));&SEQ {{store}}=%q<category_new_id>;&CAT`%q<category_new_id> %<parent>=%<name>;&CATS %<parent>=trim(get(%<parent>/CATS) %q<category_new_id>);&RENUM %<parent>=%q<category_new_id>
       # Removes category %<key> from level %<parent>. Its boards are in no category then.
       INC`DO`DELETECATEGORY: |-
-        @dolist/inline u({{bboards}}/FUN`STORE`BOARDS,%<parent>)={@if strmatch(get(##/CATEGORY),%<key>)={&CATEGORY ##}};&CATS %<parent>=remove(get(%<parent>/CATS),%<key>);&CAT`%<key>`OWNER %<parent>;&CAT`%<key> %<parent>;&RENUM %<parent>=get({{store}}/SEQ)
+        @dolist/inline u({{bboards}}/FUN`STORE`BOARDS,%<parent>)={@if strmatch(get(##/CATEGORY),%<key>)={&CATEGORY ##}};&CATS %<parent>=remove(get(%<parent>/CATS),%<key>);@wipe %<parent>/CAT`%<key>;&RENUM %<parent>=get({{store}}/SEQ)
       # A board named %<name> at level %<parent> (the store or a board), in category %<category> (a key, or
       # empty), last. Sets %q<board_new_object> to its objid. Every hook starts as its comment.
       INC`DO`NEWBOARD: |-
@@ -914,17 +932,17 @@ objects:
         value: |-
           setq(find_text,lcstr(trim(trim(regeditall(%0,%\s*/%\s*,/)),/)))[first(squish(iter(u({{bboards}}/FUN`API`BOARDS),if(cand(strlen(%q<find_text>),cor(not(comp(lcstr(name(%i0)),%q<find_text>)),not(comp(u({{bboards}}/FUN`API`PATH,%i0),%q<find_text>)),not(comp(lcstr(u({{bboards}}/FUN`API`NAMES,%i0)),%q<find_text>)))),%i0))))]
         flags: [funsyntax]
-      # u(BBoards/FUN`API`LOCK,<board>,<read, post or moderate>): the lock that counts there, its own or that of the nearest
-      # board above it that sets one, or nothing.
+      # u(BBoards/FUN`API`LOCK,<board>,<read, post or moderate>): the lock that counts there, its own, its
+      # category's, or that of the nearest board above it that has one, or nothing.
       FUN`API`LOCK:
         value: |-
-          setq(lock_holder,u({{bboards}}/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[if(strlen(%q<lock_holder>),lock(%q<lock_holder>/bb%1))]
+          setq(lock_holder,u({{bboards}}/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[if(strlen(%q<lock_holder>),u({{bboards}}/FUN`PERMISSION`LOCKOF,%q<lock_holder>,bb%1))]
         flags: [funsyntax]
-      # u(BBoards/FUN`API`LOCKEDABOVE,<board>): the nearest board above it with a read lock, or nothing. Whoever that lock
-      # keeps out can't read this board either.
+      # u(BBoards/FUN`API`LOCKEDABOVE,<board>): the nearest board above it with a read lock, its own or its category's, or
+      # nothing. Whoever that lock keeps out can't read this board either.
       FUN`API`LOCKEDABOVE:
         value: |-
-          setq(above_board,u({{bboards}}/FUN`STORE`PARENT,%0))[if(u({{bboards}}/FUN`IS`TOP,%q<above_board>),,u({{bboards}}/FUN`PERMISSION`NEARESTLOCK,%q<above_board>,bbread))]
+          first(squish(iter(rest(u({{bboards}}/FUN`STORE`ANCESTRY,%0)),if(strlen(u({{bboards}}/FUN`PERMISSION`LOCKHOLDER,%i0,bbread)),%i0[ibreak()]))))
         flags: [funsyntax]
       # u(BBoards/FUN`API`NAMES,<board>): its name path, such as Public/General.
       FUN`API`NAMES:
@@ -1265,7 +1283,7 @@ objects:
       # has already shown the viewer reads level %0, so only each board's own read lock is left to pass.
       # Sets only board_viewer_is_admin and FUN`PERMISSION`ISADMIN's perm_*, so it is called with u().
       FUN`STORE`VISIBLEBOARDS: |-
-        setq(board_viewer_is_admin,u(%!/FUN`PERMISSION`ISADMIN,%1))[squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(cor(%q<board_viewer_is_admin>,elock(%i0/bbread,%1)),cor(%2,not(strlen(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`B[get(%i0/KEY)]`LEFT))))),%i0)))]
+        setq(board_viewer_is_admin,u(%!/FUN`PERMISSION`ISADMIN,%1))[squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(cor(%q<board_viewer_is_admin>,u(%!/FUN`PERMISSION`PASSESREAD,%i0,%1)),cor(%2,not(strlen(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`B[get(%i0/KEY)]`LEFT))))),%i0)))]
       # The category board %1 shows under at level %0: its key, or - for none.
       FUN`STORE`CATEGORYOF: |-
         setq(category_key,get(%1/CATEGORY))[if(cand(strlen(%q<category_key>),member(get(%0/CATS),%q<category_key>)),%q<category_key>,-)]
@@ -1526,7 +1544,7 @@ objects:
         @dolist/inline lsearch(all,type,player,elock,BBOARD`B%q<group_key>:*) {{readers}} [u({{bboards}}/FUN`READING`ACCOUNTS)]=@wipe ##/BBOARD`B%q<group_key>
       # How board %0's %1 lock (read, post, comment, moderate) reads: the lock, or where it comes from.
       FUN`DISPLAY`LOCK: |-
-        setq(lock_nearest_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[cond(not(strlen(%q<lock_nearest_holder>)),if(strmatch(%1,moderate),%(none%),everyone),strmatch(%q<lock_nearest_holder>,%0),lock(%0/bb%1),lock(%q<lock_nearest_holder>/bb%1)%b%b%(from [u(%!/FUN`PATH`OFBOARD,%q<lock_nearest_holder>)] [name(%q<lock_nearest_holder>)]%))]
+        setq(lock_nearest_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[cond(not(strlen(%q<lock_nearest_holder>)),if(strmatch(%1,moderate),%(none%),everyone),strmatch(%q<lock_nearest_holder>,%0),lock(%0/bb%1),u(%!/FUN`PERMISSION`LOCKOF,%q<lock_nearest_holder>,bb%1)%b%b%(from [if(u(%!/FUN`PERMISSION`ISCATEGORY,%q<lock_nearest_holder>),the category [get(%q<lock_nearest_holder>)],u(%!/FUN`PATH`OFBOARD,%q<lock_nearest_holder>) [name(%q<lock_nearest_holder>)])]%))]
       FUN`DISPLAY`DAYS: |-
         if(gt(%0,0),u(%!/FUN`DISPLAY`PLURAL,%0,day),never)
       # Board %0's settings and locks.
@@ -1545,19 +1563,20 @@ objects:
       # Lock text %0 cut to 16 characters with .. when longer.
       FUN`DISPLAY`SHORTLOCK: |-
         if(gt(strlen(%0),16),left(%0,14)..,%0)
-      # Board %0's %1 lock for +bbconfig all, at depth %2: the lock where it is set, ^ <board> where it
-      # comes from a board above, = read when the same as the read lock. %q<config_lock_source_%1> holds, for each depth
-      # down to here, the number path of the nearest board setting this lock, or - for none: place 1 is
+      # Board %0's %1 lock for +bbconfig all, at depth %2: the lock where it is set, ^ <board> or ^ <category> where it
+      # comes from a board above or a category, = read when the same as the read lock. %q<config_lock_source_%1> holds, for each
+      # depth down to here, what sets this lock: a board's number path, a category as <level>/CAT`<key>, or - for none: place 1 is
       # what is above the first depth, and this sets depth %2's, place %2+1.
       FUN`DISPLAY`LOCKCELL: |-
-        setqm(lock_cell_is_set,u(%!/FUN`PERMISSION`SETSLOCK,%0,bb%1),
-        lock_cell_inherited,extract(r(config_lock_source_%1),%2,1),
-        config_lock_source_%1,lreplace(r(config_lock_source_%1),inc(%2),if(%q<lock_cell_is_set>,%q<config_row_number>,%q<lock_cell_inherited>)))[cond(%q<lock_cell_is_set>,if(cand(not(strmatch(%1,read)),u(%!/FUN`PERMISSION`SETSLOCK,%0,bbread),strmatch(lock(%0/bb%1),lock(%0/bbread))),= read,u(%!/FUN`DISPLAY`SHORTLOCK,lock(%0/bb%1))),strmatch(%q<lock_cell_inherited>,-),if(strmatch(%1,moderate),%(none%),everyone),^ %q<lock_cell_inherited>)]
+        setqm(lock_cell_holder,u(%!/FUN`PERMISSION`LOCKHOLDER,%0,bb%1),
+        lock_cell_is_set,strmatch(%q<lock_cell_holder>,%0),
+        lock_cell_inherited,firstof(if(not(%q<lock_cell_is_set>),%q<lock_cell_holder>),extract(r(config_lock_source_%1),%2,1)),
+        config_lock_source_%1,lreplace(r(config_lock_source_%1),inc(%2),if(%q<lock_cell_is_set>,%q<config_row_number>,%q<lock_cell_inherited>)))[cond(%q<lock_cell_is_set>,if(cand(not(strmatch(%1,read)),u(%!/FUN`PERMISSION`SETSLOCK,%0,bbread),strmatch(lock(%0/bb%1),lock(%0/bbread))),= read,u(%!/FUN`DISPLAY`SHORTLOCK,lock(%0/bb%1))),strmatch(%q<lock_cell_inherited>,-),if(strmatch(%1,moderate),%(none%),everyone),u(%!/FUN`PERMISSION`ISCATEGORY,%q<lock_cell_inherited>),^ [u(%!/FUN`DISPLAY`SHORTLOCK,get(%q<lock_cell_inherited>))],^ %q<lock_cell_inherited>)]
       # +bbconfig all [<board>] as viewer %0, from the top or from board %1 (number path %2): the defaults,
       # then every board's settings and locks, in one walk down the tree. Like +bblist, it goes
       # FUN`DISPLAY`TREEDEPTH levels down; the deepest rows say how many boards are below them.
       FUN`SCREEN`CONFIGALL: |-
-        u(%!/FUN`SCREEN`CONFIGALL`WALK,%0,%1,%2)[u(%!/FUN`SCREEN`CONFIGALL`COLUMNS)][rule(if(%q<config_is_subtree>,BBoard settings: %2 [name(%1)],BBoard settings))]%rDefaults: timeout [u(%!/FUN`DISPLAY`DAYS,u({{bboards}}/FUN`STORE`SETTING,,TIMEOUT))]%, [u({{bboards}}/FUN`STORE`SETTING,,PINS)] pins%, at most [u({{bboards}}/FUN`STORE`SETTING,,COMMENTS)] comments a post%r%r[u(%!/FUN`SCREEN`CONFIGALL`TABLES)]%r[rule(u(%!/FUN`DISPLAY`PLURAL,words(%q<config_boards>),board))]%r^ 5 from board 5%b·%b= read same as read lock%b·%b.. cut short%, +bbinfo shows it%r+bbconfig <board>/<option>=<value> changes one.%b·%b+bblock <board>/<lock>=<lock>[if(%q<config_has_hidden>,%r+bbconfig all <#> shows the boards below one.)]
+        u(%!/FUN`SCREEN`CONFIGALL`WALK,%0,%1,%2)[u(%!/FUN`SCREEN`CONFIGALL`COLUMNS)][rule(if(%q<config_is_subtree>,BBoard settings: %2 [name(%1)],BBoard settings))]%rDefaults: timeout [u(%!/FUN`DISPLAY`DAYS,u({{bboards}}/FUN`STORE`SETTING,,TIMEOUT))]%, [u({{bboards}}/FUN`STORE`SETTING,,PINS)] pins%, at most [u({{bboards}}/FUN`STORE`SETTING,,COMMENTS)] comments a post%r%r[u(%!/FUN`SCREEN`CONFIGALL`TABLES)]%r[rule(u(%!/FUN`DISPLAY`PLURAL,words(%q<config_boards>),board))]%r^ 5 from board 5%b·%b^ Name from that category%b·%b= read same as read lock%r.. cut short%, +bbinfo shows it all%r+bbconfig <board>/<option>=<value> changes one.%b·%b+bblock <board>/<lock>=<lock>%r+bbcategory/lock <category>/<lock>=<lock> locks a whole category.[if(%q<config_has_hidden>,%r+bbconfig all <#> shows the boards below one.)]
       # Fills both tables' columns, a heading then one cell a line for each board in %q<config_boards>: %q<config_column_number>
       # to %q<config_column_anonymous> and %q<config_lock_column_number> to %q<config_lock_column_moderate>. Sets %q<config_has_hidden>. Returns nothing.
       FUN`SCREEN`CONFIGALL`COLUMNS: |-
@@ -1588,7 +1607,7 @@ objects:
         setqm(config_is_subtree,t(strlen(%1)),
         config_depth_limit,add(u(%!/FUN`DISPLAY`TREEDEPTH),%q<config_is_subtree>),
         config_walk_rows,if(%q<config_is_subtree>,%1~0~1~%2) [u(%!/FUN`STORE`DESCENDANTS,if(%q<config_is_subtree>,%1,{{store}}),%0,1,%2,0)],
-        config_boards,squish(iter(%q<config_walk_rows>,if(lte(add(extract(%i0,2,1,~),%q<config_is_subtree>),%q<config_depth_limit>),%i0))))[null(iter(read post comment moderate,setq(config_lock_source_%i0,if(%q<config_is_subtree>,setq(config_inherited_from,u(%!/FUN`PERMISSION`NEARESTLOCK,u(%!/FUN`STORE`PARENT,%1),bb%i0))[if(strlen(%q<config_inherited_from>),u(%!/FUN`PATH`OFBOARD,%q<config_inherited_from>),-)],-) [repeat(-%b,25)])))]
+        config_boards,squish(iter(%q<config_walk_rows>,if(lte(add(extract(%i0,2,1,~),%q<config_is_subtree>),%q<config_depth_limit>),%i0))))[null(iter(read post comment moderate,setq(config_lock_source_%i0,if(%q<config_is_subtree>,setq(config_inherited_from,u(%!/FUN`PERMISSION`NEARESTLOCK,u(%!/FUN`STORE`PARENT,%1),bb%i0))[cond(not(strlen(%q<config_inherited_from>)),-,u(%!/FUN`PERMISSION`ISCATEGORY,%q<config_inherited_from>),%q<config_inherited_from>,u(%!/FUN`PATH`OFBOARD,%q<config_inherited_from>))],-) [repeat(-%b,25)])))]
       # Board token %0 from FUN`SCREEN`CONFIGALL`WALK as a row of each table: its settings to %q<config_column_number> to
       # %q<config_column_anonymous>, its locks to %q<config_lock_column_number> to %q<config_lock_column_moderate>. A board at the deepest depth shown says how many boards
       # are below it, and sets %q<config_has_hidden>.
@@ -1690,12 +1709,19 @@ objects:
       FUN`STORE`CATEGORYKEY: |-
         first(squish(iter(get(%0/CATS),if(not(comp(lcstr(get(%0/CAT`%i0)),lcstr(%1))),%i0))))
       # +bbcategory/create [<board>/]<name>, /rename <name>=<new>, /order <name>=<place>, /delete <name>,
-      # and +bbcategory <board>=<category>|none.
+      # /lock <name>/<kind>=<lock>, /info <name>, and +bbcategory <board>=<category>|none.
       INC`CMD`CATEGORY: |-
-        @include {{bboards}}/INC`NEED`ADMIN;@include {{bboards}}/INC`CATEGORIES`MANAGE;@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbcategory <board>=<category> or none. +bbcategory/create%, /rename%, /order and /delete manage them.);@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think u({{bboards}}/FUN`CATEGORIES`KEY);@include {{bboards}}/INC`CATEGORIES`ASSIGN
-      # With /create, /rename, /order or /delete: finds the level, runs INC`CATEGORY`<switch> and stops +bbcategory.
+        @include {{bboards}}/INC`NEED`ADMIN;@include {{bboards}}/INC`CATEGORIES`MANAGE;@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbcategory <board>=<category> or none. +bbcategory/create%, /rename%, /order%, /lock%, /info and /delete manage them.);@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think u({{bboards}}/FUN`CATEGORIES`KEY);@include {{bboards}}/INC`CATEGORIES`ASSIGN
+      # With /create, /rename, /order, /delete, /lock or /info: finds the level, runs INC`CATEGORY`<switch> and stops
+      # +bbcategory. With /lock, the kind of lock comes off the end of the argument first, into %q<lock_kind>.
       INC`CATEGORIES`MANAGE: |-
-        @assert not(match(create rename order delete,%q<cmd_switch>))={think u({{bboards}}/FUN`CATEGORIES`LEVEL); @include/args {{bboards}}/INC`NEED`LEVEL=path,%q<level_path>; @include {{bboards}}/INC`CATEGORY`[ucstr(%q<cmd_switch>)]}
+        @assert not(match(create rename order delete lock info,%q<cmd_switch>))={@assert cor(not(strmatch(%q<cmd_switch>,lock)),%q<cmd_has_equals>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbcategory/lock <category>/<read%, post%, comment or moderate>=<lock>.); think if(strmatch(%q<cmd_switch>,lock),u({{bboards}}/FUN`CATEGORIES`LOCKKIND)); think u({{bboards}}/FUN`CATEGORIES`LEVEL); @include/args {{bboards}}/INC`NEED`LEVEL=path,%q<level_path>; @include {{bboards}}/INC`CATEGORY`[ucstr(%q<cmd_switch>)]}
+      # For +bbcategory/lock: sets %q<lock_kind> to the kind at the end of %q<cmd_left_side> (read when there is none) and takes it
+      # off. Returns nothing.
+      FUN`CATEGORIES`LOCKKIND: |-
+        setqm(lock_kind,if(strmatch(%q<cmd_left_side>,*/*),match(read post comment moderate,last(%q<cmd_left_side>,/))),
+        cmd_left_side,if(%q<lock_kind>,revwords(rest(revwords(%q<cmd_left_side>,/),/),/),%q<cmd_left_side>),
+        lock_kind,if(%q<lock_kind>,extract(read post comment moderate,%q<lock_kind>,1),read))
       # Splits the category argument (the left side when there is an =) into %q<level_path> (the board, or nothing for the
       # top) and %q<category_name>. Returns nothing.
       FUN`CATEGORIES`LEVEL: |-
@@ -1718,6 +1744,29 @@ objects:
         category_list,get(%q<level_object>/CATS));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@assert cand(isint(%q<cmd_right_side>),gt(%q<cmd_right_side>,0),lte(%q<cmd_right_side>,words(%q<category_list>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,The place is 1 to [words(%q<category_list>)].);&CATS %q<level_object>=u({{bboards}}/FUN`LIST`INSERT,remove(%q<category_list>,%q<category_key>),%q<cmd_right_side>,%q<category_key>);&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,get(%q<level_object>/CAT`%q<category_key>) is [if(eq(%q<cmd_right_side>,1),first,category %q<cmd_right_side>)]%; boards renumbered.)
       INC`CATEGORY`DELETE: |-
         think setq(category_key,u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@include/args {{bboards}}/INC`DO`DELETECATEGORY=parent,%q<level_object>,key,%q<category_key>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Removed category %q<category_name>. Its boards are in no category now%; boards renumbered.)
+      # +bbcategory/lock [<board>/]<name>[/read|post|comment|moderate]=<lock>; an empty lock clears it. The lock is kept as
+      # text on the level, CAT`<key>`BB<KIND>. It is set as a real lock there for a moment, so a bad one is refused and names in
+      # it become the objects they name.
+      INC`CATEGORY`LOCK: |-
+        @include {{bboards}}/INC`CATEGORY`NEEDKEY;@include {{bboards}}/INC`CATEGORY`LOCK`CLEAR;@lock/user:bbcategory %q<level_object>=%q<cmd_right_side>;think setq(category_lock,if(u({{bboards}}/FUN`PERMISSION`SETSLOCK,%q<level_object>,bbcategory),lock(%q<level_object>/bbcategory)));@unlock/user:bbcategory %q<level_object>;@assert strlen(%q<category_lock>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,That lock didn't take. Write it as @lock would%, such as role^approved.);&CAT`%q<category_key>`BB[ucstr(%q<lock_kind>)] %q<level_object>=%q<category_lock>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Category %q<category_label>: %q<lock_kind> lock set. It counts for its boards with no %q<lock_kind> lock of their own.)
+      # With an empty %q<cmd_right_side>: clears category %q<category_key>'s %q<lock_kind> lock and stops.
+      INC`CATEGORY`LOCK`CLEAR: |-
+        @assert strlen(%q<cmd_right_side>)={&CAT`%q<category_key>`BB[ucstr(%q<lock_kind>)] %q<level_object>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Category %q<category_label>: %q<lock_kind> lock cleared.)}
+      # Sets %q<category_key> and %q<category_label> (its name as written) from %q<category_name> on level %q<level_object>, or stops.
+      INC`CATEGORY`NEEDKEY: |-
+        think setqm(category_key,u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>),
+        category_label,get(%q<level_object>/CAT`%q<category_key>));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].)
+      # +bbcategory/info [<board>/]<name>: its boards and its locks.
+      INC`CATEGORY`INFO: |-
+        @include {{bboards}}/INC`CATEGORY`NEEDKEY;@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`CATEGORYINFO,%q<level_object>,%q<category_key>)
+      # Category %1 at level %0: its boards, each saying which kinds of lock it sets itself, and its locks.
+      FUN`SCREEN`CATEGORYINFO: |-
+        setq(info_boards,squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(strmatch(get(%i0/CATEGORY),%1),%i0))))[rule(Category: [get(%0/CAT`%1)])]%r[fields(,Boards,if(words(%q<info_boards>),iter(%q<info_boards>,u(%!/FUN`PATH`OFBOARD,%i0) [name(%i0)][u(%!/FUN`DISPLAY`OWNLOCKS,%i0)],,%r),%(none%)),Read,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,read),Post,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,post),Comment,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,comment),Moderate,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,moderate))]%r[rule()]
+      FUN`DISPLAY`CATEGORYLOCK: |-
+        firstof(get(%0`BB%1),%(not set%))
+      # "  (its own read and post locks)" for the kinds board %0 sets itself, or nothing.
+      FUN`DISPLAY`OWNLOCKS: |-
+        setq(own_kinds,squish(iter(read post comment moderate,if(u(%!/FUN`PERMISSION`SETSLOCK,%0,bb%i0),%i0))))[if(words(%q<own_kinds>),%b%b%(its own [itemize(%q<own_kinds>)] lock[if(gt(words(%q<own_kinds>),1),s)]%))]
       # +bbparent <board>=<board>|top: moves a board, with everything in it, under another.
       INC`CMD`PARENT: |-
         @include {{bboards}}/INC`NEED`ADMIN;@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think setqm(parent_moved_board,%q<path_current>,
@@ -2405,7 +2454,7 @@ objects:
       WEB`SCHEMA`NEW`BOARD: |-
         setqm(new_board_default,if(strlen(%1),u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[if(cand(not(strlen(%q<path_error>)),strmatch(%q<path_kind>,board)),%q<path_current>)]),
         new_board_list,u({{bboards}}/WEB`LIST`POSTABLEBOARDS,%0),
-        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,%i0,u({{bboards}}/FUN`PATH`OFBOARD,%i0) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,%i0)]),%b,%r)))
+        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))]),%b,%r)))
       DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS: |-
         {"kind":"field","key":"board","label":"Board","type":"select","options":null,"default":"","validation":{"required":true}}
       # The new-post form's fields for viewer %0. Reads %q<new_board_options> and %q<new_board_default>; sets
@@ -2415,9 +2464,9 @@ objects:
         new_title_field,lit({"kind":"field","key":"title","label":"Title","type":"text","validation":{"required":true,"max_length":60}}),
         new_text_field,lit({"kind":"field","key":"text","label":"Text","type":"textarea","help":"Markdown works: **bold**, *italic*, lists and links.","validation":{"required":true}}),
         new_format_field,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX),/options/0,u({{bboards}}/WEB`ELEMENT`OPTION,md,Markdown),/options/1,u({{bboards}}/WEB`ELEMENT`OPTION,mush,SharpMUSH text),/default,if(strmatch(get(u({{bboards}}/FUN`READING`HOLDER,%0)/BBOARD`FORMAT),mush),mush,md)))
-      # Every board viewer %0 may post on, in number order.
+      # Every board viewer %0 may post on, in number order, as FUN`STORE`CHILDREN tokens, which end in the number path.
       WEB`LIST`POSTABLEBOARDS: |-
-        squish(iter(u({{bboards}}/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),if(u({{bboards}}/FUN`PERMISSION`CAN,first(%i0,~),post,%0),first(%i0,~))))
+        squish(iter(u({{bboards}}/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),if(u({{bboards}}/FUN`PERMISSION`CAN,first(%i0,~),post,%0),%i0)))
       # Post %1 (number path %2), or its comment %3, for its author or a moderator %0 to edit.
       # SharpMUSH text someone else wrote is not copied into the form: saving it would run their code as
       # the moderator, so the moderator writes the replacement (as +bbedit/all asks in telnet).
@@ -2970,6 +3019,7 @@ objects:
         - `+bbcategory/create <name>` makes a category at the top, and `+bbcategory/create <board>/<name>` one inside a board.
         - `+bbcategory <board>=<category>` puts a board in a category, and `+bbcategory <board>=none` takes it out.
         - `+bbcategory/rename <name>=<new name>`, `+bbcategory/order <name>=<number>` and `+bbcategory/delete <name>` change a category at the top. For one inside a board, write `<board>/<name>`.
+        - `+bbcategory/info <name>`: a category's boards and locks.
         - `+bbinfo <board>`: a board's settings and locks.
         - `+bbconfig`: the defaults. `+bbconfig all`: every board's settings and locks. `+bbconfig all <board>` starts from one board.
         - `+bbconfig <board>/<option>=<value>`: set `description`, `color`, `timeout` (days, 0 for never), `pins` (0 to `max-pins`), `comments` (1 to `max-comments`), `anonymous` (a name shown in place of the poster's) or `name`.
@@ -2984,4 +3034,10 @@ objects:
         - `+bblock <board>/comment=<lock>`: who may comment.
         - `+bblock <board>/moderate=<lock>`: who moderates it.
 
-        A board with no lock of a kind takes it from the board it is in. An empty lock clears it: `+bblock 5/post=`. For example, `+bblock 5/post=role^approved` lets only approved players post on board 5.
+        For example, `+bblock 5/post=role^approved` lets only approved players post on board 5. An empty lock clears it: `+bblock 5/post=`.
+
+        A category can have the same four locks, set with `+bbcategory/lock <name>/<read, post, comment or moderate>=<lock>`. `+bbcategory/lock Official/post=role^staff` sets who may post on every board in Official.
+
+        A board with no lock of a kind takes it from its category, and then from the board it is in and that board's category. A board that sets its own lock uses that one instead of the category's.
+
+        Reading is stricter for boards inside boards: a player must also be able to read every board above.

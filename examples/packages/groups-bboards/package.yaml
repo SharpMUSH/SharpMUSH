@@ -62,7 +62,7 @@ objects:
       # +group/board <group>=<board>. Groups has checked the player and set group_key, cmd_right_side and cmd_has_equals.
       SWITCH`BOARD:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); think setq(board_above,if(%q<board_found>,u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%q<board_object>))); @assert not(strlen(%q<board_above>))=@pemit %#=notice(GROUPS,name(%q<board_object>) is under the board [name(%q<board_above>)]%, which has a read lock of its own%, so members could be kept out. Take that lock off with +bblock first%, or give the group another board.,warn); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is [if(%q<board_found>,only for,a new board%, only for)] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate power moderate it.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); think setq(board_above,if(%q<board_found>,u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%q<board_object>))); @assert not(strlen(%q<board_above>))=@pemit %#=notice(GROUPS,name(%q<board_object>) is under the board [name(%q<board_above>)]%, which not everyone may read%, so members could be kept out. Clear its read lock%, or its category's%, first%, or give the group another board.,warn); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is [if(%q<board_found>,only for,a new board%, only for)] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate power moderate it.,ok)
         flags: [cmdsyntax]
       # +group/noboard <group>=<board>: the board and its posts stay, for board admins.
       SWITCH`NOBOARD:
@@ -90,7 +90,7 @@ objects:
         value: |-
           regmatchi(lock(%0/bbread),^%(%[^!&%(%)%]*%\|%)?%\s*role%\^group-%1%\s*%(%\|%[^!&%(%)%]*%)?$)
         flags: [funsyntax]
-      # %0 a board: 1 when no board above it has a read lock, so its own lock alone says who reads it.
+      # %0 a board: 1 when no board above it has a read lock, its own or its category's, so its own lock alone says who reads it.
       FUN`IS`OPENABOVE:
         value: |-
           not(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)))
@@ -132,7 +132,7 @@ objects:
       # The line on a group's screen: %0 the group.
       CARD`BOARDS:
         value: |-
-          Boards|[itemize(iter(u(%!/FUN`BOARDS,%0),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
+          Boards|[itemize(iter(sortkey({{bboards/bboards}}/FUN`API`PATH,u(%!/FUN`BOARDS,%0),n),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
         flags: [funsyntax]
       # Group %<group> is called %<name> now.
       ON`RENAME:
@@ -158,7 +158,7 @@ objects:
       HELP`GROUPS`BOARDS: |-
         A group's board is a bulletin board only its members and group staff can read and post on. Members with the `moderate` power moderate it.
 
-        - `+group/board <group>=<board>` makes a board for the group.
+        - `+group/board <group>=<board>` makes a board for the group. A group can have several: use it once for each.
         - `+group/noboard <group>=<board>` takes a board away from the group. Its posts stay, and only board admins can read it until somebody changes its locks with `+bblock`.
 
         Group staff can do this for every group. So can members with the `manage` power, if `+config groups/leader-channels` is on. Staff who are both group staff and board admins can also name a board that exists, by its name or number: it is locked to the group.

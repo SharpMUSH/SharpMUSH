@@ -91,6 +91,10 @@ public class GroupsIntegrationTests
 	private async Task<bool> Holds(TestIsolationHelpers.TestPlayer player, string role)
 		=> await God($"think hasrole(#{player.DbRef.Number},{role})") == "1";
 
+	/// <summary>Whether the character's record for the group says <paramref name="rank"/>.</summary>
+	private async Task<bool> HasRank(TestIsolationHelpers.TestPlayer player, string group, int rank)
+		=> await God($"think get(#{player.DbRef.Number}/GROUPS`MEMBER`{group}`RANK)") == $"{rank}";
+
 	private async Task<bool> May(TestIsolationHelpers.TestPlayer player, string permission)
 		=> await God($"think permission(#{player.DbRef.Number},{permission})") == "1";
 
@@ -99,7 +103,7 @@ public class GroupsIntegrationTests
 	{
 		var key = $"g{Guid.NewGuid().ToString("N")[..10]}";
 		await God($"+group/create {key}={leader.Name}");
-		await Assert.That(await Holds(leader, $"group-{key}-r1")).IsTrue()
+		await Assert.That(await HasRank(leader, key, 1)).IsTrue()
 			.Because("the leader is made rank 1");
 		return key;
 	}
@@ -123,7 +127,7 @@ public class GroupsIntegrationTests
 			await As(leader, $"+group/invite {group}/{member.Name}");
 			await Assert.That(await As(member, $"+group/accept {group}")).Contains($"You joined {group} as Member.");
 			await Assert.That(await Holds(member, $"group-{group}")).IsTrue();
-			await Assert.That(await Holds(member, $"group-{group}-r4")).IsTrue();
+			await Assert.That(await HasRank(member, group, 4)).IsTrue();
 
 			await Assert.That(await As(applicant, $"+group/apply {group}=Let me in")).Contains("takes no applications");
 			await As(leader, $"+group/set {group}/open=yes");
@@ -136,7 +140,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(leader, $"+group/leave {group}")).Contains("Give another member that rank first");
 			await Assert.That(await As(member, $"+group/leave {group}")).Contains($"You left {group}.");
 			await Assert.That(await Holds(member, $"group-{group}")).IsFalse();
-			await Assert.That(await Holds(member, $"group-{group}-r4")).IsFalse();
+			await Assert.That(await HasRank(member, group, 4)).IsFalse();
 		}
 		finally
 		{
@@ -155,15 +159,12 @@ public class GroupsIntegrationTests
 			var leader = await Player("GrpLead");
 			var officer = await Player("GrpOff");
 			var member = await Player("GrpMember");
-			// A key that starts with r, as a rank's number does in the name of its role.
-			var group = $"r{await Group(leader)}";
-			groups.Add(group[1..]);
-			await God($"+group/create {group}={leader.Name}");
+			var group = await Group(leader);
 			groups.Add(group);
 			await God($"+group/add {group}/{officer.Name}=officer");
 			await God($"+group/add {group}/{member.Name}");
 
-			await Assert.That(await Holds(officer, $"group-{group}-r3")).IsTrue();
+			await Assert.That(await HasRank(officer, group, 3)).IsTrue();
 			await Assert.That(await May(leader, $"group.{group}.invite")).IsTrue();
 			await Assert.That(await May(officer, $"group.{group}.invite")).IsFalse().Because("only rank 1 has powers of its own");
 			await Assert.That(await As(leader, $"+group/grant {group}/officer=invite")).Contains("A rank doesn't hold powers");
@@ -172,7 +173,6 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(officer, $"+group {group}")).DoesNotContain("Every power");
 			await As(leader, $"+group/grant {group}/{officer.Name}=members manage");
 			await Assert.That(await May(officer, $"group.{group}.members")).IsTrue();
-			await Assert.That(await May(officer, $"group.{group[1..]}.members")).IsFalse();
 			var screen = await As(officer, $"+group {group}");
 			await Assert.That(screen).Matches($@"Every power: *{leader.Name}");
 			await Assert.That(screen).Matches($@"members: *{officer.Name}");
@@ -185,7 +185,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(officer, $"+group/set {group}/start=1")).Contains("New members can't get rank 1");
 			await Assert.That(await As(officer, $"+group/grant {group}/{member.Name}=invite")).Contains("You can give only powers you have");
 			await As(officer, $"+group/rank {group}/{member.Name}=2");
-			await Assert.That(await Holds(member, $"group-{group}-r2")).IsTrue()
+			await Assert.That(await HasRank(member, group, 2)).IsTrue()
 				.Because("a rank gives nothing, so the members power is enough to give any but rank 1");
 			await As(leader, $"+group/rank {group}/{officer.Name}=4");
 			await Assert.That(await May(officer, $"group.{group}.members")).IsTrue().Because("powers don't change with the rank");
@@ -220,6 +220,89 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
+	public async Task AnOocRoleGivesItsPowersWhateverTheRank()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpOLead");
+			var member = await Player("GrpOMember");
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/add {group}/{member.Name}");
+
+			await Assert.That(await As(member, $"+group/assign {group}/{member.Name}=organizer")).Contains("You need the manage power");
+			await Assert.That(await As(leader, $"+group/assign {group}/{leader.Name}=organizer")).Contains("You are now Organizer")
+				.Because("rank 1 can have an OOC role too");
+			await Assert.That(await As(leader, $"+group/assign {group}/{member.Name}=recruiter"))
+				.Contains($"{member.Name} is now Recruiter of {group}.");
+			await Assert.That(await May(member, $"group.{group}.invite")).IsTrue();
+			await Assert.That(await HasRank(member, group, 4)).IsTrue().Because("an OOC role leaves the rank alone");
+			await Assert.That(await As(member, $"+group {group}")).Matches($"Recruiter: *{member.Name}");
+
+			await As(leader, $"+group/grant {group}/{member.Name}=invite manage");
+			await Assert.That(await As(member, $"+group/assign {group}/{leader.Name}=recruiter")).Contains("is rank 1 of");
+			await As(leader, $"+group/unassign {group}/{member.Name}=recruiter");
+			await Assert.That(await May(member, $"group.{group}.invite")).IsTrue().Because("they were given it by name as well");
+			await As(leader, $"+group/revoke {group}/{member.Name}=invite manage");
+			await Assert.That(await May(member, $"group.{group}.invite")).IsFalse();
+
+			await As(leader, $"+group/addpower {group}/vault=open the vault");
+			await As(leader, $"+group/addrole {group}/Quartermaster=vault");
+			await As(leader, $"+group/assign {group}/{member.Name}=quartermaster");
+			await Assert.That(await May(member, $"group.{group}.vault")).IsTrue();
+			await As(leader, $"+group/addrole {group}/Quartermaster=title");
+			await Assert.That(await May(member, $"group.{group}.vault")).IsFalse();
+			await Assert.That(await May(member, $"group.{group}.title")).IsTrue().Because("a changed role changes everyone who has it");
+			await Assert.That(await As(leader, $"+group/delrole {group}/quartermaster")).Contains("1 member had it");
+			await Assert.That(await May(member, $"group.{group}.title")).IsFalse();
+
+			await As(leader, $"+group/assign {group}/{member.Name}=moderator");
+			await As(leader, $"+group/rank {group}/{member.Name}=1");
+			await Assert.That(await May(member, $"group.{group}.manage")).IsTrue();
+			await As(member, $"+group/rank {group}/{member.Name}=2");
+			await Assert.That(await May(member, $"group.{group}.manage")).IsFalse();
+			await Assert.That(await May(member, $"group.{group}.moderate")).IsTrue()
+				.Because("what the OOC role brings stays when the rank goes");
+			await As(leader, $"+group/remove {group}/{member.Name}");
+			await Assert.That(await May(member, $"group.{group}.moderate")).IsFalse();
+			await Assert.That(await God($"think lattrp(#{member.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty();
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task ALogoShowsOnlyWhereTheClientDrawsPictures()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLLead");
+			var group = await Group(leader);
+			groups.Add(group);
+
+			await Assert.That(await As(leader, $"+group/set {group}/logo=navy.png")).Contains("A logo is the address of a picture");
+			await Assert.That(await As(leader, $"+group/set {group}/logo=//example.com/navy.png")).Contains("A logo is the address of a picture");
+			await Assert.That(await As(leader, $"+group/set {group}/logo=/assets/navy.png")).Contains("logo is /assets/navy.png now");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("No description.").And.DoesNotContain("The logo of");
+			var portal = (await Parser.FunctionParse(MarkupText.Plain($"u({await GroupsObjectAsync()}/FUN`DISPLAY`GROUP,{group},#{leader.DbRef.Number})")))!.Message!;
+			await Assert.That(portal.Render(MarkupFormat.Html)).Contains("/assets/navy.png").And.Contains($"The logo of {group}");
+			await Assert.That(await As(leader, $"+group/set {group}/logo=")).Contains("logo is not set now");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
 	public async Task ASubgroupsMembersAreInTheGroupAboveIt()
 	{
 		var groups = new List<string>();
@@ -235,14 +318,14 @@ public class GroupsIntegrationTests
 			groups.Insert(0, below);
 
 			await God($"+group/add {below}/{member.Name}=2");
-			await Assert.That(await Holds(member, $"group-{below}-r2")).IsTrue();
-			await Assert.That(await Holds(member, $"group-{group}-r4")).IsTrue()
+			await Assert.That(await HasRank(member, below, 2)).IsTrue();
+			await Assert.That(await HasRank(member, group, 4)).IsTrue()
 				.Because("the rank given is for the subgroup; the group above gives its starting rank");
-			await Assert.That(await Holds(member, $"group-{group}-r2")).IsFalse();
+			await Assert.That(await HasRank(member, group, 2)).IsFalse();
 
 			await As(leader, $"+group/remove {group}/{member.Name}");
 			await Assert.That(await Holds(member, $"group-{below}")).IsFalse();
-			await Assert.That(await Holds(member, $"group-{below}-r2")).IsFalse();
+			await Assert.That(await HasRank(member, below, 2)).IsFalse();
 
 			var captain = await Player("GrpCaptain");
 			await God($"+group/add {below}/{captain.Name}=1");
@@ -274,12 +357,12 @@ public class GroupsIntegrationTests
 
 			await God($"@role/assign #{member.DbRef.Number}=group-{group}");
 			await SettleCommandsAsync();
-			await Assert.That(await Holds(member, $"group-{group}-r4")).IsTrue();
+			await Assert.That(await HasRank(member, group, 4)).IsTrue();
 			await Assert.That(await God($"think channels(#{member.DbRef.Number},on)")).Contains(group);
 
 			await God($"@role/unassign #{member.DbRef.Number}=group-{group}");
 			await SettleCommandsAsync();
-			await Assert.That(await Holds(member, $"group-{group}-r4")).IsFalse();
+			await Assert.That(await HasRank(member, group, 4)).IsFalse();
 			await Assert.That(await God($"think channels(#{member.DbRef.Number},on)")).DoesNotContain(group);
 		}
 		finally
@@ -407,8 +490,14 @@ public class GroupsIntegrationTests
 	/// <summary>Sets what <c>+config groups/show-second</c> does, without the config package.</summary>
 	private async Task SetShowSecondAsync(string value)
 	{
+		await God($"&DATA`CONFIG`SHOW-SECOND {await GroupsObjectAsync()}={value}");
+	}
+
+	/// <summary>The object that holds the installed package's commands.</summary>
+	private async Task<string> GroupsObjectAsync()
+	{
 		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("groups");
-		await God($"&DATA`CONFIG`SHOW-SECOND {objects.Single(o => o.Ref == "groups").Objid}={value}");
+		return objects.Single(o => o.Ref == "groups").Objid;
 	}
 
 	/// <summary>Deletes the groups made here, subgroups first: their roles and permissions are the game's, so an
@@ -533,9 +622,9 @@ public class GroupsIntegrationTests
 			await God($"+group/add {group}/{member.Name}");
 
 			await Assert.That(await As(staff, $"+group/rank {group}/{member.Name}=2")).Contains($"{member.Name} is Second of {group} now.");
-			await Assert.That(await Holds(member, $"group-{group}-r2")).IsTrue();
+			await Assert.That(await HasRank(member, group, 2)).IsTrue();
 			await God($"+group/rank {group}/{member.Name}=3");
-			await Assert.That(await Holds(member, $"group-{group}-r3")).IsTrue();
+			await Assert.That(await HasRank(member, group, 3)).IsTrue();
 
 			await Assert.That(await As(staff, $"+group/leave {group}")).Contains($"You left {group}.");
 			await Assert.That(await Holds(staff, $"group-{group}")).IsFalse();
@@ -576,7 +665,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(admiral, $"+group {crew}")).Contains($"{admiral.Name} ({fleet})");
 			await Assert.That(await As(admiral, "+group")).Contains("head");
 			await As(admiral, $"+group/rank {crew}/{engineer.Name}=2");
-			await Assert.That(await Holds(engineer, $"group-{crew}-r2")).IsTrue()
+			await Assert.That(await HasRank(engineer, crew, 2)).IsTrue()
 				.Because("a head two groups up does what rank 1 can");
 			await As(admiral, $"@channel/on {channel}");
 			await Assert.That(await OnChannel(admiral, channel)).IsTrue().Because("the group's channels are open to its heads");
@@ -629,7 +718,7 @@ public class GroupsIntegrationTests
 
 			await God($"@role/assign/account #{member.DbRef.Number}=group-{crew}");
 			await Assert.That(await OnChannel(member, channel)).IsTrue();
-			await Assert.That(await Holds(member, $"group-{crew}-r4")).IsTrue();
+			await Assert.That(await HasRank(member, crew, 4)).IsTrue();
 			await Assert.That(await Holds(member, $"group-{group}")).IsTrue().Because("members of a subgroup are in the group above it");
 
 			await Assert.That(await As(leader, $"+group/remove {group}/{member.Name}")).Contains($"still holds the role group-{crew}");
@@ -640,13 +729,8 @@ public class GroupsIntegrationTests
 
 			await God($"@role/unassign/account #{member.DbRef.Number}=group-{crew}");
 			await Assert.That(await OnChannel(member, channel)).IsFalse();
-			await Assert.That(await Holds(member, $"group-{crew}-r4")).IsFalse();
+			await Assert.That(await HasRank(member, crew, 4)).IsFalse();
 
-			await God($"@role/assign/account #{member.DbRef.Number}=group-{group}-r3");
-			await Assert.That(await As(leader, $"+group/remove {group}/{member.Name}")).Contains($"still holds the role group-{group}-r3");
-			await Assert.That(await Holds(member, $"group-{group}")).IsTrue()
-				.Because("a rank held through the account can't be taken from the character, so they stay a member");
-			await God($"@role/unassign/account #{member.DbRef.Number}=group-{group}-r3");
 			await Assert.That(await As(leader, $"+group/remove {group}/{member.Name}")).Contains("You removed");
 		}
 		finally
@@ -698,7 +782,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(leader, $"+group {group}")).Contains("Crew?").And.DoesNotContain("Crew1");
 			await God("+bbnewgroup Crew1/Orders");
 			await God("+bblock Crew1/read=role^wizard");
-			await Assert.That(await As(staff, $"+group/board {group}=Crew1/Orders")).Contains("read lock of its own");
+			await Assert.That(await As(staff, $"+group/board {group}=Crew1/Orders")).Contains("which not everyone may read");
 
 			await As(leader, $"+group/set {group}/open=yes");
 			await As(outsider, $"+group/apply {group}");
@@ -733,7 +817,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await God($"think lattrp(#{member.DbRef.Number}/GROUPS`MEMBER`**)")).IsNotEmpty();
 			await God($"+group/delete {group}=confirm");
 			await Assert.That(await God($"think roles(#{leader.DbRef.Number})")).DoesNotContain(group);
-			await Assert.That(await God($"think hasrole(me,group-{group}-r1,1)")).StartsWith("#-1");
+			await Assert.That(await God($"think hasrole(me,group-{group},1)")).StartsWith("#-1");
 			await Assert.That(await God($"think permission(me,group.{group}.invite)")).StartsWith("#-1");
 			await Assert.That(await God($"think lattrp(#{leader.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty();
 			await Assert.That(await God($"think lattrp(#{member.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty()

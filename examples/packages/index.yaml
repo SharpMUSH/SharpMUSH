@@ -568,7 +568,7 @@ packages:
     name: Groups
     package: groups
     version: 1.0.0
-    description: +group — guilds, factions and crews as roles, with ranks, powers, subgroups and members-only chat channels
+    description: +group — guilds, factions and crews as roles, with ranks, OOC roles, powers, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
     package: groups-help

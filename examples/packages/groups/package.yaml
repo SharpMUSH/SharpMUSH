@@ -3,7 +3,7 @@ package: groups
 title: "Groups"
 version: 1.0.0
 authors: [SharpMUSH]
-description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them powers such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group and rank is a role."
+description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them powers such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and every power a permission."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [groups, factions, guilds, ranks, roles]
@@ -11,10 +11,11 @@ category: Characters
 requires_server: ">=1.3.1"
 
 # A group is the role group-<key>, in the Groups category: whoever holds it is a member, however they were given it. Each
-# rank is a role as well, group-<key>-r<number>, in the Group ranks category. A rank is a place in the group's order and
-# gives no powers, except rank 1, the leader's, which has them all. Each power is the permission group.<key>.<power>,
-# allowed to one member or, through the group's role, to all of them. So any lock can ask about a group: role^group-navy for its members,
-# perm^group.navy.moderate for its moderators.
+# power is the permission group.<key>.<power>, allowed to one member or, through the group's role, to all of them. So any
+# lock can ask about a group: role^group-navy for its members, perm^group.navy.moderate for its moderators.
+#
+# A rank is a place in the group's order, not a role: a member's is its number, in GROUPS`MEMBER`<KEY>`RANK on the
+# member. It gives no powers, except rank 1, the leader's: whoever has it is allowed every power the group has.
 #
 # Who runs every group is a permission too: @role/assign <player>=groups-admin, or
 # @permission/allow <player>=softcode.groups.admin for one person. Nobody holds it until something allows it, wizards
@@ -23,8 +24,6 @@ categories:
   roles:
     - name: Groups
       description: One role for each group. Whoever holds it is a member of the group.
-    - name: Group ranks
-      description: One role for each rank of each group. Only rank 1 holds permissions, every one its group has.
     - name: Group access
       description: One role for each group channel, board or other place that somebody outside the group was let into.
     - name: Staff
@@ -44,8 +43,9 @@ roles:
     permissions:
       softcode.groups.admin: allow
 
-# Every character's GROUPS tree holds their title and joining date in each group, their invitations, their applications
-# and the group they chose with +group/select. Only wizards write it, anyone reads it, and it is never a command.
+# Every character's GROUPS tree holds their rank, OOC roles, title and joining date in each group, their invitations, their
+# applications and the group they chose with +group/select. Only wizards write it, anyone reads it, and it is never a
+# command.
 attributes:
   GROUPS:
     flags: [wizard, no_command]
@@ -112,20 +112,20 @@ slots:
     since: 1.0.0
     object: groups
     attribute: SLOT`ON`DELETE
-    description: "Runs when a group is deleted, while its roles still exist. The contribution is a command attribute, triggered at once with group (the group's key) and actor as named arguments."
+    description: "Runs when a group is deleted, while its role still exists. The contribution is a command attribute, triggered at once with group (the group's key) and actor as named arguments."
 
 objects:
   # The command object, in the master room. Admin because it creates, assigns and deletes roles, defines permissions,
   # adds channels and puts players on them, and writes each member's GROUPS tree.
   #
   # Trees: CMD` the hooked command, INC`COMMAND` the shared parse and dispatch, INC`CMD`<ROUTE> one routine per switch,
-  # INC`NEED` the checks a routine starts with, INC`GROUP`, INC`RANK`, INC`POWER`, INC`MEMBER` and INC`CHANNEL` the
-  # changes, EVENT` the role events. FUN` reads: FUN`GROUP`, FUN`MEMBER`, FUN`RANK`, FUN`POWER`, FUN`CHANNEL` and
+  # INC`NEED` the checks a routine starts with, INC`GROUP`, INC`RANK`, INC`OOC`, INC`POWER`, INC`MEMBER` and INC`CHANNEL` the
+  # changes, EVENT` the role events. FUN` reads: FUN`GROUP`, FUN`MEMBER`, FUN`RANK`, FUN`OOC`, FUN`POWER`, FUN`CHANNEL` and
   # FUN`IS`; FUN`DISPLAY` the screens. ACCESS` the channels as places +group/allow opens to one player. FUN`API` is what other code calls. DATA`CONFIG` the +config settings, DATA` the
   # fixed data.
   #
-  # Groups are kept on the Groups Store, GROUP`<KEY> with the name and a leaf for each setting. A member's title and
-  # joining date are on the member, GROUPS`MEMBER`<KEY>.
+  # Groups are kept on the Groups Store, GROUP`<KEY> with the name and a leaf for each setting. A member's rank,
+  # title and joining date are on the member, GROUPS`MEMBER`<KEY>.
   - ref: groups
     type: thing
     name: Groups
@@ -208,8 +208,26 @@ objects:
       DATA`CONFIG`CATEGORIES`EXAMPLE: |-
         Military|Guilds|Families
 
-      # Fixed limits: a group's name, a rank's name, a key, how many ranks and powers of its own a group may have, how
-      # deep subgroups nest, how long a title and an application are, and how many rows a page holds.
+      DATA`CONFIG`LOGO-SIDE: |-
+        right
+      DATA`CONFIG`LOGO-SIDE`TYPE: |-
+        choice
+      DATA`CONFIG`LOGO-SIDE`CHOICES: |-
+        right left
+      DATA`CONFIG`LOGO-SIDE`DEFAULT: |-
+        right
+      DATA`CONFIG`LOGO-SIDE`LABEL: |-
+        Side of the logo
+      DATA`CONFIG`LOGO-SIDE`DESCRIPTION: |-
+        Which side of the description a group's logo is on, at the top of +group <group>.
+      DATA`CONFIG`LOGO-SIDE`EXAMPLE: |-
+        left
+
+      # How wide and how high a group's logo is, in characters.
+      DATA`LOGO: |-
+        14 6
+      # Fixed limits: a group's name, a rank's or an OOC role's name, a key, how many ranks, OOC roles and powers of its own a
+      # group may have, how deep subgroups nest, how long a title and an application are, and how many rows a page holds.
       DATA`LIMIT: |-
         Fixed limits. One leaf each.
       DATA`LIMIT`NAME: |-
@@ -221,6 +239,8 @@ objects:
       DATA`LIMIT`RANKS: |-
         20
       DATA`LIMIT`POWERS: |-
+        20
+      DATA`LIMIT`ROLES: |-
         20
       DATA`LIMIT`DEPTH: |-
         5
@@ -243,6 +263,23 @@ objects:
       DATA`RANK`4: |-
         Member
 
+      # The OOC roles a new group starts with: a name for what a member does for the group out of character, and the powers
+      # it brings, whatever their rank.
+      DATA`ROLE: |-
+        The OOC roles a new group starts with. One leaf each, with its powers below.
+      DATA`ROLE`ORGANIZER: |-
+        Organizer
+      DATA`ROLE`ORGANIZER`POWERS: |-
+        invite members title moderate subgroups manage
+      DATA`ROLE`MODERATOR: |-
+        Moderator
+      DATA`ROLE`MODERATOR`POWERS: |-
+        moderate title
+      DATA`ROLE`RECRUITER: |-
+        Recruiter
+      DATA`ROLE`RECRUITER`POWERS: |-
+        invite
+
       # The powers every group has: what each lets its holder do.
       DATA`POWER: |-
         The powers every group has. One leaf each.
@@ -259,8 +296,8 @@ objects:
       DATA`POWER`MANAGE: |-
         change the group's settings, ranks and powers
 
-      # What +group/set changes. The value is its type: name, text, category, yesno, rank, short or
-      # group. LEAF is where it is kept,
+      # What +group/set changes. The value is its type: name, text, category, picture, yesno, rank,
+      # short or group. LEAF is where it is kept,
       # WHO may change it: manage (the power), staff (group staff, and whoever runs the group above), or admin (group staff).
       DATA`SETTING: |-
         What +group/set changes. One branch each.
@@ -280,6 +317,16 @@ objects:
         2000
       DATA`SETTING`DESCRIPTION`DESCRIPTION: |-
         What the group is, shown on its screen.
+      DATA`SETTING`LOGO: |-
+        picture
+      DATA`SETTING`LOGO`LEAF: |-
+        LOGO
+      DATA`SETTING`LOGO`WHO: |-
+        manage
+      DATA`SETTING`LOGO`MAX: |-
+        500
+      DATA`SETTING`LOGO`DESCRIPTION: |-
+        The address of the picture beside the description.
       DATA`SETTING`OPEN: |-
         yesno
       DATA`SETTING`OPEN`LEAF: |-
@@ -364,7 +411,7 @@ objects:
         The group this one is a subgroup of, or none.
       # The settings in the order +group/settings shows them.
       DATA`SETTINGS: |-
-        name description open titles start abbreviation category hidden private leave parent independent
+        name description logo open titles start abbreviation category hidden private leave parent independent
 
       # Which routine each switch runs: DATA`ROUTE`<switch> names INC`CMD`<route>. BARE is +group alone, ARG
       # +group <group>.
@@ -420,6 +467,16 @@ objects:
         GRANT
       DATA`ROUTE`REVOKE: |-
         REVOKE
+      DATA`ROUTE`ROLES: |-
+        ROLES
+      DATA`ROUTE`ASSIGN: |-
+        ASSIGN
+      DATA`ROUTE`UNASSIGN: |-
+        UNASSIGN
+      DATA`ROUTE`ADDROLE: |-
+        ADDROLE
+      DATA`ROUTE`DELROLE: |-
+        DELROLE
       DATA`ROUTE`ADDPOWER: |-
         ADDPOWER
       DATA`ROUTE`DELPOWER: |-
@@ -729,7 +786,7 @@ objects:
           setqm(selected_choice,get(%0/GROUPS`SELECTED),
           selected_groups,u(%!/FUN`MEMBER`GROUPS,%0))[cond(member(%q<selected_groups>,%q<selected_choice>),%q<selected_choice>,eq(words(%q<selected_groups>),1),%q<selected_groups>,)]
         flags: [funsyntax]
-      # %0 a player, %1 a group, %2 a leaf: TITLE, SINCE or POWERS.
+      # %0 a player, %1 a group, %2 a leaf: RANK, ROLES, TITLE, SINCE or POWERS.
       FUN`MEMBER`GET:
         value: |-
           get(%0/GROUPS`MEMBER`%1`%2)
@@ -764,16 +821,17 @@ objects:
         value: |-
           get({{store}}/GROUP`%0`RANK`%1)
         flags: [funsyntax]
-      # %0 a player, %1 a group: the rank roles they hold there, by number.
-      FUN`RANK`HELD:
-        value: |-
-          sort(squish(iter(roles(%0,Group ranks),if(strmatch(%i0,group-%1-r*),after(%i0,group-%1-r)))),n)
-        flags: [funsyntax]
-      # %0 a member, %1 a group: their rank's number. A member with no rank role counts at the starting rank.
+      # %0 a member, %1 a group: their rank's number.
       FUN`RANK`NUMBER:
         value: |-
-          firstof(first(u(%!/FUN`RANK`HELD,%0,%1)),u(%!/FUN`RANK`START,%1))
+          firstof(u(%!/FUN`MEMBER`GET,%0,%1,RANK),u(%!/FUN`RANK`START,%1))
         flags: [funsyntax]
+      # %0 a group: its members at rank 1.
+      FUN`RANK`LEADERS:
+        value: |-
+          squish(iter(u(%!/FUN`MEMBER`LIST,%0),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%0),1),%i0)))
+        flags: [funsyntax]
+      # %0 a group: the number of the rank new members get.
       FUN`RANK`START:
         value: |-
           firstof(u(%!/FUN`GROUP`GET,%0,START),last(u(%!/FUN`RANK`LIST,%0)))
@@ -797,6 +855,40 @@ objects:
           rank_start,squish(iter(%q<rank_list>,if(cand(strlen(%1),strmatch(left(u(%!/FUN`RANK`NAME,%0,%i0),strlen(%1)),%1)),%i0))))[cond(member(%q<rank_list>,trim(%1)),trim(%1),words(%q<rank_exact>),first(%q<rank_exact>),eq(words(%q<rank_start>),1),%q<rank_start>,)]
         flags: [funsyntax]
 
+      # ---- reads: OOC roles ------------------------------------------------------
+      # %0 a group: the keys of its OOC roles, by name.
+      FUN`OOC`LIST:
+        value: |-
+          iter(lattr({{store}}/GROUP`%0`ROLE`*),lcstr(last(%i0,`)))
+        flags: [funsyntax]
+      # %0 a group, %1 an OOC role's key: its name.
+      FUN`OOC`NAME:
+        value: |-
+          get({{store}}/GROUP`%0`ROLE`%1)
+        flags: [funsyntax]
+      # %0 a group, %1 an OOC role's key: the powers it brings.
+      FUN`OOC`POWERS:
+        value: |-
+          get({{store}}/GROUP`%0`ROLE`%1`POWERS)
+        flags: [funsyntax]
+      # %0 a player, %1 a group: the keys of the OOC roles they have there.
+      FUN`OOC`HELDBY:
+        value: |-
+          u(%!/FUN`MEMBER`GET,%0,%1,ROLES)
+        flags: [funsyntax]
+      # %0 a group, %1 an OOC role's key: the members who have it, by rank.
+      FUN`OOC`HOLDERS:
+        value: |-
+          squish(iter(u(%!/FUN`MEMBER`SORTED,%0),if(member(u(%!/FUN`OOC`HELDBY,%i0,%0),%1),%i0)))
+        flags: [funsyntax]
+      # %0 a group, %1 typed text: the key of the OOC role it names, by name or the start of one name.
+      FUN`OOC`FIND:
+        value: |-
+          setqm(role_text,u(%!/FUN`GROUP`KEYOF,%1),
+          role_keys,u(%!/FUN`OOC`LIST,%0),
+          role_start,squish(iter(%q<role_keys>,if(strmatch(%i0,%q<role_text>*),%i0))))[cond(not(strlen(%q<role_text>)),,member(%q<role_keys>,%q<role_text>),%q<role_text>,eq(words(%q<role_start>),1),%q<role_start>,)]
+        flags: [funsyntax]
+
       # ---- reads: powers --------------------------------------------------------
       # %0 a group, %1 a power: the permission it is.
       FUN`POWER`PERMISSION:
@@ -808,8 +900,8 @@ objects:
         value: |-
           u(%!/FUN`POWER`HELD,%0,%1,subgroups)
         flags: [funsyntax]
-      # %0 a player, %1 a group, %2 a power: 1 when a member holds it, as rank 1, with every other member or by
-      # a grant of their own.
+      # %0 a player, %1 a group, %2 a power: 1 when a member holds it, as rank 1, with every other member, by name or through
+      # an OOC role.
       FUN`POWER`HELD:
         value: |-
           cand(u(%!/FUN`MEMBER`IS,%0,%1),strmatch(permission(%0,u(%!/FUN`POWER`PERMISSION,%1,%2)),1))
@@ -821,6 +913,12 @@ objects:
         flags: [funsyntax]
       FUN`POWER`COMMON: |-
         invite members title moderate subgroups manage
+      # %0 a player, %1 a group: the powers they have there themselves: every one at rank 1, else those given by name and those
+      # their OOC roles bring.
+      FUN`POWER`OWN:
+        value: |-
+          if(eq(u(%!/FUN`RANK`NUMBER,%0,%1),1),u(%!/FUN`POWER`LIST,%1),squish(setunion(u(%!/FUN`MEMBER`GET,%0,%1,POWERS),iter(u(%!/FUN`OOC`HELDBY,%0,%1),u(%!/FUN`OOC`POWERS,%1,%i0)))))
+        flags: [funsyntax]
       # %0 a group, %1 a power: what it lets its holder do.
       FUN`POWER`DESCRIBE:
         value: |-
@@ -889,6 +987,11 @@ objects:
         value: |-
           setq(api_key,u(%!/FUN`API`KEY,%1))[if(cand(strlen(%q<api_key>),u(%!/FUN`MEMBER`IS,%0,%q<api_key>)),setr(api_rank,u(%!/FUN`RANK`NUMBER,%0,%q<api_key>)) [u(%!/FUN`RANK`NAME,%q<api_key>,%q<api_rank>)])]
         flags: [funsyntax]
+      # u(Groups/FUN`API`ROLES,<player>,<group>): the names of their OOC roles, with | between them.
+      FUN`API`ROLES:
+        value: |-
+          setq(api_key,u(%!/FUN`API`KEY,%1))[if(cand(strlen(%q<api_key>),u(%!/FUN`MEMBER`IS,%0,%q<api_key>)),iter(u(%!/FUN`OOC`HELDBY,%0,%q<api_key>),u(%!/FUN`OOC`NAME,%q<api_key>,%i0),,|))]
+        flags: [funsyntax]
       FUN`API`TITLE:
         value: |-
           setq(api_key,u(%!/FUN`API`KEY,%1))[if(cand(strlen(%q<api_key>),u(%!/FUN`MEMBER`IS,%0,%q<api_key>)),u(%!/FUN`MEMBER`GET,%0,%q<api_key>,TITLE))]
@@ -930,14 +1033,14 @@ objects:
       # %<actor> is who made it. Leaves groups_error empty when it worked, else the reason.
       INC`GROUP`CREATE:
         value: |-
-          think setq(groups_error,); @if strmatch(hasrole(%!,group-%<key>,1),#-1*)={@role/create group-%<key>=Groups/[u(%!/FUN`ROLE`LABEL,%<name>,%<key>)]}; @break strmatch(hasrole(%!,group-%<key>,1),#-1*)={think setq(groups_error,The role group-%<key> could not be created.)}; &GROUP`%<key> {{store}}=%<name>; &GROUP`%<key>`CREATED {{store}}=secs(); &GROUP`%<key>`CREATOR {{store}}=%<actor>; &GROUP`%<key>`START {{store}}=4; &GROUP`%<key>`LEAVE {{store}}=1; @if strlen(%<parent>)={&GROUP`%<key>`PARENT {{store}}=%<parent>}; @dolist/inline u(%!/FUN`POWER`COMMON)={@include/args/nobreak %!/INC`POWER`DEFINE=key,%<key>,power,##}; @dolist/inline 1 2 3 4={@include/args/nobreak %!/INC`RANK`CREATE=key,%<key>,number,##,name,get(%!/DATA`RANK`##)}; @if strlen(%<leader>)={@include/args/nobreak %!/INC`MEMBER`JOIN=player,%<leader>,key,%<key>,rank,1,actor,%<actor>}
+          think setq(groups_error,); @if strmatch(hasrole(%!,group-%<key>,1),#-1*)={@role/create group-%<key>=Groups/[u(%!/FUN`ROLE`LABEL,%<name>,%<key>)]}; @break strmatch(hasrole(%!,group-%<key>,1),#-1*)={think setq(groups_error,The role group-%<key> could not be created.)}; &GROUP`%<key> {{store}}=%<name>; &GROUP`%<key>`CREATED {{store}}=secs(); &GROUP`%<key>`CREATOR {{store}}=%<actor>; &GROUP`%<key>`START {{store}}=4; &GROUP`%<key>`LEAVE {{store}}=1; @if strlen(%<parent>)={&GROUP`%<key>`PARENT {{store}}=%<parent>}; @dolist/inline u(%!/FUN`POWER`COMMON)={@include/args/nobreak %!/INC`POWER`DEFINE=key,%<key>,power,##}; @dolist/inline 1 2 3 4={&GROUP`%<key>`RANK`## {{store}}=get(%!/DATA`RANK`##)}; @dolist/inline lattr(%!/DATA`ROLE`*)={&GROUP`%<key>`ROLE`[last(##,`)] {{store}}=get(%!/##); &GROUP`%<key>`ROLE`[last(##,`)]`POWERS {{store}}=get(%!/##`POWERS)}; @if strlen(%<leader>)={@include/args/nobreak %!/INC`MEMBER`JOIN=player,%<leader>,key,%<key>,rank,1,actor,%<actor>}
         flags: [cmdsyntax]
       # Deletes group %<key>: hands its channels to staff, runs the on-delete listeners, takes every member out, and
-      # removes its roles, its permissions and its record. A member whose account holds the role is out only once the role
+      # removes its role, its permissions and its record. A member whose account holds the role is out only once the role
       # is deleted, so the members are gone through again after that.
       INC`GROUP`DELETE:
         value: |-
-          @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@include/args/nobreak %!/INC`CHANNEL`RELEASE=channel,##}; @dolist/inline v(SLOT`ON`DELETE)={@trigger/inline/nobreak/localize/args ##=group,%<key>,actor,%<actor>}; think setq(delete_members,u(%!/FUN`MEMBER`LIST,%<key>)); @include/args/nobreak %!/INC`GROUP`DELETE`MEMBERS=key,%<key>,actor,%<actor>; @include/args/nobreak %!/INC`GROUP`DELETE`WAITING=key,%<key>; @include/args/nobreak %!/INC`GROUP`DELETE`ROLES=key,%<key>; @include/args/nobreak %!/INC`GROUP`DELETE`MEMBERS=key,%<key>,actor,%<actor>; @dolist/inline u(%!/FUN`POWER`LIST,%<key>)={@permission/undefine group.%<key>.##}; @wipe {{store}}/GROUP`%<key>
+          @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@include/args/nobreak %!/INC`CHANNEL`RELEASE=channel,##}; @dolist/inline v(SLOT`ON`DELETE)={@trigger/inline/nobreak/localize/args ##=group,%<key>,actor,%<actor>}; think setq(delete_members,u(%!/FUN`MEMBER`LIST,%<key>)); @include/args/nobreak %!/INC`GROUP`DELETE`MEMBERS=key,%<key>,actor,%<actor>; @include/args/nobreak %!/INC`GROUP`DELETE`WAITING=key,%<key>; @role/delete group-%<key>; @include/args/nobreak %!/INC`GROUP`DELETE`MEMBERS=key,%<key>,actor,%<actor>; @dolist/inline u(%!/FUN`POWER`LIST,%<key>)={@permission/undefine group.%<key>.##}; @wipe {{store}}/GROUP`%<key>
         flags: [cmdsyntax]
       # Takes the players in delete_members out of group %<key>. Nothing happens to one who is out already.
       INC`GROUP`DELETE`MEMBERS:
@@ -949,14 +1052,10 @@ objects:
         value: |-
           @dolist/inline setunion(u(%!/FUN`MEMBER`WAITING,%<key>,INVITED),u(%!/FUN`MEMBER`WAITING,%<key>,APPLIED))={@include/args/nobreak %!/INC`MEMBER`CLEARWAITING=player,##,key,%<key>}
         flags: [cmdsyntax]
-      INC`GROUP`DELETE`ROLES:
-        value: |-
-          @dolist/inline u(%!/FUN`RANK`LIST,%<key>)={@role/delete group-%<key>-r##}; @role/delete group-%<key>
-        flags: [cmdsyntax]
-      # Names group %<key> %<name>, and its roles after it. The key stays.
+      # Names group %<key> %<name>, and its role after it. The key stays.
       INC`GROUP`RENAME:
         value: |-
-          &GROUP`%<key> {{store}}=%<name>; @role/rename group-%<key>=u(%!/FUN`ROLE`LABEL,%<name>,%<key>); @dolist/inline u(%!/FUN`RANK`LIST,%<key>)={@role/rename group-%<key>-r##=u(%!/FUN`RANK`ROLENAME,%<key>,##)}; @dolist/inline v(SLOT`ON`RENAME)={@trigger/inline/nobreak/localize/args ##=group,%<key>,name,%<name>}
+          &GROUP`%<key> {{store}}=%<name>; @role/rename group-%<key>=u(%!/FUN`ROLE`LABEL,%<name>,%<key>); @dolist/inline v(SLOT`ON`RENAME)={@trigger/inline/nobreak/localize/args ##=group,%<key>,name,%<name>}
         flags: [cmdsyntax]
 
       # ---- changes: ranks and powers --------------------------------------------
@@ -966,21 +1065,17 @@ objects:
         value: |-
           if(regmatch(%0,^%[ -~%]+$),trim(left(squish(regeditall(%0,%[%,&%],)),32)),%1)
         flags: [funsyntax]
-      # %0 a group, %1 a rank's number: what the rank's role is called, such as Navy Officer, within a role name's 32
-      # characters.
-      FUN`RANK`ROLENAME:
-        value: |-
-          setq(rank_label,u(%!/FUN`RANK`NAME,%0,%1))[u(%!/FUN`ROLE`LABEL,trim(left(u(%!/FUN`GROUP`NAME,%0),sub(31,strlen(%q<rank_label>)))) %q<rank_label>,%0 rank %1)]
-        flags: [funsyntax]
-      # Rank %<number> of group %<key>, called %<name>. Rank 1 has every power, and the others none.
-      INC`RANK`CREATE:
-        value: |-
-          &GROUP`%<key>`RANK`%<number> {{store}}=%<name>; @if strmatch(hasrole(%!,group-%<key>-r%<number>,1),#-1*)={@role/create group-%<key>-r%<number>=Group ranks/[u(%!/FUN`RANK`ROLENAME,%<key>,%<number>)]}; @if eq(%<number>,1)={@role/allow group-%<key>-r1=iter(u(%!/FUN`POWER`LIST,%<key>),group.%<key>.%i0)}
-        flags: [cmdsyntax]
-      # Gives member %<player> of group %<key> rank %<number>, and takes any other rank there.
+      # Gives %<player> rank %<number> in group %<key>, or none when it is empty.
       INC`RANK`SET:
         value: |-
-          @include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%<key>-r%<number>; @dolist/inline setdiff(u(%!/FUN`RANK`HELD,%<player>,%<key>),%<number>)={@include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,group-%<key>-r##}; @include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>
+          @break strmatch(u(%!/FUN`MEMBER`GET,%<player>,%<key>,RANK),%<number>); @include/args/nobreak %!/INC`MEMBER`WRITE=player,%<player>,key,%<key>,leaf,RANK,value,%<number>
+        flags: [cmdsyntax]
+      # Sets what %<player>'s record for group %<key> says under %<leaf>, RANK, ROLES or POWERS, and brings the permissions
+      # allowed to them in line with it. Whoever no longer has the subgroups power is no longer a head.
+      INC`MEMBER`WRITE:
+        value: |-
+          think setq(own_before,u(%!/FUN`POWER`OWN,%<player>,%<key>)); @if strlen(%<value>)={&GROUPS`MEMBER`%<key>`%<leaf> %<player>=%<value>},{&GROUPS`MEMBER`%<key>`%<leaf> %<player>}; think setqm(own_after,u(%!/FUN`POWER`OWN,%<player>,%<key>),
+          own_lost,setdiff(%q<own_before>,%q<own_after>)); @dolist/inline setdiff(%q<own_after>,%q<own_before>)={@include/args/nobreak %!/INC`ROLE`ALLOW=player,%<player>,permission,group.%<key>.##}; @dolist/inline %q<own_lost>={@include/args/nobreak %!/INC`ROLE`CLEAR=player,%<player>,permission,group.%<key>.##}; @if member(%q<own_lost>,subgroups)={@include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>}
         flags: [cmdsyntax]
       # The permission power %<power> of group %<key> is.
       INC`POWER`DEFINE:
@@ -995,10 +1090,11 @@ objects:
         value: |-
           think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`ANCESTORS,%<key>))={@if not(u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`JOINONE=player,%<player>,key,##,rank,,actor,%<actor>}}; @include/args/nobreak %!/INC`MEMBER`JOINONE=player,%<player>,key,%<key>,rank,%<rank>,actor,%<actor>; @if not(u(%!/FUN`MEMBER`IS,%<player>,%<key>))={think setq(groups_error,name(%<player>) could not be given the role group-%<key>. Their own roles rank as high as this game lets the Groups object change. #1 can add them with @role/assign.)}
         flags: [cmdsyntax]
-      # The rank first: the group's role runs EVENT`ASSIGN, which gives the starting rank to a member with none.
+      # The rank first: the group's role runs EVENT`ASSIGN, which gives the starting rank to a member with none. A player who
+      # could not be given the role keeps no rank.
       INC`MEMBER`JOINONE:
         value: |-
-          @include/args/nobreak %!/INC`RANK`SET=player,%<player>,key,%<key>,number,firstof(%<rank>,u(%!/FUN`RANK`START,%<key>)); @include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%<key>; @assert u(%!/FUN`MEMBER`IS,%<player>,%<key>); @include/args/nobreak %!/INC`MEMBER`SETTLE=player,%<player>,key,%<key>,actor,%<actor>
+          @include/args/nobreak %!/INC`RANK`SET=player,%<player>,key,%<key>,number,firstof(%<rank>,u(%!/FUN`RANK`START,%<key>)); @include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%<key>; @break not(u(%!/FUN`MEMBER`IS,%<player>,%<key>))={@include/args/nobreak %!/INC`RANK`SET=player,%<player>,key,%<key>,number,}; @include/args/nobreak %!/INC`MEMBER`SETTLE=player,%<player>,key,%<key>,actor,%<actor>
         flags: [cmdsyntax]
       # What follows from becoming a member, once per membership: SINCE marks it done. The date, the end of any access
       # given by name, so that leaving the group ends it too, the channels, the
@@ -1011,18 +1107,17 @@ objects:
       # %<reason> why. One they can't leave stops it, since they must stay in the groups above that one: groups_error says so.
       INC`MEMBER`LEAVE:
         value: |-
-          think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if cand(not(strlen(%q<groups_error>)),u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>; think setq(groups_error,if(u(%!/FUN`MEMBER`IS,%<player>,##),name(%<player>) still holds the role %q<role_stuck>. If their account holds it%, @role/unassign/account takes it away.))}}
+          think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if cand(not(strlen(%q<groups_error>)),u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>; think setq(groups_error,if(u(%!/FUN`MEMBER`IS,%<player>,##),name(%<player>) still holds the role group-##. If their account holds it%, @role/unassign/account takes it away.))}}
         flags: [cmdsyntax]
-      # One group alone. A role of the group's that their account holds can't be taken from the character: role_stuck names
-      # it, and they stay a member, since a rank without the membership would still open the group's locks.
+      # One group alone. When their account holds the group's role, it can't be taken from the character, and they stay a member.
       INC`MEMBER`LEAVEONE:
         value: |-
-          @include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,group-%<key>; think setq(role_stuck,group-%<key>); @break u(%!/FUN`MEMBER`IS,%<player>,%<key>); @dolist/inline u(%!/FUN`RANK`HELD,%<player>,%<key>)={@include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,group-%<key>-r##}; think setq(role_stuck,first(u(%!/FUN`RANK`HELD,%<player>,%<key>))); @break strlen(%q<role_stuck>)={think setq(role_stuck,group-%<key>-r%q<role_stuck>); @include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%<key>}; @dolist/inline u(%!/FUN`MEMBER`GET,%<player>,%<key>,POWERS)={@include/args/nobreak %!/INC`ROLE`CLEAR=player,%<player>,permission,group.%<key>.##}; @include/args/nobreak %!/INC`MEMBER`UNSETTLE=player,%<player>,key,%<key>,actor,%<actor>,how,%<how>,reason,%<reason>; @include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>
+          @include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,group-%<key>; @break u(%!/FUN`MEMBER`IS,%<player>,%<key>); @dolist/inline POWERS ROLES RANK={@include/args/nobreak %!/INC`MEMBER`WRITE=player,%<player>,key,%<key>,leaf,##,value,}; @include/args/nobreak %!/INC`MEMBER`UNSETTLE=player,%<player>,key,%<key>,actor,%<actor>,how,%<how>,reason,%<reason>; @include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>
         flags: [cmdsyntax]
       # What follows from no longer being a member, once: the record goes, and so do the channels they no longer pass.
       INC`MEMBER`UNSETTLE:
         value: |-
-          @assert strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE)); &GROUPS`MEMBER`%<key>`TITLE %<player>; &GROUPS`MEMBER`%<key>`POWERS %<player>; &GROUPS`MEMBER`%<key>`SINCE %<player>; &GROUPS`MEMBER`%<key> %<player>; @if strmatch(get(%<player>/GROUPS`SELECTED),%<key>)={&GROUPS`SELECTED %<player>}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@if not(testlock(clock(##/JOIN),%<player>))={@channel/off ##=%<player>}}; @dolist/inline v(SLOT`ON`LEAVE)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,if(strmatch(%<how>,deleted),,name(%<player>) [if(strmatch(%<how>,removed),was removed from,left)] [u(%!/FUN`GROUP`NAME,%<key>)].),you,u(%!/FUN`DISPLAY`GONE,%<key>,%<how>,%<reason>)
+          @assert strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE)); &GROUPS`MEMBER`%<key>`TITLE %<player>; &GROUPS`MEMBER`%<key>`SINCE %<player>; &GROUPS`MEMBER`%<key> %<player>; @if strmatch(get(%<player>/GROUPS`SELECTED),%<key>)={&GROUPS`SELECTED %<player>}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@if not(testlock(clock(##/JOIN),%<player>))={@channel/off ##=%<player>}}; @dolist/inline v(SLOT`ON`LEAVE)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,if(strmatch(%<how>,deleted),,name(%<player>) [if(strmatch(%<how>,removed),was removed from,left)] [u(%!/FUN`GROUP`NAME,%<key>)].),you,u(%!/FUN`DISPLAY`GONE,%<key>,%<how>,%<reason>)
         flags: [cmdsyntax]
       # Tells %<player> %<you>, and the other connected members of group %<key> %<them>. Whoever ran the command hears
       # its own answer instead.
@@ -1194,27 +1289,20 @@ objects:
         value: |-
           strmatch(account(%0),%1)
         flags: [funsyntax]
-      # %0 a role: the key of the group it belongs to, or nothing.
+      # %0 a role: the key of the group whose role it is, or nothing.
       FUN`ROLE`GROUP:
         value: |-
-          if(strmatch(%0,group-?*),setr(role_group,first(after(%0,group-),-))[if(u(%!/FUN`GROUP`EXISTS,%q<role_group>),,setq(role_group,))])
+          if(cand(strmatch(%0,group-?*),u(%!/FUN`GROUP`EXISTS,after(%0,group-))),after(%0,group-))
         flags: [funsyntax]
-      # %0 a role: the rank it is, or nothing for the group's own role.
-      FUN`ROLE`RANK:
-        value: |-
-          if(strmatch(%0,group-*-r*),after(last(%0,-),r))
-        flags: [funsyntax]
-      # The group's role: the member gets the starting rank when they hold none, and the rest of joining. A rank's role:
-      # its holder is a member, at that rank alone.
+      # The rest of joining, at the starting rank unless they were given one.
       EVENT`ASSIGN:
         value: |-
-          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`ASSIGN=player,##,role,%<role>}}; think null(u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),hasrole(%<player>,%<role>)); think setq(role_rank,u(%!/FUN`ROLE`RANK,%<role>)); @include/args/nobreak %!/INC`MEMBER`JOIN=player,%<player>,key,%q<role_group>,rank,firstof(%q<role_rank>,first(u(%!/FUN`RANK`HELD,%<player>,%q<role_group>)))
+          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`ASSIGN=player,##,role,%<role>}}; think setq(role_group,u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),hasrole(%<player>,%<role>)); @include/args/nobreak %!/INC`MEMBER`JOIN=player,%<player>,key,%q<role_group>,rank,u(%!/FUN`MEMBER`GET,%<player>,%q<role_group>,RANK)
         flags: [cmdsyntax]
-      # The group's role gone: the rest of leaving, the subgroups first. When their account keeps them in one of those, or
-      # at a rank here, they get the role back. A rank's role gone, and no other held: back to the starting rank.
+      # The rest of leaving, the subgroups first. When their account keeps them in one of those, they get the role back.
       EVENT`UNASSIGN:
         value: |-
-          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think null(u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>)); @break not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>))={@include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed; @if strlen(%q<groups_error>)={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%q<role_group>},{@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed}; @if cand(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>),hastype(%#,player))={@pemit %#=notice(GROUPS,name(%<player>) stays in [u(%!/FUN`GROUP`NAME,%q<role_group>)]%, because they still hold the role %q<role_stuck>. If their account holds it%, @role/unassign/account takes it away.,warn)}}; @break words(u(%!/FUN`RANK`HELD,%<player>,%q<role_group>)); @include/args/nobreak %!/INC`RANK`SET=player,%<player>,key,%q<role_group>,number,u(%!/FUN`RANK`START,%q<role_group>)
+          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think setq(role_group,u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>))); @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed; @if strlen(%q<groups_error>)={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%q<role_group>; @if hastype(%#,player)={@pemit %#=notice(GROUPS,name(%<player>) stays in [u(%!/FUN`GROUP`NAME,%q<role_group>)]: %q<groups_error>,warn)}},{@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed}
         flags: [cmdsyntax]
 
       # ---- everyone -------------------------------------------------------------
@@ -1350,7 +1438,7 @@ objects:
       # +group/addrank [<group>/]<name>: a new lowest rank.
       INC`CMD`ADDRANK:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @assert strlen(%q<cmd_rest>)=@pemit %#=notice(GROUPS,+group/addrank <group>/<name>.,warn); @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_rest>; think setq(rank_number,inc(last(u(%!/FUN`RANK`LIST,%q<group_key>)))); @assert lte(words(u(%!/FUN`RANK`LIST,%q<group_key>)),sub(v(DATA`LIMIT`RANKS),1))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`RANKS)] ranks.,warn); @include/args/nobreak %!/INC`RANK`CREATE=key,%q<group_key>,number,%q<rank_number>,name,%q<cmd_rest>; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has rank %q<rank_number>%, %q<cmd_rest>. +group/rank %q<group_key>/<player>=%q<rank_number> gives it to a member.,ok)
+          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @assert strlen(%q<cmd_rest>)=@pemit %#=notice(GROUPS,+group/addrank <group>/<name>.,warn); @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_rest>; think setq(rank_number,inc(last(u(%!/FUN`RANK`LIST,%q<group_key>)))); @assert lte(words(u(%!/FUN`RANK`LIST,%q<group_key>)),sub(v(DATA`LIMIT`RANKS),1))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`RANKS)] ranks.,warn); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_rest>; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has rank %q<rank_number>%, %q<cmd_rest>. +group/rank %q<group_key>/<player>=%q<rank_number> gives it to a member.,ok)
         flags: [cmdsyntax]
       # No rank of group_key other than %<except> is called %<name>, and it is not a number.
       INC`RANK`NAMEFREE:
@@ -1360,7 +1448,7 @@ objects:
       # +group/namerank [<group>/]<rank>=<name>
       INC`CMD`NAMERANK:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/namerank <group>/<rank>=<new name>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @include %!/INC`NEED`LOWRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_right_side>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_right_side>,except,%q<rank_number>; think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_right_side>; @role/rename group-%q<group_key>-r%q<rank_number>=u(%!/FUN`RANK`ROLENAME,%q<group_key>,%q<rank_number>); @pemit %#=notice(GROUPS,Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, %q<rank_old>%, is called %q<cmd_right_side> now.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/namerank <group>/<rank>=<new name>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @include %!/INC`NEED`LOWRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_right_side>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_right_side>,except,%q<rank_number>; think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_right_side>; @pemit %#=notice(GROUPS,Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, %q<rank_old>%, is called %q<cmd_right_side> now.,ok)
         flags: [cmdsyntax]
       # The player may rename rank rank_number: only rank 1 and staff rename rank 1.
       INC`NEED`LOWRANK:
@@ -1370,7 +1458,7 @@ objects:
       # +group/delrank [<group>/]<rank>: its members go to the starting rank.
       INC`CMD`DELRANK:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @assert gt(%q<rank_number>,4)=@pemit %#=notice(GROUPS,Every group keeps ranks 1 to 4. +group/namerank renames them.,warn); @assert neq(%q<rank_number>,u(%!/FUN`RANK`START,%q<group_key>))=@pemit %#=notice(GROUPS,New members get that rank. Choose another first: +group/set %q<group_key>/start=<rank>.,warn); think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); @dolist/inline iter(u(%!/FUN`MEMBER`LIST,%q<group_key>),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%q<group_key>),%q<rank_number>),%i0))={@include/args/nobreak %!/INC`RANK`SET=player,##,key,%q<group_key>,number,u(%!/FUN`RANK`START,%q<group_key>)}; @role/delete group-%q<group_key>-r%q<rank_number>; @wipe {{store}}/GROUP`%q<group_key>`RANK`%q<rank_number>; @pemit %#=notice(GROUPS,Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, %q<rank_old>%, is deleted. Its members have the rank [u(%!/FUN`RANK`NAME,%q<group_key>,u(%!/FUN`RANK`START,%q<group_key>))] now.,ok)
+          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @assert gt(%q<rank_number>,4)=@pemit %#=notice(GROUPS,Every group keeps ranks 1 to 4. +group/namerank renames them.,warn); @assert neq(%q<rank_number>,u(%!/FUN`RANK`START,%q<group_key>))=@pemit %#=notice(GROUPS,New members get that rank. Choose another first: +group/set %q<group_key>/start=<rank>.,warn); think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); @dolist/inline iter(u(%!/FUN`MEMBER`LIST,%q<group_key>),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%q<group_key>),%q<rank_number>),%i0))={@include/args/nobreak %!/INC`RANK`SET=player,##,key,%q<group_key>,number,u(%!/FUN`RANK`START,%q<group_key>)}; @wipe {{store}}/GROUP`%q<group_key>`RANK`%q<rank_number>; @pemit %#=notice(GROUPS,Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, %q<rank_old>%, is deleted. Its members have the rank [u(%!/FUN`RANK`NAME,%q<group_key>,u(%!/FUN`RANK`START,%q<group_key>))] now.,ok)
         flags: [cmdsyntax]
       # +group/grant [<group>/]<player or members>=<powers>
       INC`CMD`GRANT:
@@ -1380,14 +1468,24 @@ objects:
       # +group/revoke [<group>/]<player or members>=<powers>
       INC`CMD`REVOKE:
         value: |-
-          @include %!/INC`POWER`TARGET; @assert not(words(setr(power_lacking,setdiff(%q<power_list>,%q<power_before>))))=@pemit %#=notice(GROUPS,%q<power_who> has not been given [itemize(%q<power_lacking>)].,warn); think setq(power_after,setdiff(%q<power_before>,%q<power_list>)); @include %!/INC`POWER`WRITE; @if member(%q<power_list>,subgroups)={@dolist/inline u(%!/FUN`MEMBER`LIST,%q<group_key>)={@include/args/nobreak %!/INC`MEMBER`SWEEP=player,##,key,%q<group_key>}}; @pemit %#=notice(GROUPS,%q<power_who> of [u(%!/FUN`GROUP`NAME,%q<group_key>)] may no longer: [u(%!/FUN`DISPLAY`POWERLIST,%q<group_key>,%q<power_list>)].,ok)
+          @include %!/INC`POWER`TARGET; @assert not(words(setr(power_lacking,setdiff(%q<power_list>,%q<power_before>))))=@pemit %#=notice(GROUPS,%q<power_who> has not been given [itemize(%q<power_lacking>)].,warn); think setq(power_after,setdiff(%q<power_before>,%q<power_list>)); @include %!/INC`POWER`WRITE; @if cand(strmatch(%q<power_kind>,members),member(%q<power_list>,subgroups))={@dolist/inline u(%!/FUN`MEMBER`LIST,%q<group_key>)={@include/args/nobreak %!/INC`MEMBER`SWEEP=player,##,key,%q<group_key>}}; @pemit %#=notice(GROUPS,%q<power_who> of [u(%!/FUN`GROUP`NAME,%q<group_key>)] may no longer: [u(%!/FUN`DISPLAY`POWERLIST,%q<group_key>,%q<power_list>)].[u(%!/FUN`POWER`STILL)],ok)
         flags: [cmdsyntax]
+      # After +group/revoke: says which of the powers taken away the member has all the same, or nothing.
+      FUN`POWER`STILL:
+        value: |-
+          if(strmatch(%q<power_kind>,member),if(words(setr(power_still,squish(iter(%q<power_list>,if(u(%!/FUN`POWER`HELD,%q<target>,%q<group_key>,%i0),%i0))))),%bThey still have [itemize(%q<power_still>)]%, through their rank%, an OOC role or a grant to every member.))
+        flags: [funsyntax]
       # Parses both: sets power_list (the powers), power_kind (member or members), target, power_who
       # (their name) and power_before (what they were given so far).
       INC`POWER`TARGET:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/%q<cmd_switch> <group>/<player or members>=<powers>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; think setqm(power_list,lcstr(squish(edit(%q<cmd_right_side>,%,,%b))),
-          power_unknown,setdiff(%q<power_list>,u(%!/FUN`POWER`LIST,%q<group_key>))); @assert not(words(%q<power_unknown>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no power called [itemize(%q<power_unknown>)]. Its powers are [itemize(u(%!/FUN`POWER`LIST,%q<group_key>))].,warn); think setq(power_kind,if(strmatch(%q<cmd_rest>,members),members,member)); @include %!/INC`POWER`TARGET`%q<power_kind>
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/%q<cmd_switch> <group>/<player or members>=<powers>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @include %!/INC`NEED`POWERS; think setq(power_kind,if(strmatch(%q<cmd_rest>,members),members,member)); @include %!/INC`POWER`TARGET`%q<power_kind>
+        flags: [cmdsyntax]
+      # cmd_right_side names powers of group_key: sets power_list.
+      INC`NEED`POWERS:
+        value: |-
+          think setqm(power_list,lcstr(squish(edit(%q<cmd_right_side>,%,,%b))),
+          power_unknown,setdiff(%q<power_list>,u(%!/FUN`POWER`LIST,%q<group_key>))); @assert not(words(%q<power_unknown>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no power called [itemize(%q<power_unknown>)]. Its powers are [itemize(u(%!/FUN`POWER`LIST,%q<group_key>))].,warn)
         flags: [cmdsyntax]
       INC`POWER`TARGET`MEMBERS:
         value: |-
@@ -1399,7 +1497,7 @@ objects:
           @break cand(not(isdbref(pmatch(%q<cmd_rest>))),strlen(u(%!/FUN`RANK`FIND,%q<group_key>,%q<cmd_rest>)))=@pemit %#=notice(GROUPS,A rank doesn't hold powers. Name a player%, or 'members' for every member.,warn); @include %!/INC`NEED`MEMBER; @include %!/INC`NEED`NOTLEADER; think setqm(power_who,name(%q<target>),
           power_before,u(%!/FUN`MEMBER`GET,%q<target>,%q<group_key>,POWERS))
         flags: [cmdsyntax]
-      # Makes power_after what the target holds, in the roles and in the record the screens read.
+      # Makes power_after what the target was given, in the permissions and in the record the screens read.
       INC`POWER`WRITE:
         value: |-
           think setqm(power_give,setdiff(%q<power_after>,%q<power_before>),
@@ -1411,17 +1509,66 @@ objects:
         flags: [cmdsyntax]
       INC`POWER`WRITE`MEMBER:
         value: |-
-          @dolist/inline %q<power_give>={@include/args/nobreak %!/INC`ROLE`ALLOW=player,%q<target>,permission,group.%q<group_key>.##}; @dolist/inline %q<power_take>={@include/args/nobreak %!/INC`ROLE`CLEAR=player,%q<target>,permission,group.%q<group_key>.##}; &GROUPS`MEMBER`%q<group_key>`POWERS %q<target>=%q<power_after>
+          @include/args/nobreak %!/INC`MEMBER`WRITE=player,%q<target>,key,%q<group_key>,leaf,POWERS,value,%q<power_after>
         flags: [cmdsyntax]
       # Allows power_give on role %<role>, and clears power_take from it.
       INC`POWER`ONROLE:
         value: |-
           @if words(%q<power_give>)={@role/allow %<role>=iter(%q<power_give>,group.%q<group_key>.%i0)}; @if words(%q<power_take>)={@role/clear %<role>=iter(%q<power_take>,group.%q<group_key>.%i0)}
         flags: [cmdsyntax]
+      # ---- leaders: OOC roles ----------------------------------------------------
+      # +group/roles [<group>]: its OOC roles, what each lets a member do and who has it. For members and staff.
+      INC`CMD`ROLES:
+        value: |-
+          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert lt(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),999)=@pemit %#=notice(GROUPS,Permission denied. Only members of [u(%!/FUN`GROUP`NAME,%q<group_key>)] can see its OOC roles.,error); @assert words(u(%!/FUN`OOC`LIST,%q<group_key>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no OOC roles. +group/addrole makes one.); @pemit %#=u(%!/FUN`DISPLAY`ROLES,%q<group_key>)
+        flags: [cmdsyntax]
+      # %<text> names an OOC role of group_key: sets role_key and role_name.
+      INC`NEED`OOCROLE:
+        value: |-
+          @assert strlen(setr(role_key,u(%!/FUN`OOC`FIND,%q<group_key>,%<text>)))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no OOC role '%<text>'. +group/roles %q<group_key> lists them.,warn); think setq(role_name,u(%!/FUN`OOC`NAME,%q<group_key>,%q<role_key>))
+        flags: [cmdsyntax]
+      # For +group/assign and /unassign: sets target, role_key, role_name and role_before, the OOC roles target has. Rank 1 and
+      # staff may do this to anyone, themselves included; others not to themselves or to rank 1.
+      INC`OOC`TARGET:
+        value: |-
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/%q<cmd_switch> <group>/<player>=<OOC role>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`POWER=power,manage; @include %!/INC`NEED`MEMBER; @if gt(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),1)={@include %!/INC`NEED`NOTLEADER; think setq(role_allowed,1)},{think setq(role_allowed,1)}; @assert %q<role_allowed>; @include/args %!/INC`NEED`OOCROLE=text,%q<cmd_right_side>; think setq(role_before,u(%!/FUN`OOC`HELDBY,%q<target>,%q<group_key>))
+        flags: [cmdsyntax]
+      # +group/assign [<group>/]<player>=<OOC role>
+      INC`CMD`ASSIGN:
+        value: |-
+          @include %!/INC`OOC`TARGET; @break member(%q<role_before>,%q<role_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is %q<role_name> already.,warn); @assert not(words(setr(power_lacking,squish(iter(u(%!/FUN`OOC`POWERS,%q<group_key>,%q<role_key>),if(u(%!/FUN`IS`ABLE,%#,%q<group_key>,%i0),,%i0))))))=@pemit %#=notice(GROUPS,Permission denied. %q<role_name> brings [itemize(%q<power_lacking>)]%, and you can give only powers you have.,error); @include/args/nobreak %!/INC`MEMBER`WRITE=player,%q<target>,key,%q<group_key>,leaf,ROLES,value,setunion(%q<role_before>,%q<role_key>); @include/args/nobreak %!/INC`OOC`TELL=word,now
+        flags: [cmdsyntax]
+      # +group/unassign [<group>/]<player>=<OOC role>
+      INC`CMD`UNASSIGN:
+        value: |-
+          @include %!/INC`OOC`TARGET; @assert member(%q<role_before>,%q<role_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is not %q<role_name>.,warn); @include/args/nobreak %!/INC`MEMBER`WRITE=player,%q<target>,key,%q<group_key>,leaf,ROLES,value,setdiff(%q<role_before>,%q<role_key>); @include/args/nobreak %!/INC`OOC`TELL=word,no longer
+        flags: [cmdsyntax]
+      # Tells the player and target that target is role_name %<word>: now, or no longer.
+      INC`OOC`TELL:
+        value: |-
+          @if comp(%q<target>,%:)={@pemit %q<target>=notice(GROUPS,You are %<word> %q<role_name> of [u(%!/FUN`GROUP`NAME,%q<group_key>)].)}; @pemit %#=notice(GROUPS,if(strmatch(%q<target>,%:),You are,name(%q<target>) is) %<word> %q<role_name> of [u(%!/FUN`GROUP`NAME,%q<group_key>)].,ok)
+        flags: [cmdsyntax]
+      # +group/addrole [<group>/]<name>[=<powers>]: a new OOC role, or other powers for one there is. One without powers is only a
+      # name.
+      INC`CMD`ADDROLE:
+        value: |-
+          @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/addrole <group>/<name>=<powers>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include %!/INC`NEED`POWERS; think setqm(role_key,u(%!/FUN`GROUP`KEYOF,%q<cmd_rest>),
+          role_list,u(%!/FUN`OOC`LIST,%q<group_key>)); @assert cor(member(%q<role_list>,%q<role_key>),lt(words(%q<role_list>),v(DATA`LIMIT`ROLES)))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`ROLES)] OOC roles.,warn); think setq(role_holders,u(%!/FUN`OOC`HOLDERS,%q<group_key>,%q<role_key>)); @include/args/nobreak %!/INC`OOC`DROP=key,%q<role_key>; &GROUP`%q<group_key>`ROLE`%q<role_key> {{store}}=%q<cmd_rest>; @if words(%q<power_list>)={&GROUP`%q<group_key>`ROLE`%q<role_key>`POWERS {{store}}=%q<power_list>},{&GROUP`%q<group_key>`ROLE`%q<role_key>`POWERS {{store}}}; @dolist/inline %q<role_holders>={@include/args/nobreak %!/INC`MEMBER`WRITE=player,##,key,%q<group_key>,leaf,ROLES,value,setunion(u(%!/FUN`OOC`HELDBY,##,%q<group_key>),%q<role_key>)}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has the OOC role %q<cmd_rest>[if(words(%q<power_list>),%, which may: [u(%!/FUN`DISPLAY`POWERLIST,%q<group_key>,%q<power_list>)],%, which brings no powers)]. +group/assign %q<group_key>/<player>=%q<cmd_rest> gives it to a member.,ok)
+        flags: [cmdsyntax]
+      # Takes OOC role %<key> from everyone in role_holders.
+      INC`OOC`DROP:
+        value: |-
+          @dolist/inline %q<role_holders>={@include/args/nobreak %!/INC`MEMBER`WRITE=player,##,key,%q<group_key>,leaf,ROLES,value,setdiff(u(%!/FUN`OOC`HELDBY,##,%q<group_key>),%<key>)}
+        flags: [cmdsyntax]
+      # +group/delrole [<group>/]<name>
+      INC`CMD`DELROLE:
+        value: |-
+          @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/delrole <group>/<name>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; @include/args %!/INC`NEED`OOCROLE=text,%q<cmd_rest>; think setq(role_holders,u(%!/FUN`OOC`HOLDERS,%q<group_key>,%q<role_key>)); @include/args/nobreak %!/INC`OOC`DROP=key,%q<role_key>; @wipe {{store}}/GROUP`%q<group_key>`ROLE`%q<role_key>; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) no longer has the OOC role %q<role_name>.[if(words(%q<role_holders>),%b[u(%!/FUN`DISPLAY`COUNT,words(%q<role_holders>),member)] had it.)],ok)
+        flags: [cmdsyntax]
       # +group/addpower [<group>/]<name>=<what it lets a member do>: a power of the group's own, for its locks.
       INC`CMD`ADDPOWER:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/addpower <group>/<name>=<what it lets a member do>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; think setq(power_name,lcstr(%q<cmd_rest>)); @assert regmatch(%q<power_name>,^%[a-z%]%[a-z0-9_%]%{1%,19%}$)=@pemit %#=notice(GROUPS,A power's name is 2 to 20 letters%, digits and _%, starting with a letter.,warn); @assert not(member(u(%!/FUN`POWER`LIST,%q<group_key>),%q<power_name>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a power called %q<power_name> already.,warn); @assert lt(words(lattr({{store}}/GROUP`%q<group_key>`POWER`*)),v(DATA`LIMIT`POWERS))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`POWERS)] powers of its own.,warn); @assert lte(strlen(%q<cmd_right_side>),100)=@pemit %#=notice(GROUPS,Say what it lets a member do in at most 100 characters.,warn); &GROUP`%q<group_key>`POWER`%q<power_name> {{store}}=%q<cmd_right_side>; @include/args/nobreak %!/INC`POWER`DEFINE=key,%q<group_key>,power,%q<power_name>; @role/allow group-%q<group_key>-r1=group.%q<group_key>.%q<power_name>; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a new power: %q<power_name> %(%q<cmd_right_side>%). +group/grant %q<group_key>/<player or members>=%q<power_name> gives it%, and a lock asks for it as perm%^group.%q<group_key>.%q<power_name>.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/addpower <group>/<name>=<what it lets a member do>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; think setq(power_name,lcstr(%q<cmd_rest>)); @assert regmatch(%q<power_name>,^%[a-z%]%[a-z0-9_%]%{1%,19%}$)=@pemit %#=notice(GROUPS,A power's name is 2 to 20 letters%, digits and _%, starting with a letter.,warn); @assert not(member(u(%!/FUN`POWER`LIST,%q<group_key>),%q<power_name>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a power called %q<power_name> already.,warn); @assert lt(words(lattr({{store}}/GROUP`%q<group_key>`POWER`*)),v(DATA`LIMIT`POWERS))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`POWERS)] powers of its own.,warn); @assert lte(strlen(%q<cmd_right_side>),100)=@pemit %#=notice(GROUPS,Say what it lets a member do in at most 100 characters.,warn); &GROUP`%q<group_key>`POWER`%q<power_name> {{store}}=%q<cmd_right_side>; @include/args/nobreak %!/INC`POWER`DEFINE=key,%q<group_key>,power,%q<power_name>; @dolist/inline u(%!/FUN`RANK`LEADERS,%q<group_key>)={@include/args/nobreak %!/INC`ROLE`ALLOW=player,##,permission,group.%q<group_key>.%q<power_name>}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a new power: %q<power_name> %(%q<cmd_right_side>%). +group/grant %q<group_key>/<player or members>=%q<power_name> gives it%, and a lock asks for it as perm%^group.%q<group_key>.%q<power_name>.,ok)
         flags: [cmdsyntax]
       # The player is rank 1 of group_key, or staff for it.
       INC`NEED`TOPRANK:
@@ -1431,7 +1578,7 @@ objects:
       # +group/delpower [<group>/]<name>
       INC`CMD`DELPOWER:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; think setq(power_name,lcstr(%q<cmd_rest>)); @break member(u(%!/FUN`POWER`COMMON),%q<power_name>)=@pemit %#=notice(GROUPS,Every group has the %q<power_name> power. +group/revoke takes it from a member.,warn); @assert member(u(%!/FUN`POWER`LIST,%q<group_key>),%q<power_name>)=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no power called '%q<power_name>'.,warn); @include/args/nobreak %!/INC`POWER`FORGET=object,{{store}},attribute,GROUP`%q<group_key>`MEMBERPOWERS; @dolist/inline u(%!/FUN`MEMBER`LIST,%q<group_key>)={@include/args/nobreak %!/INC`POWER`FORGET=object,##,attribute,GROUPS`MEMBER`%q<group_key>`POWERS}; @role/clear group-%q<group_key>-r1=group.%q<group_key>.%q<power_name>; @permission/undefine group.%q<group_key>.%q<power_name>; &GROUP`%q<group_key>`POWER`%q<power_name> {{store}}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) no longer has the power %q<power_name>. A lock that asks for it lets nobody through.,ok)
+          @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; think setq(power_name,lcstr(%q<cmd_rest>)); @break member(u(%!/FUN`POWER`COMMON),%q<power_name>)=@pemit %#=notice(GROUPS,Every group has the %q<power_name> power. +group/revoke takes it from a member.,warn); @assert member(u(%!/FUN`POWER`LIST,%q<group_key>),%q<power_name>)=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no power called '%q<power_name>'.,warn); @include/args/nobreak %!/INC`POWER`FORGET=object,{{store}},attribute,GROUP`%q<group_key>`MEMBERPOWERS; @dolist/inline u(%!/FUN`MEMBER`LIST,%q<group_key>)={@include/args/nobreak %!/INC`POWER`FORGET=object,##,attribute,GROUPS`MEMBER`%q<group_key>`POWERS}; @dolist/inline u(%!/FUN`OOC`LIST,%q<group_key>)={@include/args/nobreak %!/INC`POWER`FORGET=object,{{store}},attribute,GROUP`%q<group_key>`ROLE`##`POWERS}; @permission/undefine group.%q<group_key>.%q<power_name>; &GROUP`%q<group_key>`POWER`%q<power_name> {{store}}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) no longer has the power %q<power_name>. A lock that asks for it lets nobody through.,ok)
         flags: [cmdsyntax]
       # Takes power_name out of the list in %<object>/%<attribute>, where it is.
       INC`POWER`FORGET:
@@ -1459,6 +1606,11 @@ objects:
       INC`SETTING`READ`TEXT:
         value: |-
           think setq(setting_max,v(DATA`SETTING`%q<setting_name>`MAX)); @assert lte(strlen(%q<setting_value>),%q<setting_max>)={think setq(setting_error,That is longer than %q<setting_max> characters.)}
+        flags: [cmdsyntax]
+      # A picture's address: one on the web, or a path on the game's own site.
+      INC`SETTING`READ`PICTURE:
+        value: |-
+          @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @assert regmatchi(%q<setting_value>,^%(https?://|/%(?!/%)%)%[^%\s"<>%]+$)={think setq(setting_error,A logo is the address of a picture%, such as https://example.com/navy.png%, or a path on the game's own site%, such as /assets/navy.png.)}
         flags: [cmdsyntax]
       INC`SETTING`READ`YESNO:
         value: |-
@@ -1688,7 +1840,13 @@ objects:
         value: |-
           setqm(card_inside,lt(u(%!/FUN`RANK`ACTING,%1,%0),999),
           card_lines,u(%!/FUN`DISPLAY`GROUPLINES,%0,%1),
-          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,No description.))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)][if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)])][if(u(%!/FUN`IS`SHOWNPOWERS,%1,%0),%r[rule(Powers)]%r[u(%!/FUN`DISPLAY`POWERS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
+          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,No description.))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPOWERS,%1,%0),%r[rule(Powers)]%r[u(%!/FUN`DISPLAY`POWERS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
+        flags: [funsyntax]
+      # %0 a group, %1 the top of its screen: with the group's logo at its side, for a reader whose client draws pictures there.
+      # Everyone else, and a group with no logo, gets %1 alone. DATA`LOGO is the logo's width and height in characters.
+      FUN`DISPLAY`WITHLOGO:
+        value: |-
+          setq(logo_address,u(%!/FUN`GROUP`GET,%0,LOGO))[if(strlen(%q<logo_address>),ifpicture(figure(%q<logo_address>,The logo of [u(%!/FUN`GROUP`NAME,%0)],iter(lnum(last(v(DATA`LOGO))),repeat(.,first(v(DATA`LOGO))),,%r),firstof(v(DATA`CONFIG`LOGO-SIDE),right),%1),%1),%1)]
         flags: [funsyntax]
       # The lines under a group's description, as <label>|<value> joined by a marked ^, empty ones left out.
       FUN`DISPLAY`GROUPLINES:
@@ -1712,6 +1870,11 @@ objects:
           roster_ranks,iter(%q<roster_members>,u(%!/FUN`RANK`NUMBER,%i0,%0)),
           roster_used,setunion(%q<roster_ranks>,,,n))[if(words(%q<roster_members>),lfields(,iter(%q<roster_used>,u(%!/FUN`RANK`NAME,%0,%i0),,|),iter(%q<roster_used>,u(%!/FUN`DISPLAY`NAMES,squish(iter(%q<roster_members>,if(eq(elements(%q<roster_ranks>,inum(0)),%i1),%i0)))),,|),|),Nobody is in it yet.)]
         flags: [funsyntax]
+      # %0 a group: the OOC roles somebody has and who, under a rule, or nothing.
+      FUN`DISPLAY`ROLEHOLDERS:
+        value: |-
+          setq(staffed_roles,squish(iter(u(%!/FUN`OOC`LIST,%0),if(words(u(%!/FUN`OOC`HOLDERS,%0,%i0)),%i0))))[if(words(%q<staffed_roles>),%r[rule(OOC roles)]%r[lfields(,iter(%q<staffed_roles>,u(%!/FUN`OOC`NAME,%0,%i0),,|),iter(%q<staffed_roles>,u(%!/FUN`DISPLAY`NAMES,u(%!/FUN`OOC`HOLDERS,%0,%i0)),,|),|)])]
+        flags: [funsyntax]
       # %0 players: their names, the first 20 of them, with the connected ones in the success colour.
       FUN`DISPLAY`NAMES:
         value: |-
@@ -1720,7 +1883,7 @@ objects:
       # %0 a group, %1 a viewer: the commands they can use next, as links.
       FUN`DISPLAY`ACTIONS:
         value: |-
-          iter(cond(u(%!/FUN`MEMBER`INVITED,%1,%0),accept|decline,u(%!/FUN`MEMBER`APPLIED,%1,%0),withdraw,%q<card_inside>,members|ranks|settings[if(u(%!/FUN`IS`ABLE,%1,%0,invite),|requests)],cand(u(%!/FUN`GROUP`GET,%0,OPEN),u(%!/FUN`IS`ELIGIBLE,%1)),apply,),u(%!/FUN`DISPLAY`LINK,+group/%i0 %0),|,%b[chr(183)]%b)
+          iter(cond(u(%!/FUN`MEMBER`INVITED,%1,%0),accept|decline,u(%!/FUN`MEMBER`APPLIED,%1,%0),withdraw,%q<card_inside>,members|ranks|roles|settings[if(u(%!/FUN`IS`ABLE,%1,%0,invite),|requests)],cand(u(%!/FUN`GROUP`GET,%0,OPEN),u(%!/FUN`IS`ELIGIBLE,%1)),apply,),u(%!/FUN`DISPLAY`LINK,+group/%i0 %0),|,%b[chr(183)]%b)
         flags: [funsyntax]
       # %0 a group, %1 members: the +group/members table.
       FUN`DISPLAY`MEMBERS:
@@ -1740,6 +1903,11 @@ objects:
       FUN`DISPLAY`POWERLIST:
         value: |-
           firstof(itemize(iter(%1,u(%!/FUN`POWER`DESCRIBE,%0,%i0),,|),|),nothing)
+        flags: [funsyntax]
+      # %0 a group: the +group/roles screen.
+      FUN`DISPLAY`ROLES:
+        value: |-
+          box(ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1,1%r2%r1,%r2%r1),tone(strong,OOC role)%r[tone(strong,Powers)]%r[tone(strong,Members)],iter(u(%!/FUN`OOC`LIST,%0),u(%!/FUN`OOC`NAME,%0,%i0)%r[firstof(itemize(u(%!/FUN`OOC`POWERS,%0,%i0)),none)]%r[firstof(u(%!/FUN`DISPLAY`NAMES,u(%!/FUN`OOC`HOLDERS,%0,%i0)),-)],,%*<^>),%*<^>)%r[rule()]%r+group/assign %0/<player>=<OOC role> gives one to a member.,u(%!/FUN`GROUP`NAME,%0): OOC roles)
         flags: [funsyntax]
       # %0 a group: the +group/ranks screen.
       FUN`DISPLAY`RANKS:
@@ -1812,8 +1980,9 @@ objects:
           [switch(%1,deleted,u(%!/FUN`GROUP`NAME,%0) no longer exists,left,You left [u(%!/FUN`GROUP`NAME,%0)],You are no longer in [u(%!/FUN`GROUP`NAME,%0)])][if(strlen(%2),: %2,.)]
         flags: [funsyntax]
 
-  # The groups: GROUP`<KEY> holds the name, with a leaf for each setting (DESC, CATEGORY, ABBREVIATION, PARENT, START,
-  # OPEN, TITLES, HIDDEN, PRIVATE, LEAVE, CREATED, CREATOR), RANK`<number> the name of each rank,
+  # The groups: GROUP`<KEY> holds the name, with a leaf for each setting (DESC, LOGO, CATEGORY, ABBREVIATION, PARENT, START,
+  # OPEN, TITLES, HIDDEN, PRIVATE, LEAVE, CREATED, CREATOR), RANK`<number> the name of each rank, ROLE`<KEY> the name of each
+  # OOC role with its POWERS,
   # MEMBERPOWERS what every member was given, and POWER`<NAME> each power of the group's own. Data only, never
   # evaluated.
   - ref: store
@@ -1898,7 +2067,7 @@ objects:
       HELP`GROUPS`RANKS: |-
         A new group has four ranks: 1 Leader, 2 Second, 3 Officer and 4 Member. `+group/ranks \[<group>\]` shows a group's ranks and how many members have each.
 
-        A rank gives a member no powers, except rank 1, which has them all. A leader gives powers to members by name: see \[groups powers\].
+        A rank gives a member no powers, except rank 1, which has them all. A leader gives powers to members by name, or with an OOC role: see \[groups powers\] and \[groups roles\].
 
         With the `manage` power:
 
@@ -1917,8 +2086,40 @@ objects:
         ```
 
         Output: whoever joins the Navy from here on is a Cadet.
+      HELP`GROUPS`ROLES: |-
+        An **OOC role** says what a member does for the group out of character, such as Moderator, and gives them the powers for it. It has nothing to do with their rank: a new recruit can be the group's Organizer. A member can have several.
+
+        A new group has three:
+
+        - Organizer: `invite`, `members`, `title`, `moderate`, `subgroups` and `manage`.
+        - Moderator: `moderate` and `title`.
+        - Recruiter: `invite`.
+
+        `+group/roles \[<group>\]` shows a group's OOC roles, their powers and who has them. The end of `+group <group>` shows who has one.
+
+        With the `manage` power:
+
+        - `+group/assign \[<group>/\]<player>=<OOC role>` gives a member an OOC role. You must have every power it brings.
+        - `+group/unassign \[<group>/\]<player>=<OOC role>` takes it away, and its powers with it.
+
+        Only rank 1 and group staff can use these on themselves or on a member at rank 1.
+
+        For rank 1 and group staff:
+
+        - `+group/addrole \[<group>/\]<name>=<powers>` makes an OOC role, or changes the powers of one, for everyone who has it. Leave the powers out for a role that is only a name.
+        - `+group/delrole \[<group>/\]<name>` deletes one. Those who had it lose its powers.
+
+        ## Example
+
+        ```
+        > +group/assign navy/Wren=moderator
+        \[GROUPS\] Done: Wren is now Moderator of Navy.
+        > +group/addrole navy/Quartermaster=vault
+        ```
+
+        Output: Wren may moderate the Navy's channels and change titles, and the Navy has the OOC role Quartermaster, which brings its own power `vault`.
       HELP`GROUPS`POWERS: |-
-        A power lets a member do something for the group. Rank 1 always has every power. No other rank has any: powers are given to members by name, whatever their rank, and a member keeps them when their rank changes.
+        A power lets a member do something for the group. Rank 1 always has every power. No other rank has any: powers are given to members by name or with an OOC role (see \[groups roles\]), whatever their rank, and a member keeps them when their rank changes.
 
         The end of `+group <group>` shows who has each power. Members with the `moderate` or `manage` power see it, and so do rank 1, the group's heads and group staff.
 
@@ -1932,7 +2133,7 @@ objects:
         With the `manage` power, for anyone but yourself and rank 1:
 
         - `+group/grant \[<group>/\]<player>=<powers>` gives a member powers. Separate several with spaces. You can give only powers you have.
-        - `+group/revoke \[<group>/\]<player>=<powers>` takes them away.
+        - `+group/revoke \[<group>/\]<player>=<powers>` takes them away. Powers that an OOC role brings go with `+group/unassign`.
 
         For rank 1 and group staff:
 
@@ -1955,6 +2156,7 @@ objects:
 
         - `name`: the group's name, 2 to 64 letters, digits, spaces and any of `' - , . &`.
         - `description`: what the group is. `\%r` starts a new line.
+        - `logo`: the address of a picture, shown at the top right of `+group <group>`, beside the description. It is an `https:` address, or a path on the game's own site such as `/assets/navy.png`. The web portal shows it, and so do terminals and MXP clients that draw pictures. Everyone else sees the screen without it. It shows only from sites the game allows. Write `\\\%` for each `\%` in the address.
         - `open`: `yes` lets players apply to join.
         - `titles`: `yes` lets members set their own title.
         - `start`: the rank new members get, by its number or name. It can't be rank 1.
@@ -2001,7 +2203,7 @@ objects:
       HELP`GROUPS`CHANNELS: |-
         A group's channel is a chat channel only its members and group staff can see, join and speak on. Members are put on it when they join the group and taken off when they leave. Members with the `moderate` power can change the channel, except delete it: see `help @channel`.
 
-        - `+group/channel <group>=<channel>` makes a channel for the group.
+        - `+group/channel <group>=<channel>` makes a channel for the group. A group can have several: use it once for each.
         - `+group/nochannel <group>=<channel>` takes a channel away from the group. Everyone is taken off it, and only group staff can join it until somebody changes its locks with `@clock`.
 
         Group staff can do this for every group. So can members with the `manage` power, if `+config groups/leader-channels` is on. Group staff can also name a channel that exists: it is locked to the group, and whoever is on it without being a member is taken off.
@@ -2025,10 +2227,10 @@ objects:
 
         A channel belongs to a group because its join lock names the group's role, so a channel staff lock to that role with `@clock/join` works the same way. A lock that asks for more than the role, with `!`, `&` or parentheses in it, doesn't count.
       HELP`GROUPS`LOCKS: |-
-        Every group is a role, every rank is a role, and every power is a permission, so any lock or code can ask about them.
+        Every group is a role and every power is a permission, so any lock or code can ask about them. A member's rank is on the member, as a number.
 
         - `role^group-navy` passes the members of the group Navy.
-        - `role^group-navy-r1` passes the members at rank 1.
+        - ``GROUPS`MEMBER`NAVY`RANK:1`` passes the members at rank 1.
         - `perm^group.navy.moderate` passes the members with the `moderate` power.
         - `perm^group.navy.vault` passes the members with a power the group made for itself, `vault`.
 
@@ -2072,6 +2274,7 @@ objects:
         - `max-subgroups`: how many subgroups one group may have. 10.
         - `leader-channels`: `yes` lets members with the `manage` power make channels for their group. `no` by default.
         - `show-second`: `yes` adds a column to the lists of groups and subgroups with who is at rank 2. `no` by default. Screens narrower than 60 characters leave it out.
+        - `logo-side`: `right` or `left`, the side of the description a group's logo is on. `right` by default.
         - `categories`: the categories a group can be given, with `|` between them, in the order `+group` lists them. Empty by default: a group then takes any category, and they are listed alphabetically.
 
         ## Example
@@ -2092,7 +2295,7 @@ objects:
         - ``u\(Groups/FUN`API`GROUPS\)`` lists every group's key, and ``u\(Groups/FUN`API`GROUPS,<player>\)`` those of a player's groups.
         - ``u\(Groups/FUN`API`KEY,<group>\)`` is a group's key, and ``FUN`API`NAME`` its name.
         - ``u\(Groups/FUN`API`MEMBERS,<group>\)`` lists its members, highest rank first.
-        - ``u\(Groups/FUN`API`RANK,<player>,<group>\)`` is a member's rank as `<number> <name>`, and ``FUN`API`TITLE`` their title.
+        - ``u\(Groups/FUN`API`RANK,<player>,<group>\)`` is a member's rank as `<number> <name>`, and ``FUN`API`TITLE`` their title. ``FUN`API`ROLES`` lists their OOC roles, with `|` between them.
         - ``u\(Groups/FUN`API`LOCK,<group>,members\)`` is a lock key members and group staff pass. With `moderators`, those with the `moderate` power pass. With a place's present lock as a third argument, the players `+group/allow` let in there pass as well.
 
         A package can add a +group switch, a line on a group's screen, a kind of place `+group/allow` works for, and code that runs when someone joins or leaves or a group is deleted. `@package/slots groups` lists the places for them.

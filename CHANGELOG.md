@@ -13,8 +13,9 @@ Two version numbers matter:
 
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
-  group run every group below it. The leader gives powers, such as inviting, to members by name or to all of them.
-  Each group and rank is a role and each power a permission, so any lock can ask for them. The `groups` package is
+  group run every group below it. The leader gives powers, such as inviting, to members by name, to all of them, or with
+  an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures. Each
+  group is a role and each power a permission, so any lock can ask for them. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
 
@@ -22,6 +23,8 @@ Two version numbers matter:
 
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
   heading of their own.
+- A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
+  for its boards that set none. `+bbcategory/info` shows them.
 - `+bbread` starts a table for each category of boards, with the category's name at its head.
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
@@ -36,6 +39,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- The portal's page for a new bulletin board post opens on games with dozens of boards. It ran into the limit on function calls.
+- In the portal, text beside a picture at the top of a card keeps its distance from the card's edge.
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
