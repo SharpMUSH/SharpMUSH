@@ -221,8 +221,8 @@ public class AltsIntegrationTests
 			await Assert.That(await As(ann, $"+alts/group {cass.Name}=2")).Contains($"{cass.Name} is in group 2 now, alone.");
 			await Assert.That(await As(ann, $"+alts/group {dov.Name}=2")).Contains($"{dov.Name} is in group 2 now, with {cass.Name}.");
 			await Assert.That(await As(ann, $"+alts/group {dov.Name}=2")).Contains($"{dov.Name} is already in group 2.");
-			await Assert.That(await As(ann, $"+alts/group {dov.Name}=0")).Contains("A group is a number from 1 to 999.");
-			await Assert.That(await As(ann, $"+alts/group {dov.Name}=x")).Contains("A group is a number from 1 to 999.");
+			await Assert.That(await As(ann, $"+alts/group {dov.Name}=0")).Contains("A group is a number from 1 to 999999.");
+			await Assert.That(await As(ann, $"+alts/group {dov.Name}=x")).Contains("A group is a number from 1 to 999999.");
 			await Assert.That(await As(ann, $"+alts/group {bo.Name}=2")).Contains($"{bo.Name} is not on your account.");
 			await Assert.That(await As(ann, "+alts")).Contains("Group").And.Contains(dov.Name).And.Contains(brand.Name);
 			await Assert.That(await As(ann, "+alts 2")).Contains("Your alts in group 2").And.Contains(cass.Name).And.DoesNotContain(brand.Name);

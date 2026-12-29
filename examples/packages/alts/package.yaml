@@ -321,7 +321,7 @@ objects:
       # +alts/group <alt>=<number>, <number> for the character being played, or <alt> alone to ask. /set is the same.
       INC`CMD`GROUP:
         value: |-
-          think setqm(cmd_argument,if(isint(%q<cmd_argument>),[name(%#)]=%q<cmd_argument>,%q<cmd_argument>),alts_number,trim(after(%q<cmd_argument>,=)),alts_choosing,strmatch(%q<cmd_argument>,*=*),cmd_argument,trim(before(%q<cmd_argument>,=))); @include %!/INC`NEED`ALT; think setq(alts_group,u(%!/FUN`GROUP`OF,%q<alt_target>,%q<viewer_key>)); @assert %q<alts_choosing>=@pemit %#=notice(ALTS,name(%q<alt_target>) is in group %q<alts_group>. +alts/group [name(%q<alt_target>)]=<number> moves them.); @assert cand(isint(%q<alts_number>),gte(%q<alts_number>,1),lte(%q<alts_number>,999))=@pemit %#=notice(ALTS,A group is a number from 1 to 999. +alts/hide <name> keeps someone off your public list.,warn); think setq(alts_number,add(%q<alts_number>,0)); @break eq(%q<alts_number>,%q<alts_group>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is already in group %q<alts_group>.,warn); @assert u(%!/FUN`ROOM,3)=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`DO`GROUP; @pemit %#=u(%!/FUN`DISPLAY`GROUPED,%q<alt_target>,%q<alts_number>,remove(filterbool(%!/FUN`GROUP`HAS,accountchars(%#),,,%q<viewer_key>,%q<alts_number>),%q<alt_target>)); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
+          think setqm(cmd_argument,if(isint(%q<cmd_argument>),[name(%#)]=%q<cmd_argument>,%q<cmd_argument>),alts_number,trim(after(%q<cmd_argument>,=)),alts_choosing,strmatch(%q<cmd_argument>,*=*),cmd_argument,trim(before(%q<cmd_argument>,=))); @include %!/INC`NEED`ALT; think setq(alts_group,u(%!/FUN`GROUP`OF,%q<alt_target>,%q<viewer_key>)); @assert %q<alts_choosing>=@pemit %#=notice(ALTS,name(%q<alt_target>) is in group %q<alts_group>. +alts/group [name(%q<alt_target>)]=<number> moves them.); @assert cand(isint(%q<alts_number>),gte(%q<alts_number>,1),lte(%q<alts_number>,999999))=@pemit %#=notice(ALTS,A group is a number from 1 to 999999. +alts/hide <name> keeps someone off your public list.,warn); think setq(alts_number,add(%q<alts_number>,0)); @break eq(%q<alts_number>,%q<alts_group>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is already in group %q<alts_group>.,warn); @assert u(%!/FUN`ROOM,3)=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`DO`GROUP; @pemit %#=u(%!/FUN`DISPLAY`GROUPED,%q<alt_target>,%q<alts_number>,remove(filterbool(%!/FUN`GROUP`HAS,accountchars(%#),,,%q<viewer_key>,%q<alts_number>),%q<alt_target>)); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
         flags: [cmdsyntax]
       # Puts %q<alt_target> in group %q<alts_number>. Group 1 is not stored.
       INC`DO`GROUP:
@@ -407,7 +407,7 @@ objects:
 
         You can let people know that two of your characters are both yours, without telling them about a third. Every character starts in group 1.
 
-        - `+alts/group <name>=<number>` puts one of your characters in another group, from 1 to 999. `+alts/group <number>` does it for the character you are playing.
+        - `+alts/group <name>=<number>` puts one of your characters in another group, from 1 to 999999. `+alts/group <number>` does it for the character you are playing.
         - `+alts/group <name>` says which group one is in.
         - `+alts <number>` lists your characters in that group.
 
