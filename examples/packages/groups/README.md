@@ -62,6 +62,15 @@ the group's heads and group staff.
 description. The web portal shows it, and so do terminals and MXP clients that draw pictures. Everyone else sees the screen
 without it. `+config groups/logo-side=left` moves every group's logo to the left.
 
+## Wiki page
+
+`+group/set navy/wiki=The Navy` links the group to a wiki page, and `The Navy#History` to one section of it. The page has
+to exist, and whoever sets it has to be able to read it. `+group navy` then has a link to the page. A group with no
+description of its own shows the whole page instead: clear one with `+group/set navy/description=`.
+
+The wiki decides who may read the page and who may edit it. To let only the group's managers edit it, staff with
+`wiki.admin` type `@wiki/require The Navy=edit group.navy.manage`.
+
 ## Categories
 
 `+group/set navy/category=Military` puts a group under a heading in the list. `+config groups/categories=Military|Guilds|Families`

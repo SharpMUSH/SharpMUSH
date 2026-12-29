@@ -316,6 +316,40 @@ public class WikiBrowseController(
 	}
 
 	/// <summary>
+	/// POST /api/wiki/openings
+	/// The title, address and first paragraph of each page the caller may read, by the name it was asked for with. A page
+	/// that doesn't exist, has no such section, or is not the caller's to read is left out, all three alike.
+	/// </summary>
+	[HttpPost("openings")]
+	[AllowAnonymous]
+	public async Task<IActionResult> Openings([FromBody] WikiOpeningsRequest request)
+	{
+		const int maxPages = 200;
+		var includeDrafts = await IncludeDraftsAsync();
+		var openings = new Dictionary<string, WikiOpeningDto>(StringComparer.Ordinal);
+		foreach (var name in (request.Pages ?? []).OfType<string>().Distinct(StringComparer.Ordinal).Take(maxPages))
+		{
+			var (target, heading) = WikiHelpers.SplitHeading(name);
+			var (ns, slug) = WikiHelpers.ResolveTitle(target);
+			if (await Wiki.GetBySlugAsync(slug, ns) is not WikiPage page || !await CanSeeAsync(page)) continue;
+
+			var localized = await Localization.LocalizeAsync(page, request.Lang, includeDrafts);
+			var address = $"/wiki/{Uri.EscapeDataString(page.Namespace)}/{Uri.EscapeDataString(page.Slug)}";
+			if (heading is null)
+			{
+				openings[name] = new WikiOpeningDto(localized.Title, address, WikiSections.Opening(localized.MarkdownSource));
+			}
+			else if ((WikiSections.Cut(localized.MarkdownSource, heading) ?? WikiSections.Cut(page.MarkdownSource, heading)) is { } section)
+			{
+				openings[name] = new WikiOpeningDto(section.Title, $"{address}#{WikiSections.Fragment(heading)}",
+					WikiSections.Opening(section.Markdown));
+			}
+		}
+
+		return Ok(openings);
+	}
+
+	/// <summary>
 	/// POST /api/wiki/preview
 	/// The HTML of text being written, its embeds answered for the caller as the page would answer them, for the
 	/// editor's preview. Text with no embed is rendered as it would be stored.

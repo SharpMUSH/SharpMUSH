@@ -124,6 +124,24 @@ public class WikiListedPagesControllerTests
 	}
 
 	[Test]
+	public async Task OpeningsAnswerOnlyPagesTheCallerMayRead()
+	{
+		var (wiki, listed, _) = await SeedAsync();
+		var open = (await wiki.CreateAsync("The Navy", "![Flag](/flag.png)\n\n# The Navy\n\nShips, **sails** and [[the sea|Sea]].\n\nMore.\n\n## Ranks\n\nFive of them.", "#1")).Expect<WikiPage>();
+		(await wiki.SetMetadataAsync(open.Id, [], published: true)).Expect<WikiPage>();
+		var request = new WikiOpeningsRequest(["The Navy", "The Navy#Ranks", "The Navy#Nothing", listed.Title, "No Such Page"]);
+
+		var answers = (IReadOnlyDictionary<string, WikiOpeningDto>)((OkObjectResult)await As(wiki, Outsider).Browse.Openings(request)).Value!;
+		await Assert.That(answers.Keys).IsEquivalentTo(["The Navy", "The Navy#Ranks"]);
+		await Assert.That(answers["The Navy"].Opening).IsEqualTo("Ships, sails and the sea.");
+		await Assert.That(answers["The Navy"].Href).IsEqualTo($"/wiki/main/{open.Slug}");
+		await Assert.That(answers["The Navy#Ranks"]).IsEqualTo(new WikiOpeningDto("Ranks", $"/wiki/main/{open.Slug}#ranks", "Five of them."));
+
+		var lead = (IReadOnlyDictionary<string, WikiOpeningDto>)((OkObjectResult)await As(wiki, Lead).Browse.Openings(request)).Value!;
+		await Assert.That(lead.Keys).Contains(listed.Title);
+	}
+
+	[Test]
 	public async Task OpeningTheListedPageNamesIt_AndTheUnlistedOneNamesNothing()
 	{
 		var (wiki, listed, unlisted) = await SeedAsync();

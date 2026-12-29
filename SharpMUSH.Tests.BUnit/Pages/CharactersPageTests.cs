@@ -108,6 +108,32 @@ public class CharactersPageTests : TrackingBunitContext
 	}
 
 	[TUnit.Core.Test]
+	public async Task ACardLinksToTheWikiPageItsReaderCanReadAndBorrowsItsOpening()
+	{
+		_game.Answers["/http/characters/view?key=group"] = """[{"key":"navy","label":"The Navy","text":"Ships.","page":"The Navy","members":[["#2:2","Captain"]]},{"key":"watch","label":"The Watch","text":"","page":"Orders#The Watch","members":[["#3:3","Crew"]]},{"key":"spies","label":"The Spies","page":"Secret","members":[["#1:1",""]]}]""";
+		_game.Answers["/api/wiki/openings"] = """{"The Navy":{"title":"The Navy","href":"/wiki/main/the_navy","opening":"Founded in the flood."},"Orders#The Watch":{"title":"The Watch","href":"/wiki/main/orders#the-watch","opening":"Lamps, dusk to dawn."}}""";
+		var cut = Open("/characters?by=group");
+		await Assert.That(Texts(cut, ".char-card-text")).IsEqualTo("Ships., Lamps, dusk to dawn.");
+		await Assert.That(cut.FindAll(".char-card-page").Select(a => a.GetAttribute("href")))
+			.IsEquivalentTo(["/wiki/main/the_navy", "/wiki/main/orders#the-watch"]);
+
+		Services.GetRequiredService<NavigationManager>().NavigateTo("/characters?group=watch");
+		cut.WaitForState(() => cut.FindAll(".char-pill").Count == 1);
+		await Assert.That(Texts(cut, ".char-about")).IsEqualTo("Lamps, dusk to dawn.");
+		await Assert.That(cut.Find(".char-wiki").GetAttribute("href")).IsEqualTo("/wiki/main/orders#the-watch");
+	}
+
+	[TUnit.Core.Test]
+	public async Task CardsStandWithoutTheWikiWhenItFails()
+	{
+		_game.Answers["/http/characters/view?key=group"] = """[{"key":"navy","label":"The Navy","text":"Ships.","page":"The Navy","members":[["#2:2","Captain"]]}]""";
+		_game.Answers["/api/wiki/openings"] = null;
+		var cut = Open("/characters?by=group");
+		await Assert.That(Texts(cut, ".char-card-text")).IsEqualTo("Ships.");
+		await Assert.That(cut.FindAll(".char-card-page")).IsEmpty();
+	}
+
+	[TUnit.Core.Test]
 	public async Task ChosenCardsCombine()
 	{
 		var cut = Open("/characters?theme=oz&group=navy");

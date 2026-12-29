@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -309,7 +309,7 @@ objects:
       DATA`PERMISSION`MANAGE: |-
         change the group's settings, ranks and permissions
 
-      # What +group/set changes. The value is its type: name, text, category, picture, yesno, rank,
+      # What +group/set changes. The value is its type: name, text, category, picture, page, yesno, rank,
       # short or group. LEAF is where it is kept,
       # WHO may change it: manage (the permission), staff (group staff, and whoever runs the group above), or admin (group staff).
       DATA`SETTING: |-
@@ -340,6 +340,16 @@ objects:
         500
       DATA`SETTING`LOGO`DESCRIPTION: |-
         The address of the picture beside the description.
+      DATA`SETTING`WIKI: |-
+        page
+      DATA`SETTING`WIKI`LEAF: |-
+        WIKI
+      DATA`SETTING`WIKI`WHO: |-
+        manage
+      DATA`SETTING`WIKI`MAX: |-
+        200
+      DATA`SETTING`WIKI`DESCRIPTION: |-
+        The wiki page about the group. It stands in for the description when there is none.
       DATA`SETTING`OPEN: |-
         yesno
       DATA`SETTING`OPEN`LEAF: |-
@@ -424,7 +434,7 @@ objects:
         The group this one is a subgroup of, or none.
       # The settings in the order +group/settings shows them.
       DATA`SETTINGS: |-
-        name description logo open titles start abbreviation category hidden private leave parent independent
+        name description logo wiki open titles start abbreviation category hidden private leave parent independent
 
       # Which routine each switch runs: DATA`ROUTE`<switch> names INC`CMD`<route>. BARE is +group alone, ARG
       # +group <group>.
@@ -1340,10 +1350,11 @@ objects:
         value: |-
           think setq(group_list,u(%!/FUN`GROUP`SORT,u(%!/FUN`GROUP`VISIBLETO,%#))); @assert words(%q<group_list>)=@pemit %#=notice(GROUPS,There are no groups yet.[if(u(%!/FUN`MAY`CREATE,%#),%b+group/create <name> starts one.)]); @include/args %!/INC`PAGE`CHECK=list,%q<group_list>; @pemit %#=box(u(%!/FUN`DISPLAY`LIST,u(%!/FUN`PAGE`OF,%q<group_list>),%#)%r[u(%!/FUN`PAGE`FOOTER,+group <group> shows one.[if(u(%!/FUN`MAY`CREATE,%#),%b+group/create <name> starts one.)])],Groups)
         flags: [cmdsyntax]
-      # +group <group>: what it is and who is in it.
+      # +group <group>: what it is and who is in it. A group with no description of its own shows its wiki page first, with
+      # @wiki run as the player, so the wiki decides what they see.
       INC`CMD`SHOW:
         value: |-
-          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @pemit %#=u(%!/FUN`DISPLAY`GROUP,%q<group_key>,%#)
+          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; think setq(show_page,u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)); @if cand(strlen(%q<show_page>),not(strlen(u(%!/FUN`GROUP`GET,%q<group_key>,DESC))))={@force/inline %#={@wiki [escape(%q<show_page>)]}}; @pemit %#=u(%!/FUN`DISPLAY`GROUP,%q<group_key>,%#)
         flags: [cmdsyntax]
       # +group/members [<group>]: its members by rank, with their titles.
       INC`CMD`MEMBERS:
@@ -1641,6 +1652,11 @@ objects:
         value: |-
           @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @assert regmatchi(%q<setting_value>,^%(https?://|/%(?!/%)%)%[^%\s"<>%]+$)={think setq(setting_error,A logo is the address of a picture%, such as https://example.com/navy.png%, or a path on the game's own site%, such as /assets/navy.png.)}
         flags: [cmdsyntax]
+      # A wiki page the player can read, by its title, or one section of it: <page>#<heading>.
+      INC`SETTING`READ`PAGE:
+        value: |-
+          @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @assert strmatch(wikiaccess(before(%q<setting_value>,#),read,%#),1)={think setq(setting_error,There is no wiki page '[before(%q<setting_value>,#)]' that you can read.)}; @assert cor(not(strlen(after(%q<setting_value>,#))),not(strmatch(wiki(%q<setting_value>,section),#-*)))={think setq(setting_error,The wiki page '[before(%q<setting_value>,#)]' has no heading '[after(%q<setting_value>,#)]'.)}
+        flags: [cmdsyntax]
       INC`SETTING`READ`YESNO:
         value: |-
           think setq(setting_value,switch(%q<setting_value>,yes,1,y,1,on,1,1,1,no,0,n,0,off,0,0,0,?)); @assert comp(%q<setting_value>,?)={think setq(setting_error,Answer yes or no.)}
@@ -1864,12 +1880,17 @@ objects:
         value: |-
           setq(online_count,words(setinter(%0,mwho())))[if(%q<online_count>,tone(success,%q<online_count>),0)]/[words(%0)]
         flags: [funsyntax]
+      # %0 a group, %1 a viewer: the group's wiki page, when it has one and the viewer can read it.
+      FUN`GROUP`PAGE:
+        value: |-
+          setq(page_name,u(%!/FUN`GROUP`GET,%0,WIKI))[if(cand(strlen(%q<page_name>),strmatch(wikiaccess(before(%q<page_name>,#),read,%1),1)),%q<page_name>)]
+        flags: [funsyntax]
       # %0 a group, %1 a viewer: its screen. The labels and values are built as two lists, one entry a line.
       FUN`DISPLAY`GROUP:
         value: |-
           setqm(card_inside,lt(u(%!/FUN`RANK`ACTING,%1,%0),999),
           card_lines,u(%!/FUN`DISPLAY`GROUPLINES,%0,%1),
-          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,No description.))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
+          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,if(strlen(u(%!/FUN`GROUP`PAGE,%0,%1)),Described on the wiki page above.,No description.)))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
         flags: [funsyntax]
       # %0 a group, %1 the top of its screen: with the group's logo at its side, for a reader whose client draws pictures there.
       # Everyone else, and a group with no logo, gets %1 alone. DATA`LOGO is the logo's width and height in characters.
@@ -1880,7 +1901,7 @@ objects:
       # The lines under a group's description, as <label>|<value> joined by a marked ^, empty ones left out.
       FUN`DISPLAY`GROUPLINES:
         value: |-
-          setq(card_parent,u(%!/FUN`GROUP`GET,%0,PARENT))[u(%!/FUN`DISPLAY`JOIN,Abbreviation|[u(%!/FUN`GROUP`GET,%0,ABBREVIATION)],Category|[u(%!/FUN`GROUP`CATEGORY,%0)],Part of|[if(u(%!/FUN`GROUP`VISIBLE,%q<card_parent>,%1),u(%!/FUN`DISPLAY`NAME,%q<card_parent>)[if(u(%!/FUN`GROUP`GET,%0,INDEPENDENT),%, independent)])],Heads|[u(%!/FUN`DISPLAY`HEADS,%0,%1)],Your rank|[if(u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`DISPLAY`RANK,%0,u(%!/FUN`RANK`NUMBER,%1,%0)))][if(cand(u(%!/FUN`MEMBER`IS,%1,%0),strlen(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))),%, [unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))])],Channels|[if(%q<card_inside>,itemize(u(%!/FUN`CHANNEL`LIST,%0)))],Applications|[if(u(%!/FUN`GROUP`GET,%0,OPEN),open)])][if(%q<card_inside>,iter(v(SLOT`CARD),setq(card_added,u(%i0,%0,%1))[if(strlen(after(%q<card_added>,|)),%*<^>%q<card_added>)],,))]
+          setq(card_parent,u(%!/FUN`GROUP`GET,%0,PARENT))[u(%!/FUN`DISPLAY`JOIN,Abbreviation|[u(%!/FUN`GROUP`GET,%0,ABBREVIATION)],Category|[u(%!/FUN`GROUP`CATEGORY,%0)],Part of|[if(u(%!/FUN`GROUP`VISIBLE,%q<card_parent>,%1),u(%!/FUN`DISPLAY`NAME,%q<card_parent>)[if(u(%!/FUN`GROUP`GET,%0,INDEPENDENT),%, independent)])],Heads|[u(%!/FUN`DISPLAY`HEADS,%0,%1)],Your rank|[if(u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`DISPLAY`RANK,%0,u(%!/FUN`RANK`NUMBER,%1,%0)))][if(cand(u(%!/FUN`MEMBER`IS,%1,%0),strlen(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))),%, [unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))])],Channels|[if(%q<card_inside>,itemize(u(%!/FUN`CHANNEL`LIST,%0)))],Applications|[if(u(%!/FUN`GROUP`GET,%0,OPEN),open)],Wiki page|[setq(card_page,u(%!/FUN`GROUP`PAGE,%0,%1))][if(strlen(%q<card_page>),cmdlink(%q<card_page>,@wiki [escape(%q<card_page>)]))])][if(%q<card_inside>,iter(v(SLOT`CARD),setq(card_added,u(%i0,%0,%1))[if(strlen(after(%q<card_added>,|)),%*<^>%q<card_added>)],,))]
         flags: [funsyntax]
       # %0 a group, %1 a viewer: who runs it from the groups above, as in "Raya and Tomas (Navy); Marlo (Fleet)".
       FUN`DISPLAY`HEADS:
@@ -2190,6 +2211,7 @@ objects:
         - `name`: the group's name, 2 to 64 letters, digits, spaces and any of `' - , . &`.
         - `description`: what the group is. `\%r` starts a new line.
         - `logo`: the address of a picture, shown at the top right of `+group <group>`, beside the description. It is an `https:` address, or a path on the game's own site such as `/assets/navy.png`. The web portal shows it, and so do terminals and MXP clients that draw pictures. Everyone else sees the screen without it. It shows only from sites the game allows. Write `\\\%` for each `\%` in the address.
+        - `wiki`: the title of a wiki page about the group, or `<page>#<heading>` for one section of it. `+group <group>` links to it, and shows the page itself when the group has no `description`. Only those who can read the page on the wiki see it here.
         - `open`: `yes` lets players apply to join.
         - `titles`: `yes` lets members set their own title.
         - `start`: the rank new members get, by its number or name. It can't be rank 1.

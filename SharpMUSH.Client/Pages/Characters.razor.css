@@ -81,6 +81,13 @@
 	color: var(--text-dim);
 }
 
+.char-wiki {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: var(--space-1);
+}
+
 .char-section {
 	display: flex;
 	flex-direction: column;

@@ -303,6 +303,52 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
+	public async Task AGroupsWikiPageShowsToThoseWhoCanReadIt()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpWLead");
+			var outsider = await Player("GrpWOut");
+			var group = await Group(leader);
+			groups.Add(group);
+			var page = $"{group} Annals";
+			await God($"@wiki/create {page}=Lamps and harbours.%r%r## Oaths%r%rNever leave a lamp dark.");
+
+			await Assert.That(await As(leader, $"+group/set {group}/wiki=No Such Page")).Contains("There is no wiki page 'No Such Page'");
+			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}#Debts")).Contains("has no heading 'Debts'");
+			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}")).Contains($"wiki is {page} now");
+
+			// No description of its own: the page is shown first, and the screen links to it.
+			var shown = await As(outsider, $"+group {group}");
+			await Assert.That(shown).Contains("Lamps and harbours.").And.Contains("Never leave a lamp dark.")
+				.And.Contains("Described on the wiki page above.").And.Contains("Wiki page");
+
+			await As(leader, $"+group/set {group}/wiki={page}#Oaths");
+			await Assert.That(await As(outsider, $"+group {group}")).Contains("Never leave a lamp dark.").And.DoesNotContain("Lamps and harbours.");
+
+			// Its own description comes first, with the link kept.
+			await As(leader, $"+group/set {group}/description=We keep the lamps.");
+			await Assert.That(await As(outsider, $"+group {group}")).Contains("We keep the lamps.").And.Contains($"{page}#Oaths")
+				.And.DoesNotContain("Never leave a lamp dark.");
+			await As(leader, $"+group/set {group}/description=");
+
+			// A page the reader may not read adds nothing, not even its title.
+			await God($"@wiki/member {page}=#{leader.DbRef.Number}/lead");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("Never leave a lamp dark.");
+			await Assert.That(await As(outsider, $"+group {group}")).Contains("No description.").And.DoesNotContain("Annals");
+
+			await Assert.That(await As(leader, $"+group/set {group}/wiki=")).Contains("wiki is not set now");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
 	public async Task ASubgroupsMembersAreInTheGroupAboveIt()
 	{
 		var groups = new List<string>();

@@ -69,6 +69,21 @@
 	color: var(--text-dim);
 	font-size: var(--text-sm);
 	line-height: 1.45;
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 5;
+	line-clamp: 5;
+}
+
+.char-card-page {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: var(--space-1);
+	font-size: var(--text-sm);
 }
 
 .char-card-people {

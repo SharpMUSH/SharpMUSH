@@ -45,6 +45,10 @@
             }
         </div>
     }
+    @if (Shown.Card.PageHref is { } wiki)
+    {
+        <a class="char-card-page" href="@wiki" aria-label="@($"{Loc["NavCharWikiPage"].Value}: {Shown.Card.Label}")"><MudIcon Icon="@Icons.Material.Outlined.MenuBook" Size="Size.Small" />@Loc["NavCharWikiPage"]</a>
+    }
     @Within(Shown.Inside)
 </article>
 

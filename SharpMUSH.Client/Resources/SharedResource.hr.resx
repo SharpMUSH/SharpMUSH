@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} od {count, plural, one {# lika} few {# lika} other {# likova}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wiki stranica</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Popis članova je privatan.</value>
   </data>

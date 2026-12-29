@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} af {count, plural, one {# figur} other {# figurer}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wiki-side</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Medlemslisten er privat.</value>
   </data>

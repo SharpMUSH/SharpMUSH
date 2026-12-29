@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups-profile
 title: "Groups: Characters page"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Shows the portal's Characters page by group, once staff turn it on: each group's logo, description and members by rank."
 license: MIT
@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # with +config groups/page=yes; uninstalling this takes them off, and neither package changes.
 depends:
   - package: groups
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/groups/
@@ -47,7 +47,7 @@ objects:
       # inside its group's card when the reader sees that group too.
       FUN`GROUPS`PROFILE`ENTRY: |-
         [setqm(groups_parent,u({{groups/groups}}/FUN`GROUP`PARENT,%0),
-        groups_about,squish(edit(stripansi(u({{groups/groups}}/FUN`GROUP`GET,%0,DESC)),%r,%b,%t,%b)))][json(object,key,json(string,%0),label,json(string,unmark(u({{groups/groups}}/FUN`GROUP`NAME,%0))),heading,json(string,u({{groups/groups}}/FUN`GROUP`CATEGORY,%0)),parent,json(string,if(member(%q<groups_seen>,%q<groups_parent>),%q<groups_parent>)),text,json(string,if(gt(strlen(%q<groups_about>),200),[trim(left(%q<groups_about>,200))]...,%q<groups_about>)),picture,json(string,u({{groups/groups}}/FUN`GROUP`GET,%0,LOGO)),members,if(u({{groups/groups}}/FUN`GROUP`SHOWSMEMBERS,%0,%1),json_array(iter(filter(me/FUN`PROFILE`CHARACTERVISIBLE,u({{groups/groups}}/FUN`MEMBER`SORTED,%0)),u(me/FUN`GROUPS`PROFILE`MEMBER,%i0,%0),,%r),%r),json(null)))]
+        groups_about,squish(edit(stripansi(u({{groups/groups}}/FUN`GROUP`GET,%0,DESC)),%r,%b,%t,%b)))][json(object,key,json(string,%0),label,json(string,unmark(u({{groups/groups}}/FUN`GROUP`NAME,%0))),heading,json(string,u({{groups/groups}}/FUN`GROUP`CATEGORY,%0)),parent,json(string,if(member(%q<groups_seen>,%q<groups_parent>),%q<groups_parent>)),text,json(string,if(gt(strlen(%q<groups_about>),200),[trim(left(%q<groups_about>,200))]...,%q<groups_about>)),picture,json(string,u({{groups/groups}}/FUN`GROUP`GET,%0,LOGO)),page,json(string,u({{groups/groups}}/FUN`GROUP`GET,%0,WIKI)),members,if(u({{groups/groups}}/FUN`GROUP`SHOWSMEMBERS,%0,%1),json_array(iter(filter(me/FUN`PROFILE`CHARACTERVISIBLE,u({{groups/groups}}/FUN`MEMBER`SORTED,%0)),u(me/FUN`GROUPS`PROFILE`MEMBER,%i0,%0),,%r),%r),json(null)))]
       # %0 a member, %1 a group: the member and the name of their rank.
       FUN`GROUPS`PROFILE`MEMBER: |-
         json(array,json(string,objid(%0)),json(string,unmark(u({{groups/groups}}/FUN`RANK`NAME,%1,u({{groups/groups}}/FUN`RANK`NUMBER,%0,%1)))))

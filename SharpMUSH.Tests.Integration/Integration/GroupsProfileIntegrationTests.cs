@@ -124,6 +124,12 @@ public class GroupsProfileIntegrationTests
 			await Assert.That(card.GetProperty("text").GetString()).IsEqualTo("Ships, \"sails\" and sea.");
 			await Assert.That(cards[crew].GetProperty("parent").GetString()).IsEqualTo(fleet);
 
+			// The card names the group's wiki page; the portal asks the wiki what this reader may see of it.
+			await God($"@wiki/create {fleet} Page=Ships and sails.");
+			await God($"+group/set {fleet}/wiki={fleet} Page");
+			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString())
+				.IsEqualTo($"{fleet} Page");
+
 			// A private group's members show only to its members and group staff.
 			await God($"+group/set {fleet}/private=yes");
 			cards = ByKey(await GetJsonAsync("http/characters/view?key=group"));

@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{count, plural, other {# karakterből}} {shown}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wiki-oldal</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>A tagok listája privát.</value>
   </data>
