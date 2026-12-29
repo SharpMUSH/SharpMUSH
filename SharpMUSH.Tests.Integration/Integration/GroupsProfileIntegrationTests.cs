@@ -103,6 +103,7 @@ public class GroupsProfileIntegrationTests
 
 			await God($"+group/create {fleet}={leader.Name}");
 			await God($"+group/add {fleet}/{member.Name}");
+			await God("&DATA`CONFIG`DESCRIPTIONS [first(squish(iter(lsearch(all,name,Groups),if(and(not(hasflag(%i0,GOING)),hasattr(%i0,FUN`GROUP`ALL)),%i0))))]=group");
 			await God($"+group/set {fleet}/description=Ships, \"sails\" and sea.");
 			await God($"+group/set {fleet}/category=Military");
 			await God($"+group/subgroup {fleet}={crew}");
@@ -123,6 +124,18 @@ public class GroupsProfileIntegrationTests
 			await Assert.That(card.GetProperty("heading").GetString()).IsEqualTo("Military");
 			await Assert.That(card.GetProperty("text").GetString()).IsEqualTo("Ships, \"sails\" and sea.");
 			await Assert.That(cards[crew].GetProperty("parent").GetString()).IsEqualTo(fleet);
+
+			// The card names the group's wiki page; the portal asks the wiki what this reader may see of it.
+			await God($"@wiki/create {fleet} Page=Ships and sails.");
+			await God($"+group/set {fleet}/wiki={fleet} Page");
+			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString())
+				.IsEqualTo($"{fleet} Page");
+			// While descriptions are kept on the wiki, the page is the description.
+			await God("&DATA`CONFIG`DESCRIPTIONS [first(squish(iter(lsearch(all,name,Groups),if(and(not(hasflag(%i0,GOING)),hasattr(%i0,FUN`GROUP`ALL)),%i0))))]=wiki");
+			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("text").GetString()).IsEmpty();
+			// Not even its name reaches a reader who can't read it.
+			await God($"@wiki/member {fleet} Page=#{leader.DbRef.Number}/lead");
+			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString()).IsEmpty();
 
 			// A private group's members show only to its members and group staff.
 			await God($"+group/set {fleet}/private=yes");

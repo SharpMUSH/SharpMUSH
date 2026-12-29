@@ -37,7 +37,7 @@ packages:
     description: Inbound HTTP verb routers (attach mode)
   - path: profile-handler/
     package: profile-handler
-    version: 1.5.1
+    version: 1.5.2
     description: Read-only character directory, online list + profile API (requires http-handler)
   - path: room-contents/
     package: room-contents
@@ -572,7 +572,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.1.0
+    version: 1.2.0
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -592,7 +592,7 @@ packages:
   - path: groups-profile/
     name: "Groups: Characters page"
     package: groups-profile
-    version: 1.0.0
+    version: 1.1.0
     description: Shows the portal's Characters page by group, once staff turn it on (requires groups and profile-handler)
   - path: roster/
     name: Roster

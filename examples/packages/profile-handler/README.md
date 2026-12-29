@@ -127,6 +127,7 @@ A card is an object. Only `key`, `label` and `members` are needed:
 | `parent` | The key of the card it is shown inside |
 | `text` | A sentence or two about it |
 | `picture` | The address of a picture |
+| `page` | The title of a wiki page about it, such as `Lore:The Navy`, or `<page>#<heading>`. The card links to it, and shows its opening paragraph when `text` is empty, for readers who can read that page on the wiki |
 
 Cards under headings keep the order they are returned in. Members are grouped by their note, in the order the notes first
 appear. A character who isn't in `GET /http/characters` is left out.

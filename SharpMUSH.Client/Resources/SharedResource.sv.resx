@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} av {count, plural, one {# rollfigur} other {# rollfigurer}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wikisida</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Medlemslistan är privat.</value>
   </data>

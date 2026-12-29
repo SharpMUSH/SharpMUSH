@@ -298,6 +298,22 @@ public record RollbackRequest(int RevisionNumber);
 public record ExistsRequest(string[] Refs);
 
 /// <summary>
+/// Asks for the opening paragraph of several pages in the language <paramref name="Lang"/>. Pages are named as wiki links
+/// name them: <c>Title</c>, <c>Namespace:Title</c>, and <c>#Heading</c> after either for one section.
+/// </summary>
+public record WikiOpeningsRequest(string[] Pages, string? Lang = null)
+{
+	/// <summary>The most pages one request is answered for; the rest are left out.</summary>
+	public const int MaxPages = 200;
+}
+
+/// <summary>
+/// A page the reader may read, or the section of it that was asked for. <paramref name="Opening"/> is the plain text of its
+/// first paragraph, empty when it has none.
+/// </summary>
+public record WikiOpeningDto(string Title, string Href, string Opening);
+
+/// <summary>
 /// Text being written, to be shown as its reader would see it, embeds answered for the caller. <paramref name="Namespace"/>
 /// and <paramref name="Slug"/> name the page it is the text of, when it is one; <paramref name="Lang"/> the language shown.
 /// </summary>
