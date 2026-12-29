@@ -291,11 +291,11 @@ objects:
           tone_quotes,u(%!/FUN`GROUP`TONE,%q<home>,QUOTES),
           people,u(%!/FUN`PEOPLE,%q<home>))[if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%0,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%0))]
         flags: [funsyntax]
-      # %0 a player: 1 when the reader can see them. The name of somebody hidden is not coloured, since that would say
-      # they are there.
+      # %0 a player: 1 when the reader can see them. The name of somebody DARK, or in a reality the
+      # reader cannot perceive, is not coloured, since that would say they are there.
       FUN`HEAR`SEEN:
         value: |-
-          cor(member(%q<reader> %q<speaker>,%0),not(hasflag(%0,DARK)),orflags(%q<reader>,Wr),haspower(%q<reader>,See_All))
+          cor(member(%q<reader> %q<speaker>,%0),cand(chkreality(%q<reader>,%0),cor(not(hasflag(%0,DARK)),orflags(%q<reader>,Wr),haspower(%q<reader>,See_All))))
         flags: [funsyntax]
       # %0 a player: the colour of their name for the reader. Their own comes first, then the reader's own name, then
       # whoever is speaking, then everybody else.
@@ -327,7 +327,7 @@ objects:
       # %0 a line: the words in double quotes coloured, with their marks. A name inside keeps its own colour.
       FUN`HEAR`QUOTES:
         value: |-
-          if(cand(strlen(%q<tone_quotes>),strmatch(%0,*"*")),regeditall(%0,"\[^"\]+",tone(%q<tone_quotes>,$0)),%0)
+          if(cand(strlen(%q<tone_quotes>),strmatch(%0,*"*"*)),regeditall(%0,"\[^"\]+",tone(%q<tone_quotes>,$0)),%0)
         flags: [funsyntax]
 
       # ---- screens ------------------------------------------------------------------

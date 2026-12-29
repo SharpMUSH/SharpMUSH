@@ -149,6 +149,7 @@ public class ColorsIntegrationTests
 		await As(ann, "+color/quotes cyan");
 		await Assert.That(await Sees(ann, "He says, \"Hello.\" Then, \"Bye.\"", bo))
 			.IsEqualTo("He says, {cyan:\"Hello.\"} Then, {cyan:\"Bye.\"}");
+		await Assert.That(await Sees(ann, "He says, \"Hello,\" and waves.", bo)).IsEqualTo("He says, {cyan:\"Hello,\"} and waves.");
 
 		await As(ann, $"+color {bo.Name}=pink");
 		await Assert.That(await Sees(ann, $"\"Ask {bo.Name} first.\"", ann)).Contains($"{{pink:{bo.Name}}}").And.StartsWith("{cyan:\"Ask ");
@@ -165,6 +166,29 @@ public class ColorsIntegrationTests
 		await God($"@set #{bo.DbRef.Number}=DARK");
 		var line = $"The wind calls {bo.Name} and {away.Name}.";
 		await Assert.That(await Sees(ann, line)).IsEqualTo(line);
+	});
+
+	[Test]
+	public Task SomebodyInARealityTheReaderCannotPerceive_IsNotColoured() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var cy = await Player(room, "Cy");
+		var bo = await Player(room, "Bo");
+		foreach (var reader in (Person[])[ann, cy]) await As(reader, "+color/others red");
+		await God("@reality/add umbra");
+		try
+		{
+			await God("@reality/enable");
+			foreach (var found in (await God("think lsearch(all,name,Colors)")).Split(' '))
+				await God($"@reality/rx {found}=normal umbra");
+			await God($"@reality/rx #{cy.DbRef.Number}=normal umbra");
+			await God($"@reality/tx #{bo.DbRef.Number}=umbra");
+			var line = $"The wind calls {bo.Name}.";
+			await Assert.That(await Sees(cy, line)).IsEqualTo($"The wind calls {{red:{bo.Name}}}.");
+			await Assert.That(await Sees(ann, line)).IsEqualTo(line);
+		}
+		finally { await God("@reality/disable"); }
 	});
 
 	[Test]
