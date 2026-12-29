@@ -13,11 +13,11 @@ namespace SharpMUSH.Tests.Integration.Scenes;
 /// <summary>
 /// The scene permission boundary, end to end: the bundled <c>scene</c> package's <c>scene.view</c>,
 /// <c>scene.join</c>, <c>scene.pose</c> and <c>scene.create</c>, the <c>+scene</c> verbs that ask for them, the
-/// grants that give them to the <c>approved</c> role by default, and the wizard lockdown on the primitive
+/// grants that give them to every player that is not a guest by default, and the wizard lockdown on the primitive
 /// <c>@scene</c> surface underneath.
 ///
 /// <para>The rule under test: a CHARACTER is required for any scene participation, viewing is open to everyone
-/// by default, and ASSOCIATION — joining, owning, administering, posing into a scene — needs the permission each
+/// by default, every player that is not a guest may take part, and ASSOCIATION — joining, owning, administering, posing into a scene — needs the permission each
 /// verb names. A character without them has no scenes and must not be able to acquire one by any route the
 /// package exposes. A game moves the permissions with the role tools, and the verbs follow.</para>
 ///
@@ -139,6 +139,7 @@ public class ScenePermissionIntegrationTests
 		var (approved, approvedHandle) = await CreatePlayerAsync($"App_{Tag}");
 		var (unapproved, unapprovedHandle) = await CreatePlayerAsync($"Unapp_{Tag}");
 		var (guest, guestHandle) = await CreatePlayerAsync($"Guesty_{Tag}");
+		var (newcomer, newcomerHandle) = await CreatePlayerAsync($"Newcomer_{Tag}");
 		var (reader, readerHandle) = await CreatePlayerAsync($"Reader_{Tag}");
 
 		await God1($"@role/assign {approved}=approved");
@@ -152,10 +153,27 @@ public class ScenePermissionIntegrationTests
 				.Because($"the package grants {permission} to the approved role");
 			await Assert.That(await Eval($"permission(#1,{permission})")).IsEqualTo("1")
 				.Because($"and to wizards");
-			await Assert.That(await Eval($"permission({unapproved},{permission})")).IsEqualTo("0")
-				.Because($"a character without the approved role does not hold {permission}");
+			await Assert.That(await Eval($"permission({unapproved},{permission})")).IsEqualTo("1")
+				.Because($"a player needs no approval to hold {permission}");
 			await Assert.That(await Eval($"permission({guest},{permission})")).IsEqualTo("0")
-				.Because($"nor does a guest");
+				.Because($"a guest does not hold {permission}");
+		}
+
+		// A game that wants approval first clears the player role, and the approved role still allows them.
+		const string participation = "scene.join scene.pose scene.create";
+		await God1($"@role/clear player={participation}");
+		try
+		{
+			foreach (var permission in participation.Split(' '))
+			{
+				await Assert.That(await Eval($"permission({approved},{permission})")).IsEqualTo("1");
+				await Assert.That(await Eval($"permission({unapproved},{permission})")).IsEqualTo("0")
+					.Because($"with the player role cleared, {permission} takes the approved role");
+			}
+		}
+		finally
+		{
+			await God1($"@role/allow player={participation}");
 		}
 
 		await Assert.That(await Eval($"permission({unapproved},scene.view)")).IsEqualTo("1")
@@ -166,7 +184,7 @@ public class ScenePermissionIntegrationTests
 		// ---- 2. Stage: a room, the players, and the Scene Logger co-located ----------------------
 		var digOut = (await God1($"@dig ApprovalStage_{Tag}")).Message.ToPlainText().Trim();
 		var roomDbref = Num(digOut);
-		foreach (var who in new[] { approved, unapproved, guest, reader })
+		foreach (var who in new[] { approved, unapproved, newcomer, guest, reader })
 			await God1($"@tel {who}={digOut}");
 
 		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
@@ -192,7 +210,19 @@ public class ScenePermissionIntegrationTests
 			await God1($"@scene/set {sceneId}/public=1");
 			await Assert.That(await EvalNum($"scene({sceneId}, owner)")).IsEqualTo(Num(approved));
 
+			// A player nobody approved takes part: joins, has a pose recorded, and starts a scene.
+			await RunAs(newcomerHandle, $"+scene/join {sceneId}");
+			await Assert.That(await MembersAsync(sceneId)).Contains(Num(newcomer));
+			await RunAs(newcomerHandle, "pose arrives without anyone's approval.");
+			await Assert.That(await Eval($"sceneposes({sceneId},{newcomer})")).IsNotEmpty()
+				.Because("an unapproved player's pose is recorded");
+			await RunAs(newcomerHandle, $"+scene/create Newcomer {Tag}");
+			await Assert.That(await EvalNum($"scene(scenefocus({newcomer}), owner)")).IsEqualTo(Num(newcomer))
+				.Because("an unapproved player may start a scene");
+			await RunAs(newcomerHandle, "+scene/finish");
+
 			// ---- 4. Every ASSOCIATING route is closed without its permission --------------------------
+			await God1($"@permission/deny {unapproved}={participation}");
 			// Each of these is a distinct way the package could hand out a membership edge.
 			var associatingVerbs = new (string Command, string Permission)[]
 			{
@@ -250,7 +280,7 @@ public class ScenePermissionIntegrationTests
 			var allowedJoin = await RunAs(unapprovedHandle, $"+scene/join {sceneId}");
 			Log($"[ALLOWED] +scene/join -> {allowedJoin.Replace("\n", " | ")}");
 			await Assert.That(await MembersAsync(sceneId)).Contains(Num(unapproved))
-				.Because("scene.join allowed on the character lets it join without the approved role");
+				.Because("scene.join allowed on the character lets it join");
 			await RunAs(unapprovedHandle, "pose tries to pose with scene.join alone.");
 			await Assert.That(await EvalAs(unapprovedHandle, $"sceneposes({sceneId},{unapproved})")).IsEmpty()
 				.Because("joining is not posing: without scene.pose nothing it says is recorded");
@@ -270,7 +300,7 @@ public class ScenePermissionIntegrationTests
 			await Assert.That(int.Parse(posesWhileApproved)).IsGreaterThan(int.Parse(posesBefore))
 				.Because("a focused character holding scene.pose has its pose captured");
 
-			await God1($"@role/unassign {approved}=approved");
+			await God1($"@permission/deny {approved}=scene.pose");
 			await Assert.That(await Eval($"permission({approved},scene.pose)")).IsEqualTo("0");
 			await RunAs(approvedHandle, "pose tests that capture stops the moment the permission goes.");
 			var posesAfterRevoke = await Eval($"scene({sceneId}, posecount)");

@@ -10,12 +10,13 @@ Four permissions decide what a character may do with scenes. A game changes who 
   `/pause`, `/finish`, `/title`, `/pitch`, `/set`, `/policy`, `/limit`, `/invite`, `/public`,
   `/private`, `/move`, `/relocate`, `/reschedule` and `/cancel`
 
-A new game gives `scene.view` to everyone, and the other three to the `approved` role, royalty
-and wizards. `scene.close` and `scene.manage` are for staff; see `+help scene`.
+By default everyone holds `scene.view`, and every player holds the other three. Guests can only
+read. `scene.close` and `scene.manage` are for staff; see `+help scene`.
 
 Examples:
 
-`@role/allow player=scene.join` — every character may join scenes, approved or not.
+`@role/clear player=scene.join scene.pose scene.create` — only characters with the `approved`
+role, and staff, may take part in scenes.
 
 `@role/deny guest=scene.view` — guests cannot read scene logs.
 

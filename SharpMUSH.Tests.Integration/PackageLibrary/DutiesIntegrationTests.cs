@@ -308,11 +308,9 @@ public class DutiesIntegrationTests
 			await God($"@role/assign #{reviewer.DbRef.Number}=duty-reviewer");
 			await God($"@role/assign #{ana.DbRef.Number}=approved");
 			await God($"@role/assign #{ben.DbRef.Number}=approved");
-			// dan may make scenes but not join them.
-			var role = $"dusj{Guid.NewGuid():N}"[..14];
-			await God($"@role/create {role}=Staff");
-			await God($"@role/allow {role}=scene.create");
-			await God($"@role/assign #{dan.DbRef.Number}={role}");
+			// The game keeps these three from joining scenes. They may still make them.
+			foreach (var kept in new[] { cara, eve, dan })
+				await God($"@permission/deny #{kept.DbRef.Number}=scene.join");
 			var id = NewId();
 			await WriteAndApproveAsync(author, reviewer, id);
 			await As(ana, "+scene/create Open Air=Anyone may come.");

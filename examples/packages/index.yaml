@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.34.1
+    version: 1.35.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -732,7 +732,7 @@ packages:
   - path: onboarding/
     name: Onboarding
     package: onboarding
-    version: 1.5.1
+    version: 1.5.2
     description: +welcome — a getting-started checklist shown at login while a step is open; the game chooses the steps, and other packages add their own
   - path: onboarding-help/
     package: onboarding-help
@@ -824,5 +824,5 @@ packages:
   - path: scene-help-wiki/
     name: Scene help on the wiki
     package: scene-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The scene topics of +help as wiki pages (requires scene-help and plus-help-wiki)

@@ -64,6 +64,23 @@ public class PackageGrantTests
 		await Assert.That(plan.Owned.RoleGrants).IsEmpty();
 	}
 
+	/// <summary>A version that grants another role the permission changes that role on a game that has the package already.</summary>
+	[Test]
+	public async Task AGrantANewVersionAddsIsMadeOnUpgrade()
+	{
+		var playerHandles = new PackageGrantSpec("player", "requests.handle");
+		var player = new SharpRole { Slug = "player", Name = "Player", Category = "System", Priority = 10, IsSystem = true, Permissions = new Dictionary<string, PermissionState>() };
+		var live = Live(Wizard(PermissionState.Allow), permissionExists: true);
+
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles, playerHandles), Declared(WizardHandles),
+			live with { Roles = [.. live.Roles, player] }, 5);
+
+		var changed = plan.RoleWrites.Single();
+		await Assert.That(changed.Slug).IsEqualTo("player");
+		await Assert.That(changed.Permissions["requests.handle"]).IsEqualTo(PermissionState.Allow);
+		await Assert.That(plan.Owned.RoleGrants).IsEquivalentTo([WizardHandles, playerHandles]);
+	}
+
 	[Test]
 	public async Task AGrantTheGameClearedStaysClearedOnUpgrade()
 	{

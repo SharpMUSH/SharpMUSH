@@ -18,8 +18,8 @@ steps.
 ║ 2  [To do]  Read this game's help    +help lists this game's own commands  ║
 ║                                      and topics. Done? +welcome/done 2     ║
 ║ 3  [Done]   Describe your character                                        ║
-║ 4  [To do]  Get approved             Staff approve characters before they  ║
-║                                      join scenes. Ask staff how to apply.  ║
+║ 4  [To do]  Get approved             Staff look over new characters and    ║
+║                                      approve them. Ask staff how to apply. ║
 ╠════════════════════════════════════════════════════════════════════════════╣
 ║ 3 steps to go. +welcome <number> tells you more about a step.              ║
 ║ +welcome/hide stops it showing at login.                                   ║
@@ -28,7 +28,7 @@ steps.
 ╔═════════════════════════════╡ 4. Get approved ╞════════════════════════════╗
 ║ [To do]                                                                    ║
 ║                                                                            ║
-║ Staff approve characters before they join scenes. Ask staff how to apply.  ║
+║ Staff look over new characters and approve them. Ask staff how to apply.   ║
 ║                                                                            ║
 ║ Many games have staff look over a new character before it takes part in    ║
 ║ the story, to check it fits the setting. How you apply differs from game   ║

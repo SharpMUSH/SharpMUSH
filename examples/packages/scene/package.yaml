@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.34.1
+version: 1.35.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -24,10 +24,10 @@ plugins: [scene]
 #   scene.join    join a scene, RSVP to one, and mark poses
 #   scene.pose    have your poses recorded into a scene, pose from the portal, and fix your own poses
 #   scene.create  start and schedule scenes, and run your own
-# grants: below lets everyone read, and the approved role, royalty and wizards take part.
-# A game moves one with @role/allow and @role/deny, such as @role/allow player=scene.join to let every
-# character join, or @role/deny guest=scene.view to keep guests out of the logs. A scene you are in stays
-# readable to you whatever scene.view says.
+# grants: below lets everyone read, and every player character take part. Guests only read.
+# The approved role, royalty and wizards hold them too, so a game that wants approval first clears them on the
+# player role: @role/clear player=scene.join scene.pose scene.create. @role/deny guest=scene.view keeps guests
+# out of the logs. A scene you are in stays readable to you whatever scene.view says.
 #
 # Staff finish a scene that is not theirs with scene.close, and change any scene or pose with scene.manage. A
 # game hands one out by allowing it on a role (@role/allow helper=scene.close) or a player
@@ -60,6 +60,7 @@ permissions:
     description: Change any scene or pose, not only your own, and cancel a scheduled scene that has poses in it.
 grants:
   everyone: [scene.view]
+  player: [scene.join, scene.pose, scene.create]
   approved: [scene.join, scene.pose, scene.create]
   royalty: [scene.join, scene.pose, scene.create]
   wizard: [scene.join, scene.pose, scene.create]
@@ -2242,12 +2243,13 @@ objects:
           `/pause`, `/finish`, `/title`, `/pitch`, `/set`, `/policy`, `/limit`, `/invite`, `/public`,
           `/private`, `/move`, `/relocate`, `/reschedule` and `/cancel`
 
-        A new game gives `scene.view` to everyone, and the other three to the `approved` role, royalty
-        and wizards. `scene.close` and `scene.manage` are for staff; see `+help scene`.
+        By default everyone holds `scene.view`, and every player holds the other three. Guests can only
+        read. `scene.close` and `scene.manage` are for staff; see `+help scene`.
 
         Examples:
 
-        `@role/allow player=scene.join` — every character may join scenes, approved or not.
+        `@role/clear player=scene.join scene.pose scene.create` — only characters with the `approved`
+        role, and staff, may take part in scenes.
 
         `@role/deny guest=scene.view` — guests cannot read scene logs.
 

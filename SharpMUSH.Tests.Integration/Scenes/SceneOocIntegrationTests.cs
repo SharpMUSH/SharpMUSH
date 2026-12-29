@@ -170,14 +170,14 @@ public class SceneOocIntegrationTests
 	}
 
 	/// <summary>
-	/// Approval is re-checked on every write, as the scene package's capture hooks do: focus and
-	/// membership survive a revoked approved role, so they cannot stand in for it.
+	/// <c>scene.pose</c> is re-checked on every write, as the scene package's capture hooks do: focus and
+	/// membership survive losing the permission, so they cannot stand in for it.
 	/// </summary>
 	[Test]
-	public async Task Ooc_from_a_player_no_longer_approved_is_heard_and_not_recorded()
+	public async Task Ooc_from_a_player_who_lost_scene_pose_is_heard_and_not_recorded()
 	{
 		var (sceneId, poser, witness) = await SceneRoomAsync("Una");
-		await God1($"@role/unassign {poser.Dbref}=approved");
+		await God1($"@permission/deny {poser.Dbref}=scene.pose");
 		var before = await PoseCountAsync(sceneId);
 		var witnessBefore = HeardCount(witness);
 

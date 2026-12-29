@@ -154,6 +154,10 @@ Two version numbers matter:
 
 ### Changed
 
+- Players no longer need staff approval for scenes. The `player` role now allows `scene.join`, `scene.pose` and `scene.create`
+  (scene 1.35.0), so every player who is not a guest can join, pose in and start scenes. Updating the package changes this
+  on existing games too, except where staff have already denied one of the three on the `player` role. To ask for approval
+  first, as before: `@role/clear player=scene.join scene.pose scene.create`.
 - Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
   bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
   staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.manage`.
