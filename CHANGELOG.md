@@ -13,9 +13,10 @@ Two version numbers matter:
 
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
-  group run every group below it. Each group and rank is a role and each power a permission, so any lock can ask for
-  them. The `groups` package is bundled and not installed by default; `groups-bboards` adds bulletin boards for members
-  only, listed under the group's name.
+  group run every group below it. The leader gives powers, such as inviting, to members by name or to all of them.
+  Each group and rank is a role and each power a permission, so any lock can ask for them. The `groups` package is
+  bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
+  group's name.
 
 ### Changed
 

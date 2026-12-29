@@ -4,7 +4,7 @@
 
 Guilds, factions, crews and clubs. A group has members with ranks and titles, takes invitations and applications, and can
 have subgroups and chat channels only its members can join. Each group is a role, each of its ranks is a role, and each
-power a rank has is a permission, so any lock in the game can ask about them.
+power a member can have is a permission, so any lock in the game can ask about them.
 
 ![The list of groups with `+group`](shots/list.webp)
 
@@ -12,11 +12,11 @@ power a rank has is a permission, so any lock in the game can ask about them.
 
 ![A group with `+group navy`](shots/group.webp)
 
-*A group with `+group navy`.*
+*A group with `+group navy`, as its leader sees it: who may do what is at the end.*
 
-![Its ranks and their powers with `+group/ranks`](shots/ranks.webp)
+![Its ranks with `+group/ranks`](shots/ranks.webp)
 
-*Its ranks and their powers with `+group/ranks`.*
+*Its ranks with `+group/ranks`.*
 
 ![Its channel in the web portal](shots/channel.webp)
 
@@ -26,13 +26,25 @@ power a rank has is a permission, so any lock in the game can ask about them.
 
 - `+group` lists the groups by category, each subgroup under the group it is in. `+group <group>` shows one.
 - `+group/accept`, `+group/apply` and `+group/leave` join and leave.
-- `+group/invite`, `+group/admit`, `+group/rank`, `+group/title` and `+group/remove` manage members, for the ranks with the
-  power to.
+- `+group/invite`, `+group/admit`, `+group/rank`, `+group/title` and `+group/remove` manage members, for whoever has
+  the power to.
 - `+group/addrank`, `+group/grant` and `+group/set` change ranks, powers and settings.
 - `+group/subgroup` makes a group inside a group.
 - `+group/allow <group>/<player>=<channel>` lets one player onto a group's channel without making them a member. With
   the add-ons, it works for the group's boards and radio frequencies too.
 - Group staff use `+group/create`, `+group/add`, `+group/channel` and `+group/delete` (`+help groups staff`).
+
+## Powers
+
+Rank 1, the leader, has every power. The other ranks give none: a leader gives powers to members by name, or to all of
+them.
+
+- `+group/grant navy/Wren=invite moderate` lets Wren invite players and moderate the group's channels and boards.
+- `+group/grant navy/members=invite` lets every member invite players.
+- `+group/revoke` takes a power back, with the same arguments.
+
+The end of `+group navy` lists who has each power, for members with the `moderate` or `manage` power, rank 1, the group's
+heads and group staff.
 
 ## Categories
 
@@ -45,7 +57,7 @@ Members with the `subgroups` power in a group are the heads of every group below
 its channels, boards and radio frequencies are open to them. Rank 1 always has the power.
 
 - `+group/set navy/parent=fleet` puts a group under another, and so under its heads. Only group staff can.
-- `+group/grant fleet/second=subgroups` makes everyone at a rank a head, and `+group/grant fleet/Raya=subgroups` one member.
+- `+group/grant fleet/Raya=subgroups` makes a member a head.
 - `+group/set navy/independent=yes` keeps the heads above out of a group. Only group staff can.
 
 ## Locks

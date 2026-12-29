@@ -912,7 +912,7 @@ objects:
       # Public/General or General, or nothing. It finds boards nobody asking may read, so say so with care.
       FUN`API`FIND:
         value: |-
-          setq(find_text,lcstr(squish(trim(edit(%0,%b/,/,/%b,/),/))))[first(squish(iter(u({{bboards}}/FUN`API`BOARDS),if(cand(strlen(%q<find_text>),cor(not(comp(lcstr(name(%i0)),%q<find_text>)),not(comp(u({{bboards}}/FUN`API`PATH,%i0),%q<find_text>)),not(comp(lcstr(u({{bboards}}/FUN`API`NAMES,%i0)),%q<find_text>)))),%i0))))]
+          setq(find_text,lcstr(trim(trim(regeditall(%0,%\s*/%\s*,/)),/)))[first(squish(iter(u({{bboards}}/FUN`API`BOARDS),if(cand(strlen(%q<find_text>),cor(not(comp(lcstr(name(%i0)),%q<find_text>)),not(comp(u({{bboards}}/FUN`API`PATH,%i0),%q<find_text>)),not(comp(lcstr(u({{bboards}}/FUN`API`NAMES,%i0)),%q<find_text>)))),%i0))))]
         flags: [funsyntax]
       # u(BBoards/FUN`API`LOCK,<board>,<read, post or moderate>): the lock that counts there, its own or that of the nearest
       # board above it that sets one, or nothing.

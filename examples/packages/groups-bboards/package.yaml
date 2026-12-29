@@ -3,7 +3,7 @@ package: groups-bboards
 title: "Groups: bulletin boards"
 version: 1.0.0
 authors: [SharpMUSH]
-description: "Gives groups their own bulletin boards: +group/board makes a board only the group's members can read and post on, moderated by the ranks with the moderate power."
+description: "Gives groups their own bulletin boards: +group/board makes a board only the group's members can read and post on, moderated by the members with the moderate power."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [groups, bboards, boards, bridge]
@@ -81,14 +81,14 @@ objects:
           @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,perm^softcode.bboards.admin,post,perm^softcode.bboards.admin,moderate,perm^softcode.bboards.admin; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`UNCATEGORY=board,%<board>
         flags: [cmdsyntax]
       # %0 a group: the boards whose read lock names its role, so one a board admin locks to the role by hand counts too. One
-      # with a ! in it keeps somebody out, maybe the group, so it does not count.
+      # with a !, a & or brackets in it asks for more than the role, so it does not count.
       FUN`BOARDS:
         value: |-
           filterbool(%!/FUN`IS`FOR,u({{bboards/bboards}}/FUN`API`BOARDS),,,%0)
         flags: [funsyntax]
       FUN`IS`FOR:
         value: |-
-          regmatchi(lock(%0/bbread),^%[^!%]*role%\^group-%1%(%[^a-z0-9_!-%]%[^!%]*%)?$)
+          regmatchi(lock(%0/bbread),^%(%[^!&%(%)%]*%\|%)?%\s*role%\^group-%1%\s*%(%\|%[^!&%(%)%]*%)?$)
         flags: [funsyntax]
       # %0 a board: 1 when no board above it has a read lock, so its own lock alone says who reads it.
       FUN`IS`OPENABOVE:
@@ -176,4 +176,4 @@ objects:
 
         Output: `+group navy` shows the board to its members, and `+bbread 6` reads it.
 
-        A board belongs to a group because its read lock names the group's role, so one locked by hand with `+bblock <board>/read=role^group-navy` works the same way. A lock with a `!` in it doesn't count. `+group/allow` can't be used for a board that is under another board with a read lock. When a group is deleted, its boards stay for board admins.
+        A board belongs to a group because its read lock names the group's role, so one locked by hand with `+bblock <board>/read=role^group-navy` works the same way. A lock that asks for more than the role, with `!`, `&` or parentheses in it, doesn't count. `+group/allow` can't be used for a board that is under another board with a read lock. When a group is deleted, its boards stay for board admins.
