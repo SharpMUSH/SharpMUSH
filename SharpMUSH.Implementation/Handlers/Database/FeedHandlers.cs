@@ -90,6 +90,13 @@ public class SetFeedMemberCommandHandler(IFeedStore store, IPublisher publisher)
 	}
 }
 
+public class AdvanceFeedMemberCommandHandler(IFeedStore store)
+	: ICommandHandler<AdvanceFeedMemberCommand, Found<SharpFeedMember>>
+{
+	public ValueTask<Found<SharpFeedMember>> Handle(AdvanceFeedMemberCommand command, CancellationToken cancellationToken)
+		=> store.AdvanceFeedMemberAsync(command.Kind, command.Key, command.Member, command.LastSeen, cancellationToken);
+}
+
 public class RemoveFeedMemberCommandHandler(IFeedStore store, IPublisher publisher) : ICommandHandler<RemoveFeedMemberCommand, bool>
 {
 	public async ValueTask<bool> Handle(RemoveFeedMemberCommand command, CancellationToken cancellationToken)

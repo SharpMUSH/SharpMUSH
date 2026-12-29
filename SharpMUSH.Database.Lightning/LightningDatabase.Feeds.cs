@@ -214,6 +214,22 @@ public partial class LightningDatabase
 		}, cancellationToken);
 	}
 
+	public async ValueTask<Found<SharpFeedMember>> AdvanceFeedMemberAsync(string kind, string key, DBRef member, long lastSeen,
+		CancellationToken cancellationToken = default)
+	{
+		var creation = MemberCreation(member);
+		var memberKey = MemberKey(kind, key, member.Number);
+		return await Store.WriteAsync<Found<SharpFeedMember>>(tx =>
+		{
+			if (!tx.TryGetRecord(Tables.FeedMember, memberKey, out var held) || held.CreationTime != creation) return new NotFound();
+			if (lastSeen <= held.LastSeen) return ToMember(member.Number, held);
+
+			var moved = held with { LastSeen = lastSeen };
+			tx.PutRecord(Tables.FeedMember, memberKey, moved);
+			return ToMember(member.Number, moved);
+		}, cancellationToken);
+	}
+
 	public async ValueTask<bool> RemoveFeedMemberAsync(string kind, string key, DBRef member,
 		CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>

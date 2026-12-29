@@ -116,7 +116,7 @@
                 }
             </div>
         }
-        <ChannelBrowser />
+        <ChannelBrowser OnCommand="OnCommand" />
     }
     else if (Channels.Any(c => c.Source is null) || Groups.Groups.Count > 0)
     {
@@ -169,7 +169,7 @@
         }
         @if (!Collapsed && IsBrowsing(source))
         {
-            <ChannelBrowser @key="@($"browse {source.Kind}")" Source="source" />
+            <ChannelBrowser @key="@($"browse {source.Kind}")" Source="source" OnCommand="OnCommand" />
         }
         else if (rows.Count > 0)
         {

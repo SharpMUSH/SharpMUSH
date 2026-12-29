@@ -62,17 +62,17 @@ public sealed class FeedPortalReader(
 		return markers;
 	}
 
-	/// <summary>Moves a member's last-seen mark on to <paramref name="id"/>; never back, and never past the feed's newest line.</summary>
-	public async ValueTask<ChannelReadMarker> MarkAsync(PortalFeedKind kind, string key, SharpFeedMember member, long id,
+	/// <summary>
+	/// Moves <paramref name="reader"/>'s last-seen mark on to <paramref name="id"/>; never back, and never past the
+	/// feed's newest line. Not found when they are not a member.
+	/// </summary>
+	public async ValueTask<Found<ChannelReadMarker>> MarkAsync(PortalFeedKind kind, string key, DBRef reader, long id,
 		CancellationToken ct)
 	{
 		var newest = await mediator.Send(new GetFeedQuery(kind.Name, key), ct) is SharpFeed feed ? feed.LastId : 0;
-		var seen = Math.Min(id, newest);
-		if (seen <= member.LastSeen) return Marker(kind, key, member);
-
-		var moved = member with { LastSeen = seen };
-		await mediator.Send(new SetFeedMemberCommand(kind.Name, key, moved), ct);
-		return Marker(kind, key, moved);
+		return await mediator.Send(new AdvanceFeedMemberCommand(kind.Name, key, reader, Math.Min(id, newest)), ct) is SharpFeedMember member
+			? Marker(kind, key, member)
+			: new NotFound();
 	}
 
 	/// <summary>A line's id is the microsecond it was sent, so the mark's time comes from it.</summary>

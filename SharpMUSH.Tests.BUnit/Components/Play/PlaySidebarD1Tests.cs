@@ -547,6 +547,26 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 		await Assert.That(cut.Find("[data-channel='feed radio/4'] [role=switch]").GetAttribute("aria-checked")).IsEqualTo("false");
 	}
 
+	/// <summary>A guest has no account session, so the switch types the command in their terminal instead.</summary>
+	[Test]
+	[Arguments("feed radio/3", "+radio/join Police Band")]
+	[Arguments("Public", "@channel/on Public")]
+	public async Task AGuestsSwitch_TypesTheCommandInTheTerminal(string channel, string expected)
+	{
+		CaptureCommands("");
+		_api.Status["POST /api/commands"] = System.Net.HttpStatusCode.Unauthorized;
+		_feed.ChannelList = [new CommChannel("Public", 0, Joined: false), Frequency("3", "Police Band", false)];
+		var typed = new List<string>();
+		var cut = Render<PlaySidebar>(p => p.Add(x => x.CharacterName, "Guest1").Add(x => x.Connected, true).Add(x => x.OnCommand, typed.Add));
+		await cut.Find(channel == "Public" ? ".play-side-browse:not([data-source])" : ".play-side-browse[data-source=radio]").ClickAsync();
+
+		await cut.Find($"[data-channel='{channel}'] [role=switch]").ClickAsync();
+
+		cut.WaitForAssertion(() => { if (typed.Count == 0) throw new InvalidOperationException("nothing typed"); }, TimeSpan.FromSeconds(5));
+		await Assert.That(typed).IsEquivalentTo([expected]);
+		await Assert.That(cut.FindAll(".chan-browse-error").Count).IsEqualTo(0);
+	}
+
 	/// <summary>The name and the text are each one literal argument, whatever is in them.</summary>
 	[Test]
 	public async Task ASourcesCommand_IsFilledWithLiteralArguments()

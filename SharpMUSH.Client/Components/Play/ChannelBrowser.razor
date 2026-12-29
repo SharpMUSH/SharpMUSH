@@ -9,7 +9,8 @@
    comm.channels lists (the ones the character may see, joined or not), a switch to be on it or not, and a
    bell to gag one they are on. Each change is the @channel command a player would type, so the game's join
    rules and messages apply; the push that follows updates the list. Given a Source it lists that package's rows
-   instead, and a switch or a bell runs the package's own command; one it names no command for is not drawn. *@
+   instead, and a switch or a bell runs the package's own command; one it names no command for is not drawn. A
+   guest, who has no account session, has the command typed in their terminal, where its answer shows. *@
 <div class="chan-browse" role="group" aria-label="@(Source is null ? Loc["NavPlayChannelsBrowse"] : Loc["NavPlaySourceBrowse", Source.Title])">
     @if (Source is null && Listed.Count == 0)
     {
@@ -59,6 +60,9 @@
     /// <summary>The package whose rows to list, or null for the game's channels.</summary>
     [Parameter] public CommSource? Source { get; set; }
 
+    /// <summary>Types a command in the terminal, for a guest.</summary>
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+
     private IReadOnlyList<CommChannel> Listed => Feed.Channels.Where(c => c.Source?.Kind == Source?.Kind).ToList();
 
     private static bool CanGag(CommChannel channel) =>
@@ -106,16 +110,19 @@
 
     private Task ToggleAsync(CommChannel channel) =>
         RunAsync(channel, Commands.JoinAsync(channel, !channel.Joined, PlayCharacter),
+            ChannelBrowserService.JoinCommand(channel, !channel.Joined),
             standing => standing.Joined != channel.Joined);
 
     private Task GagAsync(CommChannel channel) =>
-        RunAsync(channel, Commands.GagAsync(channel, !channel.Gagged, PlayCharacter), standing => standing.Gagged != channel.Gagged);
+        RunAsync(channel, Commands.GagAsync(channel, !channel.Gagged, PlayCharacter),
+            ChannelBrowserService.GagCommand(channel, !channel.Gagged),
+            standing => standing.Gagged != channel.Gagged);
 
     /// <summary>
     /// Runs the command and reads the character's standing straight after it. A standing that did not change
     /// is a refusal, and what the command said is why (a join lock, a channel that will not take them).
     /// </summary>
-    private async Task RunAsync(CommChannel channel, Task<ApiResult<ChannelBrowserService.Answer>> command,
+    private async Task RunAsync(CommChannel channel, Task<ApiResult<ChannelBrowserService.Answer>> command, string? typed,
         Func<ChannelBrowserService.Answer, bool> changed)
     {
         _busy = channel.Name;
@@ -124,6 +131,9 @@
         {
             switch (await command)
             {
+                case ApiFailure { Kind: ApiFailureKind.Unauthenticated } when typed is not null && OnCommand.HasDelegate:
+                    await OnCommand.InvokeAsync(typed);
+                    break;
                 case ApiFailure failure:
                     _error = failure.Message;
                     break;

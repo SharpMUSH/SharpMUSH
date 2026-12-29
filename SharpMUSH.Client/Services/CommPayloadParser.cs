@@ -58,7 +58,11 @@ public static class CommPayloadParser
 					serverUnread[channel.Name] = unread;
 			}
 
-			channels.AddRange(Sources(root));
+			foreach (var (channel, unread) in Sources(root))
+			{
+				channels.Add(channel);
+				if (unread is { } count) serverUnread[channel.Name] = count;
+			}
 
 			return new CommChannelList(Participant(root, "viewer"), channels, serverUnread);
 		}
@@ -149,7 +153,7 @@ public static class CommPayloadParser
 	/// The feeds in <c>sources</c>, each package's in the order it sent them. A source with no kind or no list is
 	/// left out, as is a row with no key or no name.
 	/// </summary>
-	private static IEnumerable<CommChannel> Sources(JsonElement root)
+	private static IEnumerable<(CommChannel Channel, int? Unread)> Sources(JsonElement root)
 	{
 		if (!root.TryGetProperty("sources", out var sources) || sources.ValueKind != JsonValueKind.Array) yield break;
 
@@ -168,7 +172,8 @@ public static class CommPayloadParser
 					&& row.ValueKind == JsonValueKind.Object
 					&& Text(row, "key") is { } key
 					&& FeedKey($"{kind}/{key}") is { } name)
-					yield return listed with { Name = name, Label = listed.Name, Argument = Text(row, "arg") ?? listed.Name, Source = source };
+					yield return (listed with { Name = name, Label = listed.Name, Argument = Text(row, "arg") ?? listed.Name, Source = source },
+						Count(row, "unread"));
 			}
 		}
 	}

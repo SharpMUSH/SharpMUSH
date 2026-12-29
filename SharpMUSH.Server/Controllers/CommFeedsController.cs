@@ -75,10 +75,10 @@ public class CommFeedsController(IMediator mediator, IVisibleWorldProjection pro
 		if (await User.ResolveOwnCharacterAsync(projection, asCharacter, ct) is not { } player) return NotYours(asCharacter);
 		if (update.LastReadId is not { } id) return BadRequest(new { error = "lastReadId is required." });
 		if (await feeds.KindAsync(kind, ct) is not PortalFeedKind served
-			|| await MemberAsync(served, key, player, ct) is not SharpFeedMember member)
+			|| await feeds.MarkAsync(served, key, player.Object.DBRef, id, ct) is not ChannelReadMarker marker)
 			return NotFound();
 
-		return await feeds.MarkAsync(served, key, member, id, ct);
+		return marker;
 	}
 
 	private ValueTask<Found<SharpFeedMember>> MemberAsync(PortalFeedKind kind, string key, SharpPlayer player,

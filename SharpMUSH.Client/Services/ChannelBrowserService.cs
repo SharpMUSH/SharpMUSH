@@ -16,21 +16,26 @@ public sealed class ChannelBrowserService(GameCommandService commands, ICommHist
 	/// <summary>Where the character stands after a change, and what the game said to it.</summary>
 	public sealed record Answer(bool Joined, bool Gagged, IReadOnlyList<string> Output);
 
+	/// <summary>The command that joins <paramref name="channel"/> or leaves it, or null when its package names none.</summary>
+	public static string? JoinCommand(CommChannel channel, bool join) => channel.Source is { } source
+		? Fill(join ? source.Commands.Join : source.Commands.Leave, channel)
+		: $"@channel/{(join ? "on" : "off")} {Argument(channel.Name)}";
+
+	/// <summary>The command that gags <paramref name="channel"/> or ungags it, or null when its package names none.</summary>
+	public static string? GagCommand(CommChannel channel, bool gag) => channel.Source is { } source
+		? Fill(gag ? source.Commands.Gag : source.Commands.Ungag, channel)
+		: $"@channel/gag {Argument(channel.Name)}={(gag ? "yes" : "no")}";
+
+	private static string? Fill(string? command, CommChannel channel) =>
+		command is null ? null : CommSourceCommands.Fill(command, channel);
+
 	/// <summary>Joins <paramref name="channel"/>, or leaves it.</summary>
-	public Task<ApiResult<Answer>> JoinAsync(CommChannel channel, bool join, string? character = null) => channel.Source is { } source
-		? RunAsync(channel, join ? source.Commands.Join : source.Commands.Leave, character)
-		: AnswerAsync(join ? JoinAsync(channel.Name, character) : LeaveAsync(channel.Name, character));
+	public Task<ApiResult<Answer>> JoinAsync(CommChannel channel, bool join, string? character = null) =>
+		RunAsync(channel, JoinCommand(channel, join), character);
 
 	/// <summary>Gags <paramref name="channel"/>, or ungags it.</summary>
-	public Task<ApiResult<Answer>> GagAsync(CommChannel channel, bool gag, string? character = null) => channel.Source is { } source
-		? RunAsync(channel, gag ? source.Commands.Gag : source.Commands.Ungag, character)
-		: AnswerAsync(GagAsync(channel.Name, gag, character));
-
-	private static async Task<ApiResult<Answer>> AnswerAsync(Task<ApiResult<PortalCommandResponse>> command) => await command switch
-	{
-		PortalCommandResponse response => Read(response),
-		ApiFailure failure => failure,
-	};
+	public Task<ApiResult<Answer>> GagAsync(CommChannel channel, bool gag, string? character = null) =>
+		RunAsync(channel, GagCommand(channel, gag), character);
 
 	private static Answer Read(PortalCommandResponse response)
 	{
@@ -41,8 +46,9 @@ public sealed class ChannelBrowserService(GameCommandService commands, ICommHist
 	private async Task<ApiResult<Answer>> RunAsync(CommChannel channel, string? command, string? character)
 	{
 		if (command is null) return new Answer(channel.Joined, channel.Gagged, []);
-		return await commands.RunAsync(CommSourceCommands.Fill(command, channel), character: character) switch
+		return await commands.RunAsync(command, channel.Source is null ? Standing(channel.Name) : null, character) switch
 		{
+			PortalCommandResponse response when channel.Source is null => Read(response),
 			PortalCommandResponse response => await StandingAsync(channel, response.Output, character),
 			ApiFailure failure => failure,
 		};
@@ -57,15 +63,6 @@ public sealed class ChannelBrowserService(GameCommandService commands, ICommHist
 			ApiFailure failure => failure,
 		};
 	}
-
-	private Task<ApiResult<PortalCommandResponse>> JoinAsync(string channel, string? character = null) =>
-		commands.RunAsync($"@channel/on {Argument(channel)}", Standing(channel), character);
-
-	private Task<ApiResult<PortalCommandResponse>> LeaveAsync(string channel, string? character = null) =>
-		commands.RunAsync($"@channel/off {Argument(channel)}", Standing(channel), character);
-
-	private Task<ApiResult<PortalCommandResponse>> GagAsync(string channel, bool gag, string? character = null) =>
-		commands.RunAsync($"@channel/gag {Argument(channel)}={(gag ? "yes" : "no")}", Standing(channel), character);
 
 	/// <summary>
 	/// The character's standing as <c>cstatus()</c> answers it: <c>OFF</c>, or <c>ON</c> followed by its flags
