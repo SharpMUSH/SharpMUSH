@@ -164,6 +164,23 @@ when two sources claim it, `+help` lists the qualified candidates rather than pi
 order. The exception is a game-authored topic — source `game` — which outranks a package's
 outright, so a game can always have the last word on a name.
 
+## Topics kept outside the sources
+
+A package can keep topics somewhere other than a `HELP` tree by filling the `plus-help/pages` slot, which
+holds one package at a time. `plus-help-wiki` fills it with wiki pages. The contribution is a function that
+answers four questions, named by `%0`:
+
+| `%0` | Asks | Answer |
+|---|---|---|
+| `on` | Is the source `%1` read from pages? | `1` or `0` |
+| `list` | Which pages do the sources `%1` have, or only those at the path `%2`? | A record for each: `` <source>:wiki:HELP`<PATH> ``, or `` <source>:locked:HELP`<PATH> `` when the reader may not read it |
+| `text` | What does the record `%1` say? | Markdown |
+| `page` | Which wiki page is the record `%1`? | The page's name, shown at the foot of the topic |
+
+A page replaces the source's own topic at the same path, for every reader: a player who may not read the
+page is told there is no such topic. While `game` is read from pages, `+help/write`, `/delete`, `/restrict`
+and `/unrestrict` are left to the package that fills the slot.
+
 ## Topics the game writes
 
 `+help/write` keeps them on the **Game Help** object, registered as the source `game` — an object

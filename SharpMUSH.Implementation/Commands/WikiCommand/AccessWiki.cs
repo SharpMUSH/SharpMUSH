@@ -63,9 +63,13 @@ public static class AccessWiki
 		switch (result)
 		{
 			case WikiRequirements requirements:
-				var output = ServerLayout.Build(
-					ServerLayout.Section(MarkupText.Plain($"{target.Label} now requires"), Describe(requirements.For(target.Rule))), 78, parser.HouseLook());
-				await notifyService.Notify(executor, output, executor);
+				if (!WikiCommandHelper.Quiet(parser))
+				{
+					var output = ServerLayout.Build(
+						ServerLayout.Section(MarkupText.Plain($"{target.Label} now requires"), Describe(requirements.For(target.Rule))), 78, parser.HouseLook());
+					await notifyService.Notify(executor, output, executor);
+				}
+
 				return MarkupText.Plain(target.Rule.ToString());
 			case Error<string> error:
 				await notifyService.Notify(executor, $"WIKI: {error.Value}", executor);

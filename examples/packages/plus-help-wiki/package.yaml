@@ -1,0 +1,239 @@
+format: "1.36"
+package: plus-help-wiki
+title: "+help files on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Lets +help show wiki pages. The game's own topics become pages staff edit on the wiki, and each system's topics do once its own -help-wiki package is installed."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [help, wiki, docs]
+category: Essentials
+requires_server: ">=1.3.1"
+
+# A topic is a page help:<source>.<topic>, or help:<topic> for the game's own, filed in the plus_help category. Being in the
+# category is what makes a page a +help topic. Filing a page there needs wiki.admin (AINSTALL), since most approved
+# players may edit the wiki and +help is what a game says about itself.
+#
+# This object is privileged because only a holder of wiki.admin may ask what another player can read. The +help
+# librarian is not, and an unprivileged object may not evaluate a privileged one's attributes, so the librarian asks
+# through a global function, helppages(), which answers nobody else.
+depends:
+  - package: plus-help
+    version: ">=1.11"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help/
+      branch: main
+
+contributes:
+  - slot: plus-help/pages
+    object: page_registration
+    attribute: PAGES`WIKI
+
+wiki_collection_name: "+help files"
+wiki_landing_page: "category:plus_help"
+
+objects:
+  - ref: page_registration
+    target: "{{plus-help/librarian}}"
+    attributes:
+      PAGES`WIKI:
+        value: |-
+          helppages(%0,%1,%2)
+        flags: [funsyntax]
+
+  - ref: help_pages
+    type: thing
+    name: Help Pages
+    location: "{{$master_room}}"
+    privilege: admin
+    attributes:
+      DATA: |-
+        Settings.
+      # ---- Settings: +config help ----------------------------------------------
+      DATA`CONFIG:
+        value: |-
+          Whether +help shows wiki pages, for the whole game and for each system.
+        flags: [no_command]
+      DATA`CONFIG`LABEL: |-
+        +help
+      DATA`CONFIG`WIKI: |-
+        1
+      DATA`CONFIG`WIKI`TYPE: |-
+        boolean
+      DATA`CONFIG`WIKI`DEFAULT: |-
+        1
+      DATA`CONFIG`WIKI`LABEL: |-
+        Use wiki pages
+      DATA`CONFIG`WIKI`DESCRIPTION: |-
+        Whether +help shows a topic's wiki page. With no, +help shows only built-in topics. The pages stay on the wiki.
+      DATA`CONFIG`WIKI`EXAMPLE: |-
+        no
+      DATA`CONFIG`BUILTIN: |-
+
+      DATA`CONFIG`BUILTIN`TYPE: |-
+        list
+      DATA`CONFIG`BUILTIN`DEFAULT: |-
+
+      DATA`CONFIG`BUILTIN`CHECK: |-
+        FUN`CONFIG`CHECK`SOURCES
+      DATA`CONFIG`BUILTIN`LABEL: |-
+        Systems without wiki pages
+      DATA`CONFIG`BUILTIN`DESCRIPTION: |-
+        Systems whose built-in topics +help shows even when they have wiki pages. game is the game's own topics.
+      DATA`CONFIG`BUILTIN`EXAMPLE: |-
+        jobs
+      # %0 the list — which of its words name no +help source, or nothing
+      FUN`CONFIG`CHECK`SOURCES:
+        value: |-
+          setq(check_unknown,squish(trim(iter(lcstr(%0),if(member(u({{plus-help/librarian}}/FUN`GET`SOURCES,all),%i0),,%i0)))))[if(words(%q<check_unknown>),No +help source is called [itemize(%q<check_unknown>,%b,or)]. +help/sources lists them.)]
+        flags: [funsyntax]
+
+      # ---- What the librarian asks ---------------------------------------------
+      FUN:
+        value: |-
+          Reads. ASK answers the +help librarian; PAGE turns pages into topics and back.
+        flags: [no_command]
+      INC:
+        value: |-
+          Command steps.
+        flags: [no_command]
+      # Only the librarian may ask: the answers name pages the reader may not read, and %# is whoever set off the
+      # code that asks. %@ is the object that called helppages().
+      # %0 on, list, text or page · %1 and %2 as the plus-help/pages slot describes
+      FUN`HELPPAGES:
+        value: |-
+          if(cand(strmatch(%@,num({{plus-help/librarian}})),member(on list text page,%0)),u(%!/FUN`ASK`[ucstr(%0)],%1,%2),#-1 PERMISSION DENIED)
+        flags: [funsyntax]
+      # %0 a source — whether +help reads it from the wiki
+      FUN`ASK`ON:
+        value: |-
+          cand(v(DATA`CONFIG`WIKI),not(member(lcstr(v(DATA`CONFIG`BUILTIN)),lcstr(%0))))
+        flags: [funsyntax]
+      # %0 every source · %1 a topic's path, HELP`<PATH>, optional — the pages of those on the wiki, as records
+      FUN`ASK`LIST:
+        value: |-
+          setqm(ask_sources,%0,
+          ask_on,trim(squish(iter(%0,if(u(%!/FUN`ASK`ON,%i0),%i0)))))[if(words(%q<ask_on>),trim(squish(iter(if(strlen(%1),iter(%q<ask_on>,u(%!/FUN`PAGE`NAME,%i0,%1)),wikicategory(plus_help)),if(cand(strmatch(%i0,help:*),cor(not(strlen(%1)),u(%!/FUN`PAGE`ISTOPIC,%i0))),u(%!/FUN`PAGE`RECORD,%i0))))))]
+        flags: [funsyntax]
+      # %0 a record — its page's Markdown, in the reader's language when there is a translation; nothing when the
+      # reader may not read it
+      FUN`ASK`TEXT:
+        value: |-
+          if(cand(u(%!/FUN`PAGE`ISTOPIC,setr(ask_page,u(%!/FUN`ASK`PAGE,%0))),wikiaccess(%q<ask_page>,read,%#)),wiki(%q<ask_page>,markdown,get(%#/LOCALE)))
+        flags: [funsyntax]
+      # %0 a record — the page it stands for
+      FUN`ASK`PAGE:
+        value: |-
+          u(%!/FUN`PAGE`NAME,before(%0,:),extract(%0,3,1,:))
+        flags: [funsyntax]
+
+      # ---- Pages and topics ----------------------------------------------------
+      # %0 a page — whether it is published and filed as a +help file
+      FUN`PAGE`ISTOPIC:
+        value: |-
+          member(wiki(%0,categories),plus_help)
+        flags: [funsyntax]
+      # %0 a source · %1 a topic's path, HELP`<PATH> — the page it is kept on
+      FUN`PAGE`NAME:
+        value: |-
+          help:[if(strmatch(%0,game),,%0.)][lcstr(edit(rest(%1,`),`,_))]
+        flags: [funsyntax]
+      # A slug starting with a source's name and a dot is that source's topic; any other is the game's own.
+      # %0 a page, with %q<ask_sources> and %q<ask_on> set — its record, or nothing when its source is not on the wiki
+      FUN`PAGE`RECORD:
+        value: |-
+          setqm(page_slug,after(%0,:),
+          page_source,if(cand(strmatch(%q<page_slug>,?*.?*),member(remove(%q<ask_sources>,game),before(%q<page_slug>,.))),before(%q<page_slug>,.),game),
+          page_topic,if(strmatch(%q<page_source>,game),%q<page_slug>,after(%q<page_slug>,.)))[if(member(%q<ask_on>,%q<page_source>),%q<page_source>:[if(wikiaccess(%0,read,%#),wiki,locked)]:HELP`[ucstr(edit(%q<page_topic>,_,`))])]
+        flags: [funsyntax]
+
+      # ---- +help/write, /delete, /restrict and /unrestrict ---------------------
+      # The librarian leaves these four alone while the game's topics are on the wiki, and answers them otherwise.
+      # Its own parser reads the switch, so a shortened one means the same to both.
+      CMD`SWITCH:
+        value: |-
+          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u({{plus-help/librarian}}/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @assert cand(member(write delete restrict unrestrict,%q<cmd_switch>),not(strlen(%q<cmd_page>)),u(%!/FUN`ASK`ON,game)); @assert permission(%#,wiki.admin)=@include %!/INC`DISPLAY`SAY=Permission denied. Changing +help topics on the wiki needs wiki.admin.,error; @include %!/INC`READ`TOPIC; @assert strlen(%q<help_page>); @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
+        flags: [regexp, cmdsyntax]
+      # %0 the message · %1 ok, warn or error
+      INC`DISPLAY`SAY:
+        value: |-
+          @pemit %#=notice(HELP,%0,%1)
+        flags: [cmdsyntax]
+      INC`DISPLAY`USAGE:
+        value: |-
+          @pemit %#=notice(HELP,Usage: +help/[u({{plus-help/librarian}}/FUN`GET`USAGE,%q<cmd_switch>)],warn)
+        flags: [cmdsyntax]
+      # Reads %q<cmd_rest> as <topic>, or <topic>=<value> for /write and /restrict. Leaves %q<help_topic>, %q<help_value>
+      # and %q<help_page>, which is empty when something was wrong and the player has been told.
+      INC`READ`TOPIC:
+        value: |-
+          think setqm(help_page,,help_pair,member(write restrict,%q<cmd_switch>),help_topic,lcstr(trim(squish(if(%q<help_pair>,before(%q<cmd_rest>,=),%q<cmd_rest>)))),help_value,if(%q<help_pair>,after(%q<cmd_rest>,=))); @assert cand(strlen(%q<help_topic>),cor(not(%q<help_pair>),strlen(trim(%q<help_value>))))=@include %!/INC`DISPLAY`USAGE; @assert cand(regmatch(%q<help_topic>,^\[^*?/#:\]+$),valid(attrname,HELP`[ucstr(edit(%q<help_topic>,%b,`))]))=@include %!/INC`DISPLAY`SAY=A topic name is words of letters%, digits and _ . -,warn; think setq(help_page,help:[edit(%q<help_topic>,%b,_)])
+        flags: [cmdsyntax]
+      # %<command> a wiki command, already escaped, run as the player. God, who can't be forced, has it run here.
+      INC`RUN:
+        value: |-
+          @force/inline if(controls(%!,%#),%#,%!)={%<command>}
+        flags: [cmdsyntax]
+      INC`SWITCH`WRITE:
+        value: |-
+          think setq(page_before,wiki(%q<help_page>,revision)); @assert cor(strmatch(%q<page_before>,#-*),u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki has a page %q<help_page> that is not a +help file. Choose another name%, or file that page in the category plus_help.,warn; @include/nobreak/args %!/INC`RUN=command,if(strmatch(%q<page_before>,#-*),@wiki/create/quiet Help:[escape(capstr(%q<help_topic>))],@wiki/edit/quiet %q<help_page>)=[escape(%q<help_value>)]; @if cand(strmatch(%q<page_before>,#-*),not(strmatch(wiki(%q<help_page>,revision),#-*)))={@include/nobreak/args %!/INC`RUN=command,@wiki/category/quiet %q<help_page>=plus_help}; @assert cand(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),cor(not(strmatch(wiki(%q<help_page>,revision),%q<page_before>)),not(comp(trim(wiki(%q<help_page>,markdown,-),r),trim(%q<help_value>,r)))))=@include %!/INC`DISPLAY`SAY=The wiki did not save %q<help_page>.,error; @include %!/INC`DISPLAY`SAY=Wrote game/%q<help_topic> on the wiki page %q<help_page>.,ok
+        flags: [cmdsyntax]
+      # A topic written before the wiki was used is on the Game Help object, and would show again without its page, so
+      # it goes with it.
+      INC`SWITCH`DELETE:
+        value: |-
+          think setq(help_leaf,{{plus-help/game_help}}/HELP`[ucstr(edit(%q<help_topic>,%b,`))]); @assert cor(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),strlen(get(%q<help_leaf>)))=@include %!/INC`DISPLAY`SAY=No game topic by that name.,warn; @if u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@include/nobreak/args %!/INC`RUN=command,@wiki/delete/quiet %q<help_page>}; @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki did not delete %q<help_page>.,error; think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DISPLAY`SAY=Deleted game/%q<help_topic>.,ok
+        flags: [cmdsyntax]
+      # What a page asks of its readers is permissions, so perm^<permission> is the one lock it can carry. A topic with
+      # no page yet keeps its lock on the Game Help object, which the librarian writes.
+      INC`SWITCH`RESTRICT:
+        value: |-
+          @assert u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`RESTRICT}; @assert regmatch(trim(%q<help_value>),^perm\\^\[a-z0-9_.-\]+$)=@include %!/INC`DISPLAY`SAY=On the wiki a topic asks for a permission: +help/restrict %q<help_topic>=perm^<permission>,warn; think setq(help_scope,after(trim(%q<help_value>),^)); @assert not(strmatch(permission(%#,%q<help_scope>),#-*))=@include %!/INC`DISPLAY`SAY=There is no permission called %q<help_scope>. @permission/list lists them.,warn; @include/nobreak/args %!/INC`RUN=command,@wiki/require/quiet %q<help_page>=read %q<help_scope>; @include %!/INC`DISPLAY`SAY=game/%q<help_topic> is now shown only to players with %q<help_scope>.,ok
+        flags: [cmdsyntax]
+      INC`SWITCH`UNRESTRICT:
+        value: |-
+          @assert u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`UNRESTRICT}; @include/nobreak/args %!/INC`RUN=command,@wiki/require/quiet %q<help_page>=read; @include %!/INC`DISPLAY`SAY=game/%q<help_topic> asks for no permission of its own now.,ok
+        flags: [cmdsyntax]
+
+      STARTUP: |-
+        @function helppages=%!,FUN`HELPPAGES,1,3
+      # Once, so that a game that changes who may edit +help files keeps its choice through upgrades.
+      AINSTALL: |-
+        @trigger %!/STARTUP; @wiki/require category plus_help=edit wiki.admin
+      AUPDATE: |-
+        @trigger %!/STARTUP
+
+locale: en
+
+# Everything below the marker is written from the topics in the plus-help package by tools/HelpWiki:
+#   dotnet run --project tools/HelpWiki -- examples/packages
+wiki:
+  - page: "category:plus_help"
+    title: "+help files"
+    pin: true
+    file: pages/plus_help.md
+  - page: "help:plus-help.wiki"
+    title: "+help on the wiki"
+    categories: [plus_help, plus_help_plus_help]
+    file: pages/wiki.md
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_plus_help"
+    title: "+help"
+    categories: [plus_help]
+    file: wiki/plus_help_plus_help.md
+  - page: "help:plus-help.help"
+    title: "Help"
+    categories: [plus_help, plus_help_plus_help]
+    file: wiki/help.md
+  - page: "help:plus-help.search"
+    title: "Search"
+    categories: [plus_help, plus_help_plus_help]
+    file: wiki/search.md
+  - page: "help:plus-help.sources"
+    title: "Sources"
+    categories: [plus_help, plus_help_plus_help]
+    file: wiki/sources.md
+  # Built in only: index. Its text runs softcode.
+  # Built in only: locks. Its lock is not a permission.
+  # Built in only: write. Its lock is not a permission.

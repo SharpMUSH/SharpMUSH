@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.10.1
+version: 1.11.0
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -35,6 +35,18 @@ slots:
     object: librarian
     attribute: SLOT`SOURCES
     description: "A source of +help topics. The contribution is SRC`<NAME>: <NAME> names the source, and the attribute's value is the object carrying its HELP tree."
+  - name: pages
+    kind: exclusive
+    since: 1.11.0
+    object: librarian
+    attribute: SLOT`PAGES
+    description: >-
+      Topics kept as pages outside the sources' objects. %0 says what is asked. on: whether the source %1 is read from
+      pages. list: the pages of the sources %1, only those at the path %2 when it is given, each as
+      <source>:wiki:HELP`<PATH>, or <source>:locked:HELP`<PATH> when the reader may not read it. text: the Markdown of
+      the record %1. page: the wiki page of the record %1. A page replaces the source's own topic of the same path.
+      +help/write, /delete, /restrict and /unrestrict are left to the package that fills this slot while game is read
+      from pages.
 
 objects:
   - ref: librarian
@@ -121,13 +133,39 @@ objects:
       # empty HELP`HOUSE -- which would otherwise list as a topic named "house" with nothing in it.
       # Missing objects must not turn lattr() error words into phantom topic records.
       #
+      # A topic kept as a page (the pages slot) replaces the source's own topic of the same path, also when the
+      # reader may not read the page: that is how staff hide one.
+      #
       # A topic the reader fails a lock on is never made a record, so every read below — the index,
       # listings, search, a topic, its subtopics — leaves it out without asking again. Each object's
       # failed locks are worked out once, before its topics are walked.
       # %0 a source · %1 "all" for every topic, optional — its topics the reader may read, as records
       FUN`SOURCE`RECORDS:
         value: |-
-          iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(cand(isdbref(%i0),cor(strmatch(%1,all),u(%!/FUN`IS`OBJECTREADABLE,%i0))),[setq(failed_paths,if(strmatch(%1,all),,u(%!/FUN`GET`FAILEDPATHS,%i0)))][iter(lattr(%i0/HELP`**),if(cand(strlen(get(%i1/%i0)),not(u(%!/FUN`IS`UNDERPATHS,rest(%i0,`),%q<failed_paths>))),%0:[num(%i1)]:%i0),%b,%b)]),%b,%b)
+          setqm(source_pages,u(%!/FUN`GET`PAGESOF,%0),
+          page_paths,iter(%q<source_pages>,extract(%i0,3,1,:)),
+          source_records,trim(squish([u(%!/FUN`GET`READABLEPAGES,%q<source_pages>,%1)] [iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(cand(isdbref(%i0),cor(strmatch(%1,all),u(%!/FUN`IS`OBJECTREADABLE,%i0))),[setq(failed_paths,if(strmatch(%1,all),,u(%!/FUN`GET`FAILEDPATHS,%i0)))][iter(lattr(%i0/HELP`**),if(cand(strlen(get(%i1/%i0)),not(member(%q<page_paths>,%i0)),not(u(%!/FUN`IS`UNDERPATHS,rest(%i0,`),%q<failed_paths>))),%0:[num(%i1)]:%i0),%b,%b)]),%b,%b)])))[if(words(%q<source_pages>),sortkey(%!/FUN`RECORD`TOPIC,%q<source_records>),%q<source_records>)]
+        flags: [funsyntax]
+      # What fills the pages slot, asked %0 with %1 and %2, as the slot describes; nothing while it is empty.
+      FUN`PAGES:
+        value: |-
+          if(strlen(v(SLOT`PAGES)),u(v(SLOT`PAGES),%0,%1,%2))
+        flags: [funsyntax]
+      # Every page is listed once per command and kept, behind a "-" so that none is remembered too.
+      # %0 a source — its topics kept as pages, as records, those locked to the reader too
+      FUN`GET`PAGESOF:
+        value: |-
+          if(strlen(v(SLOT`PAGES)),u(%!/FUN`GET`OF,rest(strfirstof(r(all_pages),setr(all_pages,- [u(%!/FUN`PAGES,list,u(%!/FUN`GET`SOURCES,all))]))),%0))
+        flags: [funsyntax]
+      # %0 page records · %1 "all" for every one, optional — the ones the reader may read
+      FUN`GET`READABLEPAGES:
+        value: |-
+          if(strmatch(%1,all),%0,trim(squish(iter(%0,if(u(%!/FUN`IS`PAGERECORD,%i0),%i0),%b,%b))))
+        flags: [funsyntax]
+      # %0 a record — whether its topic is a page the reader may read
+      FUN`IS`PAGERECORD:
+        value: |-
+          strmatch(extract(%0,2,1,:),wiki)
         flags: [funsyntax]
       # %0 "all" for every topic, optional — every topic in the game the reader may read, as records
       FUN`GET`RECORDS:
@@ -152,7 +190,10 @@ objects:
         value: |-
           setqm(named_source,if(strmatch(%0,*/*),before(%0,/)),
           named_path,HELP`[ucstr(edit(last(%0,/),%b,`))],
-          named_objects,strfirstof(%q<named_objects>,u(%!/FUN`GET`SOURCEOBJECTS)))[trim(squish(iter(%q<named_objects>,if(cand(cor(not(strlen(%q<named_source>)),strmatch(before(%i0,:),%q<named_source>)),t(hasattrval(after(%i0,:)/%q<named_path>)),cor(strmatch(%1,all),cand(u(%!/FUN`IS`OBJECTREADABLE,after(%i0,:)),not(u(%!/FUN`IS`UNDERPATHS,rest(%q<named_path>,`),u(%!/FUN`GET`FAILEDPATHS,after(%i0,:))))))),%i0:%q<named_path>),%b,%b)))]
+          named_pages,u(%!/FUN`PAGES,list,u(%!/FUN`GET`SOURCES,all),%q<named_path>),
+          named_pages,if(strlen(%q<named_source>),u(%!/FUN`GET`OF,%q<named_pages>,%q<named_source>),%q<named_pages>),
+          named_page_sources,iter(%q<named_pages>,before(%i0,:)),
+          named_objects,strfirstof(%q<named_objects>,u(%!/FUN`GET`SOURCEOBJECTS)))[trim(squish([u(%!/FUN`GET`READABLEPAGES,%q<named_pages>,%1)] [iter(%q<named_objects>,if(cand(not(member(%q<named_page_sources>,before(%i0,:))),cor(not(strlen(%q<named_source>)),strmatch(before(%i0,:),%q<named_source>)),t(hasattrval(after(%i0,:)/%q<named_path>)),cor(strmatch(%1,all),cand(u(%!/FUN`IS`OBJECTREADABLE,after(%i0,:)),not(u(%!/FUN`IS`UNDERPATHS,rest(%q<named_path>,`),u(%!/FUN`GET`FAILEDPATHS,after(%i0,:))))))),%i0:%q<named_path>),%b,%b)]))]
         flags: [funsyntax]
       # no arguments — every registered source's objects that exist, as <source>:<dbref>, in source order
       FUN`GET`SOURCEOBJECTS:
@@ -183,7 +224,7 @@ objects:
       # %0 a source — whether the reader may read it
       FUN`IS`SOURCEREADABLE:
         value: |-
-          cor(not(words(setr(source_present,iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(isdbref(%i0),%i0),%b,%b)))),t(words(iter(%q<source_present>,if(u(%!/FUN`IS`OBJECTREADABLE,%i0),x),%b,%b))))
+          cor(not(words(setr(source_present,iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(isdbref(%i0),%i0),%b,%b)))),t(words(iter(%q<source_present>,if(u(%!/FUN`IS`OBJECTREADABLE,%i0),x),%b,%b))),words(u(%!/FUN`GET`READABLEPAGES,u(%!/FUN`GET`PAGESOF,%0))))
         flags: [funsyntax]
       # Kept for the command like FUN`IS`OBJECTREADABLE, behind a leading "-" so that none is remembered too.
       # %0 an object — the topic paths below its LOCK tree whose lock the reader fails
@@ -201,7 +242,7 @@ objects:
       FUN`GET`LOCKNAMES:
         value: |-
           setqm(lock_object,extract(%0,2,1,:),
-          lock_path,rest(extract(%0,3,1,:),`))[trim(squish([if(strlen(get(%q<lock_object>/LOCK)),LOCK)] [iter(lattr(%q<lock_object>/LOCK`**),if(cand(strlen(get(%q<lock_object>/%i0)),u(%!/FUN`IS`UNDERPATHS,%q<lock_path>,rest(%i0,`))),%i0),%b,%b)]))]
+          lock_path,rest(extract(%0,3,1,:),`))[if(isdbref(%q<lock_object>),trim(squish([if(strlen(get(%q<lock_object>/LOCK)),LOCK)] [iter(lattr(%q<lock_object>/LOCK`**),if(cand(strlen(get(%q<lock_object>/%i0)),u(%!/FUN`IS`UNDERPATHS,%q<lock_path>,rest(%i0,`))),%i0),%b,%b)])))]
         flags: [funsyntax]
       # A see-also entry naming a topic the reader may not read is left out, so a locked topic's name
       # never reaches them that way either. One that names nothing at all is still shown.
@@ -230,16 +271,16 @@ objects:
       # %0 a record — its body as stored, unevaluated
       FUN`RECORD`BODY:
         value: |-
-          get(extract(%0,2,1,:)/[extract(%0,3,1,:)])
+          if(u(%!/FUN`IS`PAGERECORD,%0),u(%!/FUN`PAGES,text,%0),get(extract(%0,2,1,:)/[extract(%0,3,1,:)]))
         flags: [funsyntax]
-      # Evaluated, for reading. See the header on why u() is right here.
+      # Evaluated, for reading. See the header on why u() is right here. A page's text is shown as written.
       # A body with an escape missing is an authoring mistake like any other, and it stops the
       # expression. Fall back to the stored text so the reader still gets something readable and
       # the author can see what they wrote, rather than the whole topic becoming a #-1.
       # %0 a record — its body, evaluated, or as stored when evaluating it fails
       FUN`RECORD`TEXT:
         value: |-
-          if(strmatch(setr(topic_text,u(extract(%0,2,1,:)/[extract(%0,3,1,:)])),#-1*),u(%!/FUN`RECORD`BODY,%0),%q<topic_text>)
+          if(u(%!/FUN`IS`PAGERECORD,%0),u(%!/FUN`RECORD`BODY,%0),if(strmatch(setr(topic_text,u(extract(%0,2,1,:)/[extract(%0,3,1,:)])),#-1*),u(%!/FUN`RECORD`BODY,%0),%q<topic_text>))
         flags: [funsyntax]
       # %0 a source — the line describing it, from its root attribute
       FUN`SOURCE`DESCRIPTION:
@@ -273,7 +314,7 @@ objects:
       # %0 a record — the topics it points at, as written
       FUN`GET`SEE:
         value: |-
-          get(extract(%0,2,1,:)/SEE`[rest(extract(%0,3,1,:),`)])
+          if(isdbref(extract(%0,2,1,:)),get(extract(%0,2,1,:)/SEE`[rest(extract(%0,3,1,:),`)]))
         flags: [funsyntax]
       # %0 records · %1 a record — the topics it points at that the reader may know of, "|"-separated
       FUN`GET`SEEALSO:
@@ -322,7 +363,8 @@ objects:
       # %0 a source — whether it has one
       FUN`IS`SOURCELIVE:
         value: |-
-          t(words(iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(cand(isdbref(%i0),u(%!/FUN`IS`OBJECTREADABLE,%i0)),[setq(failed_paths,u(%!/FUN`GET`FAILEDPATHS,%i0))][iter(lattr(%i0/HELP`**),if(cand(strlen(get(%i1/%i0)),not(u(%!/FUN`IS`UNDERPATHS,rest(%i0,`),%q<failed_paths>))),x[ibreak(2)]),%b,%b)]),%b,%b)))
+          setqm(source_pages,u(%!/FUN`GET`PAGESOF,%0),
+          page_paths,iter(%q<source_pages>,extract(%i0,3,1,:)))[cor(t(words(u(%!/FUN`GET`READABLEPAGES,%q<source_pages>))),t(words(iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(cand(isdbref(%i0),u(%!/FUN`IS`OBJECTREADABLE,%i0)),[setq(failed_paths,u(%!/FUN`GET`FAILEDPATHS,%i0))][iter(lattr(%i0/HELP`**),if(cand(strlen(get(%i1/%i0)),not(member(%q<page_paths>,%i0)),not(u(%!/FUN`IS`UNDERPATHS,rest(%i0,`),%q<failed_paths>))),x[ibreak(2)]),%b,%b)]),%b,%b))))]
         flags: [funsyntax]
       # What a reader typed, as a topic name: lower case, and a command typed as one ("+scene" or
       # "+scene/join") read as the topic it names, its switch a word of the topic ("scene join").
@@ -481,7 +523,12 @@ objects:
       # %0 records, its own source's at least · %1 a record — the whole topic, titled with its name
       FUN`DISPLAY`TOPIC:
         value: |-
-          box(rendermarkdowncustom(u(%!/FUN`RECORD`TEXT,%1),%!,u(%!/FUN`GET`BODYWIDTH))[u(%!/FUN`DISPLAY`NAV,%0,%1)][u(%!/FUN`DISPLAY`LOCKS,%1)],u(%!/FUN`RECORD`NAME,%1),,u(%!/FUN`GET`FRAME))%r+help/list [u(%!/FUN`RECORD`SOURCE,%1)]
+          box(rendermarkdowncustom(u(%!/FUN`RECORD`TEXT,%1),%!,u(%!/FUN`GET`BODYWIDTH))[u(%!/FUN`DISPLAY`NAV,%0,%1)][u(%!/FUN`DISPLAY`LOCKS,%1)],u(%!/FUN`RECORD`NAME,%1),,u(%!/FUN`GET`FRAME))%r+help/list [u(%!/FUN`RECORD`SOURCE,%1)][if(u(%!/FUN`IS`PAGERECORD,%1),%b·%b[u(%!/FUN`DISPLAY`PAGE,%1)])]
+        flags: [funsyntax]
+      # %0 a page record — the command that shows its page on the wiki, clickable
+      FUN`DISPLAY`PAGE:
+        value: |-
+          setq(page_name,u(%!/FUN`PAGES,page,%0))[cmdlink(@wiki %q<page_name>,@wiki %q<page_name>)]
         flags: [funsyntax]
       # A reader who sees a locked topic passed its lock; the line tells them, and staff checking a
       # topic, who else does.
@@ -507,7 +554,13 @@ objects:
       # to be missing rather than shown a #-1
       FUN`DISPLAY`SOURCES:
         value: |-
-          setq(source_names,u(%!/FUN`GET`SOURCES))[box(u(%!/FUN`DISPLAY`SOURCETABLE,%q<source_names>)%r[rule(Registry)]%r[datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`SOURCES),/delim,%r,/nowrap,1%r2%r4,/priority,1%r2%r1%r1,/grow,%r%r1),[tone(strong,Source)]%r[iter(%q<source_names>,%i0,%b,%r)],[tone(strong,Object)]%r[iter(%q<source_names>,firstof(num(u(%!/FUN`DISPLAY`SOURCEOBJECT,%i0)),-),%b,%r)],[tone(strong,Name)]%r[iter(%q<source_names>,firstof(name(u(%!/FUN`DISPLAY`SOURCEOBJECT,%i0)),object is missing),%b,%r)],>[tone(strong,Topics)]%r[iter(%q<source_names>,words(u(%!/FUN`GET`OF,%0,%i0)),%b,%r)])],Help sources,,u(%!/FUN`GET`FRAME))]%r+help/source <name>=<object>
+          setq(source_names,u(%!/FUN`GET`SOURCES))[box(u(%!/FUN`DISPLAY`SOURCETABLE,%q<source_names>)%r[rule(Registry)]%r[datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`SOURCES),/delim,%r,/nowrap,1%r2%r4,/priority,1%r2%r1%r1,/grow,%r%r1),[tone(strong,Source)]%r[iter(%q<source_names>,%i0,%b,%r)],[tone(strong,Object)]%r[iter(%q<source_names>,firstof(num(u(%!/FUN`DISPLAY`SOURCEOBJECT,%i0)),-),%b,%r)],[tone(strong,Name)]%r[iter(%q<source_names>,firstof(name(u(%!/FUN`DISPLAY`SOURCEOBJECT,%i0)),object is missing),%b,%r)],>[tone(strong,Topics)]%r[iter(%q<source_names>,words(u(%!/FUN`GET`OF,%0,%i0)),%b,%r)])][u(%!/FUN`DISPLAY`WIKISOURCES,%0)],Help sources,,u(%!/FUN`GET`FRAME))]%r+help/source <name>=<object>
+        flags: [funsyntax]
+
+      # %0 every record — the sources with topics on the wiki, under a rule of their own, or nothing when none has
+      FUN`DISPLAY`WIKISOURCES:
+        value: |-
+          if(words(setr(wiki_sources,setunion(iter(%0,if(u(%!/FUN`IS`PAGERECORD,%i0),before(%i0,:)),%b,%b),,%b,keep))),%r[rule(Read from the wiki)]%r[iter(%q<wiki_sources>,cmdlink(%i0,+help/list %i0),%b,%b·%b)])
         flags: [funsyntax]
 
       # ── Markdown rendering ──────────────────────────────────────────────────
@@ -546,13 +599,25 @@ objects:
           if(cand(%2,strmatch(%1,help *)),tone(info,helplink(%0,after(%1,help%b))),%0)
         flags: [funsyntax]
 
+      # A [[Text|help:page]] link in a topic kept as a page. %1 is the page.
+      RENDERMARKUP`WIKILINK:
+        value: |-
+          tone(info,helplink(%0,%1))
+        flags: [funsyntax]
+
       # helplink(<text>, <topic>) — registered globally by STARTUP, so it runs as this librarian for
-      # any caller. It can only ever write a link running "+help <topic>", which is why lending the
-      # librarian's Send_OOB to every caller through it lends nothing more.
-      # %0 the text · %1 a +help topic — a link running +help <topic>
+      # any caller. It can only ever write a link running "+help <topic>" or "@wiki <page>", which only
+      # show something, and so lending the librarian's Send_OOB to every caller lends nothing more.
+      # %0 the text · %1 a +help topic, or a wiki page as <namespace>:<slug> — a link that shows it, as a topic when the page is one
       FUN`LINK`HELP:
         value: |-
-          cmdlink(%0,+help %1)
+          if(regmatch(%1,^\[a-zA-Z\]+:\[^=;%r\]+$),if(cand(strmatch(%1,help:*),words(u(%!/FUN`GET`NAMED,setr(link_topic,u(%!/FUN`GET`PAGETOPIC,lcstr(after(%1,:))))))),cmdlink(%0,+help %q<link_topic>),cmdlink(%0,@wiki %1)),cmdlink(%0,+help %1))
+        flags: [funsyntax]
+      # A page's slug starts with its source and a dot, jobs.jobs_staff; one that names no source is the game's own.
+      # %0 a slug in the help namespace — the topic it is, <source>/<topic>
+      FUN`GET`PAGETOPIC:
+        value: |-
+          if(cand(strmatch(%0,?*.?*),strlen(u(%!/FUN`SOURCE`ITEM,before(%0,.)))),before(%0,.)/[edit(after(%0,.),_,%b)],game/[edit(%0,_,%b)])
         flags: [funsyntax]
       AINSTALL: |-
         @trigger %!/STARTUP
@@ -647,12 +712,13 @@ objects:
           $(?s)^\+help\s+(?<q>.*?)\s*$:@include/args %!/INC`DO`SHOW=query,%<q>,page,1
         flags: [regexp, cmdsyntax]
       # Every switch comes through here, named in full or by any beginning only it has (/l is /list),
-      # and runs its INC`SWITCH leaf with %q<cmd_rest>, whatever followed the switch. Matching every switch in
+      # and runs its INC`SWITCH leaf with %q<cmd_rest>, whatever followed the switch. While the game's topics are kept
+      # as pages, the package that fills the pages slot has a command of its own for the switches that write them. Matching every switch in
       # one pattern is what lets a mistyped one answer rather than fall through to Huh?. A page is a
       # last switch of digits: +help/list/2, and +help/2 <topic> for a topic several match.
       CMD`SWITCH:
         value: |-
-          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u(%!/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @break cand(strlen(%q<cmd_page>),not(strlen(%q<cmd_typed>)))={@assert u(%!/FUN`IS`PAGE,%q<cmd_page>)=@pemit %#=notice(HELP,Usage: +help%[/<page>%] <topic>,warn); @include/args %!/INC`DO`SHOW=query,%q<cmd_rest>,page,%q<cmd_page>}; @assert strlen(%q<cmd_switch>)=@include %!/INC`DISPLAY`BADSWITCH; @assert cor(not(strlen(%q<cmd_page>)),u(%!/FUN`IS`PAGED,%q<cmd_switch>))=@include %!/INC`DISPLAY`WARN=+help/%q<cmd_switch> takes no page number.; @assert u(%!/FUN`IS`PAGE,setr(cmd_page,strfirstof(%q<cmd_page>,1)))=@include %!/INC`DISPLAY`USAGE; @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
+          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u(%!/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @break cand(strlen(%q<cmd_page>),not(strlen(%q<cmd_typed>)))={@assert u(%!/FUN`IS`PAGE,%q<cmd_page>)=@pemit %#=notice(HELP,Usage: +help%[/<page>%] <topic>,warn); @include/args %!/INC`DO`SHOW=query,%q<cmd_rest>,page,%q<cmd_page>}; @assert strlen(%q<cmd_switch>)=@include %!/INC`DISPLAY`BADSWITCH; @assert cor(not(strlen(%q<cmd_page>)),u(%!/FUN`IS`PAGED,%q<cmd_switch>))=@include %!/INC`DISPLAY`WARN=+help/%q<cmd_switch> takes no page number.; @assert u(%!/FUN`IS`PAGE,setr(cmd_page,strfirstof(%q<cmd_page>,1)))=@include %!/INC`DISPLAY`USAGE; @break cand(member(write delete restrict unrestrict,%q<cmd_switch>),u(%!/FUN`PAGES,on,game)); @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
         flags: [regexp, cmdsyntax]
       # %0 the switches as typed, %1 what followed them: sets cmd_typed (the switches without the page),
       # cmd_rest, cmd_page (the page they end with, or nothing) and cmd_switch (the switch they name).

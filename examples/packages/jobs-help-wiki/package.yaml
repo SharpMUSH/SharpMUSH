@@ -1,0 +1,70 @@
+format: "1.36"
+package: jobs-help-wiki
+title: "Jobs: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Jobs topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [jobs, help, wiki]
+category: Staff
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the jobs package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: jobs
+    version: ">=1.23"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/jobs/
+      branch: main
+  - package: jobs-help
+    version: ">=1.2"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/jobs-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_jobs"
+    title: "Jobs"
+    categories: [plus_help]
+    file: wiki/plus_help_jobs.md
+  - page: "help:jobs.buckets"
+    title: "Buckets"
+    categories: [plus_help, plus_help_jobs]
+    file: wiki/buckets.md
+  - page: "help:jobs.jobs"
+    title: "Jobs"
+    categories: [plus_help, plus_help_jobs]
+    file: wiki/jobs.md
+  - page: "help:jobs.jobs_api"
+    title: "Jobs api"
+    categories: [plus_help, plus_help_jobs]
+    file: wiki/jobs_api.md
+  - page: "help:jobs.jobs_format"
+    title: "Jobs format"
+    categories: [plus_help, plus_help_jobs]
+    file: wiki/jobs_format.md
+  - page: "help:jobs.request"
+    title: "Request"
+    categories: [plus_help, plus_help_jobs]
+    file: wiki/request.md
+  # Built in only: jobs audit. Its lock is not a permission.
+  # Built in only: jobs checklist. Its lock is not a permission.
+  # Built in only: jobs commands. Its lock is not a permission.
+  # Built in only: jobs hooks. Its lock is not a permission.
+  # Built in only: jobs roles. Its lock is not a permission.
+  # Built in only: jobs staff. Its lock is not a permission.

@@ -646,6 +646,7 @@ public partial class PackageInstallService
 			Kind: manifest.Kind, PastMaximum: pastMaximum, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
 			Commands = run.Commands,
@@ -679,6 +680,7 @@ public partial class PackageInstallService
 			manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			WikiLandingPage = run.WikiLandingPage,
 			ReadmePictures = NullIfEmpty(run.Request.ReadmePictures ?? []),
 			Preferences = manifest.Preferences,
@@ -821,6 +823,7 @@ public partial class PackageInstallService
 			Kind: manifest.Kind, PastMaximum: PastMaximum(manifest, notes), Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
@@ -837,6 +840,7 @@ public partial class PackageInstallService
 			manifest.Version.ToString(), [], [], [], Readme: request.Readme, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			ReadmePictures = NullIfEmpty(request.ReadmePictures ?? []),
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),

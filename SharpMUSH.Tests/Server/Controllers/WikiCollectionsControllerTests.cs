@@ -76,6 +76,26 @@ public class WikiCollectionsControllerTests
 	}
 
 	[Test]
+	public async Task PagesOfAPackageThatNamesAnotherCollectionAreListedInThatCollection()
+	{
+		var (controller, wiki, packages) = Build();
+		var host = (await wiki.CreateAsync("Reading help", "Text", "#1")).Expect<WikiPage>();
+		var guest = (await wiki.CreateAsync("Jobs", "Text", "#1")).Expect<WikiPage>();
+		packages.GetAllPackageWikiPagesAsync().Returns(Task.FromResult<IReadOnlyList<PackageWikiPageRecord>>(
+			[Own(host, "help-pages"), Own(guest, "jobs-pages")]));
+		packages.GetInstalledPackagesAsync().Returns(Task.FromResult<IReadOnlyList<InstalledPackageRecord>>(
+			[Installed("help-pages", "+help files"), Installed("jobs-pages", null) with { WikiCollection = "help-pages" }]));
+
+		var home = Value<WikiNavigationDto>(await controller.Navigation());
+		var collection = home.Collections.Single();
+		await Assert.That(collection.Id).IsEqualTo("package:help-pages");
+		await Assert.That(collection.Name).IsEqualTo("+help files");
+		await Assert.That(collection.Pages).IsEqualTo(2);
+		var rows = Value<List<WikiPageSummaryDto>>(await controller.Pages("package:help-pages"));
+		await Assert.That(rows.Select(row => row.CollectionName).Distinct().Single()).IsEqualTo("+help files");
+	}
+
+	[Test]
 	public async Task InstalledDisplayNameDoesNotRevealAHiddenOnlyCollection()
 	{
 		var (controller, wiki, packages) = Build();

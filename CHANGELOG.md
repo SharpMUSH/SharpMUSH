@@ -11,6 +11,13 @@ Two version numbers matter:
 
 ### Added
 
+- `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you want
+  on the wiki: `jobs-help-wiki` and `scene-help-wiki` are bundled. The pages are in the wiki category "+help files", where
+  staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no` goes back to the built-in topics,
+  and `+config/add help/builtin=jobs` does so for one system.
+- A package's wiki pages can be listed in the collection of a package it depends on, with `wiki_collection` in its manifest
+  (package format 1.36).
+- `/quiet` leaves out the "done" line of `@wiki/edit`, `/append`, `/delete` and `/require` too.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

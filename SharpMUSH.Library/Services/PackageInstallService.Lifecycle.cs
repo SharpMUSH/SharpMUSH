@@ -531,6 +531,7 @@ public partial class PackageInstallService
 			PastMaximum = snapshot.PastMaximum,
 			Plugins = snapshot.Plugins,
 			WikiCollectionName = snapshot.WikiCollectionName,
+			WikiCollection = snapshot.WikiCollection,
 			WikiLandingPage = landing,
 			Preferences = snapshot.Preferences,
 			Commands = commands,

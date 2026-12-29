@@ -157,13 +157,14 @@ public class BundledPackagesTests
 
 	/// <summary>
 	/// A package does not depend on +help or +config: a bridge joins them, so a game without either still runs it.
-	/// plus-config keeps its own topics in +help, and wiki-reader's whole job is putting the wiki into +help.
+	/// plus-config keeps its own topics in +help, and wiki-reader's whole job is putting the wiki into +help;
+	/// plus-help-wiki's is keeping +help's topics on the wiki.
 	/// A bridge joins at least two packages, which is what it waits for; a tile map package waits for the World map alone.
 	/// </summary>
 	[Test]
 	public async Task OnlyBridges_DependOnHelpOrConfig()
 	{
-		string[] exempt = ["plus-config", "wiki-reader"];
+		string[] exempt = ["plus-config", "wiki-reader", "plus-help-wiki"];
 		foreach (var descriptor in BundledPackages.All.Where(d => !exempt.Contains(d.PackageId)))
 		{
 			var dependencies = BundledPackages.Dependencies(descriptor.PackageId, _manifests).ToList();
