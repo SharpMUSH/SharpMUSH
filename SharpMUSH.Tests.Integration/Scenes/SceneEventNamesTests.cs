@@ -113,7 +113,7 @@ public class SceneEventNamesTests
 		{
 			($"+event/titles {id}={title}Two", $"{title}Two"), ($"+scenes/pitches {id}=A new pitch", "Pitch set for scene"),
 			($"+event/limits {id}=5", "5"), ($"+events/policies {id}=open", "open"), ($"+event/invites {id}={other.Name}", other.Name),
-			("+event/logs", "waves at the crowd."), ("+event/recall", "waves at the crowd."), ("+scene/type", "ic"), ("+event/types ic", "ic"),
+			("+event/logs", "waves at the crowd."), ("+event/recall", "waves at the crowd."), ("+scene/type", "layout.admin"), ("+event/types ic", "layout.admin"),
 			("+event/tags", "+scene/tag <id>"), ("+events/policies", "+scene/policy"), ("+event/dances", "+scene has no /dances switch."),
 			("+event/rooms", "room"), ("+scenes/highlights", "HIGHLIGHTS"),
 		})

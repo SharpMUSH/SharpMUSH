@@ -115,6 +115,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
+  everyone.
 - The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
   commands run in between, and the last finished list is shown until the next one is ready.
 - The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a

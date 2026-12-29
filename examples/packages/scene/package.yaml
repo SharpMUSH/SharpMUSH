@@ -422,7 +422,7 @@ objects:
       FUN`HIDDEN: |-
         setunion(setinter(get(%0/SCENE`HIDE`%1),scenetype()),squish(iter(scenetype(),if(cand(member(scenetype(%i0,hidden),%1),not(member(get(%0/SCENE`SHOW`%1),%i0))),%i0))))
       FUN`HIDDEN`NOW: |-
-        iter(get(%!/DATA`CONTEXTS),While %i0: [if(words(setr(hidden_types,u(%!/FUN`HIDDEN,%0,%i0))),[itemize(%q<hidden_types>)] hidden.,every pose type shows.)],,%r)%r+scene/hide <type> hides one and +scene/show <type> shows one again; add =reading or =playing for only one of them.
+        iter(get(%!/DATA`CONTEXTS),While %i0: [if(words(setr(hidden_types,u(%!/FUN`HIDDEN,%0,%i0))),[itemize(%q<hidden_types>)] hidden.,every pose type shows.)],,%r)%rThe types are [itemize(scenetype())].%r+scene/hide <type> hides one and +scene/show <type> shows one again; add =reading or =playing for only one of them.
       # %0's value for field %1, as JSON. scenetype(<key>,check,<json>) refuses anything that does not fit the field.
       FUN`TYPE`VALUE: |-
         switch(%0,hidden,switch(lcstr(%1),read*,json(string,reading),play*,json(string,playing),u(%!/FUN`DETAIL`BOOL,%1)),order,if(isint(%1),%1,json(string,%1)),json(string,%1))
@@ -435,7 +435,7 @@ objects:
       DATA`DENY`CONTEXT: |-
         Say where: =reading or =playing, or leave it off for both.
       DATA`DENY`TYPES: |-
-        Changing pose types needs the layout.admin permission.
+        This needs the layout.admin permission. +scene/hide lists the types you can hide.
       DATA`TYPE`FIELDS: |-
         label presentation tone icon hidden order
       # ---- command palette (help palette entries) --------------------------------
@@ -515,11 +515,11 @@ objects:
 
       CMD`TYPES:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/types?$: @assert words(scenetype())=@pemit %#=notice(SCENE,No pose types are defined.,warn); @pemit %#=u(%!/FUN`TYPES`TABLE)
+          $(?is)^\+(?\:scene|event)s?/types?$: @assert permission(%#,layout.admin)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`TYPES),error); @assert words(scenetype())=@pemit %#=notice(SCENE,No pose types are defined.,warn); @pemit %#=u(%!/FUN`TYPES`TABLE)
         flags: [REGEXP]
       CMD`TYPE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/types? +(.+)$: think setq(type_key,lcstr(trim(%1))); @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. +scene/types lists them.,warn); @pemit %#=u(%!/FUN`TYPE`CARD,%q<type_key>)
+          $(?is)^\+(?\:scene|event)s?/types? +(.+)$: @assert permission(%#,layout.admin)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`TYPES),error); think setq(type_key,lcstr(trim(%1))); @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. +scene/types lists them.,warn); @pemit %#=u(%!/FUN`TYPE`CARD,%q<type_key>)
         flags: [REGEXP]
       CMD`TYPE`ADD:
         value: |-
@@ -538,11 +538,11 @@ objects:
       # reader, as SCENE`HIDE`<CONTEXT> and SCENE`SHOW`<CONTEXT>, so the portal's Display menus read the same choices.
       CMD`TYPE`HIDE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/hi(?\:d(?\:e)?)?(?\: +([^=]*)(?\:=(.*))?)?$: think setq(type_key,lcstr(trim(%1)))[setq(type_where,u(%!/FUN`CONTEXTS,%2))]; @assert strlen(%q<type_key>)=@pemit %#=notice(SCENE,u(%!/FUN`HIDDEN`NOW,%#)); @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. +scene/types lists them.,warn); @assert strlen(%q<type_where>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`CONTEXT),warn); @dolist/inline %q<type_where>={&SCENE`HIDE`## %#=setunion(get(%#/SCENE`HIDE`##),%q<type_key>); &SCENE`SHOW`## %#=setdiff(get(%#/SCENE`SHOW`##),%q<type_key>)}; @assert not(words(iter(%q<type_where>,if(member(get(%#/SCENE`HIDE`%i0),%q<type_key>),,%i0))))=@pemit %#=notice(SCENE,Your choice could not be saved on your character.,warn); @pemit %#=notice(SCENE,scenetype(%q<type_key>,label) lines are hidden while [itemize(%q<type_where>)]. +scene/show %q<type_key> shows them again.,ok)
+          $(?is)^\+(?\:scene|event)s?/hi(?\:d(?\:e)?)?(?\: +([^=]*)(?\:=(.*))?)?$: think setq(type_key,lcstr(trim(%1)))[setq(type_where,u(%!/FUN`CONTEXTS,%2))]; @assert strlen(%q<type_key>)=@pemit %#=notice(SCENE,u(%!/FUN`HIDDEN`NOW,%#)); @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. The types are [itemize(scenetype())].,warn); @assert strlen(%q<type_where>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`CONTEXT),warn); @dolist/inline %q<type_where>={&SCENE`HIDE`## %#=setunion(get(%#/SCENE`HIDE`##),%q<type_key>); &SCENE`SHOW`## %#=setdiff(get(%#/SCENE`SHOW`##),%q<type_key>)}; @assert not(words(iter(%q<type_where>,if(member(get(%#/SCENE`HIDE`%i0),%q<type_key>),,%i0))))=@pemit %#=notice(SCENE,Your choice could not be saved on your character.,warn); @pemit %#=notice(SCENE,scenetype(%q<type_key>,label) lines are hidden while [itemize(%q<type_where>)]. +scene/show %q<type_key> shows them again.,ok)
         flags: [REGEXP]
       CMD`TYPE`SHOW:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/sh(?\:o(?\:w)?)? +([^=]+)(?\:=(.*))?$: think setq(type_key,lcstr(trim(%1)))[setq(type_where,u(%!/FUN`CONTEXTS,%2))]; @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. +scene/types lists them.,warn); @assert strlen(%q<type_where>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`CONTEXT),warn); @dolist/inline %q<type_where>={&SCENE`SHOW`## %#=setunion(get(%#/SCENE`SHOW`##),%q<type_key>); &SCENE`HIDE`## %#=setdiff(get(%#/SCENE`HIDE`##),%q<type_key>)}; @assert not(words(iter(%q<type_where>,if(member(get(%#/SCENE`SHOW`%i0),%q<type_key>),,%i0))))=@pemit %#=notice(SCENE,Your choice could not be saved on your character.,warn); @pemit %#=notice(SCENE,scenetype(%q<type_key>,label) lines show while [itemize(%q<type_where>)].,ok)
+          $(?is)^\+(?\:scene|event)s?/sh(?\:o(?\:w)?)? +([^=]+)(?\:=(.*))?$: think setq(type_key,lcstr(trim(%1)))[setq(type_where,u(%!/FUN`CONTEXTS,%2))]; @assert member(scenetype(),%q<type_key>)=@pemit %#=notice(SCENE,No pose type called %q<type_key>. The types are [itemize(scenetype())].,warn); @assert strlen(%q<type_where>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`CONTEXT),warn); @dolist/inline %q<type_where>={&SCENE`SHOW`## %#=setunion(get(%#/SCENE`SHOW`##),%q<type_key>); &SCENE`HIDE`## %#=setdiff(get(%#/SCENE`HIDE`##),%q<type_key>)}; @assert not(words(iter(%q<type_where>,if(member(get(%#/SCENE`SHOW`%i0),%q<type_key>),,%i0))))=@pemit %#=notice(SCENE,Your choice could not be saved on your character.,warn); @pemit %#=notice(SCENE,scenetype(%q<type_key>,label) lines show while [itemize(%q<type_where>)].,ok)
         flags: [REGEXP]
 
       # ---- slots ------------------------------------------------------------------
@@ -1774,9 +1774,9 @@ objects:
       DATA`USAGE`TITLE: |-
         +scene/title [<id>=]<text>
       DATA`USAGE`TYPE: |-
-        +scene/type <type>; staff also +scene/type/add <type>=<name>, +scene/type/set <type>/<field>=<value> and +scene/type/remove <type>
+        staff: +scene/type <type>, +scene/type/add <type>=<name>, +scene/type/set <type>/<field>=<value> and +scene/type/remove <type>
       DATA`USAGE`TYPES: |-
-        +scene/types
+        staff: +scene/types
       DATA`USAGE`UNDO: |-
         +scene/undo <pose>
       DATA`USAGE`UNMARK: |-
@@ -2092,10 +2092,8 @@ objects:
 
         Out-of-character lines start hidden while reading and shown while playing.
 
-        - `+scene/types` — every type, what it looks like, and where you hide it
-        - `+scene/type <type>` — one type in full
         - `+scene/hide <type>` — leave that type out in both places; a note under the recall or log
-          says how many lines it left out. `+scene/hide` on its own lists what you hide
+          says how many lines it left out. `+scene/hide` on its own lists the types and what you hide
         - `+scene/hide <type>=reading` or `=playing` — only there
         - `+scene/show <type>` — put it back in both places; `=reading` or `=playing` for only one
 
@@ -2117,8 +2115,10 @@ objects:
 
         ## Changing types
 
-        Staff holding the `layout.admin` permission can add and change types:
+        Staff holding the `layout.admin` permission can list, add and change types:
 
+        - `+scene/types` — every type, what it looks like, and where you hide it
+        - `+scene/type <type>` — one type in full
         - `+scene/type/add <type>=<name>` — a new type, named for people. The type is 1 to 32 letters,
           digits, `-` and `_`
         - `+scene/type/set <type>/<field>=<value>` — one field:
