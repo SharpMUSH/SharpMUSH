@@ -5806,6 +5806,12 @@
         "lookup": "json_fill fill examples",
         "heading": "Fill examples",
         "aliases": []
+      },
+      {
+        "id": "optional-members",
+        "lookup": "json_fill optional members",
+        "heading": "Optional members",
+        "aliases": []
       }
     ],
     "file": "json-fill-function.md",
@@ -5828,6 +5834,24 @@
     ],
     "file": "json-function.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "json-get-function",
+    "lookup": "json_get()",
+    "title": "json_get()",
+    "aliases": [
+      "json_get"
+    ],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "json_get() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "json-get-function.md",
+    "since": "unreleased"
   },
   {
     "id": "json-graph-components-function",
@@ -5930,6 +5954,24 @@
     ],
     "file": "json-map-function.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "json-merge-function",
+    "lookup": "json_merge()",
+    "title": "json_merge()",
+    "aliases": [
+      "json_merge"
+    ],
+    "sections": [
+      {
+        "id": "examples",
+        "lookup": "json_merge() examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "json-merge-function.md",
+    "since": "unreleased"
   },
   {
     "id": "json-mod-function",
