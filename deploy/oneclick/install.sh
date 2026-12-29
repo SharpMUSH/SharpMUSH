@@ -408,6 +408,14 @@ EOF
 	systemctl enable --now sharpmush-guard.timer
 }
 
+# Half of this machine's memory for the game server, and at least 1 GB. An answer already given stays.
+server_memory() {
+	local half
+	[ -z "${SHARPMUSH_SERVER_MEMORY:-}" ] || return 0
+	half=$(awk '/^MemTotal:/ { print int($2 / 2048) }' /proc/meminfo)
+	SHARPMUSH_SERVER_MEMORY=$((half > 1024 ? half : 1024))m
+}
+
 write_env() {
 	local env=$SHARPMUSH_DIR/.env profiles=''
 	[ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ] && profiles=cloudflare
@@ -425,6 +433,7 @@ SHARPMUSH_TELNET_BIND=${SHARPMUSH_TELNET_BIND}
 SHARPMUSH_TELNET_HOST=${SHARPMUSH_TELNET_HOST:-}
 SHARPMUSH_TELNET_TLS_HOST=${SHARPMUSH_TELNET_TLS_HOST}
 SHARPMUSH_IMAGE_TAG=${SHARPMUSH_IMAGE_TAG:-$DEFAULT_IMAGE_TAG}
+SHARPMUSH_SERVER_MEMORY=${SHARPMUSH_SERVER_MEMORY}
 SHARPMUSH_DIR=${SHARPMUSH_DIR}
 SHARPMUSH_UPDATE_AGENT_TOKEN=${SHARPMUSH_UPDATE_AGENT_TOKEN:-$(openssl rand -hex 32)}
 SHARPMUSH_GUARD=${SHARPMUSH_GUARD:-on}
@@ -543,6 +552,7 @@ configure() {
 
 	telnet_tls
 	arm_guard
+	server_memory
 	write_env
 	write_summary
 	log "Starting SharpMUSH"

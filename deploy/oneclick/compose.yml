@@ -39,8 +39,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    mem_limit: 256m
-    cpus: 0.5
+    mem_limit: 512m
+    cpus: 1.0
     restart: unless-stopped
     logging: *default-logging
 
@@ -127,8 +127,9 @@ services:
         condition: service_started
     networks:
       - sharpmush-net
-    mem_limit: 768m
-    cpus: 1.5
+    # The most memory the server may use; .NET keeps its heap under three quarters of it. Docker kills the
+    # server at this limit however much the host has free. No CPU limit: the server may use every core.
+    mem_limit: ${SHARPMUSH_SERVER_MEMORY:-1536m}
     restart: unless-stopped
     logging: *default-logging
 
@@ -156,8 +157,8 @@ services:
     networks:
       sharpmush-net:
         ipv4_address: *caddy-ip
-    mem_limit: 128m
-    cpus: 0.5
+    mem_limit: 512m
+    cpus: 1.0
     restart: unless-stopped
     logging: *default-logging
 
