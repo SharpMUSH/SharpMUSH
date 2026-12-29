@@ -312,6 +312,8 @@ public class PermissionService(
 		// an ancestor's.
 		if (attribute.Length == 1 && leaf.Contains('`') && mediator?.Value is { } send)
 		{
+			// Read around the attribute service, so memo() is not told what it found.
+			ParserInterfaces.AttributeReadLog.Untracked();
 			var chain = await send.CreateStream(new GetAttributeQuery(target.Object().DBRef,
 				leaf.ToUpperInvariant().Split('`'))).ToListAsync();
 			if (chain.Any(level => level.IsWizardDark()) && !viewer.IsGod()) return false;

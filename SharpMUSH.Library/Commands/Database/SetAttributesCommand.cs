@@ -13,7 +13,7 @@ namespace SharpMUSH.Library.Commands.Database;
 /// which is what the PennMUSH importer does. The keys are the union of those each write would clear
 /// alone, so the batch is invalidated once rather than once per attribute.
 /// </remarks>
-public record SetAttributesCommand(DBRef DBRef, IReadOnlyList<AttributeWrite> Attributes) : ICommand<bool>, ICacheInvalidating
+public record SetAttributesCommand(DBRef DBRef, IReadOnlyList<AttributeWrite> Attributes) : ICommand<bool>, IPartialObjectWrite
 {
 	public string[] CacheKeys =>
 	[
@@ -21,6 +21,8 @@ public record SetAttributesCommand(DBRef DBRef, IReadOnlyList<AttributeWrite> At
 			.SelectMany(write => Definitions.CacheKeys.AttributesTouchedBy(DBRef, write.Path))
 			.Distinct(StringComparer.Ordinal)
 	];
+
+	public bool ChangesObject(int number) => Attributes.Any(write => Definitions.CacheKeys.WritesAliases(write.Path));
 
 	public string[] CacheTags => Definitions.CacheKeys.AttributeWriteTags(DBRef, Attributes.Select(write => write.Path));
 }

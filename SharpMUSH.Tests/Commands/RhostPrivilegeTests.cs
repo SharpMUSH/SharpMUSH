@@ -40,6 +40,7 @@ public class RhostPrivilegeTests : ServerTestBase
 	public async Task HideRolesHidesAWizardsRolesFromLowerRanks()
 	{
 		await Assert.That(await EvalAs(_mortal.DbRef, $"flags({Wizard})")).Contains("W");
+		await Cmd($"@permission/allow {Mortal}={PortalPermission.PlayersView}");
 		await Assert.That(await EvalAs(_mortal.DbRef, $"roles({Wizard})")).Contains("wizard");
 
 		await Cmd($"@permission/allow {Wizard}={PortalPermission.HideRoles}");

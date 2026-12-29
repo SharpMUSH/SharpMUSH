@@ -115,10 +115,20 @@ public partial class Functions
 
 				// Evaluate the lock: does victim pass the lock expression?
 				if (!await PermissionService.CanLocate(executor, victim)) return PermissionRefusal.Locate(victimName).Return;
-				var passes = await LockService.Evaluate(expression, executor, victim);
-				return new CallState(passes ? "1" : "0");
+				return await TryLockAsync(executor, executor, victim, expression);
 			});
 	}
+
+	/// <summary>
+	/// 1 when <paramref name="victim"/> passes <paramref name="key"/> on <paramref name="gated"/>, else 0; refused when the key asks
+	/// for a role or permission of a victim whose roles <paramref name="executor"/> may not see.
+	/// </summary>
+	private async ValueTask<CallState> TryLockAsync(AnySharpObject executor, AnySharpObject gated, AnySharpObject victim, string key)
+		=> await LockQuestion.AskAsync(PermissionService, executor, victim, () => LockService.Evaluate(key, gated, victim)) switch
+		{
+			PermissionRefusal refusal => refusal.Return,
+			bool passes => new CallState(passes ? "1" : "0"),
+		};
 
 	/// <remarks>
 	/// With a key, <c>fun_lock</c> is <c>do_lock</c> on the object half of argument 0 with the type half
@@ -148,7 +158,7 @@ public partial class Functions
 			var victimName = parser.CurrentState.ArgumentList[1].Message.ToPlainText();
 			return await LocateService.Locate(parser, executor, executor, victimName, LocateFlags.All) switch
 			{
-				AnySharpObject victim => new CallState(resolved is null || await LockService.Evaluate(resolved.Data.LockString, target, victim) ? "1" : "0"),
+				AnySharpObject victim => resolved is null ? new CallState("1") : await TryLockAsync(executor, target, victim, resolved.Data.LockString),
 				var missing => new CallState(LocateFailure(missing))
 			};
 		});
@@ -245,7 +255,11 @@ public partial class Functions
 		foreach (var reference in references)
 		{
 			if (await LocateService.Locate(parser, executor, executor, reference.Trim(), LocateFlags.All) is not AnySharpObject victim || !await PermissionService.CanLocate(executor, victim)) continue;
-			if (await LockService.Evaluate(expression, executor, victim)) results.Add($"#{victim.Object().DBRef.Number}");
+			switch (await LockQuestion.AskAsync(PermissionService, executor, victim, () => LockService.Evaluate(expression, executor, victim)))
+			{
+				case PermissionRefusal refusal: return refusal.Return;
+				case true: results.Add($"#{victim.Object().DBRef.Number}"); break;
+			}
 		}
 		return new CallState(string.Join(delimiter, results));
 	}

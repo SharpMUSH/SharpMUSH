@@ -1445,6 +1445,8 @@ public class WikiCommandTests
 		await Assert.That(await AsPlayerAsync(player.DbRef, $"wikiaccess({slug}, read)")).IsEqualTo("1");
 		await Assert.That(await AsPlayerAsync(god, $"wikiaccess({slug}, edit, *{player.Name})")).IsEqualTo("0");
 		await Assert.That(await AsPlayerAsync(god, $"wikiaccess({slug}, edit)")).IsEqualTo("1");
+		await Assert.That(await AsPlayerAsync(player.DbRef, $"wikiaccess({slug}, read, #-1)")).IsEqualTo("1");
+		await Assert.That(await AsPlayerAsync(player.DbRef, $"wikiaccess({slug}, edit, #-1)")).IsEqualTo("0");
 
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain($"@wiki/access {slug}=*{player.Name}"));
 		await ExpectNotify(god, $"category {category} requires media.admin");
@@ -1618,6 +1620,8 @@ public class WikiCommandTests
 		await Parser.CommandParse(reader.Handle, ConnectionService, MarkupText.Plain($"@wiki/public {slug}"));
 		await ExpectNotify(reader.DbRef, "WIKI: Permission denied. Only a lead of the page makes it public.");
 		await Assert.That(await AsPlayerAsync(outsider.DbRef, $"wikiaccess({slug}, read)")).IsEqualTo("#-1 NO SUCH WIKI PAGE");
+
+		await Assert.That(await AsPlayerAsync(lead.DbRef, $"wikiaccess({slug}, read, #-1)")).IsEqualTo("0");
 
 		await Parser.CommandParse(lead.Handle, ConnectionService, MarkupText.Plain($"@wiki/public {slug}"));
 		await ExpectNotify(lead.DbRef, $"WIKI: '{title}' is public now: it has no members.");

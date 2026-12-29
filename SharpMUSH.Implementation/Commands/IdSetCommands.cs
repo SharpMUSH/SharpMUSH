@@ -65,10 +65,16 @@ public partial class Commands
 			});
 	}
 
-	/// <summary>An object as <c>examine</c> heads it: its name, with the dbref and flags where <paramref name="viewer"/> may see them.</summary>
-	private async ValueTask<MString> IdSetObjectAsync(AnySharpObject viewer, AnySharpObject shown)
-		=> await MessageFormatting.UnparseObjectMStringAsync(PermissionService, viewer, shown, ConnectionService,
-			await new NameFormatter(AttributeService, Configuration).UnparseNameAsync(shown, MonikerPlace.Unparse));
+	/// <summary>
+	/// An object as <c>examine</c> heads it: its name, with the dbref and flags where <paramref name="viewer"/> may see them.
+	/// An object destroyed in the meantime is its name alone.
+	/// </summary>
+	private async ValueTask<MString> IdSetObjectAsync(IMUSHCodeParser parser, AnySharpObject viewer, AnySharpObject shown)
+		=> await IdSets.WhileItExistsAsync(parser, shown, async found => await MessageFormatting.UnparseObjectMStringAsync(
+			PermissionService, viewer, found, ConnectionService,
+			await new NameFormatter(AttributeService, Configuration).UnparseNameAsync(found, MonikerPlace.Unparse))) is MString heading
+				? heading
+				: MarkupText.Plain(shown.Object().Name);
 
 	private async ValueTask<CallState> IdSetRefusedAsync(AnySharpObject executor, string said, string error)
 	{
@@ -104,19 +110,19 @@ public partial class Commands
 		{
 			Success when named.Length == 0 => await IdSetRefusedAsync(executor, "Name the set and its owner as <set>=<object>.", ErrorMessages.Returns.NoMatch),
 			Success => await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, named, LocateFlags.All,
-				owner => DefineIdSetAsync(executor, name, owner, quiet)),
+				owner => DefineIdSetAsync(parser, executor, name, owner, quiet)),
 			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
 			Error<string> error => await NoIdSetAsync(executor, name, error)
 		};
 	}
 
-	private async ValueTask<CallState> DefineIdSetAsync(AnySharpObject executor, string name, AnySharpObject owner, bool quiet)
+	private async ValueTask<CallState> DefineIdSetAsync(IMUSHCodeParser parser, AnySharpObject executor, string name, AnySharpObject owner, bool quiet)
 	{
 		if (!await PermissionService.Controls(executor, owner)) return await NotifyService.PermissionDeniedNotControlled(executor, owner);
 		if (await Mediator.Send(new DefineIdSetCommand(name, owner.Object().DBRef), ExecutionBudget.CurrentToken) is Error<string> error)
 			return await IdSetRefusedAsync(executor, "That object is not there any more.", error.Value);
 
-		if (!quiet) await NotifyService.Notify(executor, Format($"Id set {name} is owned by {await IdSetObjectAsync(executor, owner)}."));
+		if (!quiet) await NotifyService.Notify(executor, Format($"Id set {name} is owned by {await IdSetObjectAsync(parser, executor, owner)}."));
 		return new CallState(owner.Object().DBRef.ToString());
 	}
 
@@ -148,7 +154,7 @@ public partial class Commands
 		if (!IdSets.IsName(name)) return new Error<string>(IdSets.InvalidSetName);
 		return await Mediator.Send(new GetIdSetDefinitionQuery(name), ExecutionBudget.CurrentToken) is IdSetDefinition definition
 			&& await IdSets.OwnerAsync(parser, definition) is AnySharpObject owner
-			&& !await PermissionService.Controls(executor, owner)
+			&& await IdSets.WhileItExistsAsync(parser, owner, found => PermissionService.Controls(executor, found)) is false
 				? PermissionRefusal.NotControlled(owner)
 				: new Success();
 	}
@@ -165,7 +171,7 @@ public partial class Commands
 		}
 
 		var rows = new List<ImmutableArray<Block>>(readable.Count);
-		foreach (var entry in readable) rows.Add([new TextBlock(MarkupText.Plain(entry.Name)), new TextBlock(await IdSetObjectAsync(executor, entry.Owner))]);
+		foreach (var entry in readable) rows.Add([new TextBlock(MarkupText.Plain(entry.Name)), new TextBlock(await IdSetObjectAsync(parser, executor, entry.Owner))]);
 		var table = ServerLayout.Listing(
 			[new TableColumn(MarkupText.Plain("Set")) { Wrap = false }, new TableColumn(MarkupText.Plain("Owner"))], rows);
 		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Id sets"), table), 78, parser.HouseLook()));
@@ -231,7 +237,7 @@ public partial class Commands
 		foreach (var entry in readable)
 			rows.Add([new TextBlock(MarkupText.Plain(entry.Set.Name)),
 				new TextBlock(MarkupText.Plain(entry.Set.Count.ToString("N0", CultureInfo.InvariantCulture))),
-				new TextBlock(await IdSetObjectAsync(executor, entry.Owner))]);
+				new TextBlock(await IdSetObjectAsync(parser, executor, entry.Owner))]);
 		var table = ServerLayout.Listing(
 			[
 				new TableColumn(MarkupText.Plain("Set")) { Wrap = false },
@@ -240,7 +246,7 @@ public partial class Commands
 			],
 			rows);
 		await NotifyService.Notify(executor, ServerLayout.Build(
-			ServerLayout.Panel(Format($"Id sets on {await IdSetObjectAsync(executor, holder)}"), table), 78, parser.HouseLook()));
+			ServerLayout.Panel(Format($"Id sets on {await IdSetObjectAsync(parser, executor, holder)}"), table), 78, parser.HouseLook()));
 		return names;
 	}
 }

@@ -1,14 +1,14 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.15.1
+version: 1.15.3
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [bboards, bulletin, boards, forum, myrddin]
 category: Community
-requires_server: ">=1.3.0"
+requires_server: ">=1.3.1"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. bboards-help and bboards-config put the
 # topics into +help and the settings into +config.
@@ -656,7 +656,7 @@ objects:
       FUN`STORE`BOARDS: |-
         if(words(get(%0/CATS)),memo(%!/FUN`STORE`BOARDS`BYCATEGORY,%0),squish(get(%0/ORDER)))
       # The same, sorted, for a level with categories. memo() keeps the answer until ORDER, CATS or a board's CATEGORY
-      # changes, so it may read attributes only: memo() does not notice a change to a name or a lock.
+      # changes.
       FUN`STORE`BOARDS`BYCATEGORY: |-
         setq(level_categories,get(%0/CATS))[squish(sortkey(%!/FUN`STORE`CATEGORYPLACE,get(%0/ORDER),n))]
       # The place of board %0's category in %q<level_categories>, or 9999, after them all, when it is in none of them.
@@ -2176,10 +2176,6 @@ objects:
       # +bbread/all [<board>]: every board you may read, followed or not, from the top or from a board.
       INC`READ`ALL: |-
         @assert not(strlen(%q<cmd_argument>))={@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>; @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`TREE,%q<path_current>,%q<viewer_objid>,%q<path_label>,all)};@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`TREE,{{store}},%q<viewer_objid>,,all)
-      # A JSON array of the %r-separated JSON values in %0. Empty lines, from an iter() that skipped an
-      # item, are dropped.
-      WEB`JSON`ARRAY: |-
-        setq(json_array_lines,squish(%0,%r))[if(strlen(%q<json_array_lines>),json_array(%q<json_array_lines>,%r),json_array())]
       WEB`JSON`EMPTY: |-
         chr(123)[chr(125)]
       WEB`JSON`BOOLEAN: |-
@@ -2194,12 +2190,12 @@ objects:
         {"kind":"","schema_version":1,"title":"","pages":[{"key":"main","title":"","order":1,"sections":null}],"actions":null}
       # A schema document: kind %0, title %1, sections %2 (%r-separated), actions object %3.
       WEB`ELEMENT`DOCUMENT: |-
-        json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`DOCUMENT),/kind,%0,/title,%1,/pages/0/title,%1,/pages/0/sections,u({{bboards}}/WEB`JSON`ARRAY,%2),/actions,firstof(%3,u({{bboards}}/WEB`JSON`EMPTY)))
+        json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`DOCUMENT),/kind,%0,/title,%1,/pages/0/title,%1,/pages/0/sections,json_array(%2,%r),/actions,firstof(%3,u({{bboards}}/WEB`JSON`EMPTY)))
       DATA`TEMPLATE`WEB`ELEMENT`SECTION: |-
         {"name":"","order":0,"columns":0,"elements":null}
       # A section: name %0, order %1, elements %2 (%r-separated), %3 columns.
       WEB`ELEMENT`SECTION: |-
-        json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,u({{bboards}}/WEB`JSON`ARRAY,%2))
+        json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,json_array(%2,%r))
       DATA`TEMPLATE`WEB`ELEMENT`MARKDOWN: |-
         {"kind":"markdown","value":""}
       WEB`ELEMENT`MARKDOWN: |-
@@ -2290,7 +2286,7 @@ objects:
       WEB`TABLE`BOARDROWS: |-
         setqm(board_visible_boards,u({{bboards}}/FUN`STORE`VISIBLEBOARDS,%0,%1,1),
         board_all_boards,u({{bboards}}/FUN`STORE`BOARDS,%0),
-        board_has_categories,words(get(%0/CATS)))[u({{bboards}}/WEB`JSON`ARRAY,iter(%q<board_visible_boards>,u({{bboards}}/WEB`TABLE`BOARDROW,%i0,%1,u({{bboards}}/FUN`PATH`JOIN,%2,match(%q<board_all_boards>,%i0)),if(%q<board_has_categories>,u({{bboards}}/FUN`STORE`CATEGORYNAME,%0,u({{bboards}}/FUN`STORE`CATEGORYOF,%0,%i0)))),%b,%r))]
+        board_has_categories,words(get(%0/CATS)))[json_array(iter(%q<board_visible_boards>,u({{bboards}}/WEB`TABLE`BOARDROW,%i0,%1,u({{bboards}}/FUN`PATH`JOIN,%2,match(%q<board_all_boards>,%i0)),if(%q<board_has_categories>,u({{bboards}}/FUN`STORE`CATEGORYNAME,%0,u({{bboards}}/FUN`STORE`CATEGORYOF,%0,%i0)))),%b,%r),%r)]
       DATA`TEMPLATE`WEB`TABLE`BOARDROW: |-
         {"num":"","path":"","key":"","name":"","group":"","new":"","new_color":"","boards":"","posts":"","last":""}
       # Board %0 for viewer %1 at number path %2, in row group %3.
@@ -2308,7 +2304,7 @@ objects:
         u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,What's new,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,`+bbscan`)%r[u({{bboards}}/WEB`ELEMENT`BUTTON,Mark everything read,lit({"op":"catchup","board":"all"}),,Mark every board read?)])%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,u({{bboards}}/WEB`TABLE`BOARDS,boards,Nothing new on the boards you follow.))])
       # The boards the viewer follows with something new, as +bbscan lists them.
       WEB`DATA`UNREAD: |-
-        json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`SCAN`BOARDS,{{store}},%0),if(u({{bboards}}/FUN`READING`NEWONBOARD,first(%i0,~),%0),u({{bboards}}/WEB`TABLE`BOARDROW,first(%i0,~),%0,last(%i0,~),)),%b,%r)))))
+        json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,json_array(iter(u({{bboards}}/FUN`SCAN`BOARDS,{{store}},%0),if(u({{bboards}}/FUN`READING`NEWONBOARD,first(%i0,~),%0),u({{bboards}}/WEB`TABLE`BOARDROW,first(%i0,~),%0,last(%i0,~),)),%b,%r),%r))))
       DATA`TEMPLATE`WEB`TABLE`POSTCOLUMNS: |-
         [{"key":"num","label":"#","link":"/apps/boards/{path}"},{"key":"title","label":"Title","link":"/apps/boards/{path}"},{"key":"mark","label":"","type":"chip","color_key":"mark_color"},{"key":"author","label":"Author"},{"key":"comments","label":"Comments"},{"key":"last","label":"Last activity"}]
       # Posts on one page of a board.
@@ -2349,7 +2345,7 @@ objects:
       # Board %1 (number path %2) for viewer %0, page %3: its boards, its pins, then a page of posts,
       # newest first.
       WEB`DATA`BOARD: |-
-        u({{bboards}}/WEB`DATA`BOARD`PAGE,%0,%1,%2,%3)[u({{bboards}}/WEB`DATA`BOARD`ROWS,%0,%1,%2,%3)][json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`TABLE`BOARDROWS,%1,%0,%2)),posts,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,%q<board_post_rows>))))]
+        u({{bboards}}/WEB`DATA`BOARD`PAGE,%0,%1,%2,%3)[u({{bboards}}/WEB`DATA`BOARD`ROWS,%0,%1,%2,%3)][json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`TABLE`BOARDROWS,%1,%0,%2)),posts,u({{bboards}}/WEB`JSON`DATUM,json_array(%q<board_post_rows>,%r))))]
       # Which posts board %1 shows viewer %0 on page %3. Sets %q<board_page>, %q<board_posts>, %q<board_pins>,
       # %q<board_child_count>, %q<board_unpinned_posts> and %q<board_page_posts>.
       WEB`DATA`BOARD`PAGE: |-
@@ -2435,7 +2431,7 @@ objects:
         setq(thread_new_keys,u({{bboards}}/FUN`READING`NEWCOMMENTKEYS,%1,%0))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setqm(thread_root_comments,squish(iter(%q<thread_order>,if(strmatch(firstof(get(%1/C`%i0`ROOT),%i0),%i0),%i0))),
         thread_page,min(max(1,firstof(%3,1)),max(1,ceil(fdiv(words(%q<thread_root_comments>),u({{bboards}}/WEB`PAGING`CONVERSATIONS))))),
         thread_page_roots,extract(%q<thread_root_comments>,inc(mul(dec(%q<thread_page>),u({{bboards}}/WEB`PAGING`CONVERSATIONS))),u({{bboards}}/WEB`PAGING`CONVERSATIONS)),
-        thread_may_moderate,u({{bboards}}/FUN`PERMISSION`CAN,u({{bboards}}/FUN`STORE`PARENT,%1),moderate,%0))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<thread_page_roots>,uargs({{bboards}}/WEB`TIMELINE`CONVERSATION,post,%1,root,%i0,viewer,%0,path,%2,shown,u({{bboards}}/WEB`PAGING`REPLIESSHOWN)),%b,%r)))))]
+        thread_may_moderate,u({{bboards}}/FUN`PERMISSION`CAN,u({{bboards}}/FUN`STORE`PARENT,%1),moderate,%0))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,json_array(iter(%q<thread_page_roots>,uargs({{bboards}}/WEB`TIMELINE`CONVERSATION,post,%1,root,%i0,viewer,%0,path,%2,shown,u({{bboards}}/WEB`PAGING`REPLIESSHOWN)),%b,%r),%r))))]
       # Top comment %<root> of post %<post> and up to %<shown> of its replies as timeline rows for %<viewer>
       # (post path %<path>); the last one shown links to the rest when there are more.
       WEB`TIMELINE`CONVERSATION: |-
@@ -2448,7 +2444,7 @@ objects:
       # Comment %<comment> on post %<post> (top comment of its conversation %<root>) as a timeline row for
       # %<viewer>: post path %<path>, %<hidden> replies left out after it.
       WEB`TIMELINE`COMMENT: |-
-        uargs({{bboards}}/WEB`TIMELINE`COMMENT`STATE,post,%<post>,comment,%<comment>,root,%<root>,viewer,%<viewer>)[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TIMELINE`COMMENT),/author,if(%q<comment_is_removed>,\[%q<comment_number>\],\[%q<comment_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<comment>,%<viewer>)]),/time,firstof(get(%<post>/C`%<comment>),0),/body,u({{bboards}}/WEB`TIMELINE`COMMENT`BODY,%<post>,%<comment>),/format,if(cand(not(%q<comment_is_removed>),strmatch(get(%<post>/C`%<comment>`FORMAT),mush)),mstring,markdown),/group,%<root>,/anchor,c%q<comment_number>,/reply_to,if(strlen(%q<comment_reply_number>),re \[%q<comment_reply_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%q<comment_reply_key>,%<viewer>)]),/unread,if(%q<comment_is_new>,true,false),/tag,if(get(%<post>/C`%<comment>`EDITED),edited),/children_hidden,%<hidden>,/more,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/[match(%q<thread_comment_keys>,%<root>)]),/links/0/href,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/%q<comment_number>),/actions,u({{bboards}}/WEB`JSON`ARRAY,%q<comment_actions>))]
+        uargs({{bboards}}/WEB`TIMELINE`COMMENT`STATE,post,%<post>,comment,%<comment>,root,%<root>,viewer,%<viewer>)[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TIMELINE`COMMENT),/author,if(%q<comment_is_removed>,\[%q<comment_number>\],\[%q<comment_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<comment>,%<viewer>)]),/time,firstof(get(%<post>/C`%<comment>),0),/body,u({{bboards}}/WEB`TIMELINE`COMMENT`BODY,%<post>,%<comment>),/format,if(cand(not(%q<comment_is_removed>),strmatch(get(%<post>/C`%<comment>`FORMAT),mush)),mstring,markdown),/group,%<root>,/anchor,c%q<comment_number>,/reply_to,if(strlen(%q<comment_reply_number>),re \[%q<comment_reply_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%q<comment_reply_key>,%<viewer>)]),/unread,if(%q<comment_is_new>,true,false),/tag,if(get(%<post>/C`%<comment>`EDITED),edited),/children_hidden,%<hidden>,/more,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/[match(%q<thread_comment_keys>,%<root>)]),/links/0/href,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/%q<comment_number>),/actions,json_array(%q<comment_actions>,%r))]
       DATA`TEMPLATE`WEB`TIMELINE`COMMENT`STATE: |-
         {"label":"Remove","action":"act","values":{"op":"remove","post":"","comment":""},"confirm":""}
       # Comment %<comment> on post %<post> (top comment %<root>) for %<viewer>, with %q<thread_new_keys> the
@@ -2470,7 +2466,7 @@ objects:
         conv_header_section,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`CRUMBS,%1) / \[[last(%2,/)] [get(%1/TITLE)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,%2)]\)%b·%b[u({{bboards}}/WEB`ELEMENT`COMMAND,%2/%q<comment_number>)]),
         conv_timeline_section,u({{bboards}}/WEB`ELEMENT`SECTION,Conversation,2,get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTS)))][u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Comment %q<comment_number> on [get(%1/TITLE)],squish(u({{bboards}}/WEB`ELEMENT`SECTION,,1,%q<conv_header_section>)%r%q<conv_timeline_section>%r[u({{bboards}}/WEB`ELEMENT`COMMENTBOX,%1,%0,%3,Reply to comment %q<comment_number>)]%r[u({{bboards}}/WEB`ELEMENT`SECTION,,10,u({{bboards}}/WEB`ELEMENT`HIDDEN,at,%2/%q<comment_number>))],%r),u({{bboards}}/WEB`ELEMENT`ACTIONS))]
       WEB`DATA`CONVERSATION: |-
-        setq(thread_new_keys,u({{bboards}}/FUN`READING`NEWCOMMENTKEYS,%1,%0))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setq(conversation_root,u({{bboards}}/FUN`THREAD`ROOTOF,%3))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`THREAD`CONVERSATION,%q<conversation_root>),uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%1,comment,%i0,root,%q<conversation_root>,viewer,%0,path,%2,hidden,0),%b,%r)))))]
+        setq(thread_new_keys,u({{bboards}}/FUN`READING`NEWCOMMENTKEYS,%1,%0))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setq(conversation_root,u({{bboards}}/FUN`THREAD`ROOTOF,%3))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,json_array(iter(u({{bboards}}/FUN`THREAD`CONVERSATION,%q<conversation_root>),uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%1,comment,%i0,root,%q<conversation_root>,viewer,%0,path,%2,hidden,0),%b,%r),%r))))]
       # The new-post form for viewer %0, on board %1 (a number path) when given, else a choice of boards.
       # The new-post form for viewer %0, the board at path %1 chosen. Someone who may not post on that
       # board, or on any board, gets why instead of a form.
@@ -2485,7 +2481,7 @@ objects:
       WEB`SCHEMA`NEW`BOARD: |-
         setqm(new_board_default,if(strlen(%1),u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[if(cand(not(strlen(%q<path_error>)),strmatch(%q<path_kind>,board)),%q<path_current>)]),
         new_board_list,u({{bboards}}/WEB`LIST`POSTABLEBOARDS,%0),
-        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))]),%b,%r)))
+        new_board_options,json_array(iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))]),%b,%r),%r))
       DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS: |-
         {"kind":"field","key":"board","label":"Board","type":"select","options":null,"default":"","validation":{"required":true}}
       DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS`TITLE: |-
@@ -2534,7 +2530,7 @@ objects:
         {"key":"","name":"","boards":0,"read":"","post":"","comment":"","moderate":""}
       # The rows of the category locks page, for board admin %0.
       WEB`DATA`CATEGORIES: |-
-        json(object,fields,if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),json(object,categories,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/WEB`LIST`CATEGORIES),u({{bboards}}/WEB`TABLE`CATEGORYROW,%i0),%b,%r)))),u({{bboards}}/WEB`JSON`EMPTY)))
+        json(object,fields,if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),json(object,categories,u({{bboards}}/WEB`JSON`DATUM,json_array(iter(u({{bboards}}/WEB`LIST`CATEGORIES),u({{bboards}}/WEB`TABLE`CATEGORYROW,%i0),%b,%r),%r))),u({{bboards}}/WEB`JSON`EMPTY)))
       # Category %0 (<key>~<level>) as a row.
       WEB`TABLE`CATEGORYROW: |-
         setq(category_place,last(%0,~)/CAT`[first(%0,~)])[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`DATA`CATEGORIES),/key,first(%0,~),/name,u({{bboards}}/WEB`ADDRESS`CATEGORY,%0),/boards,words(squish(iter(u({{bboards}}/FUN`STORE`BOARDS,last(%0,~)),if(strmatch(get(%i0/CATEGORY),first(%0,~)),%i0)))),/read,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,read),/post,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,post),/comment,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,comment),/moderate,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,moderate))]
@@ -2679,22 +2675,22 @@ objects:
       WEB`UNREAD: |-
         json(object,count,json(number,if(strlen(%0),ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0),0)))
       WEB`NAV: |-
-        json(object,groups,if(strlen(%0),u({{bboards}}/WEB`JSON`ARRAY,u({{bboards}}/WEB`NAV`MAIN,%0)%r[u({{bboards}}/WEB`NAV`BOARDS,%0)]),json_array()))
+        json(object,groups,if(strlen(%0),json_array(u({{bboards}}/WEB`NAV`MAIN,%0)%r[u({{bboards}}/WEB`NAV`BOARDS,%0)],%r),json_array()))
       DATA`TEMPLATE`WEB`NAV`MAIN: |-
         {"label":"","items":null}
       WEB`NAV`MAIN: |-
-        setq(nav_new_count,ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`NAV`MAIN),/items,u({{bboards}}/WEB`JSON`ARRAY,u({{bboards}}/WEB`NAV`LINK,What's new,/apps/boards/unread,mark_email_unread,%q<nav_new_count>)%r[u({{bboards}}/WEB`NAV`LINK,All boards,/apps/boards,forum,)]%r[u({{bboards}}/WEB`NAV`LINK,New post,/apps/boards/new,add,)][if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),%r[u({{bboards}}/WEB`NAV`LINK,Category locks,/apps/boards/categories,lock,)])]))]
+        setq(nav_new_count,ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`NAV`MAIN),/items,json_array(u({{bboards}}/WEB`NAV`LINK,What's new,/apps/boards/unread,mark_email_unread,%q<nav_new_count>)%r[u({{bboards}}/WEB`NAV`LINK,All boards,/apps/boards,forum,)]%r[u({{bboards}}/WEB`NAV`LINK,New post,/apps/boards/new,add,)][if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),%r[u({{bboards}}/WEB`NAV`LINK,Category locks,/apps/boards/categories,lock,)])],%r))]
       # The top-level boards viewer %0 follows, one group per category.
       WEB`NAV`BOARDS: |-
         setqm(nav_visible_boards,u({{bboards}}/FUN`STORE`VISIBLEBOARDS,{{store}},%0,0),
         nav_all_boards,u({{bboards}}/FUN`STORE`BOARDS,{{store}}),
         nav_last_category,!,
         nav_groups,,
-        nav_items,)[u({{bboards}}/WEB`NAV`BOARDS`GROUPS,%0)][if(strlen(%q<nav_items>),%q<nav_groups>[if(strlen(%q<nav_groups>),%r)][json(object,label,json(string,if(words(get({{store}}/CATS)),u({{bboards}}/FUN`STORE`CATEGORYNAME,{{store}},%q<nav_last_category>),Boards)),items,u({{bboards}}/WEB`JSON`ARRAY,%q<nav_items>))],%q<nav_groups>)]
+        nav_items,)[u({{bboards}}/WEB`NAV`BOARDS`GROUPS,%0)][if(strlen(%q<nav_items>),%q<nav_groups>[if(strlen(%q<nav_groups>),%r)][json(object,label,json(string,if(words(get({{store}}/CATS)),u({{bboards}}/FUN`STORE`CATEGORYNAME,{{store}},%q<nav_last_category>),Boards)),items,json_array(%q<nav_items>,%r))],%q<nav_groups>)]
       # Walks the boards in %q<nav_visible_boards> for viewer %0, closing a group at each new category.
       # Sets %q<nav_groups> (the finished groups), %q<nav_items> (the open one) and %q<nav_last_category>.
       WEB`NAV`BOARDS`GROUPS: |-
-        null(iter(%q<nav_visible_boards>,setq(nav_category_current,u({{bboards}}/FUN`STORE`CATEGORYOF,{{store}},%i0))[if(not(strmatch(%q<nav_category_current>,%q<nav_last_category>)),if(strlen(%q<nav_items>),setq(nav_groups,%q<nav_groups>[if(strlen(%q<nav_groups>),%r)][json(object,label,json(string,u({{bboards}}/FUN`STORE`CATEGORYNAME,{{store}},%q<nav_last_category>)),items,u({{bboards}}/WEB`JSON`ARRAY,%q<nav_items>))]))[setqm(nav_items,,
+        null(iter(%q<nav_visible_boards>,setq(nav_category_current,u({{bboards}}/FUN`STORE`CATEGORYOF,{{store}},%i0))[if(not(strmatch(%q<nav_category_current>,%q<nav_last_category>)),if(strlen(%q<nav_items>),setq(nav_groups,%q<nav_groups>[if(strlen(%q<nav_groups>),%r)][json(object,label,json(string,u({{bboards}}/FUN`STORE`CATEGORYNAME,{{store}},%q<nav_last_category>)),items,json_array(%q<nav_items>,%r))]))[setqm(nav_items,,
         nav_last_category,%q<nav_category_current>)])][setq(nav_items,%q<nav_items>[if(strlen(%q<nav_items>),%r)][u({{bboards}}/WEB`NAV`LINK,match(%q<nav_all_boards>,%i0) [name(%i0)],/apps/boards/[match(%q<nav_all_boards>,%i0)],forum,u({{bboards}}/FUN`READING`NEWBELOW,%i0,%0))])]))
       DATA`TEMPLATE`WEB`NAV`LINK: |-
         {"label":"","path":"","icon":"","count":0}

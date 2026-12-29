@@ -94,9 +94,13 @@ public class JsonFunctionUnitTests
 	// routinely contain spaces — callers must pass a delimiter their data cannot contain.
 	[Arguments("""json_array(json(string,Package Manager))""", "#-1 BAD ARGUMENT FORMAT TO json_array")]
 	[Arguments("""json_array(iter(a,json(string,Package Manager),,%r),%r)""", """["Package Manager"]""")]
-	// An empty list yields an empty array, same as the argumentless form — so json_array() needs
-	// no base-case guard, unlike fold(), which drops its base case on an empty list.
+	// An empty list yields an empty array with any delimiter, and an empty item is left out.
 	[Arguments("""json_array(iter(,json(string,%i0)))""", "[]")]
+	[Arguments("json_array(,%r)", "[]")]
+	[Arguments("json_array(,|)", "[]")]
+	[Arguments("json_array(1||2|,|)", "[1,2]")]
+	[Arguments("json_array(1|x|2,|)", "#-1 BAD ARGUMENT FORMAT TO json_array")]
+	[Arguments("""json_array(iter(a b c,if(strmatch(%i0,b),,json(string,%i0)),,%r),%r)""", """["a","c"]""")]
 	public async Task JsonArray(string function, string expected)
 	{
 		var result = await Parser.EvaluateAsync(MarkupText.Plain(function));
@@ -527,6 +531,22 @@ public class JsonFunctionUnitTests
 	[Arguments("json_fill(json(object,a,1),,json(array,1),/0,2)", "[2]")]
 	[Arguments("json_fill(not json,/a,x)", "#-1 BAD ARGUMENT FORMAT TO json_fill")]
 	[Arguments("""json_fill(lit({"a":"","b":[0]}),/a,x,/b/0,7)""", """{"a":"x","b":[7]}""")]
+	// A ? after the pointer takes the member out when the value is empty, and changes nothing otherwise.
+	[Arguments("""json_fill(lit({"a":"","b":1}),/a?,)""", """{"b":1}""")]
+	[Arguments("""json_fill(lit({"a":"","b":1}),/a?,x)""", """{"a":"x","b":1}""")]
+	[Arguments("""json_fill(lit({"a":"","b":1}),/a,)""", """{"a":"","b":1}""")]
+	[Arguments("""json_fill(lit({"n":0,"o":null,"t":true}),/n?,,/o?,,/t?,)""", "{}")]
+	[Arguments("""json_fill(lit({"n":0}),/n?,0)""", """{"n":0}""")]
+	[Arguments("""json_fill(lit({"n":0}),/n?,x)""", "#-1 VALUE FOR /n MUST BE A NUMBER")]
+	[Arguments("""json_fill(lit({"a":{"b":"","c":1}}),/a/b?,)""", """{"a":{"c":1}}""")]
+	// Pointers name places in the template as written, whatever was taken out before them.
+	[Arguments("""json_fill(lit([0,1,2,3]),/0?,,/2?,,/3,9)""", "[1,9]")]
+	[Arguments("""json_fill(lit([0,1]),/1?,,/1?,)""", "[0]")]
+	[Arguments("""json_fill(lit([0,1,2,3,4,5,6,7,8,9,10,11]),/2?,,/10?,)""", "[0,1,3,4,5,6,7,8,9,11]")]
+	[Arguments("""json_fill(lit({"a":1}),/nope?,)""", "#-1 PATH NOT FOUND: /nope")]
+	[Arguments("""json_fill(lit({"ok?":"x"}),/ok??,)""", "{}")]
+	// A member whose own name ends in ? is still named by it.
+	[Arguments("""json_fill(lit({"ok?":"x"}),/ok?,)""", """{"ok?":""}""")]
 	public async Task JsonFill(string str, string expected)
 	{
 		var result = await Parser.EvaluateAsync(MarkupText.Plain(str));
@@ -543,6 +563,54 @@ public class JsonFunctionUnitTests
 		var result = await Parser.EvaluateAsync(MarkupText.Plain(
 			$"json_fill(v({attribute}),/title,Hello %n,/pages/0/title,First,/pages/0/order,1,/open,1)"));
 		await Assert.That(result.ToPlainText()).IsEqualTo("""{"title":"Hello God","pages":[{"title":"First","order":1}],"open":true}""");
+	}
+
+	[Test]
+	[Arguments("""lit({"a":"x \"y\"","b":2})""", "/a,one,/b,two", "x \"y\"|2")]
+	[Arguments("""lit({"a":{"b":[1,"c"]}})""", "/a/b,one,/a/b/1,two", """[1,"c"]|c""")]
+	[Arguments("""lit({"a":true,"b":false})""", "/a,one,/b,two", "true|false")]
+	// Null and a place that is not there are both empty, and replace what the register held.
+	[Arguments("""lit({"a":null})""", "/a,one,/nope/deeper,two", "|")]
+	[Arguments("""lit({"a/b":1,"c~d":2})""", "/a~1b,one,/c~0d,two", "1|2")]
+	[Arguments("""lit([5,6])""", "/1,one,/2,two", "6|")]
+	[Arguments("""lit({"a":1})""", ",one,/a,two", """{"a":1}|1""")]
+	// Stored text that looks like code is not evaluated.
+	[Arguments("""lit({"a":"[add(1,2)] %#"})""", "/a,one,/a,two", "[add(1,2)] %#|[add(1,2)] %#")]
+	[Arguments("not json", "/a,one,/b,two", "#-1 BAD ARGUMENT FORMAT TO json_get|")]
+	[Arguments("""lit({"a":1})""", "a,one,/a,two", "#-1 PATH NOT FOUND: a|")]
+	[Arguments("""lit({"a":1})""", "/a,one,/a,two words", "#-1 REGISTER NAME INVALID1|old")]
+	public async Task JsonGetPutsEachValueInItsRegister(string json, string pairs, string expected)
+	{
+		var result = await Parser.EvaluateAsync(MarkupText.Plain(
+			$"localize(setq(one,old,two,old)[json_get({json},{pairs})]%q<one>|%q<two>)"));
+		await Assert.That(result.ToPlainText()).IsEqualTo(expected);
+	}
+
+	[Test]
+	public async Task JsonGetTakesPointerRegisterPairs()
+	{
+		var result = await Parser.EvaluateAsync(MarkupText.Plain("json_get(json(object,a,1),/a,one,/a)"));
+		await Assert.That(result.ToPlainText()).IsEqualTo(string.Format(ErrorMessages.Returns.GotEvenArgs, "JSON_GET"));
+	}
+
+	[Test]
+	[Arguments("""json_merge(lit({"a":1,"b":2}),lit({"c":3}))""", """{"a":1,"b":2,"c":3}""")]
+	[Arguments("""json_merge(lit({"a":1,"b":2}),lit({"a":9}))""", """{"a":9,"b":2}""")]
+	// A later object replaces an earlier one whole, and null is a value.
+	[Arguments("""json_merge(lit({"a":{"x":1}}),lit({"a":{"y":2},"b":null}))""", """{"a":{"y":2},"b":null}""")]
+	[Arguments("""json_merge(json_array(iter(a b,json(object,%i0,json(string,%i0)),,%r),%r))""", """{"a":"a","b":"b"}""")]
+	[Arguments("""json_merge(lit({"a":1}),,lit([{"b":2},{"c":3}]))""", """{"a":1,"b":2,"c":3}""")]
+	[Arguments("json_merge()", "{}")]
+	[Arguments("json_merge(json_array())", "{}")]
+	[Arguments("""json_merge(lit({"a":1}),5)""", "#-1 NOT AN OBJECT")]
+	[Arguments("""json_merge(lit({"a":1}),null)""", "#-1 NOT AN OBJECT")]
+	[Arguments("""json_merge(lit([1]))""", "#-1 NOT AN OBJECT")]
+	[Arguments("""json_merge(lit({"a":1}),nope)""", "#-1 BAD ARGUMENT FORMAT TO json_merge")]
+	[Arguments("""json_merge(lit({"a":1,"a":2}))""", "#-1 BAD ARGUMENT FORMAT TO json_merge")]
+	public async Task JsonMerge(string str, string expected)
+	{
+		var result = await Parser.EvaluateAsync(MarkupText.Plain(str));
+		await Assert.That(result.ToPlainText()).IsEqualTo(expected);
 	}
 
 	[Test]

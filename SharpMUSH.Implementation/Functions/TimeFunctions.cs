@@ -103,6 +103,8 @@ public partial class Functions
 		ParameterNames = ["object", "utc"])]
 	public async ValueTask<CallState> ModifiedTime(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
+		// Every write to the object or attribute moves this time, and memo() does not notice each of them.
+		AttributeReadLog.Untracked();
 		var targetArg = parser.CurrentState.ArgumentList[0].Message.ToPlainText();
 		var utc = parser.CurrentState.ArgumentList.TryGet(1, out var utcArgument) && utcArgument.Message.Truthy(parser);
 		if (HelperFunctions.SplitObjectAndAttr(targetArg) is { } attribute)
@@ -963,6 +965,8 @@ public partial class Functions
 		ParameterNames = ["object", "precision"])]
 	public async ValueTask<CallState> ModifiedSecs(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
+		// Every write to the object or attribute moves this time, and memo() does not notice each of them.
+		AttributeReadLog.Untracked();
 		if (!TryPrecision(parser.CurrentState.ArgumentList, "1", out var precision))
 		{
 			return ErrorMessages.Returns.InvalidPrecision;

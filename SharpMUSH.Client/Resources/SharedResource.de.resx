@@ -13026,6 +13026,9 @@
   <data name="NavCharShownOfAll" xml:space="preserve">
     <value>{shown} von {count, plural, one {# Charakter} other {# Charakteren}}</value>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wiki-Seite</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Die Mitgliederliste ist privat.</value>
   </data>

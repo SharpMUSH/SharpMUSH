@@ -118,6 +118,7 @@ public class NatsStreamBudgetTests
 
 		// The consumer exists (so the stream holds work for it) and then goes away.
 		await (await StartAsync(registry, options)).DisposeAsync();
+		await WaitUntilNothingIsAskedForAsync(options, registry.Registrations.Single().DurableName);
 
 		await bus.Publish(new TelnetOutputMessage(0, firstPayload));
 		var accepted = 1;
@@ -247,6 +248,19 @@ public class NatsStreamBudgetTests
 	{
 		await using var connection = new NatsConnection(new NatsOpts { Url = Url });
 		return (await new NatsJSContext(connection).GetStreamAsync(stream)).Info.Config;
+	}
+
+	/// <summary>
+	/// Waits until the server has dropped the last request for messages of a consumer that went away. Until then it
+	/// can hand the next message to the closed connection, and counts it as awaiting acknowledgement, not as pending.
+	/// </summary>
+	private async Task WaitUntilNothingIsAskedForAsync(NatsOptions options, string durable)
+	{
+		await using var connection = new NatsConnection(new NatsOpts { Url = Url });
+		var js = new NatsJSContext(connection);
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+		while ((await js.GetConsumerAsync(options.GetConsumeStreamName(), durable, timeout.Token)).Info.NumWaiting > 0)
+			await Task.Delay(20, timeout.Token);
 	}
 
 	private async Task<StreamInfo> WaitForAsync(string stream, Func<StreamInfo, bool> condition)

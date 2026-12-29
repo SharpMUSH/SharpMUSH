@@ -200,6 +200,7 @@ public static class CacheKeys
 			? [AttributesTag(dbref.Number), CacheTags.InheritedAttributes, CacheTags.PlayerNames]
 			: [AttributesTag(dbref.Number), CacheTags.InheritedAttributes];
 
-	private static bool WritesAliases(string[] attribute)
+	/// <summary>Whether <paramref name="attribute"/> is a player's ALIAS, which is kept on the player itself.</summary>
+	internal static bool WritesAliases(string[] attribute)
 		=> attribute.Length > 0 && Services.PlayerAliases.IsAliasAttribute(attribute[0]);
 }
