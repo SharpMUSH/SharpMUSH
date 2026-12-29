@@ -572,7 +572,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.2.1
+    version: 1.2.2
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help

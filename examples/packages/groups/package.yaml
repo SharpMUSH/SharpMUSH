@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.2.1
+version: 1.2.2
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -1154,14 +1154,15 @@ objects:
           think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if cand(not(strlen(%q<groups_error>)),u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>; think setq(groups_error,if(u(%!/FUN`MEMBER`IS,%<player>,##),name(%<player>) still holds the role group-##. If their account holds it%, @role/unassign/account takes it away.))}}
         flags: [cmdsyntax]
       # One group alone. When their account holds the group's role, it can't be taken from the character, and they stay a member.
+      # Taking the role runs EVENT`UNASSIGN beside this, which knows neither who did it nor why: LEAVING tells it to stay out.
       INC`MEMBER`LEAVEONE:
         value: |-
-          @include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,group-%<key>; @break u(%!/FUN`MEMBER`IS,%<player>,%<key>); @dolist/inline PERMISSIONS ROLES RANK={@include/args/nobreak %!/INC`MEMBER`WRITE=player,%<player>,key,%<key>,leaf,##,value,}; @include/args/nobreak %!/INC`MEMBER`UNSETTLE=player,%<player>,key,%<key>,actor,%<actor>,how,%<how>,reason,%<reason>; @include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>
+          &GROUPS`MEMBER`%<key>`LEAVING %<player>=1; @include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,group-%<key>; @break u(%!/FUN`MEMBER`IS,%<player>,%<key>)={&GROUPS`MEMBER`%<key>`LEAVING %<player>}; @dolist/inline PERMISSIONS ROLES RANK={@include/args/nobreak %!/INC`MEMBER`WRITE=player,%<player>,key,%<key>,leaf,##,value,}; @include/args/nobreak %!/INC`MEMBER`UNSETTLE=player,%<player>,key,%<key>,actor,%<actor>,how,%<how>,reason,%<reason>; @include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>
         flags: [cmdsyntax]
       # What follows from no longer being a member, once: the record goes, and so do the channels they no longer pass.
       INC`MEMBER`UNSETTLE:
         value: |-
-          @assert strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE)); &GROUPS`MEMBER`%<key>`TITLE %<player>; &GROUPS`MEMBER`%<key>`SINCE %<player>; &GROUPS`MEMBER`%<key> %<player>; @if strmatch(get(%<player>/GROUPS`SELECTED),%<key>)={&GROUPS`SELECTED %<player>}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@if not(testlock(clock(##/JOIN),%<player>))={@channel/off ##=%<player>}}; @dolist/inline v(SLOT`ON`LEAVE)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,if(strmatch(%<how>,deleted),,name(%<player>) [if(strmatch(%<how>,removed),was removed from,left)] [u(%!/FUN`GROUP`NAME,%<key>)].),you,u(%!/FUN`DISPLAY`GONE,%<key>,%<how>,%<reason>)
+          @assert strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE))={&GROUPS`MEMBER`%<key>`LEAVING %<player>; &GROUPS`MEMBER`%<key> %<player>}; &GROUPS`MEMBER`%<key>`TITLE %<player>; &GROUPS`MEMBER`%<key>`SINCE %<player>; &GROUPS`MEMBER`%<key>`LEAVING %<player>; &GROUPS`MEMBER`%<key> %<player>; @if strmatch(get(%<player>/GROUPS`SELECTED),%<key>)={&GROUPS`SELECTED %<player>}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@if not(testlock(clock(##/JOIN),%<player>))={@channel/off ##=%<player>}}; @dolist/inline v(SLOT`ON`LEAVE)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,if(strmatch(%<how>,deleted),,name(%<player>) [if(strmatch(%<how>,removed),was removed from,left)] [u(%!/FUN`GROUP`NAME,%<key>)].),you,u(%!/FUN`DISPLAY`GONE,%<key>,%<how>,%<reason>)
         flags: [cmdsyntax]
       # Tells %<player> %<you>, and the other connected members of group %<key> %<them>. Whoever ran the command hears
       # its own answer instead.
@@ -1346,7 +1347,7 @@ objects:
       # The rest of leaving, the subgroups first. When their account keeps them in one of those, they get the role back.
       EVENT`UNASSIGN:
         value: |-
-          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think setq(role_group,u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>))); @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed; @if strlen(%q<groups_error>)={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%q<role_group>; @if hastype(%#,player)={@pemit %#=notice(GROUPS,name(%<player>) stays in [u(%!/FUN`GROUP`NAME,%q<role_group>)]: %q<groups_error>,warn)}},{@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed}
+          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think setq(role_group,u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>)),not(strlen(u(%!/FUN`MEMBER`GET,%<player>,%q<role_group>,LEAVING)))); @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed; @if strlen(%q<groups_error>)={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%q<role_group>; @if hastype(%#,player)={@pemit %#=notice(GROUPS,name(%<player>) stays in [u(%!/FUN`GROUP`NAME,%q<role_group>)]: %q<groups_error>,warn)}},{@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed}
         flags: [cmdsyntax]
       # PLAYER`LINK and PLAYER`UNLINK, from the Event Handler: %<player> joined or left an account. Its roles count for the
       # account's characters, so they are now in the groups it is in, or no longer.
