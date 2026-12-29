@@ -1,7 +1,7 @@
 format: "1.28"
 package: profile-handler
 title: "Character directory"
-version: 1.5.0
+version: 1.5.1
 authors: [SharpMUSH]
 description: "Read-only character directory, online list, and profile API, served through the HTTP verb routers."
 license: MIT
@@ -107,17 +107,13 @@ objects:
       # FUN`PROFILE`ONLINEVISIBLE) answers exactly 1, as filter() takes it.
       FUN`PROFILE`ENTRY: |-
         if(strmatch(u(%1,%0),1),u(FUN`PROFILE`CHARACTERROW,%0))
-      # FUN`PROFILE`ENTRY for player %0 under predicate %1, kept by memo() so a route asked again does not build every
-      # row again. memo() drops a kept row when an attribute it read changes (IMAGE, PROFILE`*, these FUN`PROFILE`*
-      # helpers), but not when a name, role, power or flag does, so those are passed as arguments: a change to any of
-      # them makes a new call. The category is passed as FUN`PROFILE`CHARACTERCATEGORY answers it, since roles() shows
-      # a player who hides their roles as holding none. flags(%0) changes on connect, which costs one new row a login. Whether IMAGE is visual is passed as hasflag() answers it, through parents as
-      # FUN`PROFILE`PICTURE reads it; flags(%0/IMAGE) would not see a parent's IMAGE. objid() keeps a row from outliving its player when the dbref is reused. A
-      # FUN`PROFILE`CHARACTERCATEGORY or predicate redefined to read anything else should be added here too, and one
-      # that reads the clock or connections (conn(), idle()) cannot be kept: call FUN`PROFILE`ENTRY instead. See
-      # "Kept rows" in README.md.
+      # FUN`PROFILE`ENTRY for player %0 (an objid) under predicate %1, kept by memo() so a route asked again does not
+      # build every row again. memo() drops a kept row when anything the row looked at changes: the player, their roles,
+      # the attributes it read, these FUN`PROFILE`* helpers. %0 is an objid so that a row does not outlive its player
+      # when the dbref is reused. A FUN`PROFILE`CHARACTERCATEGORY or predicate redefined to read the clock or
+      # connections (conn(), idle()) cannot be kept: call FUN`PROFILE`ENTRY instead. See "Kept rows" in README.md.
       FUN`PROFILE`KEPTENTRY: |-
-        memo(FUN`PROFILE`ENTRY,objid(%0),%1,name(%0),u(FUN`PROFILE`CHARACTERCATEGORY,%0),flags(%0),hasflag(%0/IMAGE,visual))
+        memo(FUN`PROFILE`ENTRY,%0,%1)
 
       # Seconds a list route's answer is kept in its CACHE`PROFILE`* attribute on this handler. Rows are already kept
       # by memo(), so this saves the remaining per-player calls; a rename, a role, an image made private, a login or
@@ -152,7 +148,7 @@ objects:
       GET`CHARACTERS: |-
         @respond/type application/json; think u(me/FUN`PROFILE`CACHED,CACHE`PROFILE`CHARACTERS,FUN`PROFILE`CHARACTERS)
       FUN`PROFILE`CHARACTERS: |-
-        json_array(squish(iter(lsearch(all,type,player),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`CHARACTERVISIBLE),,%r),%r),%r)
+        json_array(squish(iter(searchobjid(all,type,player),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`CHARACTERVISIBLE),,%r),%r),%r)
       # GET /http/characters/views: the views the packages in the character-views slot offer this reader, a JSON array
       # of {key, label, order, note}. [] when none does.
       GET`CHARACTERS`VIEWS: |-
@@ -168,7 +164,7 @@ objects:
         json_query(%1,extract,$.key)
       FUN`CHARACTERS`VIEWJSON: |-
         %1
-      # GET /http/online — connected, visible players, same row shape as GET`CHARACTERS. mwho() is
+      # GET /http/online — connected, visible players, same row shape as GET`CHARACTERS. mwhoid() is
       # the mortal who-list: caller-independent (this handler is wizard-flagged), so it hides DARK
       # players and portal-class background connections. Objects that never bind a connection can't
       # appear. It lists PLAYERS, one entry each — someone logged in twice is one row, so this route
@@ -177,7 +173,7 @@ objects:
       GET`ONLINE: |-
         @respond/type application/json; think u(me/FUN`PROFILE`CACHED,CACHE`PROFILE`ONLINE,FUN`PROFILE`ONLINE)
       FUN`PROFILE`ONLINE: |-
-        json_array(squish(iter(mwho(),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`ONLINEVISIBLE),,%r),%r),%r)
+        json_array(squish(iter(mwhoid(),u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`ONLINEVISIBLE),,%r),%r),%r)
       DATA`TEMPLATE`GET`PROFILE: |-
         {"character":"","objid":"","dbref":"","fields":{"created":null,"objid":null,"image":null,"banner":null,"color":null}}
       # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package

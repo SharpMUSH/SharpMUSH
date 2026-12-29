@@ -57,14 +57,166 @@ public class MemoFunctionTests
 	{
 		var thing = await Thing("MemoName");
 		await Command($"&WHO {thing}=name(%!)");
-		var first = await Evaluate($"[memo({thing}/WHO)]");
 
-		var renamed = TestIsolationHelpers.GenerateUniqueName("MemoRenamed");
-		await Command($"@name {thing}={renamed}");
+		await Assert.That(await IsKept($"{thing}/WHO")).IsTrue();
+	}
 
-		await Assert.That(await Evaluate($"[memo({thing}/WHO)]")).IsEqualTo(first)
-			.Because("a name is not an attribute read, so the kept answer stands until the window passes");
-		await Assert.That(await Evaluate($"[u({thing}/WHO)]")).IsEqualTo(renamed);
+	/// <summary>
+	/// Whether memo() answers <paramref name="call"/> without running the code, once it has been asked and
+	/// <paramref name="between"/> evaluated: it is then the only function call made. Tried several times, because
+	/// other tests change #1, which runs the code, and roles while this one runs.
+	/// </summary>
+	private async Task<bool> IsKept(string call, string between = "")
+	{
+		for (var attempt = 0; attempt < 20; attempt++)
+		{
+			var counted = (await Evaluate($"[null(memo({call}))]{between}%?|[memo({call})]|%?")).Split('|');
+			if (int.Parse(counted[^1].Split(' ')[0]) - int.Parse(counted[0].Split(' ')[0]) == 1) return true;
+		}
+
+		return false;
+	}
+
+	/// <summary>
+	/// Whatever the code looked at, a change to it is in the next answer. <c>{0}</c> is the object looked at and
+	/// <c>{1}</c> another one.
+	/// </summary>
+	[Test]
+	[Arguments("name(%0)", "@name {0}={1}renamed")]
+	[Arguments("hasflag(%0,OPAQUE)", "@set {0}=OPAQUE")]
+	[Arguments("haspower(%0,See_All)", "@power {0}=See_All")]
+	[Arguments("hasrole(%0,royalty)", "@set {0}=ROYALTY")]
+	[Arguments("name(loc(%0))", "@tel {0}={1}")]
+	[Arguments("words(lcon(%0))", "@tel {1}={0}")]
+	[Arguments("name(parent(%0))", "@parent {0}={1}")]
+	[Arguments("name(zone(%0))", "@chzone {0}={1}")]
+	[Arguments("name(home(%0))", "@link {0}={1}")]
+	[Arguments("lock(%0/use)", "@lock/use {0}={1}")]
+	[Arguments("hasflag(%0/NOTE,visual)", "@set {0}/NOTE=visual")]
+	public async Task AChangeToWhatItLookedAtIsInTheNextAnswer(string code, string change)
+	{
+		var holder = await Thing("MemoHolder");
+		var seen = await Thing("MemoSeen");
+		var other = await Thing("MemoOther");
+		await Command($"&NOTE {seen}=text");
+		await Command($"&FN {holder}={code}");
+		var before = await Evaluate($"[memo({holder}/FN,{seen})]");
+		await Assert.That(await IsKept($"{holder}/FN,{seen}")).IsTrue();
+
+		await Command(string.Format(change, seen, other));
+
+		var after = await Evaluate($"[memo({holder}/FN,{seen})]");
+		await Assert.That(after).IsNotEqualTo(before);
+		await Assert.That(after).IsEqualTo(await Evaluate($"[u({holder}/FN,{seen})]"));
+	}
+
+	/// <summary>
+	/// A lock test follows everything the lock looks at: the lock itself, the player's roles, and the attributes, names,
+	/// places and other locks its key names. <c>{0}</c> is the locked object, <c>{1}</c> who is tested, <c>{2}</c> another.
+	/// </summary>
+	[Test]
+	[Arguments("=#0", "@lock/user:bbread {0}={1}")]
+	[Arguments("={1}", "@lock/user:bbread {0}=#0")]
+	[Arguments("=#0", "@unlock/user:bbread {0}")]
+	[Arguments("=FLAG^OPAQUE", "@set {1}=OPAQUE")]
+	[Arguments("=POWER^SEE_ALL", "@power {1}=See_All")]
+	[Arguments("=FLAG^ROYALTY", "@set {1}=ROYALTY")]
+	[Arguments("=RANK:3", "&RANK {1}=3")]
+	[Arguments("=NAME^Changed*", "@name {1}=Changed Name")]
+	[Arguments("=CHECK/1", "&NEEDED {2}=1")]
+	[Arguments("=PLACE/1", "@tel {1}={2}")]
+	[Arguments("=@{2}", "@lock {2}={1}")]
+	[Arguments("=+{2}", "@tel {2}={1}")]
+	public async Task ALockTestFollowsWhatTheLockLooksAt(string key, string change)
+	{
+		var board = await Thing("MemoBoard");
+		var reader = await Thing("MemoReader");
+		var other = await Thing("MemoLockOther");
+		await Command($"@lock {other}=#0");
+		await Command($"&CHECK {board}=get({other}/NEEDED)");
+		await Command($"&PLACE {board}=strmatch(loc(%#),before({other},:))");
+		await Command($"@lock/user:bbread {board}" + string.Format(key, board, reader, other));
+		await Command($"&FN {board}=elock(me/bbread,%0)");
+		var before = await Evaluate($"[memo({board}/FN,{reader})]");
+		await Assert.That(await IsKept($"{board}/FN,{reader}")).IsTrue();
+
+		await Command(string.Format(change, board, reader, other));
+
+		var after = await Evaluate($"[memo({board}/FN,{reader})]");
+		await Assert.That($"{before} {after}").IsEqualTo(key == "={1}" ? "1 0" : "0 1");
+	}
+
+	/// <summary>An eval lock that reads the clock or connections makes memo() refuse, as the same code outside a lock does.</summary>
+	[Test]
+	[Arguments("[gt(secs(),0)]")]
+	[Arguments("[gte(conn(%#),-1)]")]
+	[Arguments("[gte(words(lwho()),0)]")]
+	public async Task ALockWhoseAnswerVariesIsRefused(string code)
+	{
+		var board = await Thing("MemoVaryingBoard");
+		await Command($"&CHECK {board}={code}");
+		await Command($"@lock/user:bbread {board}=CHECK/1");
+		await Command($"&FN {board}=elock(me/bbread,%0)");
+
+		await Assert.That(await Evaluate($"[elock({board}/bbread,me)]")).IsEqualTo("1");
+		await Assert.That(await Evaluate($"[memo({board}/FN,me)]")).IsEqualTo("#-1 MEMO REFUSES NONDETERMINISTIC FUNCTIONS");
+	}
+
+	[Test]
+	public async Task RenamingWhatACodeReachedThroughAnotherObjectDropsTheAnswer()
+	{
+		var seen = await Thing("MemoInside");
+		var room = await Thing("MemoBag");
+		await Command($"@tel {seen}={room}");
+		await Command($"&FN {seen}=name(loc(me))");
+		await Evaluate($"[memo({seen}/FN)]");
+
+		var renamed = TestIsolationHelpers.GenerateUniqueName("MemoRebag");
+		await Command($"@name {room}={renamed}");
+
+		await Assert.That(await Evaluate($"[memo({seen}/FN)]")).IsEqualTo(renamed);
+	}
+
+	/// <summary>Storing data on an object is common, and does not drop answers that read other things about it.</summary>
+	[Test]
+	public async Task AWriteToAnAttributeItDidNotReadKeepsTheAnswer()
+	{
+		var thing = await Thing("MemoOtherAttribute");
+		await Command($"&FN {thing}=name(me) [v(READ)]");
+		await Command($"&READ {thing}=1");
+
+		await Assert.That(await IsKept($"{thing}/FN", $"[attrib_set({thing}/UNREAD,rand(1000000000))]")).IsTrue();
+		await Assert.That(await IsKept($"{thing}/FN", $"[attrib_set({thing}/READ,rand(1000000000))]")).IsFalse();
+	}
+
+	[Test]
+	public async Task AnEnclosingMemoDependsOnTheObjectsAnInnerKeptAnswerLookedAt()
+	{
+		var thing = await Thing("MemoNestedName");
+		var seen = await Thing("MemoNestedSeen");
+		await Command($"&INNER {thing}=name(%0)");
+		await Command($"&OUTER {thing}=<[memo(me/INNER,%0)]>");
+		await Evaluate($"[memo({thing}/INNER,{seen})]");
+		await Evaluate($"[memo({thing}/OUTER,{seen})]");
+
+		var renamed = TestIsolationHelpers.GenerateUniqueName("MemoNestedNew");
+		await Command($"@name {seen}={renamed}");
+
+		await Assert.That(await Evaluate($"[memo({thing}/OUTER,{seen})]")).IsEqualTo($"<{renamed}>");
+	}
+
+	/// <summary>Nothing says when these answers change, so they are worked out every time.</summary>
+	[Test]
+	[Arguments("words(lsearch(me,name,NoSuchThing))")]
+	[Arguments("msecs(me)")]
+	[Arguments("mtime(me)")]
+	[Arguments("ids(me)")]
+	public async Task AnAnswerNothingSaysWhenToDropIsNotKept(string code)
+	{
+		var thing = await Thing("MemoUnkept");
+		await Command($"&FN {thing}={code}");
+
+		await Assert.That(await IsKept($"{thing}/FN")).IsFalse();
 	}
 
 	[Test]
