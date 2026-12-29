@@ -1,5 +1,8 @@
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SharpMUSH.Client.Services;
 
@@ -32,12 +35,37 @@ public class CharacterViewsService(IHttpClientFactory httpClientFactory, ILogger
 	public async Task<ApiResult<IReadOnlyList<CharacterCard>>> CardsAsync(string viewKey) =>
 		await ReadAsync<CharacterCard>($"http/characters/view?key={Uri.EscapeDataString(viewKey)}") switch
 		{
-			IReadOnlyList<CharacterCard> cards => new ApiResult<IReadOnlyList<CharacterCard>>(cards
+			IReadOnlyList<CharacterCard> cards => new ApiResult<IReadOnlyList<CharacterCard>>(await WithPagesAsync(cards
 				.Where(c => c is { Key: not null, Label: not null })
 				.DistinctBy(c => c.Key, StringComparer.OrdinalIgnoreCase)
-				.ToList()),
+				.ToList())),
 			ApiFailure failure => failure,
 		};
+
+	/// <summary>
+	/// Gives each card that names a wiki page its address and, when the card has no text of its own, the page's opening
+	/// paragraph. The wiki answers for this reader, so a page they can't read adds nothing; nor does a wiki that fails.
+	/// </summary>
+	private async Task<IReadOnlyList<CharacterCard>> WithPagesAsync(IReadOnlyList<CharacterCard> cards)
+	{
+		var pages = cards.Select(c => c.Page).OfType<string>().Where(p => p.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
+		if (pages.Length == 0) return cards;
+
+		var client = httpClientFactory.CreateClient("api");
+		var openings = new Dictionary<string, WikiOpeningDto>(StringComparer.Ordinal);
+		foreach (var batch in pages.Chunk(WikiOpeningsRequest.MaxPages))
+		{
+			var answer = await client.PostApiAsync<WikiOpeningsRequest, Dictionary<string, WikiOpeningDto>>(
+				"api/wiki/openings", new WikiOpeningsRequest(batch, CultureInfo.CurrentUICulture.Name), "empty response");
+			if (answer is Dictionary<string, WikiOpeningDto> found)
+				foreach (var (page, opening) in found) openings[page] = opening;
+			else if (answer is ApiFailure failure)
+				logger.LogWarning("Failed to read the cards' wiki pages. {Reason}", failure.Message);
+		}
+		return cards.Select(c => c.Page is { } page && openings.TryGetValue(page, out var opening)
+			? c with { PageHref = opening.Href, Text = string.IsNullOrWhiteSpace(c.Text) ? opening.Opening : c.Text }
+			: c).ToList();
+	}
 
 	private async Task<ApiResult<IReadOnlyList<T>>> ReadAsync<T>(string route) where T : class
 	{
@@ -72,6 +100,12 @@ public record CharacterView(string Key, string Label, int Order = 0, string? Not
 /// <summary>
 /// One card of a view, such as one theme. <paramref name="Members"/> is <c>[objid, note]</c> for each character, or null
 /// when the reader may not see who is in it. The card with an empty <paramref name="Key"/> holds the characters with no value.
+/// <paramref name="Page"/> names a wiki page about it, as a wiki link does.
 /// </summary>
 public record CharacterCard(string Key, string Label, IReadOnlyList<IReadOnlyList<string?>>? Members = null,
-	string? Heading = null, string? Parent = null, string? Text = null, string? Picture = null);
+	string? Heading = null, string? Parent = null, string? Text = null, string? Picture = null, string? Page = null)
+{
+	/// <summary>The address of <see cref="Page"/>, once the wiki has said this reader may read it.</summary>
+	[JsonIgnore]
+	public string? PageHref { get; init; }
+}

@@ -40,8 +40,11 @@ size         The size of `<json>`; this is 0 for null objects, 1 for strings/num
 - [json_query types and array queries]: examples on an array
 - [json_query object and nested queries]: examples on an object
 
+To read several values at once, use [json_get()].
+
 ::: seealso
 - [json()]
+- [json_get()]
 - [json_map()]
 :::
 
