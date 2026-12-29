@@ -743,7 +743,7 @@ numbers do not read it as 1.1; below 1.10 `category:` is ignored with a warning.
 
 `function_invocation_limit:` on an object the package creates gives the code that
 object runs its own budget of function calls per command, in place of the game's
-`function_invocation_limit` (25000 by default). It is what `@livewire/funceval`
+`function_invocation_limit` (100000 by default). It is what `@livewire/funceval`
 and `/funcover` set by hand: a number from 1 to 1000000000, which applies whether
 it is above or below the game's.
 
@@ -753,7 +753,7 @@ objects:
   - ref: core
     type: thing
     name: PF2e Core
-    function_invocation_limit: 100000
+    function_invocation_limit: 200000
 ```
 
 The count of calls is shared by the whole command. When code on one object calls

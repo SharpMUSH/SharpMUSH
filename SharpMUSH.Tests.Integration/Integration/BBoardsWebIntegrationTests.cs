@@ -199,6 +199,34 @@ public partial class BBoardsIntegrationTests
 			await Assert.That((after[page] - before[page]) / added).IsBetween(1, 220).Because($"{page} went from {before[page]} to {after[page]} calls");
 	}
 
+	/// <summary>The kept order of boards is worked out again when a board moves to another category or is made.</summary>
+	[Test]
+	public async Task TheOrderOfBoardsFollowsEachChange()
+	{
+		var admin = await Player("BbwOrdA", "bboard-admin");
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		var boards = objects.Single(o => o.Ref == "bboards").Objid;
+		var store = objects.Single(o => o.Ref == "store").Objid;
+		var first = TestIsolationHelpers.GenerateUniqueName("BbwOrdOne");
+		var second = TestIsolationHelpers.GenerateUniqueName("BbwOrdTwo");
+		await As(admin, $"+bbcategory/create {first}");
+		await As(admin, $"+bbcategory/create {second}");
+		async Task<string[]> Order() =>
+			(await God($"think [iter(u({boards}/FUN`STORE`BOARDS,{store}),if(strmatch(name(%i0),BbwOrd*),name(%i0)))]")).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+		var a = await Board(admin, "BbwOrdA");
+		await As(admin, $"+bbcategory {a}={first}");
+		var b = await Board(admin, "BbwOrdB");
+		await As(admin, $"+bbcategory {b}={second}");
+		await Assert.That(await Order()).IsEquivalentTo(new[] { a, b }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await As(admin, $"+bbcategory {a}={second}");
+		await As(admin, $"+bbcategory {b}={first}");
+		await Assert.That(await Order()).IsEquivalentTo(new[] { b, a }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		var c = await Board(admin, "BbwOrdC");
+		await As(admin, $"+bbcategory {c}={first}");
+		await Assert.That(await Order()).IsEquivalentTo(new[] { b, c, a }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
 	/// <summary>+bbread/all says what a player may do on each board, also when only one board of a category has a lock of its own.</summary>
 	[Test]
 	public async Task TheListOfAllBoardsSaysWhatEachBoardAllows()

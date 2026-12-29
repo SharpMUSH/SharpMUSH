@@ -34,6 +34,8 @@ Two version numbers matter:
 
 ### Changed
 
+- One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
+  already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
   heading of their own.
 - A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count

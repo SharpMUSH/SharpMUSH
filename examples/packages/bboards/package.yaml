@@ -654,7 +654,11 @@ objects:
       # CATS order with its boards in ORDER order, then the boards with no category. A board's number
       # is its place in this list, hidden or not.
       FUN`STORE`BOARDS: |-
-        squish(if(words(setr(level_categories,get(%0/CATS))),sortkey(%!/FUN`STORE`CATEGORYPLACE,get(%0/ORDER),n),get(%0/ORDER)))
+        if(words(get(%0/CATS)),memo(%!/FUN`STORE`BOARDS`BYCATEGORY,%0),squish(get(%0/ORDER)))
+      # The same, sorted, for a level with categories. memo() keeps the answer until ORDER, CATS or a board's CATEGORY
+      # changes, so it may read attributes only: memo() does not notice a change to a name or a lock.
+      FUN`STORE`BOARDS`BYCATEGORY: |-
+        setq(level_categories,get(%0/CATS))[squish(sortkey(%!/FUN`STORE`CATEGORYPLACE,get(%0/ORDER),n))]
       # The place of board %0's category in %q<level_categories>, or 9999, after them all, when it is in none of them.
       FUN`STORE`CATEGORYPLACE: |-
         setq(level_place,match(%q<level_categories>,firstof(get(%0/CATEGORY),none)))[if(%q<level_place>,%q<level_place>,9999)]

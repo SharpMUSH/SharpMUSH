@@ -65,7 +65,7 @@ Limits and other constants.
 ## Evaluation and queue limits
 
 - `function_recursion_limit=<number>`: The depth to which softcode functions can call more functions.
-- `function_invocation_limit=<number>`: The maximum number of softcode functions that can be called in one command. [@livewire] gives one object, or one owner's objects, a limit of its own.
+- `function_invocation_limit=<number>`: The maximum number of softcode functions that can be called in one command, 100000 by default. [@livewire] gives one object, or one owner's objects, a limit of its own.
 - `memo_max_bytes=<number>`: The most memory, in bytes, [memo()] may keep answers in. Past it the least recently used answers are dropped; 0 keeps none.
 - `memo_max_entries=<number>`: The most answers [memo()] may keep. Past it the least recently used answers are dropped; 0 keeps none.
 - `memo_window=<number>`: The most seconds a [memo()] answer is kept; 0 for no time limit. An attribute it read changing drops it sooner.
