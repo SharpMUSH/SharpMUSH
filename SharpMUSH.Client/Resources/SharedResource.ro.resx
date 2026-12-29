@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Un perete pentru cine nu poate vedea secretele hărții. Într-un joc cu jetoane, povestitorul o poate deschide.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Se încarcă harta…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrează pe personajul tău</value>
+  </data>
 </root>

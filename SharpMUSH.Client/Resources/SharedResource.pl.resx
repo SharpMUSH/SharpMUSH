@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Ściana dla każdego, kto nie może widzieć tajemnic mapy. W grze z pionkami narrator może je otworzyć.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Wczytywanie mapy…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Wyśrodkuj na swojej postaci</value>
+  </data>
 </root>

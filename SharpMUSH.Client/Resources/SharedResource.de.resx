@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Eine Wand für alle, die die Geheimnisse der Karte nicht sehen dürfen. Beim Spiel mit Figuren kann die Spielleitung sie öffnen.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Karte wird geladen…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Auf deinen Charakter zentrieren</value>
+  </data>
 </root>

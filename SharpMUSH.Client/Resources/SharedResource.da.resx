@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>En væg for alle, der ikke må se kortets hemmeligheder. Når der spilles med brikker, kan fortælleren åbne den.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Indlæser kortet…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrer på din figur</value>
+  </data>
 </root>

@@ -543,3 +543,135 @@ test('a builder panel already in view does not move the page', () => {
 
     assert.equal(scroller.scrolled, undefined);
 });
+
+// A small map's frame, 200 x 260 with half of that empty on every side of its drawing.
+function miniFrame(figure = { width: 1000, height: 1000 }, at = {}) {
+    const el = listening(frame({ clientWidth: 200, clientHeight: 260, ...at }, figure));
+    el.dataset = { mini: '' };
+    el.classList = { add() {}, remove() {} };
+    return el;
+}
+
+test('a small map is zoomed by the plain wheel, about its middle, and still scrolled sideways', () => {
+    const map = load();
+    const el = miniFrame();
+    const dotNet = recorder();
+    map.mapGestures(el, dotNet);
+
+    const up = event({ ctrlKey: false, deltaX: 0, deltaY: -100, clientX: 20, clientY: 30 });
+    el.fire('wheel', up);
+    map.window.frames.splice(0).forEach(fn => fn());
+    const shifted = event({ ctrlKey: false, shiftKey: true, deltaX: 0, deltaY: 100, clientX: 20, clientY: 30 });
+    el.fire('wheel', shifted);
+    const sideways = event({ ctrlKey: false, deltaX: 90, deltaY: 10, clientX: 20, clientY: 30 });
+    el.fire('wheel', sideways);
+
+    assert.equal(up.prevented, true, 'the page does not scroll');
+    assert.equal(dotNet.calls.length, 1);
+    const [name, factor, x, y] = dotNet.calls[0];
+    assert.equal(name, 'ZoomAt');
+    assert.ok(factor > 1, 'the wheel turned up zooms in');
+    assert.deepEqual([x, y], [100, 130]);
+    assert.equal(shifted.prevented, undefined);
+    assert.equal(sideways.prevented, undefined);
+});
+
+test('zooming a small map keeps its middle, also where the drawing ends', () => {
+    // The point in the middle is (10, 20) of a drawing 1000 wide: with 100 and 130 empty before it, the scroll is (10, 20). Doubled it is (20, 40).
+    const el = miniFrame({ width: 2000, height: 2000 }, { left: 10, top: 20 });
+
+    load().mapRescale(el, 2);
+
+    assert.deepEqual([el.scrollLeft, el.scrollTop], [20, 40]);
+});
+
+test('a drawing that grows while the view glides to a room does not stop it short, until the player takes over', () => {
+    const map = load();
+    const el = miniFrame();
+    map.mapGestures(el, recorder());
+    const room = { isConnected: true, getBoundingClientRect: () => ({ left: 500, top: 500, width: 20, height: 20 }), focus() {} };
+    map.mapCentre(el, room, false, true, false);
+    assert.equal(el.scrolled.behavior, 'smooth');
+
+    el.scrolled = null;
+    map.mapShift(el, 50, 60);
+    assert.equal(el.scrolled.left, 50 + 510 - 100, 'it goes on to the room from where the shift left it');
+
+    el.scrolled = null;
+    el.fire('pointerdown', event({ pointerType: 'mouse', button: 0, clientX: 5, clientY: 5 }));
+    map.mapShift(el, 50, 60);
+    assert.equal(el.scrolled, null);
+});
+
+test('a map that just opened shows the room at once', () => {
+    const map = load();
+    const el = miniFrame();
+
+    map.mapCentre(el, { getBoundingClientRect: () => ({ left: 500, top: 500, width: 20, height: 20 }) }, false, true, true);
+
+    assert.equal(el.scrolled.behavior, 'auto');
+    assert.equal(el.intoView, undefined, 'the page stays where it is');
+});
+
+// The tab's session storage; with `room`, the most characters it holds.
+function storing(map, room = Infinity) {
+    const held = new Map();
+    map.window.sessionStorage = {
+        getItem: key => held.get(key) ?? null,
+        setItem(key, value) {
+            if ([...held].reduce((sum, [name, text]) => sum + (name === key ? 0 : text.length), value.length) > room) throw new Error('QuotaExceededError');
+            held.set(key, value);
+        },
+        removeItem: key => held.delete(key),
+    };
+    return held;
+}
+
+test('what a character read is kept for that character only', () => {
+    const map = load();
+    const held = storing(map);
+
+    map.mapKeep('build/#5:1', 'api/maps/27', 'land');
+    assert.equal(map.mapKept('build/#5:1', 'api/maps/27'), 'land');
+    assert.equal(map.mapKept('build/#6:1', 'api/maps/27'), null);
+    assert.equal(map.mapKept('build/#5:1', 'api/maps/28'), null);
+
+    map.mapKeep('build/#6:1', 'api/maps/here', 'camp');
+    assert.equal(map.mapKept('build/#5:1', 'api/maps/27'), null);
+    assert.ok(![...held.values()].includes('land'), 'the first character\'s map is out of the storage');
+
+    map.mapKeep('build/#6:1', 'api/maps/here', null);
+    assert.equal(map.mapKept('build/#6:1', 'api/maps/here'), null);
+
+    map.mapKeep('build/#6:1', 'api/maps/here', 'camp');
+    map.mapForget();
+    assert.equal(held.size, 0);
+});
+
+test('when too much is kept, the oldest window of a map goes before the map itself', () => {
+    const map = load();
+    storing(map);
+    map.mapKeep('a', 'api/maps/27', 'map');
+    map.mapKeep('a', 'api/maps/27/cells?left=0', 'x'.repeat(900000));
+    map.mapKeep('a', 'api/maps/27/cells?left=50', 'y'.repeat(900000));
+
+    assert.equal(map.mapKept('a', 'api/maps/27'), 'map');
+    assert.equal(map.mapKept('a', 'api/maps/27/cells?left=0'), null);
+    assert.equal(map.mapKept('a', 'api/maps/27/cells?left=50').length, 900000);
+
+    map.mapKeep('a', 'api/maps/27/cells?left=90', 'z'.repeat(2000000));
+    assert.equal(map.mapKept('a', 'api/maps/27/cells?left=90'), null, 'one text over the limit is not kept');
+    assert.equal(map.mapKept('a', 'api/maps/27'), 'map');
+});
+
+test('a browser with no storage, or no room in it, keeps nothing and does not throw', () => {
+    const map = load();
+    map.mapKeep('a', 'api/maps/27', 'map');
+    assert.equal(map.mapKept('a', 'api/maps/27'), null);
+    map.mapForget();
+
+    const held = storing(map, 200);
+    map.mapKeep('a', 'api/maps/27', 'map');
+    map.mapKeep('a', 'api/maps/27/cells?left=0', 'x'.repeat(500));
+    assert.equal(held.size, 0);
+});

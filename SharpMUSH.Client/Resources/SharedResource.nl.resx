@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Een muur voor iedereen die de geheimen van de kaart niet mag zien. In een spel met pionnen kan de verteller de deur openen.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Kaart laden…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centreren op je personage</value>
+  </data>
 </root>

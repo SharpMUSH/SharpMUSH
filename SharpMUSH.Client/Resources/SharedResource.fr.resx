@@ -12358,4 +12358,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Un mur pour quiconque ne peut pas voir les secrets de la carte. Dans une partie avec des pions, la personne qui mène le jeu peut l'ouvrir.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Chargement de la carte…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrer sur votre personnage</value>
+  </data>
 </root>

@@ -96,7 +96,7 @@ public partial class Functions
 		var args = parser.CurrentState.ArgumentList;
 		var fileReference = args["0"].Message.ToPlainText();
 		var entryName = args["1"].Message.ToPlainText();
-		var muxForm = Configuration.CurrentValue.Compatibility.MuxArguments;
+		var muxForm = Compatibility(parser).MuxArguments;
 
 		return await ReadableCorpusAsync(parser, fileReference) switch
 		{

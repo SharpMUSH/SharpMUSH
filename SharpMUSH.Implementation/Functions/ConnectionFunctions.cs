@@ -489,7 +489,7 @@ public partial class Functions
 	public async ValueTask<CallState> ListWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> parser.CurrentState.ArgumentsOrdered is { Count: 1 } args
 			&& args["0"].Message.ToPlainText().Length > 0
-			&& Configuration.CurrentValue.Compatibility.MuxArguments
+			&& Compatibility(parser).MuxArguments
 				? args["0"].Message.Truthy(parser) ? await MuxPortListAsync(parser) : await ListWhoCore(parser, objectIds: false, viewer: false)
 				: await ListWhoCore(parser, objectIds: false);
 

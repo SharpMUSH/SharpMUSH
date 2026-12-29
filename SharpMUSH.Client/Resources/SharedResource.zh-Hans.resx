@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>对无权查看地图秘密的人来说，它就是一堵墙。在桌面跑团中，主持人可以打开它。</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>正在加载地图…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>以你的角色为中心</value>
+  </data>
 </root>

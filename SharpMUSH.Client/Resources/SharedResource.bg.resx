@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Стена за всеки, който няма право да вижда тайните на картата. При игра с жетони разказвачът може да я отвори.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Картата се зарежда…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Центрирай върху героя ви</value>
+  </data>
 </root>

@@ -569,7 +569,7 @@ public partial class Functions
 			return new CallState(ErrorMessages.Returns.Integer);
 		}
 
-		var rhost = Configuration.CurrentValue.Compatibility.RhostLrooms;
+		var rhost = Compatibility(parser).RhostLrooms;
 		if (rhost)
 		{
 			// RhostMUSH reads a negative depth as 1 and 0 as no limit.

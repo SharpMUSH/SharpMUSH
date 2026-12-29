@@ -37,6 +37,10 @@
     .m3d-button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); font-weight: 600; }
     .m3d-button:hover { border-color: var(--accent); }
     .m3d-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .m3d-loading { position: absolute; inset-block-start: var(--space-3); inset-inline-start: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-dim); font: 500 var(--text-sm)/1.4 var(--font-ui); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--motion-fade), visibility 0s var(--duration-effect); }
+    .m3d-loading--on { opacity: 1; visibility: visible; transition: opacity var(--motion-fade) var(--delay-skeleton), visibility 0s var(--delay-skeleton); }
+    .m3d-ring { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: m3d-turn var(--duration-sweep) linear infinite; }
+    @@keyframes m3d-turn { to { transform: rotate(1turn); } }
     .m3d-note { margin: 0; color: var(--text-dim); font-size: var(--text-sm); }
     .m3d-list summary { cursor: pointer; color: var(--text-dim); }
     .m3d-list ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0 0; padding: 0; max-height: 14rem; overflow: auto; }
@@ -84,6 +88,7 @@
             }
             <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
             <span class="m3d-probe" aria-hidden="true"></span>
+            <div class="m3d-loading @(_reads > 0 ? "m3d-loading--on" : null)" aria-hidden="true"><span class="m3d-ring"></span><span>@Text("loading")</span></div>
         </div>
         <p class="m3d-note" id="m3d-hint">@Text(_slanted ? "slantHint" : "hint")</p>
         @if (_clipped)
@@ -279,7 +284,25 @@
     }
 
     /// <summary>Reads the window on every level, the one on show first; a read for another map or window drops this one.</summary>
-    private async Task ReadAsync()
+    private Task ReadAsync() => LoadingAsync(ReadWindowAsync);
+
+    /// <summary>How many reads of places or pictures are out: while there are any, a note over the drawing says the map is loading.</summary>
+    private int _reads;
+
+    private async Task LoadingAsync(Func<Task> read)
+    {
+        if (++_reads == 1) StateHasChanged();
+        try
+        {
+            await read();
+        }
+        finally
+        {
+            if (--_reads == 0 && !_closed) StateHasChanged();
+        }
+    }
+
+    private async Task ReadWindowAsync()
     {
         if (_window is not var (left, bottom, right, top, _)) return;
         var (asked, map, on) = (++_asked, Host.State.Map, Host.State.Level);
@@ -329,7 +352,9 @@
     /// Reads the tile pictures of every level drawn, the one on show first and largest. A level with no tile set gives none,
     /// and is drawn plain.
     /// </summary>
-    private async Task ReadPicturesAsync()
+    private Task ReadPicturesAsync() => LoadingAsync(ReadLevelPicturesAsync);
+
+    private async Task ReadLevelPicturesAsync()
     {
         if (Host is not IMapPicturesHost host || Host.State.Map.Tiles is not { } tiles || !tiles.Draws && _pictures.Count == 0) return;
         var (asked, on) = (++_picturesAsked, Host.State.Level);

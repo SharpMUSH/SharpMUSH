@@ -18738,4 +18738,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>A wall to everyone who may not see the map's secrets. On a tabletop the storyteller can open it.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Loading the map…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Center on your character</value>
+  </data>
 </root>

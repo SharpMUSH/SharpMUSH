@@ -5,6 +5,7 @@ using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
@@ -161,6 +162,153 @@ public class InfoIntegrationTests
 		}
 		finally
 		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task SummariesAndOrderShowInTheList()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("SmAnn");
+			await As(ann, "+info Apples=Kept in the cellar.");
+			await As(ann, "+info Boat=Leaks.");
+			await As(ann, "+info Cellar=Damp.");
+			await Assert.That(await As(ann, "+info/summary Boat=A skiff \\[add(1,2)\\] paces long."))
+				.Contains("The summary of your info file Boat is saved.");
+
+			var list = await As(ann, "+info");
+			await Assert.That(list).Contains("Summary").And.Contains("A skiff [add(1,2)] paces long.");
+			await Assert.That(list.IndexOf("Apples", StringComparison.Ordinal)).IsLessThan(list.IndexOf("Boat", StringComparison.Ordinal));
+			await Assert.That(await As(ann, "+info/get Boat")).Contains(@"+info/summary Boat=A skiff \[add\(1\,2\)\] paces long.");
+
+			await Assert.That(await As(ann, "+info/order Cellar=1")).Contains("Your info file Cellar has place 1 in the list now.");
+			await Assert.That(await As(ann, "+info/order Boat=1")).Contains("Cellar has place 1 already.");
+			await Assert.That(await As(ann, "+info/order Boat=first")).Contains("A place in the list is a number from 0 to 9999.");
+			await Assert.That(await As(ann, "+info 1")).Contains("Damp.");
+			list = await As(ann, "+info");
+			await Assert.That(list.IndexOf("Cellar", StringComparison.Ordinal)).IsLessThan(list.IndexOf("Apples", StringComparison.Ordinal));
+
+			await Assert.That(await As(ann, "+info/reorder Boat|Apples"))
+				.Contains("Your files are listed in this order now: Boat and Apples.");
+			await Assert.That(await As(ann, "+info/reorder Boat|Boat")).Contains("Name each file once.");
+			await Assert.That(await As(ann, "+info/order Boat=")).Contains("Your info file Boat is listed by its name now.");
+			await Assert.That(await As(ann, "+info/all")).Contains("Kept in the cellar.").And.Contains("Leaks.").And.Contains("Damp.");
+			await Assert.That(await As(ann, "+info/summary Boat=")).Contains("The summary of your info file Boat is gone.");
+			await Assert.That(await As(ann, "+info")).DoesNotContain("Summary");
+			await Assert.That(await As(ann, "+info/value Boat=2")).Contains("+info has no /value switch.");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task StaffAddAKindOfFileWithConfig()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("KdAnn");
+			var staff = await Player("KdStaff");
+			await God($"@permission/allow #{staff.DbRef.Number}=softcode.info.staff");
+
+			await God("+config/add info/kinds/spell=Spells");
+			await God("+config info/kinds/spell/noun=spell");
+			await God("+config info/kinds/spell/value=Rank");
+			await God("+config info/kinds/spell/approval=lock");
+			await God("+config info/kinds/spell/aliases=spells magic");
+			await WebAppFactoryArg.QueueBarrierAsync();
+
+			await Assert.That(await As(ann, "+spell Spark=Lights a candle.")).Contains("Your spell Spark is saved.");
+			await Assert.That(await As(ann, "+magic")).Contains("Spells").And.Contains("Spark").And.DoesNotContain("Rank");
+			await Assert.That(await As(ann, "+info")).DoesNotContain("Spark");
+			await Assert.That(await As(ann, "+spell/value Spark=2")).Contains("Only staff set the rank of a spell.");
+			await Assert.That(await As(staff, $"+spells/value {ann.Name}/Spark=2")).Contains("Spark has rank +2 now.");
+			await Assert.That(await As(ann, "+spell")).Contains("Rank").And.Contains("+2");
+			await Assert.That(await As(staff, $"+spell/lockall {ann.Name}")).Contains($"1 of {ann.Name}'s Spells is locked: only staff change it now.");
+			await Assert.That(await As(ann, "+spell Spark=x")).Contains("Staff locked Spark, so only staff change it.");
+			await Assert.That(await As(staff, $"+spell/unlockall {ann.Name}")).Contains($"1 of {ann.Name}'s Spells is unlocked.");
+
+			await God($"@role/assign #{ann.DbRef.Number}=approved");
+			await Assert.That(await As(ann, "+spell Spark=x")).Contains("Staff keep your Spells now you are approved.");
+			await Assert.That(await As(ann, "+info Look=Tall.")).Contains("is saved.");
+
+			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");
+			var taken = TestIsolationHelpers.GenerateUniqueName("tk").Replace("_", string.Empty).ToLowerInvariant()[..12];
+			var other = await God("think create(Other Commands)");
+			await God($"&CMD`TAKEN {other}=$+{taken} *:think Hello.");
+			await God($"@set {other}=!no_command");
+			await God($"@tel {other}=#2");
+			await Assert.That(await As(staff, $"+config/add info/kinds/{taken}=Taken")).Contains($"The game has a command called +{taken} already.");
+			await Assert.That(await As(staff, "+config/add info/kinds/info=Mine")).Contains("The game has a command called +info already.");
+			await God($"+config/remove info/kinds/{taken}");
+			await God("+config/remove info/kinds/info");
+			await God($"@recycle/override {other}");
+
+			await God("+config/remove info/kinds/spell");
+			await Assert.That(await As(ann, "+spell")).DoesNotContain("Spark");
+			await God("+config/add info/kinds/spell=Spells");
+			// The command is written by ACONFIG, which is queued.
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await As(ann, "+spell")).Contains("Spark").Because("taking a kind away leaves its files on the characters");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>The package in the README's example, and a kind whose files a room holds.</summary>
+	[Test]
+	public async Task APackageAddsKindsOfFile()
+	{
+		var readme = await File.ReadAllTextAsync(Path.Join(TestPaths.RepositoryRoot, "examples", "packages", "info", "README.md"));
+		var yaml = readme.Split("```yaml\n")[1].Split("```")[0];
+		var manifest = WebAppFactoryArg.Services.GetRequiredService<IPackageManifestService>().ParseManifest(yaml)
+			.Expect<ParsedPackageManifest>().Manifest;
+		try
+		{
+			await InstallAsync();
+			(await Installer.ApplyAsync(manifest, new PackageApplyRequest(
+				new PackageApplySource("https://example.com/tests", "spells/", "test", "main"), new Dictionary<string, string>(), [])))
+				.Expect<PackageApplyResult>();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			var ann = await Player("PkAnn");
+			var bo = await Player("PkBo");
+			await Assert.That(await As(ann, "+spell Spark=Lights a candle.")).Contains("Your spell Spark is saved.");
+			await Assert.That(await As(bo, $"+spell {ann.Name}/Spark")).Contains("Lights a candle.");
+			var info = await God("think namegrab(lcon(#2),Info Files)");
+			await Assert.That(await God($"think u({info}/API`KINDS)")).IsEqualTo("spell");
+			await Assert.That(await God($"think u({info}/API`LEAF,spell,#{ann.DbRef.Number},u({info}/API`FIND,spell,#{ann.DbRef.Number},spa),TEXT)"))
+				.IsEqualTo("Lights a candle.");
+			await Assert.That(await God($"think u({info}/API`FILES,pinfo,#{ann.DbRef.Number})")).IsEmpty();
+
+			// Files a room holds: whoever controls the room writes them.
+			foreach (var (leaf, value) in new (string, string)[]
+			{
+				("", "Room notes"), ("`NOUN", "note"), ("`ON", "room"),
+				("`ON`FIND", "if(cor(not(strlen(%0)),strmatch(%0,here)),objid(loc(%1))/NOTES`KEPT)"),
+				("`ON`NAME", "name(before(%0,/))"), ("`ON`MAY", "controls(%1,before(%0,/))")
+			})
+				await God($"&KIND`TEST`NOTE{leaf} {info}={value}");
+			await God($"&CMD`NOTE {info}=$+note *:@include/args %!/API`COMMAND=word,note,switches,,argument,%0");
+			await God($"@chown loc(#{ann.DbRef.Number})=#{ann.DbRef.Number}");
+			await Assert.That(await As(ann, "+note Door=Sticks.")).Contains("note Door is saved.");
+			await Assert.That(await God($"think get([loc(#{ann.DbRef.Number})]/NOTES`KEPT`1`TEXT)")).IsEqualTo("Sticks.");
+			await Assert.That(await As(ann, "+note here/Door")).Contains("Sticks.");
+			await Assert.That(await As(ann, "+note cellar/Door")).Contains("There is no room called 'cellar'.");
+			await Assert.That(await God($"think u({info}/API`FILES,note,#{ann.DbRef.Number})")).IsEmpty().Because("a character holds no room notes");
+			await God($"@tel #{bo.DbRef.Number}=loc(#{ann.DbRef.Number})");
+			await Assert.That(await As(bo, "+note Door")).Contains("Sticks.");
+			await Assert.That(await As(bo, "+note Door=Open.")).Contains("You may not change the files of");
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("spells");
 			await UninstallAsync();
 		}
 	}

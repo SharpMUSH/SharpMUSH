@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Zid za sve koji ne smiju vidjeti tajne karte. U igri s figurama pripovjedač može ih otvoriti.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Učitavanje karte…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centriraj na svojeg lika</value>
+  </data>
 </root>

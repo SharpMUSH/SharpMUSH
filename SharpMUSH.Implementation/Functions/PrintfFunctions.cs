@@ -21,7 +21,7 @@ public partial class Functions
 		string? error;
 		MString result;
 
-		if (Configuration.CurrentValue.Compatibility.RhostPrintf)
+		if (Compatibility(parser).RhostPrintf)
 		{
 			if (values.Length == 0)
 				return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgumentCount("PRINTF", 2, int.MaxValue, 1)));

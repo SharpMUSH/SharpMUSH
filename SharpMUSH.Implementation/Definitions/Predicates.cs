@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Softcode;
 
 namespace SharpMUSH.Implementation.Definitions;
 
@@ -112,6 +113,6 @@ public static class PredicateExtensions
 	public static bool Falsy(this MString? text) => !text.Truthy();
 
 	public static bool Truthy(this MString? text, IMUSHCodeParser parser) => text != null && Predicates.Truthy(text,
-		parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Compatibility.TinyBooleans);
+		SoftcodeRules.For(parser).TinyBooleans);
 	public static bool Falsy(this MString? text, IMUSHCodeParser parser) => !text.Truthy(parser);
 }

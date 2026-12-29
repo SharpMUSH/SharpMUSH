@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Fal mindenkinek, aki nem láthatja a térkép titkait. A bábus játékban a mesélő kinyithatja.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Térkép betöltése…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Középre a karaktered</value>
+  </data>
 </root>

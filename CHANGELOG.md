@@ -29,11 +29,25 @@ Two version numbers matter:
   `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
 - Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package
   format 1.35.
+- Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
+  `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
+  approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
+- `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
+  `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
+  `/unlockall`.
+- The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
+  character is on.
+- World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
+  views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
 
 ### Changed
 
 - World map: in 3D and 2.5D the walls of a map drawn with tile pictures are masonry in the colours of its tile set.
 - World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
+- The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
+- Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
+  checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
+  and logging out or closing the tab removes it.
 - Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
   in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
   The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
@@ -50,12 +64,21 @@ Two version numbers matter:
 
 ### Fixed
 
+- The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
+  map. It used to stop on the way there when the map's pictures arrived.
+- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
+  one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
+  general sentence.
 - Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
   when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
+- Installed packages work in a game imported from RhostMUSH or TinyMUX. The import turns on options that give functions such
+  as lattr() and edit() the other server's meaning, and packages then showed wrong lists or did nothing. Code that a
+  package installed now always has SharpMUSH's own rules, and may change the game without the SIDEFX flag. The game's own
+  code keeps the imported rules.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.

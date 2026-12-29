@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>En vägg för alla som inte får se kartans hemligheter. I spel med pjäser kan berättaren öppna den.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Läser in kartan…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrera på din karaktär</value>
+  </data>
 </root>

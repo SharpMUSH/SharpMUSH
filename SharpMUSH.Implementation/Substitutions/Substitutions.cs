@@ -22,14 +22,14 @@ public static partial class Substitutions
 		IAttributeService attributeService,
 		IOptionsWrapper<SharpMUSHOptions> configuration,
 		SubstitutionSymbolContext _)
-		=> InRhost(parser, configuration)
+		=> InRhost(parser)
 				&& await RhostSubstitution(symbol, parser, mediator, attributeService, configuration) is { } rhost
 			? rhost
 			: await PennSubstitution(symbol, parser, mediator, attributeService, configuration);
 
 	/// <summary>Whether the code being evaluated is written in RhostMUSH's dialect (<see cref="SoftcodeDialects.Rhost"/>).</summary>
-	private static bool InRhost(IMUSHCodeParser parser, IOptionsWrapper<SharpMUSHOptions> configuration)
-		=> SoftcodeDialects.InForce(parser.CurrentState.CurrentEvaluation, configuration.CurrentValue.Compatibility.Dialect)
+	private static bool InRhost(IMUSHCodeParser parser)
+		=> SoftcodeRules.DialectFor(parser)
 			== SoftcodeDialects.Rhost;
 
 	/// <summary>
@@ -225,7 +225,7 @@ public static partial class Substitutions
 		if (context.VWX() is not null)
 		{
 			// RhostMUSH has no %wa-%wz: its %w is the twink lock's target, and the letter is text.
-			return symbol.Message.ToPlainText() is ['w' or 'W', ..] name && InRhost(parser, configuration)
+			return symbol.Message.ToPlainText() is ['w' or 'W', ..] name && InRhost(parser)
 				? new CallState(NoTwinkTarget + name[1..])
 				: await HandleVWX(symbol, parser, mediator, attributeService);
 		}

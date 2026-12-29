@@ -1,8 +1,6 @@
 using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
-using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.ParserInterfaces;
-using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Softcode;
 
 namespace SharpMUSH.Library.Utilities;
 
@@ -20,7 +18,7 @@ public readonly record struct NumericEvaluation(bool TinyMath, bool NullEqualsZe
 
 	public static NumericEvaluation For(IMUSHCodeParser parser)
 	{
-		var options = parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Compatibility;
+		var options = SoftcodeRules.For(parser);
 		return new(options.TinyMath, options.NullEqualsZero);
 	}
 

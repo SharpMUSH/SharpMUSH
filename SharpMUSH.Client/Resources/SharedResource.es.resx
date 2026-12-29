@@ -13044,4 +13044,10 @@
   <data name="NavMapWallsAboutsecret" xml:space="preserve">
     <value>Una pared para quien no puede ver los secretos del mapa. En una partida con fichas, quien narra puede abrirla.</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Cargando el mapa…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrar en tu personaje</value>
+  </data>
 </root>
