@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.32.6
+version: 1.33.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -400,9 +400,10 @@ objects:
       FUN`NAME`MARK: |-
         ansi(if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),bold),h,u),%2)
       # Pose %1 of scene %3, type %0 and line %2, as reader %4 sees it: between its rule and footer when its type
-      # has them, nothing when its FORMAT draws nothing for them. Live lines, recall and log all go through it.
+      # has them, nothing when its FORMAT draws nothing for them. Live lines, recall and log all go through it. %5, when
+      # given, is text to show under the line.
       FUN`POSE`DRAW: |-
-        if(strlen(setr(pose_line,u(%!/FUN`TYPE`DRAW,%0,%1,u(%!/FUN`NAME`MARKS,%2,%3),%3,%4))),if(u(%!/FUN`TYPE`FRAMED,%0),u(%!/FUN`POSE`RULE,%3,%1)%r%q<pose_line>%r[u(%!/FUN`POSE`FOOTER,%3,%1)],%q<pose_line>))
+        if(strlen(setr(pose_line,u(%!/FUN`TYPE`DRAW,%0,%1,u(%!/FUN`NAME`MARKS,%2,%3),%3,%4)[if(strlen(%5),%r%5)])),if(u(%!/FUN`TYPE`FRAMED,%0),u(%!/FUN`POSE`RULE,%3,%1)%r%q<pose_line>%r[u(%!/FUN`POSE`FOOTER,%3,%1)],%q<pose_line>))
       # A reader hides types in two places, each on its own: while reading a scene (+scene/log, highlights,
       # the portal's scene page) and while playing in one (+scene/recall, Play, a scene they joined).
       DATA`CONTEXTS: |-
@@ -494,6 +495,8 @@ objects:
         {"label":"Join the scene here","line":"+scene/join <scene>","when":["scene_here"],"lock":"FUN`PALETTE`JOINABLE/1","icon":"Login"}
       PALETTE`POT: |-
         {"label":"Pose order","line":"+pot","when":["scene_focus"],"icon":"FormatListNumbered","info":"Who posed last, and how long ago."}
+      PALETTE`LAST: |-
+        {"label":"Everyone's last pose","line":"+scene/last","when":["scene_focus"],"icon":"Forum"}
       PALETTE`RECALL: |-
         {"label":"Recent poses","line":"+scene/recall","when":["scene_focus"],"icon":"History"}
       PALETTE`LEAVE: |-
@@ -1218,30 +1221,134 @@ objects:
           $(?is)^\+scene/lo(?\:g)?(?\: +(.*))?$: think setq(scene_id,if(strlen(trim(%1)),trim(%1),scenefocus(%#))); @assert not(strmatch(%q<scene_id>,#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert words(sceneposes(%q<scene_id>))=@pemit %#=notice(SCENE,Scene %q<scene_id> has no poses yet.); @pemit %#=u(%!/FUN`FILTER,LOG`HEAD,rule(Scene %q<scene_id>: [u(%!/FUN`LIST`TITLE,%q<scene_id>)],,json(object,title,"left"))[if(words(scene(%q<scene_id>,details)),%r[u(%!/FUN`DETAIL`LINE,%q<scene_id>)])],%q<scene_id>); @include/args %!/INC`RECALL=scene,%q<scene_id>,context,reading
         flags: [REGEXP]
 
-      # ---- pose tracker (+pot): query-on-run turn tracker for the focused scene --
-      # No hooks, no state: rebuilt each run from the recorded poses. A member's last
-      # pose time is sceneposes(scene,member,1) -> scenepose(...,createdat) (Unix-millis,
-      # diffed against the clock). Members are ordered OLDEST-pose-first, so whoever is
-      # most overdue sits at the top, flagged up-next.
-      FUN`POT`LASTPOSE: |-
-        firstof(scenepose(%0,sceneposes(%0,%1,1),createdat),0)
-      # secs(), not msecs(): msecs(<object>) is an OBJECT's modification time in seconds (help
-      # MSECS), so msecs() with no argument located an object named "" and every Idle cell read
-      # "#-1 ARGUMENT MUST BE INTEGER". FUN`POT`LASTPOSE is milliseconds, so the stored value converts down.
+      # ---- last poses -------------------------------------------------------------
+      # The scene +pot and +scene/last are about for player %0: the one they are focused on, else the one running in
+      # their room. Empty when there is none, or it is one they may not see.
+      FUN`SCENE`NOW: |-
+        if(strmatch(setr(scene_now,scenefocus(%0)),#-1*),setq(scene_now,scenewhere(loc(%0),%0)))[if(not(strmatch(scene(%q<scene_now>,status),#-1*)),%q<scene_now>)]
+      DATA`DENY`NOSCENE: |-
+        You are not in a scene, and none is running here. Join one with +scene/join <id>, or see what is running with +scene.
+      # Player %1's last pose in scene %0, by its id; empty with none. Deleted poses and out-of-character lines do
+      # not count. The latest 20 are looked at first, and all of them only when none of those counts. Other packages
+      # may call it: the pose is also where a summary of it is kept, as its key `summary`.
+      API`LASTPOSE: |-
+        firstof(u(%!/FUN`LASTPOSE`IN,%0,sceneposes(%0,%1,20)),u(%!/FUN`LASTPOSE`IN,%0,sceneposes(%0,%1)))
+      # The last of the poses %1 of scene %0 that is in character and not deleted.
+      FUN`LASTPOSE`IN: |-
+        last(squish(iter(%1,if(cand(isint(%i0),not(scenepose(%0,%i0,deleted)),not(strmatch(scenepose(%0,%i0,type),ooc))),%i0))))
+      # The summary kept with pose %1 of scene %0 on one line, or empty.
+      FUN`POSE`SUMMARY: |-
+        if(cand(strlen(%1),not(strmatch(setr(pose_summary,scenepose(%0,%1,summary)),#-1 UNKNOWN*))),edit(%q<pose_summary>,%r,%b))
+      # How long ago UTC milliseconds %0 was: 5m ago.
+      FUN`SINCE: |-
+        if(gt(setr(since_secs,max(0,sub(secs(),div(%0,1000)))),59),trim(etime(%q<since_secs>,7)) ago,just now)
+
+      # ---- pose order (+pot) --------------------------------------------------------
+      # Rebuilt from the recorded poses each time it is asked for. The scene's players come oldest pose first, so the
+      # one who has waited longest is at the top, marked up next. Under them: members who are observing, who left the
+      # scene, or who only sent an RSVP, and then the others in the room, who are not in the scene.
+      #
+      # Each row is one word, <group>~<when>~<kind>~<who>~<pose>: the group from FUN`POT`GROUP, when the last pose
+      # was made in milliseconds padded to sort, 0 for a person or 1 for the GM pose, the person, and their last
+      # pose's id.
+      #
+      # Where player %1 goes in the order for scene %0: 0 taking turns, 1 observing, 2 left the scene, 3 RSVP only,
+      # 4 not in the scene.
+      FUN`POT`GROUP: |-
+        cond(strmatch(setr(pot_role,scenemember(%0,%1,role)),#-1*),4,strmatch(%q<pot_role>,attending),3,not(strmatch(scenefocus(%1),%0)),2,u(%!/FUN`POT`OBSERVING,%0,%1,%2),1,0)
+      # 1 when player %1 is observing scene %0: they said so with +pot/observe and have not posed since. %2 is their last
+      # pose. SCENE`OBSERVING on the player holds the scene and what their last pose was then, 0 with none.
+      FUN`POT`OBSERVING: |-
+        cand(strmatch(first(setr(pot_observing,get(%1/SCENE`OBSERVING))),%0),lte(firstof(%2,0),rest(%q<pot_observing>)))
+      FUN`POT`ROW: |-
+        setq(pot_pose,u(%!/API`LASTPOSE,%0,%1))[u(%!/FUN`POT`GROUP,%0,%1,%q<pot_pose>)]~[rjust(if(strlen(%q<pot_pose>),scenepose(%0,%q<pot_pose>,createdat),0),15,0)]~0~[num(%1)]~%q<pot_pose>
+      # The GM pose of scene %0 as a row, or empty: DATA`GM`<scene> holds when +pot/gm was used, in milliseconds.
+      FUN`POT`GMROW: |-
+        if(strlen(setr(pot_gm,get(%!/DATA`GM`%0))),0~[rjust(%q<pot_gm>,15,0)]~1~gm~)
+      # The connected players in room %1 who are not among scene %0's members %2, when the scene is running there.
+      FUN`POT`OTHERS: |-
+        if(strmatch(scene(%0,room),objid(%1)),setdiff(iter(lvplayers(%1),num(%i0)),%2))
+      FUN`POT`ROWS: |-
+        setq(pot_members,squish(iter(scenemembers(%0),if(isdbref(%i0),num(%i0)))))[sort(squish(iter(%q<pot_members> [u(%!/FUN`POT`OTHERS,%0,%1,%q<pot_members>)],u(%!/FUN`POT`ROW,%0,%i0)) [u(%!/FUN`POT`GMROW,%0)]),a)]
+
+      # The cells of row %1 of scene %0.
+      FUN`POT`WHO: |-
+        extract(%0,4,1,~)
+      FUN`POT`NAME: |-
+        if(strmatch(setr(pot_who,u(%!/FUN`POT`WHO,%1)),gm),tone(info,GM pose),name(%q<pot_who>)[switch(setr(pot_as,scenemember(%0,%q<pot_who>,showas)),,,#-1*,,%b%([edit(%q<pot_as>,%r,%b)]%))])
+      # How long ago the row's pose was, turning from green to yellow to red over an hour for those taking turns.
+      FUN`POT`WHEN: |-
+        setq(pot_when,add(extract(%0,2,1,~),0))[if(%q<pot_when>,if(strmatch(%0,0~*~0~*),tone(u(%!/FUN`POT`TONE,sub(secs(),div(%q<pot_when>,1000))),u(%!/FUN`SINCE,%q<pot_when>)),u(%!/FUN`SINCE,%q<pot_when>)),if(strmatch(%0,4~*),,not yet))]
+      FUN`POT`TONE: |-
+        cond(lt(%0,1200),success,lt(%0,3600),warning,error)
+      # How long the row's player has been idle, as WHO shows it; %1 the players WHO lists.
       FUN`POT`IDLE: |-
-        switch(setr(pot_last,u(%!/FUN`POT`LASTPOSE,%0,%1)),0,-,timestring(sub(secs(),div(%q<pot_last>,1000))) ago)
-      FUN`POT`KEY: |-
-        rjust(u(%!/FUN`POT`LASTPOSE,%0,%1),15,0)~%1
-      # %0 the scene, %1 its members oldest pose first.
+        cond(strmatch(setr(pot_who,u(%!/FUN`POT`WHO,%0)),gm),,member(%1,%q<pot_who>),trim(etime(idle(%q<pot_who>),4)),offline)
+      # %1 is the row that is up next.
+      FUN`POT`TURN: |-
+        if(strmatch(%0,%1),tone(strong,<- up next),switch(first(%0,~),1,observing,2,inactive,3,RSVP,4,not in scene,))
+      FUN`POT`SUMMARY: |-
+        if(strlen(setr(pot_pose,extract(%1,5,1,~))),u(%!/FUN`POSE`SUMMARY,%0,%q<pot_pose>))
+      # %0 the scene, %1 its rows, %2 1 to leave the summaries out. The Summary column shows only when someone has one.
       FUN`POT`TABLE: |-
-        datacolumns(u(%!/FUN`TABLE`OPTS,1|3|4,|12,1|1|2|1,|1),>[tone(strong,#)]%r[iter(%1,inum(0),,%r)],tone(strong,Name)%r[iter(%1,name(%i0)[switch(scenemember(%0,%i0,showas),,,%b%([edit(scenemember(%0,%i0,showas),%r,%b)]%))],,%r)],>[tone(strong,Last pose)]%r[iter(%1,trim(u(%!/FUN`POT`IDLE,%0,%i0)),,%r)],tone(strong,Turn)%r[iter(%1,switch(inum(0),1,<- up,),,%r)])
-      # Control flow is guard-then-display: the @assert early-exits (no switch() for output) and leaves
-      # %q<scene_id> set for the shared display tail, which is @included with that id as scene. Without the guard
-      # the verb rendered a tracker for scene "#-1 NOT FOUND".
+        setq(pot_next,first(squish(iter(%1,if(strmatch(%i0,0~*~0~*),%i0)))))[setq(pot_online,mwho())][setq(pot_summaries,if(%2,,iter(%1,u(%!/FUN`POT`SUMMARY,%0,%i0),,%r)))][setq(pot_columns,tone(strong,Name)%r[iter(%1,u(%!/FUN`POT`NAME,%0,%i0),,%r)])][if(strlen(edit(%q<pot_summaries>,%r,)),datacolumns(u(%!/FUN`TABLE`OPTS,2|3|4,12||||16,1|1|3|1|2,||||1),%q<pot_columns>,u(%!/FUN`POT`COLUMN`WHEN,%1),u(%!/FUN`POT`COLUMN`IDLE,%1),u(%!/FUN`POT`COLUMN`TURN,%1),tone(strong,Summary)%r%q<pot_summaries>),datacolumns(u(%!/FUN`TABLE`OPTS,2|3|4,12|||,1|1|3|1,1|||),%q<pot_columns>,u(%!/FUN`POT`COLUMN`WHEN,%1),u(%!/FUN`POT`COLUMN`IDLE,%1),u(%!/FUN`POT`COLUMN`TURN,%1)))]
+      FUN`POT`COLUMN`WHEN: |-
+        >[tone(strong,Last pose)]%r[iter(%0,u(%!/FUN`POT`WHEN,%i0),,%r)]
+      FUN`POT`COLUMN`IDLE: |-
+        >[tone(strong,Idle)]%r[iter(%0,u(%!/FUN`POT`IDLE,%i0,%q<pot_online>),,%r)]
+      FUN`POT`COLUMN`TURN: |-
+        tone(strong,Turn)%r[iter(%0,u(%!/FUN`POT`TURN,%i0,%q<pot_next>),,%r)]
+      FUN`POT`FOOTER: |-
+        [words(%q<pot_members>)] in scene [chr(183)] oldest pose first[if(strlen(%q<pot_gm>),%b[chr(183)] those above GM pose have not posed since)]
+
+      # +pot and its switches. DATA`POT`SWITCHES names them, a unique start of one is enough, and INC`POT`<SWITCH>
+      # does each, given the scene.
+      DATA`POT`SWITCHES: |-
+        brief gm list observe
+      CMD`POT:
+        value: |-
+          $(?is)^\+pot(?\:/(\S*))?\s*$: think setq(pot_typed,lcstr(firstof(%1,list)))[setq(pot_switch,u(%!/FUN`POT`SWITCHES,%q<pot_typed>))]; @assert eq(words(%q<pot_switch>),1)=@pemit %#=notice(SCENE,u(%!/FUN`POT`NOSWITCH,%q<pot_typed>,%q<pot_switch>),warn); @assert strlen(setr(scene_id,u(%!/FUN`SCENE`NOW,%#)))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOSCENE),warn); @include/args %!/INC`POT`[ucstr(%q<pot_switch>)]=scene,%q<scene_id>
+        flags: [REGEXP]
+      # The +pot switches %0 could be: itself, or each it is the start of. A * or ? in it matches none.
+      FUN`POT`SWITCHES: |-
+        if(regmatch(%0,^%[a-z%]+$),if(member(get(%!/DATA`POT`SWITCHES),%0),%0,squish(iter(get(%!/DATA`POT`SWITCHES),if(strmatch(%i0,%0*),%i0)))))
+      FUN`POT`NOSWITCH: |-
+        if(words(%1),+pot/%0 could be [itemize(iter(%1,+pot/%i0),,or)].,+pot has no /%0 switch. It has [itemize(iter(get(%!/DATA`POT`SWITCHES),/%i0))].)
+      INC`POT`LIST: |-
+        @include/args %!/INC`DISPLAY`POT=scene,%<scene>,brief,0
+      INC`POT`BRIEF: |-
+        @include/args %!/INC`DISPLAY`POT=scene,%<scene>,brief,1
       INC`DISPLAY`POT: |-
-        @pemit %#=box(u(%!/FUN`POT`TABLE,%<scene>,iter(sort(iter(scenemembers(%<scene>),u(%!/FUN`POT`KEY,%<scene>,%iL))),after(%i0,~)))%r[rule()]%r[words(scenemembers(%<scene>))] in scene [chr(183)] oldest pose is up next,Pose Tracker [chr(183)] Scene %<scene>,,u(%!/FUN`FRAME))
-      CMD`POT: |-
-        $+pot: @assert not(strmatch(setr(scene_id,scenefocus(%#)),#-1*))=@pemit %#=notice(SCENE,You are not focused on a scene. Use +scene/join <id> or +scene/create <title>[=<pitch>].,warn); @include/args %!/INC`DISPLAY`POT=scene,%q<scene_id>
+        think setq(pot_rows,u(%!/FUN`POT`ROWS,%<scene>,%L)); @pemit %#=box(u(%!/FUN`POT`TABLE,%<scene>,%q<pot_rows>,%<brief>)%r[rule()]%r[u(%!/FUN`POT`FOOTER)],Pose Tracker [chr(183)] Scene %<scene>,,u(%!/FUN`FRAME))
+      # Marks the player as observing until their next pose, or no longer observing.
+      INC`POT`OBSERVE: |-
+        @assert strmatch(scenefocus(%#),%<scene>)=@pemit %#=notice(SCENE,You are not in scene %<scene>. +scene/join %<scene> joins it.,warn); think setq(pot_pose,firstof(u(%!/API`LASTPOSE,%<scene>,%#),0))[setq(pot_was,u(%!/FUN`POT`OBSERVING,%<scene>,%#,%q<pot_pose>))]; &SCENE`OBSERVING %#=if(%q<pot_was>,,%<scene> %q<pot_pose>); @pemit %#=notice(SCENE,if(%q<pot_was>,You are back in the pose order for scene %<scene>.,You are observing scene %<scene>. Your next pose puts you back in the order\, and so does +pot/observe.),ok)
+      # Marks the time of a GM pose, so the order shows who has posed since, and tells everyone in the scene. The mark
+      # is never earlier than the scene's last pose. Marks of scenes that have ended are cleared here too.
+      INC`POT`GM: |-
+        @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert cor(strmatch(scenefocus(%#),%<scene>),u(%!/FUN`OWNS,%#,%<scene>))=@pemit %#=notice(SCENE,You are not in scene %<scene>. +scene/join %<scene> joins it.,warn); @assert strmatch(scene(%<scene>,status),active)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTRUNNING),warn); @dolist/inline lattr(%!/DATA`GM`*)={@if match(finished cancelled,scene(last(##,`),status))={&DATA`GM`[last(##,`)] %!}}; &DATA`GM`%<scene> %!=max(mul(secs(),1000),u(%!/FUN`CAPTURE`LASTPOSE,%<scene>)); @pemit/list setunion(num(%#),u(%!/FUN`ANNOUNCE`HEARERS,%<scene>,scene(%<scene>,room),%#))=notice(SCENE,[name(%#)] marked a GM pose in scene %<scene>. +pot shows who has posed since.,info)
+
+      # ---- everyone's last pose (+scene/last) -----------------------------------------
+      # The last pose of each member, oldest first, or of the one named, drawn as recall draws it with who wrote it, how
+      # long ago, and its summary under it.
+      # The members of scene %0 that %1 names, by name or the name they pose under: those it is all of, else those it is
+      # the start of.
+      FUN`LAST`NAMED: |-
+        firstof(u(%!/FUN`LAST`MATCH,%0,%1),u(%!/FUN`LAST`MATCH,%0,%1*))
+      FUN`LAST`MATCH: |-
+        squish(iter(scenemembers(%0),if(cor(strmatch(name(%i0),%1),strmatch(scenemember(%0,%i0,showas),%1)),%i0)))
+      # The last poses in scene %0 of players %1, by id, oldest first.
+      FUN`LAST`POSES: |-
+        iter(sort(squish(iter(%1,if(strlen(setr(last_id,u(%!/API`LASTPOSE,%0,%i0))),[rjust(scenepose(%0,%q<last_id>,createdat),15,0)]~%q<last_id>))),a),after(%i0,~))
+      # Under pose %1 of scene %0: who wrote it when it shows another name, how long ago, and its summary.
+      FUN`LAST`NOTE: |-
+        tone(muted,if(strlen(setr(last_as,scenepose(%0,%1,showas))),if(not(strmatch(%q<last_as>,setr(last_author,scenepose(%0,%1,authorname)))),Posed by %q<last_author> [chr(183)]%b))[u(%!/FUN`SINCE,scenepose(%0,%1,createdat))])[if(strlen(setr(last_summary,u(%!/FUN`POSE`SUMMARY,%0,%1))),%r[tone(strong,Summary:)] %q<last_summary>)]
+      FUN`LAST`DRAW: |-
+        u(%!/FUN`POSE`DRAW,firstof(scenepose(%0,%1,type),ic),%1,scenepose(%0,%1,content),%0,%#,u(%!/FUN`LAST`NOTE,%0,%1))
+      CMD`LAST:
+        value: |-
+          $(?is)^\+scene/la(?\:s(?\:t)?)?(?\: +(.*))?$: think setq(last_name,trim(%1)); @assert strlen(setr(scene_id,u(%!/FUN`SCENE`NOW,%#)))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOSCENE),warn); think setq(last_who,if(strlen(%q<last_name>),if(strmatch(%q<last_name>,me),num(%#),u(%!/FUN`LAST`NAMED,%q<scene_id>,%q<last_name>)),scenemembers(%q<scene_id>))); @assert words(%q<last_who>)=@pemit %#=notice(SCENE,Nobody in scene %q<scene_id> is called %q<last_name>.,warn); @assert cor(not(strlen(%q<last_name>)),eq(words(%q<last_who>),1))=@pemit %#=notice(SCENE,%q<last_name> could be [itemize(iter(%q<last_who>,name(%i0),,|),|,or)].,warn); @assert words(setr(last_poses,u(%!/FUN`LAST`POSES,%q<scene_id>,%q<last_who>)))=@pemit %#=notice(SCENE,if(strlen(%q<last_name>),[name(%q<last_who>)] has not posed in scene %q<scene_id> yet.,Scene %q<scene_id> has no poses yet.)); @pemit %#=iter(%q<last_poses>,u(%!/FUN`LAST`DRAW,%q<scene_id>,%i0),,%r)
+        flags: [REGEXP]
 
       # ---- scene browser: tables of scenes ---------------------------------------
       # Volund-style listing: bare `+scene` = active scenes, `+scene/old` = finished, `+scene/mine` =
@@ -1268,14 +1375,17 @@ objects:
       FUN`LIST`PAGES: |-
         add(1,div(sub(max(1,words(%0)),1),u(%!/FUN`LIST`ROWS)))
       # Named arguments: filter, its scenes, the page, how many pages, the command that lists them, and match, the
-      # detail filter as typed (verse=Marvel) or empty.
+      # detail filter as typed (verse=Marvel) or empty, and typed, anything else the command needs again for the next page.
       FUN`LIST`RENDER: |-
-        setq(list_page,extract(%<scenes>,add(1,mul(sub(%<page>,1),u(%!/FUN`LIST`ROWS))),u(%!/FUN`LIST`ROWS)))[box(if(words(%q<list_page>),u(%!/FUN`LIST`TABLE,%q<list_page>),No scenes.)%r[rule()]%r[words(%<scenes>)] [if(eq(words(%<scenes>),1),scene,scenes)][if(gt(%<pages>,1),%b[chr(183)] page %<page> of %<pages>[if(lt(%<page>,%<pages>),%b[chr(183)] %<command>/[add(%<page>,1)][if(strlen(%<match>),%b%<match>)])])],Scenes: %<filter>[if(strlen(%<match>),%b[chr(183)] %<match>)],,u(%!/FUN`FRAME))]
+        setq(list_page,extract(%<scenes>,add(1,mul(sub(%<page>,1),u(%!/FUN`LIST`ROWS))),u(%!/FUN`LIST`ROWS)))[box(if(words(%q<list_page>),u(%!/FUN`LIST`TABLE,%q<list_page>),No scenes.)%r[rule()]%r[words(%<scenes>)] [if(eq(words(%<scenes>),1),scene,scenes)][if(gt(%<pages>,1),%b[chr(183)] page %<page> of %<pages>[if(lt(%<page>,%<pages>),%b[chr(183)] %<command>/[add(%<page>,1)][if(strlen(%<match>%<typed>),%b%<match>%<typed>)])])],Scenes: %<filter>[if(strlen(%<match>),%b[chr(183)] %<match>)],,u(%!/FUN`FRAME))]
       # Named arguments: filter, the scenelist() filter; page, the page as typed (empty for the first);
       # switch, the switch whose usage line answers a page of 0; detail and pattern, a detail and the value it must
       # match (a wildcard pattern, ignoring case), both empty for every scene.
       INC`LIST: |-
-        think setq(page_number,strfirstof(%<page>,1))[setq(list_scenes,scenelist(%<filter>))][setq(list_detail,lcstr(trim(%<detail>)))][setq(list_pattern,trim(%<pattern>))][if(strlen(%q<list_detail>),setq(list_scenes,squish(iter(%q<list_scenes>,if(u(%!/FUN`DETAIL`HAS,%i0,%q<list_detail>,%q<list_pattern>),%i0)))))][setq(page_count,u(%!/FUN`LIST`PAGES,%q<list_scenes>))]; @assert gt(%q<page_number>,0)=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`%<switch>),warn); @assert lte(%q<page_number>,%q<page_count>)=@pemit %#=notice(SCENE,There [if(gt(%q<page_count>,1),are %q<page_count> pages,is one page)] - you asked for page %q<page_number>.,warn); @pemit %#=uargs(%!/FUN`LIST`RENDER,filter,%<filter>,scenes,%q<list_scenes>,page,%q<page_number>,pages,%q<page_count>,command,+scene/[lcstr(%<switch>)],match,if(strlen(%q<list_detail>),%q<list_detail>=%q<list_pattern>))
+        think setq(list_scenes,scenelist(%<filter>)); @include %!/INC`LIST`PAGE
+      # The same for the scenes already in %q<list_scenes>, with filter only the words in the title.
+      INC`LIST`PAGE: |-
+        think setq(page_number,strfirstof(%<page>,1))[setq(list_detail,lcstr(trim(%<detail>)))][setq(list_pattern,trim(%<pattern>))][if(strlen(%q<list_detail>),setq(list_scenes,squish(iter(%q<list_scenes>,if(u(%!/FUN`DETAIL`HAS,%i0,%q<list_detail>,%q<list_pattern>),%i0)))))][setq(page_count,u(%!/FUN`LIST`PAGES,%q<list_scenes>))]; @assert gt(%q<page_number>,0)=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`%<switch>),warn); @assert lte(%q<page_number>,%q<page_count>)=@pemit %#=notice(SCENE,There [if(gt(%q<page_count>,1),are %q<page_count> pages,is one page)] - you asked for page %q<page_number>.,warn); @pemit %#=uargs(%!/FUN`LIST`RENDER,filter,%<filter>,scenes,%q<list_scenes>,page,%q<page_number>,pages,%q<page_count>,command,+scene/[lcstr(%<switch>)],match,if(strlen(%q<list_detail>),%q<list_detail>=%q<list_pattern>),typed,%<typed>)
       # +scene and +scene/list. A list switch takes a detail to match after it: +scene/old verse=Marvel,
       # +scene/old/2 canon=*Fate*. Bare +scene takes none, since +scene <id> is the scene's card.
       CMD`BROWSE:
@@ -1294,6 +1404,15 @@ objects:
         value: |-
           $(?is)^\+scene/mi(?\:n(?\:e)?)?(?\:/(\d+))?(?\: +([^=]+)=(.*))?$: @include/args %!/INC`LIST=filter,mine,page,%1,switch,MINE,detail,%2,pattern,%3
         flags: [REGEXP]
+      # +scene/with <name>: the scenes that player and the reader are both in; <name>=<name> for two others. Only the
+      # scenes the reader may see are listed.
+      CMD`WITH:
+        value: |-
+          $(?is)^\+scene/w(?\:i(?\:t(?\:h)?)?)?(?\:/(\d+))? +([^=]+?)(?\: *=(.*))?$: @assert permission(%#,scene.view)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.view),error); think setq(with_typed,trim(%2))[setq(with_other,trim(%3))]; @assert isdbref(setr(with_one,u(%!/FUN`WITH`PLAYER,%q<with_typed>)))=@pemit %#=notice(SCENE,No such player: %q<with_typed>,warn); @assert cor(not(strlen(%q<with_other>)),isdbref(u(%!/FUN`WITH`PLAYER,%q<with_other>)))=@pemit %#=notice(SCENE,No such player: %q<with_other>,warn); think setq(with_two,if(strlen(%q<with_other>),u(%!/FUN`WITH`PLAYER,%q<with_other>),num(%#))); @assert not(strmatch(%q<with_one>,%q<with_two>))=@pemit %#=notice(SCENE,Name someone else: +scene/with lists the scenes two different players are both in. +scene/mine lists your own.,warn); think setq(list_scenes,scenelist(shared,%q<with_one>,%q<with_two>)); @include/args %!/INC`LIST`PAGE=filter,itemize(iter(if(strlen(%q<with_other>),%q<with_one> %q<with_two>,%q<with_two> %q<with_one>),if(strmatch(%i0,num(%#)),you,name(%i0)),,|),|),page,%1,switch,WITH,detail,,pattern,,typed,%q<with_typed>[if(strlen(%q<with_other>),=%q<with_other>)]
+        flags: [REGEXP]
+      # The dbref of the player %0 names; me is the reader.
+      FUN`WITH`PLAYER: |-
+        if(strmatch(%0,me),num(%#),num(pmatch(%0)))
 
       # ---- scheduling (+scene/schedule ...): roomless future scenes --------------
       # Shared date grammar; one captured reference per operation. The original single h/d/w
@@ -1508,7 +1627,7 @@ objects:
       # line runs, so it cannot rely on matching last). Otherwise it answers with the switch's usage
       # line, or the switches the prefix could mean.
       DATA`SWITCHES: |-
-        activate as cancel create deactivate delete detail details edit emit finish go help hide info join leave limit list log mark mine policy invite move narrate old ooc pause pitch pose private public recall redo reschedule rewrite rsvp say schedule semipose set show start tag title type types undo uninvite unmark unrsvp unschedule untag upcoming
+        activate as cancel create deactivate delete detail details edit emit finish go help hide info join last leave limit list log mark mine policy invite move narrate old ooc pause pitch pose private public recall redo reschedule rewrite rsvp say schedule semipose set show start tag title type types undo uninvite unmark unrsvp unschedule untag upcoming with
       DATA`USAGE`ACTIVATE: |-
         +scene/activate <id>
       DATA`USAGE`AS: |-
@@ -1549,6 +1668,8 @@ objects:
         +scene/uninvite <id>=<player>[,<player>...]
       DATA`USAGE`JOIN: |-
         +scene/join <id>
+      DATA`USAGE`LAST: |-
+        +scene/last [<name>]
       DATA`USAGE`LEAVE: |-
         +scene/leave
       DATA`USAGE`LIST: |-
@@ -1621,6 +1742,8 @@ objects:
         +scene/untag <id>
       DATA`USAGE`UPCOMING: |-
         +scene/upcoming [<days>|all]
+      DATA`USAGE`WITH: |-
+        +scene/with[/<page>] <name>[=<name>]
       CMD`USAGE:
         value: |-
           $(?is)^\+scene/([^\s=]*)(.*)$: @break words(squish(iter(scan(%#,%0),if(strmatch(after(%i0,/),CMD`USAGE),,%i0)))); think setq(usage_switch,u(%!/FUN`SWITCH,lcstr(%1))); @assert strlen(%q<usage_switch>)=@pemit %#=notice(SCENE,u(%!/FUN`NO`SWITCH,lcstr(%1)),warn); @pemit %#=notice(SCENE,get(%!/DATA`USAGE`[ucstr(%q<usage_switch>)]),warn)
@@ -1693,6 +1816,8 @@ objects:
 
         - `+scene` \(or `+scene/list`\) — the scenes running now
         - `+scene/old` — the finished ones; `+scene/mine` — yours
+        - `+scene/with <name>` — the scenes you and they are both in; `+scene/with <name>=<name>` for two
+          other characters
         - `+scene <id>` \(or `+event <id>`\) — what a scene is, where it is, and who is in it. Its
           title, or the start of it, works as well as its number
         - `+scene/log \[<id>\]` — read a scene's log, your focused one or any you can see
@@ -1835,6 +1960,8 @@ objects:
           gives you two rounds of the room \(twice the size of the cast\)
         - `+scene/recall <id>=<n>` — the same for any scene you can see
         - `+scene/log \[<id>\]` — the whole log
+        - `+scene/last` — everyone's last pose in your scene, or in the one running in the room, oldest first.
+          `+scene/last <name>` shows only that character's
 
         Each pose is introduced by a rule naming who posed it and its number, which is the `<pose>` the
         commands above take, and closed by a rule naming its scene and marks. Each line is drawn as its type draws it, so an out-of-character line starts with
@@ -2067,7 +2194,39 @@ objects:
         Output:
         `1`
       HELP`POT: |-
-        `+pot` — "pose tracker" — shows who is in your focused scene, how long since each of them
-        last posed, so a table can tell whose turn it is.
+        `+pot` shows the pose order of your scene: who is in it, how long ago each of them last posed, and
+        whose turn it is. The one who posed longest ago is at the top, marked `<- up next`.
 
-        It needs a focused scene: `+scene/join <id>` or `+scene/create <title>\[=<pitch>\]` first.
+        It shows the scene you are focused on, or the one running in the room when you are not in one.
+
+        - **Last pose** is green for the first 20 minutes, yellow up to an hour, and red after that. A
+          deleted pose or an out-of-character line does not count.
+        - **Idle** is how long they have been idle, or `offline`.
+        - **Turn** is blank for someone taking turns. `observing`, `inactive` \(they left the scene\) and `RSVP`
+          are listed below them, and then the others in the room, as `not in scene`.
+        - **Summary** sums up their last pose, when they wrote one. It needs `+summary`.
+
+        ## Switches
+
+        - `+pot/observe` — you are watching. You move out of the order until your next pose, or until you type
+          it again
+        - `+pot/gm` — marks that the GM has posed. Everyone in the scene is told, and the order shows a
+          `GM pose` line: those above it have not posed since. The mark stays until the next `+pot/gm`. Anyone
+          in the scene can use it
+        - `+pot/brief` — the order without the summaries, this once
+        - `+pot/list` — the same as `+pot`
+
+        The start of a switch is enough: `+pot/o` is `+pot/observe`.
+
+        ## Example
+
+        ```
+        > +pot
+        Name                Last pose  Idle  Turn
+        Wren                1h 5m ago   12m  <- up next
+        GM pose               20m ago
+        Mira \(The Baron\)       4m ago    1m
+        Tam                   not yet    3m  observing
+        ```
+
+        Output: Wren is up next and has not posed since the GM did. Mira has. Tam is watching.

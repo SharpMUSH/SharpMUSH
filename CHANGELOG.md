@@ -11,6 +11,13 @@ Two version numbers matter:
 
 ### Added
 
+- `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
+  room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
+  since. `+pot/brief` leaves the summaries out.
+- `+summary` keeps its line with your last pose in a scene, and `+pot` and `+scene/last` show it. The `summary-scene`
+  package does this. It is installed with `summary` when the game has the Scene System.
+- `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
+  lists the scenes you and that character were both in.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

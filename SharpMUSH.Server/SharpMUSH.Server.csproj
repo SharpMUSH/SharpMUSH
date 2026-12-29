@@ -567,6 +567,10 @@
       <Link>BundledPackages\summary.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.summary.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\summary-scene\package.yaml">
+      <Link>BundledPackages\summary-scene.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.summary-scene.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\summary-help\package.yaml">
       <Link>BundledPackages\summary-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.summary-help.package.yaml</LogicalName>

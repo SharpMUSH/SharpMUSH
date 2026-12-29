@@ -111,7 +111,10 @@ line no verb matches answers with the switch's usage line instead of `Huh?`.
 | `+scene/info <id>` | the scene's card: pitch, where, status, cast, members with roles, who may watch (same as `+scene <id>`) |
 | `+scene/schedule <when>/<title>=<pitch>` | schedule a roomless future scene with a required nonblank pitch; `<when>` uses `dateparse()` (for example `tomorrow 7pm`, `next Tuesday 18:30`, `in 7 days at 18:30`, `first Saturday of next month at noon`, ISO or epoch seconds), and must be to come; the original single `+<n>h`/`+<n>d`/`+<n>w` forms keep their elapsed-seconds meaning |
 | `+scene/reschedule <id>=<when>` · `/unschedule <id>` (`/cancel`) · `/upcoming [<days>\|all]` (`+scenes`, `+events`) | manage / list scheduled, grouped by day, 30 days ahead unless told (``DATA`CONFIG`SCHEDULE-DAYS``); rescheduling a running scene pauses it, cancelling marks a scene that has not started `cancelled` |
-| `+pot` | pose tracker (turn order for the focused scene, idle time and the length of each last pose) |
+| `+scene/last [<name>]` | the last pose of each member, oldest first, or of the one named, with its summary |
+| `+scene/with[/<page>] <name>[=<name>]` | the scenes you and that player are both in, or two other players |
+| `+pot` | pose order for the focused scene, or the one running in the room: when each member last posed, idle time, whose turn it is, and the summary of each last pose |
+| `+pot/observe` · `/gm` · `/brief` · `/list` | sit out of the order until your next pose · mark a GM pose, so the order shows who has posed since · the order without summaries · the same as `+pot` |
 
 **Reads are functions, writes are commands.** Reads use the `scene…()` functions
 (`scenewhere`, `scenefocus`, `scene`, `sceneposes`, `scenepose`, `scenemember`, …);

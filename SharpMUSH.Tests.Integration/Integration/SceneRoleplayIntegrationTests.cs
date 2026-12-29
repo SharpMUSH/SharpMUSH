@@ -500,8 +500,8 @@ public class SceneRoleplayIntegrationTests
 			.Because("the never-posed member (Quinn) is oldest, so the up-next marker is on Quinn's row");
 		await Assert.That(lines.Any(l => l.Contains("Last pose"))).IsTrue().Because("the column says how long ago each last posed");
 		await Assert.That(table).DoesNotContain("Words").Because("the tracker does not count words");
-		await Assert.That(lines.First(l => l.Contains($"Pat_{Tag}"))).Contains(" ago").Because("Pat posed, so the row says how long ago");
-		await Assert.That(quinnLine).DoesNotContain(" ago").Because("Quinn never posed");
+		await Assert.That(lines.First(l => l.Contains($"Pat_{Tag}"))).Contains("just now").Because("Pat posed, so the row says how long ago");
+		await Assert.That(quinnLine).Contains("not yet").Because("Quinn never posed");
 	}
 
 	/// <summary>+scene (bare) — the align()'d scene browser (active list). A created+started scene must

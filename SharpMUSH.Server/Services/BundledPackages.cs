@@ -180,6 +180,7 @@ public static class BundledPackages
 		// Available, not installed: +summary is a name a game may already use for its own code.
 		new("summary", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("summary-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("summary-scene", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("summary-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: case files are private wiki pages for plots behind +casefile; casefiles-scene files
 		// scenes into them and needs the Scene System, and casefiles-app is their portal page.

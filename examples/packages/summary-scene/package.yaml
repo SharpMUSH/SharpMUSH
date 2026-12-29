@@ -1,0 +1,65 @@
+format: "1.28"
+package: summary-scene
+title: "Pose summaries: scenes"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Keeps a +summary with the scene pose it sums up, so +pot and +scene/last show it."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [summary, scene, pose, rp]
+category: Scenes
+requires_server: ">=1.1.2"
+
+# @scene/setpose is the Scene plugin's: the package installs only while that plugin is running.
+plugins: [scene]
+
+# A package that joins two others: summary tells the room, and the Scene System has the pose.
+bridge: true
+depends:
+  - package: summary
+    version: ">=1.6"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/summary/
+      branch: main
+  - package: scene
+    version: ">=1.33"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/scene/
+      branch: main
+
+contributes:
+  - slot: summary/given
+    object: keeper
+    attribute: ON`SUMMARY
+  - slot: scene/topics
+    object: summary_scene_help
+    attribute: TOPICS
+
+objects:
+  # On the Scene Logger, which may run @scene/setpose. The summary is kept on the pose, as its key `summary`, so the
+  # next pose has none until it is summed up, and a deleted pose takes its summary with it.
+  - ref: keeper
+    target: "{{scene/logger}}"
+    attributes:
+      # Named arguments: player, who typed +summary, and text. Only for the running scene they are focused on.
+      ON`SUMMARY: |-
+        @assert strmatch(scene(setr(summary_scene,scenefocus(%<player>)),status),active); @assert strlen(setr(summary_pose,u(%!/API`LASTPOSE,%q<summary_scene>,%<player>)))=@pemit %<player>=notice(SUMMARY,You have not posed in scene %q<summary_scene> yet\, so your summary is not kept with a pose.,info); @scene/setpose %q<summary_pose>/summary=%<text>
+
+  - ref: summary_scene_help
+    type: thing
+    name: "Summary Scene help"
+    attributes:
+      HELP: |-
+        The +help topics summary-scene adds to scene's.
+      TOPICS: |-
+        {{summary_scene_help}}
+      HELP`SUMMARY`SCENE: |-
+        In a scene, `+summary <text>` is also kept with your last pose, so someone who missed it can read it later:
+
+        - `+pot` shows it beside your name
+        - `+scene/last` shows it under your pose
+
+        A new summary replaces the one before. Your next pose starts without one. Before your first pose in
+        a scene, a summary is told to the room and not kept.
