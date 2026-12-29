@@ -52,6 +52,10 @@ Two version numbers matter:
   and an object that is destroyed is removed from every list that holds it, so reading the list only gives objects that
   exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
   becomes 6: an older server cannot open a world that this one has opened.
+- `json_get(<json>, <pointer>, <register>, ...)` reads several values from one piece of JSON and puts each in a register. See
+  `help json_get()`.
+- `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
+- In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
 
 ### Changed
 
@@ -90,6 +94,8 @@ Two version numbers matter:
   sooner on a slow connection, because less of the land out of view is loaded.
 - The bulletin boards, jobs, descriptions, relationships and notifications packages keep the fixed JSON of their portal
   pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
+- `json_array()` leaves out empty items, so an empty list gives `[]` with any separator. With a separator other than a space, an
+  empty list used to be an error.
 
 ### Fixed
 
@@ -126,6 +132,8 @@ Two version numbers matter:
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
+- `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
+  destroyed while they run.
 
 ## [1.3.1] - 2026-12-28
 

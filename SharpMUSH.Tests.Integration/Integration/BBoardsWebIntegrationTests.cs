@@ -186,8 +186,9 @@ public partial class BBoardsIntegrationTests
 
 		var category = TestIsolationHelpers.GenerateUniqueName("BbwCost");
 		await As(admin, $"+bbcategory/create {category}");
-		// With no board the viewer may post on, the new-post page is a refusal instead of the form.
-		await Board(admin, "BbwCost");
+		// A new character may post on none of the starting boards, and the new post page then shows why instead of its form.
+		await As(admin, $"+bbcategory {await Board(admin, "BbwCost")}={category}");
+		await Assert.That(await God($"think [u({boards}/WEB`SCHEMA`NEW,{viewer},)]")).DoesNotContain("There is no board you may post on.");
 		var before = await Calls();
 		const int added = 6;
 		for (var i = 0; i < added; i++)
