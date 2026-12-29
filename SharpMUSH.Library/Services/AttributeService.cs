@@ -241,9 +241,9 @@ public class AttributeService(
 		{
 			SharpAttribute[] { Length: > 0 } eager when eager.Any(attribute => attribute.IsUnreadable)
 				=> "EStored attribute value is unreadable.",
-			SharpAttribute[] { Length: > 0 } eager => AttributeReadLog.Fingerprint(eager[^1].Value),
+			SharpAttribute[] { Length: > 0 } eager => AttributeReadLog.Fingerprint(eager[^1].Value, eager[^1].Flags),
 			LazySharpAttribute[] { Length: > 0 } lazy
-				=> AttributeReadLog.Fingerprint(await lazy[^1].Value.WithCancellation(ExecutionBudget.CurrentToken)),
+				=> AttributeReadLog.Fingerprint(await lazy[^1].Value.WithCancellation(ExecutionBudget.CurrentToken), lazy[^1].Flags),
 			Error<string> error => "E" + error.Value,
 			_ => AttributeReadLog.Absent
 		};

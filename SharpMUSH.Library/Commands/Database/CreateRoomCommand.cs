@@ -21,9 +21,12 @@ namespace SharpMUSH.Library.Commands.Database;
 /// holds — survive. <c>null</c> takes the next one.
 /// </param>
 public record CreateRoomCommand(string Name, SharpPlayer Creator, bool ApplyDefaultFlags = true,
-	long? CreationTime = null, long? ModifiedTime = null, int? RequestedDbref = null) : ICommand<DBRef>, ICacheInvalidating, ICacheInvalidatingByResult<DBRef>
+	long? CreationTime = null, long? ModifiedTime = null, int? RequestedDbref = null) : ICommand<DBRef>, IPartialObjectWrite, ICacheInvalidatingByResult<DBRef>
 {
 	public string[] CacheKeys => [Definitions.CacheKeys.Object(Creator.Object.DBRef)];
+
+	/// <summary>The owner is named only because the new object refers to it.</summary>
+	public bool ChangesObject(int number) => false;
 
 	public string[] CacheTags =>
 	[

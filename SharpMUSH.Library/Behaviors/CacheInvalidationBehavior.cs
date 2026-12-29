@@ -58,7 +58,7 @@ public class CacheInvalidationBehavior<TRequest, TResponse>(IFusionCache cache, 
 			await InvalidateCacheAsync(message, CancellationToken.None);
 			if (message is ICacheInvalidatingByResult<TResponse> byResult)
 			{
-				await RemoveKeysAsync(byResult.CacheKeysFor(result), CancellationToken.None);
+				await RemoveKeysAsync(byResult.CacheKeysFor(result), partial: null, CancellationToken.None);
 			}
 
 			return result;
@@ -84,7 +84,7 @@ public class CacheInvalidationBehavior<TRequest, TResponse>(IFusionCache cache, 
 
 	private async ValueTask InvalidateCacheAsync(TRequest message, CancellationToken cancellationToken)
 	{
-		await RemoveKeysAsync(message.CacheKeys, cancellationToken);
+		await RemoveKeysAsync(message.CacheKeys, message as IPartialObjectWrite, cancellationToken);
 
 		if (message.CacheTags.Length != 0)
 		{
@@ -96,7 +96,7 @@ public class CacheInvalidationBehavior<TRequest, TResponse>(IFusionCache cache, 
 		}
 	}
 
-	private async ValueTask RemoveKeysAsync(string[] keys, CancellationToken cancellationToken)
+	private async ValueTask RemoveKeysAsync(string[] keys, IPartialObjectWrite? partial, CancellationToken cancellationToken)
 	{
 		foreach (var key in keys)
 		{
@@ -105,7 +105,7 @@ public class CacheInvalidationBehavior<TRequest, TResponse>(IFusionCache cache, 
 			var isObject = CacheKeys.TryParseObjectNumber(key, out var number);
 			if (isObject)
 			{
-				versions.Bump(number);
+				Bump(number, partial);
 			}
 
 			await cache.RemoveAsync(key, token: cancellationToken);
@@ -118,8 +118,14 @@ public class CacheInvalidationBehavior<TRequest, TResponse>(IFusionCache cache, 
 				await cache.RemoveByTagAsync(CacheKeys.ObjectTag(number), token: cancellationToken);
 
 				// And after it, for the answers kept outside the cache (see the tag pass above).
-				versions.Bump(number);
+				Bump(number, partial);
 			}
 		}
+	}
+
+	private void Bump(int number, IPartialObjectWrite? partial)
+	{
+		if (partial?.ChangesObject(number) ?? true) versions.Bump(number);
+		else versions.BumpPartly(number);
 	}
 }
