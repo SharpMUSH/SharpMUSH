@@ -6,6 +6,10 @@ Guilds, factions, crews and clubs. A group has members with ranks and titles, ta
 have subgroups and chat channels only its members can join. Each group is a role, each of its ranks is a role, and each
 power a rank has is a permission, so any lock in the game can ask about them.
 
+![The list of groups with `+group`](shots/list.webp)
+
+*The groups with `+group`: a heading for each category, and subgroups under the group they are in.*
+
 ![A group with `+group navy`](shots/group.webp)
 
 *A group with `+group navy`.*
