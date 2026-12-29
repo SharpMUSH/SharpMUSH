@@ -722,7 +722,7 @@ packages:
   - path: alts/
     name: Alts
     package: alts
-    version: 1.8.0
+    version: 1.8.1
     description: +alts — the characters on your account, private until you make the list public, with any one kept off it, and groups that are not linked to each other
   - path: alts-help/
     name: Alts help
@@ -732,7 +732,7 @@ packages:
   - path: onboarding/
     name: Onboarding
     package: onboarding
-    version: 1.5.1
+    version: 1.5.2
     description: +welcome — a getting-started checklist shown at login while a step is open; the game chooses the steps, and other packages add their own
   - path: onboarding-help/
     package: onboarding-help
