@@ -407,6 +407,14 @@ public class JobsIntegrationTests
 		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains($"{player.Name} no longer works the jobs in Building.");
 		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains("doesn't hold the role job-admin-building.");
 
+		var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+		var account = (await accounts.CreateAccountAsync(TestIsolationHelpers.GenerateUniqueName("JobsAcc"), null, "Password123!")).Expect<SharpAccount>();
+		await accounts.LinkCharacterAsync(account.Id!, player.DbRef);
+		await God($"@role/assign/account #{player.DbRef.Number}=job-admin-building");
+		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains($"holds job-admin-building through their account. @role/unassign/account *{player.Name}=job-admin-building takes it away.");
+		await God($"@role/unassign/account *{player.Name}=job-admin-building");
+		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains("doesn't hold the role job-admin-building.");
+
 		await Assert.That(await As(staff, "+bucket/lock Building/PostLock=#false")).Contains("Building file lock: #FALSE");
 		await Assert.That(await As(player, "+request Building/Shed=Please.")).Contains("Permission denied.");
 		await Assert.That(await As(staff, "+bucket/unlock Building/PostLock")).Contains("Building file lock:");
