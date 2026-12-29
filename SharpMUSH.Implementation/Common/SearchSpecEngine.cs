@@ -317,8 +317,9 @@ public static class SearchSpecEngine
 					break;
 				}
 
-				// The searcher holds the lock and each candidate tries it, as PennMUSH's eval_boolexp(n, lock, player).
-				if (!await compiledLock(executor, typedObj))
+				// The searcher holds the lock and each candidate tries it, as PennMUSH's eval_boolexp(n, lock, player). A
+				// candidate whose roles the searcher may not see does not match a lock that asks for them.
+				if (await LockQuestion.AskAsync(permissionService, executor, typedObj, () => compiledLock(executor, typedObj)) is not true)
 				{
 					matches = false;
 					break;

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Definitions;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
@@ -14,7 +15,8 @@ public partial class Functions
 {
 	/// <summary>
 	/// <c>roles(&lt;object&gt;[, &lt;category&gt;])</c>: the slugs of the roles the object holds, its own and its account's,
-	/// highest priority first, <c>everyone</c> last; with a category, only that category's roles. An object that hides
+	/// highest priority first, <c>everyone</c> last; with a category, only that category's roles. Whoever may not see them
+	/// (<see cref="RoleSight"/>) is refused, here and in the functions below. An object that hides
 	/// its roles from the caller (<see cref="PortalPermission.HideRoles"/>) shows only <c>everyone</c>.
 	/// </summary>
 	[SharpFunction(Name = "roles", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object", "category"])]
@@ -26,6 +28,7 @@ public partial class Functions
 			parser.CurrentState.ArgumentList[0].Message.ToPlainText(), LocateFlags.All,
 			async found =>
 			{
+				if (!await RoleSight.SeesAsync(PermissionService, executor, found)) return RoleSight.Refusal(found).Return;
 				var held = (await found.GrantsAsync(ExecutionBudget.CurrentToken)).Roles.Select(r => r.Role).DistinctBy(r => r.Slug)
 					.Where(r => category is null || string.Equals(r.Category, category, StringComparison.OrdinalIgnoreCase)).ToArray();
 				var everyone = held.Where(BuiltInRoles.IsEveryone).Select(r => r.Slug);
@@ -80,11 +83,13 @@ public partial class Functions
 				: new CallState("#-1 NO SUCH PERMISSION"));
 	}
 
-	/// <summary>Locates an object and answers from what it is granted (<see cref="ObjectGrants"/>).</summary>
+	/// <summary>Locates an object and answers from what it is granted (<see cref="ObjectGrants"/>), or refuses (<see cref="RoleSight"/>).</summary>
 	private async ValueTask<CallState> WithGrants(IMUSHCodeParser parser, string name, Func<ObjectGrants, CallState> answer)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, name, LocateFlags.All,
-			async found => answer(await found.GrantsAsync(ExecutionBudget.CurrentToken)));
+			async found => await RoleSight.SeesAsync(PermissionService, executor, found)
+				? answer(await found.GrantsAsync(ExecutionBudget.CurrentToken))
+				: RoleSight.Refusal(found).Return);
 	}
 }

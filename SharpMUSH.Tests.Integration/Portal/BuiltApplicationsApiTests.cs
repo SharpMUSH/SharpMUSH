@@ -144,6 +144,12 @@ public class BuiltApplicationsApiTests(ServerWebAppFactory factory)
 		await factory.Services.GetRequiredService<IAttributeService>().SetAttributeAsync(player, player, attribute, MarkupString.MarkupText.Plain(value));
 	}
 
+	private async Task ShowAsync(DBRef target, string attribute)
+	{
+		var player = (await Mediator.Send(new GetObjectNodeQuery(target))).Expect<SharpPlayer>();
+		await factory.Services.GetRequiredService<IAttributeService>().SetAttributeFlagAsync(player, player, attribute, "visual");
+	}
+
 	[Test]
 	public async Task A_character_who_fails_the_shown_for_lock_gets_a_not_shown_answer()
 	{
@@ -151,6 +157,9 @@ public class BuiltApplicationsApiTests(ServerWebAppFactory factory)
 		var sheeted = await NewPlayerAsync("BuiltShownSheet");
 		var staff = await NewPlayerAsync("BuiltShownStaff");
 		await SetAsync(sheeted, "SHEET`ON", "yes");
+		// The lock reads the attribute as the application's object, so an application of a player's own needs a visual one.
+		await ShowAsync(sheeted, "SHEET");
+		await ShowAsync(sheeted, "SHEET`ON");
 		var slug = "shown-" + Guid.NewGuid().ToString("N")[..8];
 		var controller = await ControllerAs(author);
 

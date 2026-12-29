@@ -671,7 +671,7 @@ public partial class Commands
 
 		if (showFlags)
 		{
-			await DecompileObjectAsync(decompile);
+			await DecompileObjectAsync(decompile, await RoleSight.SeesAsync(PermissionService, executor, target));
 		}
 
 		if (showAttribs)
@@ -716,8 +716,11 @@ public partial class Commands
 			: "FugueEdit > ";
 	}
 
-	/// <summary>The object itself: how to create it, its flags, roles and powers, locks, and parent.</summary>
-	private async ValueTask DecompileObjectAsync(DecompileRun run)
+	/// <summary>
+	/// The object itself: how to create it, its flags, roles and powers, locks, and parent. Without
+	/// <paramref name="showsRoles"/>, of its roles and permissions only those that are flags and powers.
+	/// </summary>
+	private async ValueTask DecompileObjectAsync(DecompileRun run, bool showsRoles)
 	{
 		var obj = run.Object;
 		run.Add(obj.Type.ToUpperInvariant() switch
@@ -748,7 +751,7 @@ public partial class Commands
 			}
 		}
 
-		await DecompileGrantsAsync(run);
+		await DecompileGrantsAsync(run, showsRoles);
 
 		await foreach (var power in obj.Powers.Value)
 		{
@@ -771,11 +774,12 @@ public partial class Commands
 	/// What is set on the object itself, not what reaches it through an account: WIZARD and
 	/// ROYALTY and the Guest and Builder powers are its roles, the other powers its overrides.
 	/// </summary>
-	private static async ValueTask DecompileGrantsAsync(DecompileRun run)
+	private static async ValueTask DecompileGrantsAsync(DecompileRun run, bool showsRoles)
 	{
 		var objectRef = run.ObjectRef;
 		var grants = await run.Object.Grants.WithCancellation(ExecutionBudget.CurrentToken);
-		var ownRoles = grants.Roles.Where(held => held.Source == RoleSource.Object).Select(held => held.Role.Slug).ToArray();
+		var ownRoles = grants.Roles.Where(held => held.Source == RoleSource.Object).Select(held => held.Role.Slug)
+			.Where(slug => showsRoles || RoleFlags.ForRole(slug) is not null || GamePowers.ForRole(slug) is not null).ToArray();
 		foreach (var slug in ownRoles)
 		{
 			run.Add(RoleFlags.ForRole(slug) is { } roleFlag ? $"@set {objectRef}={roleFlag.Name}"
@@ -785,6 +789,7 @@ public partial class Commands
 
 		foreach (var (scope, state) in grants.Context.ObjectOverrides.OrderBy(o => o.Key, StringComparer.Ordinal))
 		{
+			if (!showsRoles && (state != PermissionState.Allow || GamePowers.ForScope(scope) is null || grants.Context.ObjectReaches.ContainsKey(scope))) continue;
 			var reach = grants.Context.ObjectReaches.GetValueOrDefault(scope);
 			run.Add(reach is not null
 				? $"@permission/{(state == PermissionState.Allow ? "allow" : "deny")} {objectRef}={scope}/{reach.Role}"
