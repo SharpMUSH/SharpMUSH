@@ -1831,6 +1831,12 @@
     "aliases": [],
     "sections": [
       {
+        "id": "packages-and-these-options",
+        "lookup": "compatibility config packages and these options",
+        "heading": "Packages and these options",
+        "aliases": []
+      },
+      {
         "id": "boolean-compatibility-tiny-booleans",
         "lookup": "compatibility config boolean compatibility tiny booleans",
         "heading": "Boolean compatibility: \u0060tiny_booleans\u0060",
