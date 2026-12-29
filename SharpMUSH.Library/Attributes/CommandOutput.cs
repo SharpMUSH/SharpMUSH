@@ -3,8 +3,8 @@ namespace SharpMUSH.Library.Attributes;
 /// <summary>
 /// What a command leaves in <c>%></c>, the output of the last command run in an action list. The output
 /// is the logical answer the command's function analog would give (<c>@dig</c> outputs what <c>dig()</c>
-/// returns), not the text the command shows. A command with no function analog may output its message, as
-/// <c>@job</c> does. Each command's help says what it outputs.
+/// returns), never the text the command shows. Each command's help documents it on a line starting
+/// <c>Output:</c>.
 /// </summary>
 public enum CommandOutput
 {

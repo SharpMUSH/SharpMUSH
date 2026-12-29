@@ -408,14 +408,23 @@ public class ObjectSnapshotTests
 	}
 
 	[Test]
-	public async Task GameCommandOutputsTheMessageItShows()
+	public async Task GameCommandsOutputIdsAndTheTokenARestoreTakes()
 	{
 		var (actor, target, _) = await Setup();
-		await Factory.CommandParser.CommandParse(1, Get<IConnectionService>(),
-			MarkupText.Plain($"@force/noeval me={{@snapshot/capture {target}=piped;&OUTPUT {target}=%>}}"));
-		var snapshot = (await Get<IObjectSnapshotService>().ListAsync(actor, target)).Snapshots.Single();
-		await Assert.That((await Get<IAttributeStore>().GetAttributeAsync(target, ["OUTPUT"]).LastAsync()).Value.ToPlainText())
-			.IsEqualTo("Captured snapshot " + snapshot.Id);
+		// Each command takes what the one before it output. The results go on another object, because setting an
+		// attribute on the target would make the preview's token stale.
+		var results = (await Setup()).Target;
+		await Factory.CommandParser.CommandParse(1, Get<IConnectionService>(), MarkupText.Plain(
+			$"@force/noeval me={{@snapshot/capture {target}=piped;&ID {results}=%>;@snapshot/list {target};&LIST {results}=%>;"
+			+ $"@snapshot/preview {target}=[get({results}/ID)];@snapshot/restore {target}=[get({results}/ID)],%>;&RECOVERY {results}=%>}}"));
+		var snapshots = (await Get<IObjectSnapshotService>().ListAsync(actor, target)).Snapshots;
+		await Assert.That(snapshots.Length).IsEqualTo(2);
+		await Assert.That(await Result("ID")).IsEqualTo(snapshots[1].Id);
+		await Assert.That(await Result("LIST")).IsEqualTo(snapshots[1].Id);
+		await Assert.That(await Result("RECOVERY")).IsEqualTo(snapshots[0].Id);
+
+		async Task<string> Result(string name)
+			=> (await Get<IAttributeStore>().GetAttributeAsync(results, [name]).LastAsync()).Value.ToPlainText();
 	}
 
 	[Test]

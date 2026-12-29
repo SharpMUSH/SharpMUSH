@@ -25,7 +25,7 @@
 -->
 # Command Output
 
-Every command has an output: the answer a function doing the same thing would give. `@dig` outputs the new room, as `dig()` returns it; `think` outputs what it thinks. The output is often not the text the command shows you: `@find` shows a line per object and a count, and outputs the list of objects.
+Every command has an output: the answer a function doing the same thing would give. `@dig` outputs the new room, as `dig()` returns it; `think` outputs what it thinks. The output is never the text the command shows you. `@find` shows a line per object and a count, and outputs the list of objects.
 
 The `%>` substitution holds the output of the last command run in the same action list, so the next command can use it:
 
@@ -51,7 +51,7 @@ A command that fails leaves the `#-1` error it failed with, the way its function
 
 ## What each command leaves
 
-- **A value.** Building commands output what they made (`@create`, `@dig`, `@open`, `@clone`, `@pcreate`). Searches output what they found (`@search`, `@find`, `@entrances`, `@scan`, `@grep`, `@whereis`, `inventory`). `look`, `examine` and `@decompile` output the object they showed. Moving with `goto`, an exit, `enter`, `leave` or `home` outputs where you arrived. `@config` with one option, `@sql`, `@uptime` and `@version` output what `config()`, `sql()`, `uptime()` and `version()` give. `@job`, `@reality` and `@snapshot` output the message they show.
+- **A value.** Building commands output what they made (`@create`, `@dig`, `@open`, `@clone`, `@pcreate`). Searches output what they found (`@search`, `@find`, `@entrances`, `@scan`, `@grep`, `@whereis`, `inventory`). `look`, `examine` and `@decompile` output the object they showed. Moving with `goto`, an exit, `enter`, `leave` or `home` outputs where you arrived. `@config` with one option, `@sql`, `@uptime` and `@version` output what `config()`, `sql()`, `uptime()` and `version()` give. `@job/create` and `@snapshot/capture` output the new ID.
 - **Nothing.** Commands whose function returns nothing output nothing: speech and emits (`say`, `@pemit`, `@emit`, ...), settings (`@set`, `@lock`, `@link`, `@tel`, `@name`, `@parent`, ...), and administration. They clear `%>`.
 - **What the list they ran left.** `@include`, `@switch`, `@select`, `@ifelse`, `@skip`, `@dolist`, `@map`, `@trigger`, `@force`, `@retry`, `teach` and `with` run commands. When they run them in place (`/inline`, `/inplace`, `@include`), `%>` is the output of the last command that ran. When they queue them, nothing has run yet, and `%>` is cleared.
 - **Unchanged.** `@@`, `@assert` and `@break` leave `%>` as they found it, so a check in the middle of a list does not lose the value.

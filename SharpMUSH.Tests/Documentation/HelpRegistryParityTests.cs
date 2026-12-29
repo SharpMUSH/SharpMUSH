@@ -71,7 +71,7 @@ public class HelpRegistryParityTests
 			.ToDictionary(command => command.Name, command => command.Attribute.Output, StringComparer.OrdinalIgnoreCase);
 		var documented = TestPaths.Helpfiles.EnumerateFiles("*.md", SearchOption.AllDirectories)
 			.SelectMany(file => File.ReadLines(file.FullName))
-			.SelectMany(line => Regex.Matches(line, "`(?<command>@?[a-z]+)` outputs (?!nothing)"))
+			.SelectMany(line => Regex.Matches(line, "`(?<command>@?[a-z]+)(/[a-z]+)?` outputs (?!nothing)"))
 			.Select(match => match.Groups["command"].Value)
 			.Where(commands.ContainsKey)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -508,25 +508,25 @@ public class RecurringJobTests
 	}
 
 	[Test]
-	public async Task GameCommandsOutputTheMessageTheyShow()
+	public async Task GameCommandsOutputTheJobsId()
 	{
 		var context = await Setup();
 		await Assert.That(await Output($"@job/create {context.Target}/RUN=* * * * *|UTC|piped job"))
-			.IsEqualTo("Created recurring job " + (await context.Service.ListAsync(context.Actor)).Single().Id);
+			.IsEqualTo((await context.Service.ListAsync(context.Actor)).Single().Id);
 		var id = (await context.Service.ListAsync(context.Actor)).Single().Id;
-		await Assert.That(await Output("@job/list")).Contains(id);
-		await Assert.That(await Output($"@job/disable {id}")).IsEqualTo("Recurring job updated.");
-		await Assert.That(await Output($"@job/enable {id}")).IsEqualTo("Recurring job updated.");
-		await Assert.That(await Output($"@job/schedule {id}=0 * * * *|UTC")).IsEqualTo("Recurring job updated.");
-		await Assert.That(await Output($"@job/delete {id}")).IsEqualTo("Recurring job deleted.");
+		await Assert.That(await Output("@job/list")).IsEqualTo(id);
+		await Assert.That(await Output($"@job/disable {id}")).IsEqualTo("");
+		await Assert.That(await Output($"@job/enable {id}")).IsEqualTo("");
+		await Assert.That(await Output($"@job/schedule {id}=0 * * * *|UTC")).IsEqualTo("");
+		await Assert.That(await Output($"@job/delete {id}")).IsEqualTo("");
 		await Assert.That(await Output($"@job/delete {id}")).IsEqualTo("#-1 Job not found.");
 
 		// What the next command in the list reads as %>.
 		async Task<string> Output(string command)
 		{
 			await Factory.CommandParser.CommandParse(1, Get<IConnectionService>(),
-				MarkupText.Plain($"@force/noeval me={{{command};&OUTPUT {context.Target}=%>}}"));
-			return (await Get<IAttributeStore>().GetAttributeAsync(context.Target, ["OUTPUT"]).LastAsync()).Value.ToPlainText();
+				MarkupText.Plain($"@force/noeval me={{{command};&OUTPUT {context.Target}=<%>>}}"));
+			return (await Get<IAttributeStore>().GetAttributeAsync(context.Target, ["OUTPUT"]).LastAsync()).Value.ToPlainText()[1..^1];
 		}
 	}
 
