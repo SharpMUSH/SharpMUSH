@@ -466,7 +466,7 @@ public sealed partial class TileSet
 			else if (art.Width / cover.Variants > 4 * _side || art.Height / cover.Frames > 5 * _side)
 				Problems.Add($"{cover.File}: each picture may be at most {4 * _side} by {5 * _side} pixels.");
 			if (Problems.Count > 0) return new(cover, art);
-			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) }, _side);
+			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) is { } back ? Grounded(back, cover, art.Height / cover.Frames) : null }, _side);
 		}
 
 		private Scatter Scatter(TileScatterSpec scatter)

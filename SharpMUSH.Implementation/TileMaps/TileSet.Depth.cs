@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Implementation.TileMaps;
 
 /// <summary>The depth of pictures, and their height above the ground.</summary>
@@ -26,6 +28,38 @@ public sealed partial class TileSet
 			return new(art.Width, height * spec.Frames, pixels);
 		}
 	}
+
+	/// <summary>
+	/// The depths of a picture that stands on the ground, counted from its own front. A pixel's height is its row, counted from the bottom, less its depth.
+	/// When a depth picture starts too far back, the foot of the object is under the ground, which then hides it. Each variant is moved forward until its
+	/// foot is on the ground or its nearest pixel is at the front, so its parts keep their distances. The frames of a variant move together: a boat
+	/// still rises and falls.
+	/// </summary>
+	/// <param name="height">How high each picture in it is.</param>
+	private static Art Grounded(Art back, TileCoverSpec cover, int height)
+	{
+		if (cover.Float > 0) return back;
+		var width = back.Width / cover.Variants;
+		var pixels = (int[])back.Pixels.Clone();
+		for (var variant = 0; variant < cover.Variants; variant++)
+		{
+			int[] own = [.. Enumerable.Range(0, pixels.Length).Where(at => at % back.Width / width == variant && back.Pixels[at] != 0)];
+			if (own.Length == 0) continue;
+			var under = own.GroupBy(at => at / back.Width / height).Max(frame => Under([.. frame.Select(Height).Order()]));
+			var forward = Math.Min(under, own.Min(at => back.Pixels[at]) - 1);
+			foreach (var at in own) pixels[at] -= forward;
+		}
+
+		return new(back.Width, back.Height, pixels);
+
+		int Height(int at) => height - at / back.Width % height - back.Pixels[at];
+
+		// A few stray pixels lower than all the rest do not lift the whole object.
+		static int Under(int[] heights) => Math.Max(0, -heights[(int)(heights.Length * StrayPixels)]);
+	}
+
+	/// <summary>The part of a picture's pixels that may stay under the ground.</summary>
+	private const double StrayPixels = 0.004;
 
 	/// <summary>The depth of each pixel of a building that is <paramref name="deep"/> pixels deep: a front wall with a flat roof.</summary>
 	/// <param name="width">How wide each picture in it is.</param>

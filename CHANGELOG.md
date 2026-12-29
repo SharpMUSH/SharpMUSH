@@ -37,6 +37,8 @@ Two version numbers matter:
 
 - The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
   map. It used to stop on the way there when the map's pictures arrived.
+- Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
+  when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
