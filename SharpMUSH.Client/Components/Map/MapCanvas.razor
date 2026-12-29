@@ -9,7 +9,7 @@
    when it runs one way only), and the rooms the map does not place in a dashed strip below. The drawing is a
    picture only; the rooms are buttons over it, so they take focus, read in order and scroll into view. The figure
    is drawn at Zoom pixels per drawing unit, over the map's backdrop when it has one, inside a scrolling frame, so panning is the browser's own scrolling,
-   by wheel, trackpad or finger, or a mouse dragging it. A pinch, or the wheel with Ctrl, zooms about the point under
+   by wheel, trackpad or finger, or a mouse dragging it; over a small map (Mini) the wheel zooms instead. A pinch, or the wheel with Ctrl, zooms about the point under
    it (OnZoomAt). Lines keep their width at any zoom; names grow with it. A room too small to hold its
    name carries it on a label below, as a pin does, and one smaller still keeps it for its tooltip and screen reader.
    A map whose places a map source stores draws the window of them it was given (Cells) under its rooms: each place
@@ -20,7 +20,7 @@
    where it goes (to the nearest cell or hexagon, or on a picture to the point, kept on the picture), the chosen one
    is resized by its corners, and the arrow keys move it (Ctrl+Shift resizes it); each change goes to the page as
    OnReshape and is read out. The builder's fields do the same without a drag (portal-interop.js, mapEdit). *@
-<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Placing ? "map-frame--placing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
+<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Placing ? "map-frame--placing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" data-mini="@Mini" @ref="_frame">
     <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); background-size: @Px(DotSpacing) @Px(DotSpacing);"
             data-ways="@Layout.HasWays" data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
         @if (_pictured.Count > 0 || _under.Count > 0)
@@ -452,6 +452,12 @@
 
     /// <summary>Pixels per drawing unit.</summary>
     [Parameter] public double Zoom { get; set; } = 1;
+
+    /// <summary>
+    /// A small map beside something else: there is room round its drawing, so that any room can be in the middle of the frame, and the
+    /// mouse wheel zooms it.
+    /// </summary>
+    [Parameter] public bool Mini { get; set; }
 
     /// <summary>What a builder is drawing on the sides of places; null when they are not.</summary>
     [Parameter] public MapWallTool? Pen { get; set; }
@@ -1151,12 +1157,13 @@
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Noted before anything is awaited: the drawing can grow while the frame is first being watched.
+        var (drawn, anchor, corner) = (_drawnZoom, _anchor, _drawnCorner);
+        (_drawnZoom, _anchor, _drawnCorner) = (Zoom, null, (Layout.Map.Map.Id, _left, _top));
         if (firstRender) await WatchGesturesAsync();
         if (firstRender && !_disposed) await WatchViewAsync();
         if (firstRender && !_disposed) await WatchEditsAsync();
         if (_disposed) return;
-        var (drawn, anchor, corner) = (_drawnZoom, _anchor, _drawnCorner);
-        (_drawnZoom, _anchor, _drawnCorner) = (Zoom, null, (Layout.Map.Map.Id, _left, _top));
         if (drawn <= 0) return;
         var (east, south) = corner.Map == Layout.Map.Map.Id ? ((corner.Left - _left) * Zoom, (corner.Top - _top) * Zoom) : (0, 0);
         try
@@ -1208,7 +1215,7 @@
         Zoom <= 0 ? Task.CompletedTask : OnView.InvokeAsync(Layout.PlacesIn(_left + x / Zoom, _top + y / Zoom,
             _left + (x + width) / Zoom, _top + (y + height) / Zoom));
 
-    /// <summary>A pinch or Ctrl+wheel: zoom by <paramref name="factor"/>, holding still the point (x, y) of the frame.</summary>
+    /// <summary>A pinch, Ctrl+wheel, or the wheel over a small map: zoom by <paramref name="factor"/>, holding still the point (x, y) of the frame.</summary>
     [JSInvokable]
     public Task ZoomAt(double factor, double x, double y)
     {
@@ -1456,14 +1463,14 @@
 
     /// <summary>
     /// Scrolls <paramref name="id"/>'s room to the middle of the view, and moves focus to it when <paramref name="focus"/>. The page around the
-    /// map scrolls to show it unless <paramref name="stay"/>.
+    /// map scrolls to show it unless <paramref name="stay"/>. The view glides there unless <paramref name="now"/>.
     /// </summary>
-    public async Task CentreAsync(string id, bool focus = true, bool stay = false)
+    public async Task CentreAsync(string id, bool focus = true, bool stay = false, bool now = false)
     {
         if (!_buttons.TryGetValue(id, out var button)) return;
         try
         {
-            if (stay) await JS.InvokeVoidAsync("SharpMUSH.mapCentre", _frame, button, focus, true);
+            if (stay) await JS.InvokeVoidAsync("SharpMUSH.mapCentre", _frame, button, focus, true, now);
             else await JS.InvokeVoidAsync("SharpMUSH.mapCentre", _frame, button, focus);
         }
         catch (JSException)

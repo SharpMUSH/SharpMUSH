@@ -9,8 +9,19 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
+  character is on.
+- World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
+  views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
+
 ### Changed
 
+- The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
+- Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
+  checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
+  and logging out or closing the tab removes it.
 - Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
   in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
   The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
@@ -27,6 +38,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
+  map. It used to stop on the way there when the map's pictures arrived.
 - When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
   one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
   general sentence.

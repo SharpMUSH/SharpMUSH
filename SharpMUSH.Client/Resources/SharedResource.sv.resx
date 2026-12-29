@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Ändra markens höjd på {0} platser</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Läser in kartan…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrera på din karaktär</value>
+  </data>
 </root>

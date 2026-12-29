@@ -1,0 +1,29 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Says in a corner of the map that its pictures are being read, drawn after the MapCanvas it is about. It shows while a read
+   given to During is out, or while the canvas still waits for a picture (data-loading on the frame, js/map/pictures.js), and only
+   once that has taken a moment. The pointer goes through it, so the map can be used meanwhile. A screen reader is not
+   told: the rooms are all there, and only the pictures behind them are missing. *@
+<div class="map-loading @(_out > 0 ? "map-loading--on" : null)" aria-hidden="true">
+    <span class="map-loading-ring"></span>
+    <span>@Loc["NavMapLoading"]</span>
+</div>
+
+@code {
+    private int _out;
+
+    /// <summary>Shows that the map is loading until <paramref name="read"/> is done.</summary>
+    public async Task<T> During<T>(Task<T> read)
+    {
+        if (read.IsCompleted) return await read;
+        if (++_out == 1) StateHasChanged();
+        try
+        {
+            return await read;
+        }
+        finally
+        {
+            if (--_out == 0) StateHasChanged();
+        }
+    }
+}

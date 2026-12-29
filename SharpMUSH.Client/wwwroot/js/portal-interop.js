@@ -69,6 +69,13 @@
         return [frame.clientWidth, frame.clientHeight - below(figure)];
     };
 
+    // The empty space a World map's frame has before its drawing, as [left, top]. A small map (data-mini) has half a frame on every
+    // side of its drawing, so any room can be in the middle; in the others a drawing smaller than its frame is centred.
+    function margins(frame, width, height, tall) {
+        if (frame.dataset && frame.dataset.mini !== undefined) return [frame.clientWidth / 2, frame.clientHeight / 2];
+        return [Math.max(0, (frame.clientWidth - width) / 2), Math.max(0, (tall - height) / 2)];
+    }
+
     // Keeps one point of a World map's view in place after its drawing grew (or shrank) by ratio: the point at
     // (x, y) in the frame, its middle when none is given. A drawing smaller than its frame was centred in it, so the
     // point is measured from where the drawing began.
@@ -80,11 +87,13 @@
         var tall = frame.clientHeight - below(figure);
         var atX = typeof x === "number" ? x : frame.clientWidth / 2;
         // The middle of the view: of the drawing while it was centred, else of the frame.
-        var atY = typeof y === "number" ? y : oldHeight < tall ? tall / 2 : frame.clientHeight / 2;
-        var onX = frame.scrollLeft + atX - Math.max(0, (frame.clientWidth - oldWidth) / 2);
-        var onY = frame.scrollTop + atY - Math.max(0, (tall - oldHeight) / 2);
-        frame.scrollLeft = onX * ratio - atX;
-        frame.scrollTop = onY * ratio - atY;
+        var mini = frame.dataset && frame.dataset.mini !== undefined;
+        var atY = typeof y === "number" ? y : oldHeight < tall && !mini ? tall / 2 : frame.clientHeight / 2;
+        var before = margins(frame, oldWidth, oldHeight, tall);
+        var after = mini ? before : [0, 0];
+        frame.scrollLeft = (frame.scrollLeft + atX - before[0]) * ratio - atX + after[0];
+        frame.scrollTop = (frame.scrollTop + atY - before[1]) * ratio - atY + after[1];
+        keepCentring(frame);
     };
 
     // Keeps a World map's view on the same part of the map when its drawing grew by so many pixels to the west and north.
@@ -92,11 +101,13 @@
         if (!frame) return;
         frame.scrollLeft += west;
         frame.scrollTop += north;
+        keepCentring(frame);
     };
 
     // Pans and zooms a World map's frame by hand. A mouse drags the view (a click after a drag chooses nothing);
     // a pinch on a touch screen or trackpad, or the wheel with Ctrl, zooms about the point under it. One finger and
-    // the plain wheel scroll the frame as the browser does. Zooms go to the page as factors, at most one a frame:
+    // the plain wheel scroll the frame as the browser does; on a small map (data-mini) the plain wheel zooms about the middle of
+    // the view. Zooms go to the page as factors, at most one a frame:
     // dotNet's ZoomAt(factor, x, y), with (x, y) the point in the frame to hold still.
     window.SharpMUSH.mapGestures = function (frame, dotNet) {
         if (!frame || !dotNet) return { dispose: function () { } };
@@ -121,15 +132,19 @@
         }
 
         function onWheel(e) {
-            if (!e.ctrlKey) return;
+            centring.delete(frame);
+            var mini = frame.dataset && frame.dataset.mini !== undefined;
+            // A trackpad moving sideways, or the wheel with Shift, still scrolls a small map.
+            if (!e.ctrlKey && (!mini || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
             e.preventDefault();
-            var p = local(e.clientX, e.clientY);
+            var p = e.ctrlKey ? local(e.clientX, e.clientY) : [frame.clientWidth / 2, frame.clientHeight / 2];
             zoom(Math.exp(-e.deltaY * 0.002), p[0], p[1]);
         }
 
         // A mouse drag: past a few pixels it pans, and the click that ends it is swallowed.
         var drag = null;
         function onPointerDown(e) {
+            centring.delete(frame);
             if (e.pointerType !== "mouse" || e.button !== 0) return;
             // A room or corner a builder may drag moves that, not the view, and the wall pen draws.
             var pen = e.target && e.target.closest && e.target.closest("[data-map-pen]");
@@ -497,8 +512,9 @@
             var figure = frame.firstElementChild;
             if (!figure) return;
             free(figure);
-            var offset = Math.max(0, (frame.clientWidth - figure.offsetWidth) / 2);
-            dotNet.invokeMethodAsync("ViewAt", Math.max(0, frame.scrollLeft - offset), frame.scrollTop,
+            var mini = frame.dataset && frame.dataset.mini !== undefined;
+            var before = margins(frame, figure.offsetWidth, figure.offsetHeight, 0);
+            dotNet.invokeMethodAsync("ViewAt", Math.max(0, frame.scrollLeft - before[0]), mini ? Math.max(0, frame.scrollTop - before[1]) : frame.scrollTop,
                 Math.min(frame.clientWidth, figure.offsetWidth), Math.min(frame.clientHeight, figure.offsetHeight));
         }
         function free(figure) {
@@ -533,11 +549,17 @@
         };
     };
 
-    // Scrolls a World map's frame so a room sits in the middle of its view, and the frame into the page's view,
-    // then gives the room focus when asked. Smooth unless the reader asked for less motion.
-    window.SharpMUSH.mapCentre = function (frame, room, focus, stay) {
-        if (!frame || !room) return;
-        var still = document.documentElement?.dataset.reduceMotion === "on" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // The frames that are scrolling smoothly to a room. Setting a scroll position stops a smooth scroll, and a map's drawing
+    // grows or is zoomed while its places are still being read, so the scroll is then started again from where it is.
+    var centring = new WeakMap();
+    var CENTRING_MS = 1000;
+
+    function keepCentring(frame) {
+        var one = centring.get(frame);
+        if (one && one.room.isConnected) toMiddle(frame, one.room, false);
+    }
+
+    function toMiddle(frame, room, still) {
         var view = frame.getBoundingClientRect();
         var box = room.getBoundingClientRect();
         frame.scrollTo({
@@ -545,6 +567,79 @@
             top: frame.scrollTop + (box.top + box.height / 2) - (view.top + frame.clientTop + frame.clientHeight / 2),
             behavior: still ? "auto" : "smooth"
         });
+    }
+
+    // What the World map last read, kept in the tab's session storage so that a reload can draw the map at once. Each text is
+    // kept for one owner (a character), and keeping something for another owner drops everything of the first. The
+    // least useful goes first when there is too much: windows of a map, oldest first, then the rest.
+    var KEPT = "sharpmush.maps", KEPT_MOST = 40, KEPT_CHARACTERS = 1500000;
+
+    function keptList() {
+        try {
+            return JSON.parse(window.sessionStorage.getItem(KEPT)) || [];
+        } catch {
+            return [];
+        }
+    }
+
+    window.SharpMUSH.mapForget = function () {
+        try {
+            keptList().forEach(function (one) { window.sessionStorage.removeItem(KEPT + ":" + one.address); });
+            window.sessionStorage.removeItem(KEPT);
+        } catch {
+            // Storage is off, so nothing was kept.
+        }
+    };
+
+    window.SharpMUSH.mapKept = function (owner, address) {
+        try {
+            var held = keptList().some(function (one) { return one.owner === owner && one.address === address; });
+            return held ? window.sessionStorage.getItem(KEPT + ":" + address) : null;
+        } catch {
+            return null;
+        }
+    };
+
+    // Keeps text for address; null drops what was kept for it.
+    window.SharpMUSH.mapKeep = function (owner, address, text) {
+        try {
+            var list = keptList();
+            if (list.some(function (one) { return one.owner !== owner; })) {
+                window.SharpMUSH.mapForget();
+                list = [];
+            }
+            list = list.filter(function (one) { return one.address !== address; });
+            window.sessionStorage.removeItem(KEPT + ":" + address);
+            if (text !== null && text.length <= KEPT_CHARACTERS) list.push({ owner: owner, address: address, size: text.length });
+            else text = null;
+            var size = list.reduce(function (sum, one) { return sum + one.size; }, 0);
+            while (list.length > KEPT_MOST || size > KEPT_CHARACTERS) {
+                var at = Math.max(0, list.findIndex(function (one) { return one.address.indexOf("left=") >= 0; }));
+                var gone = list.splice(at, 1)[0];
+                size -= gone.size;
+                if (gone.address === address) text = null;
+                window.sessionStorage.removeItem(KEPT + ":" + gone.address);
+            }
+            window.sessionStorage.setItem(KEPT, JSON.stringify(list));
+            if (text !== null) window.sessionStorage.setItem(KEPT + ":" + address, text);
+        } catch {
+            // No room for it, or storage is off: the next reload asks the game for everything.
+            window.SharpMUSH.mapForget();
+        }
+    };
+
+    // Scrolls a World map's frame so a room sits in the middle of its view, and the frame into the page's view,
+    // then gives the room focus when asked. Smooth unless the reader asked for less motion, or `now` is true.
+    window.SharpMUSH.mapCentre = function (frame, room, focus, stay, now) {
+        if (!frame || !room) return;
+        var still = now === true || document.documentElement?.dataset.reduceMotion === "on" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        toMiddle(frame, room, still);
+        centring.delete(frame);
+        if (!still) {
+            var one = { room: room };
+            centring.set(frame, one);
+            window.setTimeout(function () { if (centring.get(frame) === one) centring.delete(frame); }, CENTRING_MS);
+        }
         // A small map beside something else leaves the page where it is.
         if (!stay) frame.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
         if (focus) room.focus({ preventScroll: true });

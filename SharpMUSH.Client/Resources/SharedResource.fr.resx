@@ -12301,4 +12301,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Changer la hauteur du sol de {0} lieux</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Chargement de la carte…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrer sur votre personnage</value>
+  </data>
 </root>
