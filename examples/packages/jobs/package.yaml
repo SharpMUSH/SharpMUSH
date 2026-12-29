@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.24.3
+version: 1.24.4
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -1462,9 +1462,10 @@ objects:
         squish(iter(u({{jobs}}/FUN`SELECT`INDEXED,JOB`STATE,=,closed),if(cand(u({{jobs}}/FUN`IS`STORED,%i0),strmatch(get(%i0/JOB`STATE),closed),gt(setr(keep_days,firstof(get(get(%i0/JOB`BUCKET)/KEEP),0)),0),lt(get(%i0/JOB`CLOSED`AT),sub(secs(),mul(%q<keep_days>,86400)))),%i0)))
       # Every DATA`CONFIG`CHECK-INTERVAL: run ON`OVERDUE once for each job newly overdue and tell its handlers,
       # and remove closed jobs older than their bucket's keep. %0 is the run's id; a second STARTUP starts a
-      # new run and the old one stops at its next tick.
+      # new run and the old one stops at its next tick. The next tick is queued first, so a tick that runs out of
+      # its processor time still has one after it.
       TRIG`TICK: |-
-        @assert strmatch(%0,get({{jobs}}/DATA`TICK`RUN)); @dolist/inline u({{jobs}}/FUN`DUE`NOW)={@include/nobreak/args {{jobs}}/INC`TICK`OVERDUE=job,##}; @dolist/inline u({{jobs}}/FUN`JOB`EXPIRED)={&INDEX`[get(##/JOB`NUM)] {{store}}; @tel ##={{jobs}}; @nuke ##}; @wait get({{jobs}}/DATA`CONFIG`CHECK-INTERVAL)=@trigger {{jobs}}/TRIG`TICK=%0
+        @assert strmatch(%0,get({{jobs}}/DATA`TICK`RUN)); @wait get({{jobs}}/DATA`CONFIG`CHECK-INTERVAL)=@trigger {{jobs}}/TRIG`TICK=%0; @dolist/inline u({{jobs}}/FUN`DUE`NOW)={@include/nobreak/args {{jobs}}/INC`TICK`OVERDUE=job,##}; @dolist/inline u({{jobs}}/FUN`JOB`EXPIRED)={&INDEX`[get(##/JOB`NUM)] {{store}}; @tel ##={{jobs}}; @nuke ##}
       # Job %<job> has just gone past its due date: marks it, runs its bucket's ON`OVERDUE, and tells its
       # handlers who are players.
       INC`TICK`OVERDUE: |-
