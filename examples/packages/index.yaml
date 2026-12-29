@@ -102,7 +102,7 @@ packages:
   - path: plus-config/
     name: "+config"
     package: plus-config
-    version: 1.6.1
+    version: 1.7.0
     description: "+config — one command for the settings softcode systems keep for themselves, checked against the type and limits each declares (bundled default)"
   - path: wiki-reader/
     name: Wiki Reader
@@ -539,6 +539,11 @@ packages:
     package: discord-channels-help
     version: 1.1.0
     description: Registers the discord-channels topics with +help (requires discord-channels and plus-help)
+  - path: discord-channels-config/
+    name: Discord channels settings
+    package: discord-channels-config
+    version: 1.0.0
+    description: Registers who may change Discord channels with +config (requires discord-channels and plus-config)
   - path: discord-scenes/
     name: Discord Scenes
     package: discord-scenes

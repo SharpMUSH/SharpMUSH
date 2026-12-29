@@ -95,6 +95,14 @@ A member sees the channel while one of the characters on their linked game accou
 
 The Discord channel bridge package sets the lock for you. When a game channel is for staff only, or has a join or see lock, `+discord/channel <channel>=<Discord channel id>` lets only the players who may join it see its Discord channel, and `+discord/channel <channel>=new` creates one that is hidden from the start. With the Groups: Discord channels package, `+group/discordchannel <group>=<channel>` makes a group's channel and its Discord channel in one step: members see the Discord channel when they join the group, and stop seeing it when they leave.
 
+Only admins can use these commands: whoever holds `discord.admin`. To let others in, install the Discord channels settings package and set the lock that decides who may:
+
+```sharp
++config discord-channels/manage-lock=perm^discord.admin|role^storyteller
+```
+
+Someone the lock lets in can change only the game channels they own, unless they also hold `chat.admin`. `@discord` and the game's Discord page need `discord.admin` whatever this lock says.
+
 ### Let the bot create channels
 
 The bot can create Discord channels in one category you choose, link them, and delete them again. Choose the category under **New channels** on the game's Discord page, or list and choose one in the game:

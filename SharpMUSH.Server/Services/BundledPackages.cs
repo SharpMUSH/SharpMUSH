@@ -259,6 +259,7 @@ public static class BundledPackages
 		// the event handler.
 		new("discord-channels", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("discord-channels-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("discord-channels-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: publishes scheduled scenes as Discord events, so it needs both plugins and the event
 		// handler.
 		new("discord-scenes", BundledPackageHandler.Event, InstallAtFirstBoot: false),

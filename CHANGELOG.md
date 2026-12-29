@@ -25,6 +25,11 @@ Two version numbers matter:
   `+discord/channel/confirm` stays open to every linked member until staff use `/follow`.
 - `+group/discordchannel <group>=<channel>` makes a group's channel together with a Discord channel for it that only the
   group's members see. The `groups-discord` package is bundled and not installed by default.
+- Only admins, who hold `discord.admin`, change the Discord channels of game channels and groups. `+config
+  discord-channels/manage-lock` is a lock that says who else may, with the bundled `discord-channels-config` package.
+  Owning the game channel is no longer enough by itself.
+- `+config` has a `lock` type, for a setting that holds a lock. It refuses one the game can't read, and keeps the players
+  in it by dbref.
 - A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to

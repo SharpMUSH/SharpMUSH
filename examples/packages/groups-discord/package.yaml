@@ -65,19 +65,25 @@ objects:
           @include/args %!/INC`API`GIVE=group,%q<group_key>,kind,channel,name,%q<cmd_right_side>,maker,{{groups/groups}}/INC`API`CHANNEL
         flags: [cmdsyntax]
       # INC`API`GIVE=group,<group>,kind,<kind>,name,<name>[/<Discord channel id>],maker,<object>/<attribute>: gives the
-      # group's place of that kind and name a Discord channel, for a player the caller has checked: a new one, or the one
-      # whose id follows the name. When the group has no such place, <attribute> makes it first, run with the arguments
+      # group's place of that kind and name a Discord channel: a new one, or the one whose id follows the name. Whoever fails +config
+      # discord-channels/manage-lock is refused. When the group has no such place, <attribute> makes it first, run with the arguments
       # group and name, and says why if it can't.
       INC`API`GIVE:
         value: |-
-          think setq(id_given,cand(strmatch(%<name>,*/*),isint(last(%<name>,/)))); think setqm(discord_target,if(%q<id_given>,last(%<name>,/),new),
-          place_name,trim(if(%q<id_given>,left(%<name>,sub(strlen(%<name>),add(strlen(last(%<name>,/)),1))),%<name>))); @assert strlen(%q<place_name>)=@pemit %#=notice(GROUPS,+group/%q<cmd_switch> <group>=<name>.,warn); @assert cor(not(%q<id_given>),cand(gte(strlen(%q<discord_target>),17),lte(strlen(%q<discord_target>),20)))=@pemit %#=notice(GROUPS,%q<discord_target> is not a Discord channel id. Leave it out to have the bot create a Discord channel.,warn); @assert permission(%#,discord.admin)=@pemit %#=notice(GROUPS,Permission denied. +group/%q<cmd_switch> needs the discord.admin permission too.,error); think setq(group_place,u(%!/FUN`PLACED,%<group>,%<kind>,%q<place_name>)); @if not(strlen(%q<group_place>))={@trigger/inline/nobreak/localize/spoof/args %<maker>=group,%<group>,name,%q<place_name>; think setq(group_place,u(%!/FUN`PLACED,%<group>,%<kind>,%q<place_name>))}; @assert strlen(%q<group_place>); @trigger/inline/nobreak/spoof/args {{discord-channels/links}}/INC`API`LINK=source,%<kind>,place,after(%q<group_place>,/),target,%q<discord_target>
+          @include %!/INC`NEED`MANAGER; think setq(id_given,cand(strmatch(%<name>,*/*),isint(last(%<name>,/)))); think setqm(discord_target,if(%q<id_given>,last(%<name>,/),new),
+          place_name,trim(if(%q<id_given>,left(%<name>,sub(strlen(%<name>),add(strlen(last(%<name>,/)),1))),%<name>))); @assert strlen(%q<place_name>)=@pemit %#=notice(GROUPS,+group/%q<cmd_switch> <group>=<name>.,warn); @assert cor(not(%q<id_given>),cand(gte(strlen(%q<discord_target>),17),lte(strlen(%q<discord_target>),20)))=@pemit %#=notice(GROUPS,%q<discord_target> is not a Discord channel id. Leave it out to have the bot create a Discord channel.,warn); think setq(group_place,u(%!/FUN`PLACED,%<group>,%<kind>,%q<place_name>)); @if not(strlen(%q<group_place>))={@trigger/inline/nobreak/localize/spoof/args %<maker>=group,%<group>,name,%q<place_name>; think setq(group_place,u(%!/FUN`PLACED,%<group>,%<kind>,%q<place_name>))}; @assert strlen(%q<group_place>); @trigger/inline/nobreak/spoof/args {{discord-channels/links}}/INC`API`LINK=source,%<kind>,place,after(%q<group_place>,/),target,%q<discord_target>
         flags: [cmdsyntax]
       # +group/nodiscord <group>[=<name>]: the channel or frequency and the Discord channel stay.
       SWITCH`NODISCORD:
         value: |-
-          think setqm(place_asked,%q<cmd_right_side>,
-          group_places,u(%!/FUN`LINKED,%q<group_key>)); @assert words(%q<group_places>)=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has nothing on Discord.,warn); @assert permission(%#,discord.admin)=@pemit %#=notice(GROUPS,Permission denied. +group/nodiscord needs the discord.admin permission too.,error); @include %!/INC`PLACE; @trigger/inline/nobreak/spoof/args {{discord-channels/links}}/INC`API`REMOVE=source,before(%q<group_place>,/),place,after(%q<group_place>,/)
+          @include %!/INC`NEED`MANAGER; think setqm(place_asked,%q<cmd_right_side>,
+          group_places,u(%!/FUN`LINKED,%q<group_key>)); @assert words(%q<group_places>)=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has nothing on Discord.,warn); @include %!/INC`PLACE; @trigger/inline/nobreak/spoof/args {{discord-channels/links}}/INC`API`REMOVE=source,before(%q<group_place>,/),place,after(%q<group_place>,/)
+        flags: [cmdsyntax]
+      # Whoever fails +config discord-channels/manage-lock is refused before anything is made. Groups has checked that the player
+      # may make channels for the group.
+      INC`NEED`MANAGER:
+        value: |-
+          @assert u({{discord-channels/links}}/FUN`API`MAYMANAGE,%#)=@pemit %#=notice(GROUPS,Permission denied. Only those who manage the game's Discord channels may use +group/%q<cmd_switch>.,error)
         flags: [cmdsyntax]
       # Sets group_place to the one of group_places called place_asked, or to the only one when none was named.
       INC`PLACE:
@@ -143,7 +149,7 @@ objects:
         - `+group/discordchannel <group>=<channel>/<Discord channel id>` uses a Discord channel that exists.
         - `+group/nodiscord <group>` unlinks it, and `+group/nodiscord <group>=<channel>` says which, for a group with more than one. Both channels stay.
 
-        These need the `discord.admin` permission, beside being group staff. Before the bot can create a Discord channel, staff choose the Discord category that new channels go in, with `@discord/category`.
+        Only admins can use these: they need both the `softcode.groups.admin` and `discord.admin` permissions. Staff can let others in with two settings: `+config discord-channels/manage-lock` says who may change Discord channels, and `+config groups/leader-channels` lets a group's leaders make its channels. Before the bot can create a Discord channel, staff choose the Discord category that new channels go in, with `@discord/category`.
 
         Whoever may use the group's channel in the game sees its Discord channel: members, group staff, and players let in with `+group/allow`. They see it once their Discord account is linked to their game account, by typing `/link` in the Discord server. Someone who leaves the group, or is removed, stops seeing it.
 

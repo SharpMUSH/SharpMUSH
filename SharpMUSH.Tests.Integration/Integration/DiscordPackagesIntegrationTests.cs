@@ -37,6 +37,8 @@ public class DiscordPackagesIntegrationTests
 		return said;
 	}
 
+	private const string NotAManager = "Permission denied. Only those who manage the game's Discord channels may do this.";
+
 	private TestIsolationHelpers.TestPlayer _staff = null!;
 
 	/// <summary>A wizard in a room of their own, who runs the test's commands.</summary>
@@ -52,12 +54,14 @@ public class DiscordPackagesIntegrationTests
 	}
 
 	/// <summary>What the staff member was told while <paramref name="command"/> ran.</summary>
-	private async Task<string> AsStaff(string command)
+	private Task<string> AsStaff(string command) => As(_staff, command);
+
+	private async Task<string> As(TestIsolationHelpers.TestPlayer player, string command)
 	{
-		var before = Notifications.CountFor(_staff.DbRef);
-		await Parser.CommandParse(_staff.Handle, ConnectionService, MarkupText.Plain(command));
+		var before = Notifications.CountFor(player.DbRef);
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
 		await WebAppFactoryArg.QueueBarrierAsync();
-		return string.Join("\n", Notifications.For(_staff.DbRef).Skip(before));
+		return string.Join("\n", Notifications.For(player.DbRef).Skip(before));
 	}
 
 	private Task<string> Think(string expression) => God($"think {expression}");
@@ -134,6 +138,7 @@ public class DiscordPackagesIntegrationTests
 			await StaffAsync();
 			await ApplyAsync("discord");
 			await ApplyAsync("discord-channels");
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 			await AsStaff($"@channel/add {channel}=player");
 			await AsStaff($"@channel/on {channel}");
 			await AsStaff($"+discord/channel {channel}={discord}");
@@ -167,6 +172,7 @@ public class DiscordPackagesIntegrationTests
 			await StaffAsync();
 			await ApplyAsync("discord");
 			await ApplyAsync("discord-channels");
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 			await Assert.That(await AsStaff($"@channel/add {channel}=player")).Contains("Channel has been created.");
 			await AsStaff($"@channel/on {channel}");
 
@@ -239,13 +245,9 @@ public class DiscordPackagesIntegrationTests
 			await StandInForDiscordAsync(hook);
 			await Assert.That(await AsStaff($"@channel/add {channel}=player")).Contains("Channel has been created.");
 
-			// Without discord.admin the Discord channel is left for staff to link.
-			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}"))
-				.Contains($"The game has not linked Discord channel {discord} yet");
-			await Assert.That(await Think($"get({hook}/LOG)")).DoesNotContain("/link");
-			await Assert.That(await AsStaff($"+discord/channel/unrestricted {channel}"))
-				.Contains("Only staff with discord.admin change who may speak in a Discord channel.");
-			await AsStaff($"+discord/channel/remove {channel}");
+			// A wizard who owns the game channel, without discord.admin, can't put it on Discord.
+			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains(NotAManager);
+			await Assert.That(await AsStaff("+discord/channels")).DoesNotContain(discord);
 
 			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}"))
@@ -330,7 +332,7 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await MayRead(other)).IsEqualTo("1");
 			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
 
-			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains("only staff with discord.admin can hide its Discord channel");
+			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains(NotAManager);
 			await Assert.That(await AsStaff("+discord/channels")).DoesNotContain(discord);
 
 			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
@@ -400,6 +402,7 @@ public class DiscordPackagesIntegrationTests
 			await StaffAsync();
 			await ApplyAsync("discord");
 			await ApplyAsync("discord-channels");
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 			await StandInForDiscordAsync(hook);
 			await God($"&STATE {hook}=restricted");
 			var outsider = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "DiscordOutsider");
@@ -443,6 +446,7 @@ public class DiscordPackagesIntegrationTests
 			await StaffAsync();
 			await ApplyAsync("discord");
 			await ApplyAsync("discord-channels");
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 			await StandInForDiscordAsync(hook);
 			await God($"&STATE {hook}=restricted");
 			await AsStaff($"@channel/add {channel}=player");
@@ -484,7 +488,7 @@ public class DiscordPackagesIntegrationTests
 			await StandInForDiscordAsync(hook);
 			var links = await PackageObjectAsync("discord-channels", "links");
 			await AsStaff($"@channel/add {channel}=player");
-			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains("Only staff with discord.admin have the bot create Discord channels.");
+			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains(NotAManager);
 			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 
 			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains($"Asking Discord for a new channel for {channel}.");
@@ -538,6 +542,92 @@ public class DiscordPackagesIntegrationTests
 	}
 
 	/// <summary>
+	/// +config discord-channels/manage-lock decides who may change Discord channels. The default is discord.admin. Someone the
+	/// lock lets in can change only the channels they own, and an unreadable lock is refused.
+	/// </summary>
+	[Test]
+	public async Task ALockDecidesWhoMayChangeDiscordChannels()
+	{
+		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordLockHook");
+		var own = $"Do{Random.Shared.Next(100000, 999999)}";
+		var theirs = $"Dt{Random.Shared.Next(100000, 999999)}";
+		var (discord, second) = (DiscordChannelId(), DiscordChannelId());
+		try
+		{
+			await StaffAsync();
+			await ApplyAsync("discord");
+			await ApplyAsync("discord-channels");
+			await ApplyAsync("plus-config");
+			await ApplyAsync("discord-channels-config");
+			await StandInForDiscordAsync(hook);
+			var links = await PackageObjectAsync("discord-channels", "links");
+			var adminPlayer = _staff;
+			await StaffAsync();
+			var admin = adminPlayer.DbRef;
+			await God($"@set #{admin.Number}=!WIZARD");
+			await God($"@role/assign #{admin.Number}=discord-admin");
+			await AsStaff($"@channel/add {own}=player");
+			await God($"@channel/add {theirs}=player");
+			await God($"@set #{_staff.DbRef.Number}=!WIZARD");
+			Task<string> MayManage(DBRef player) => Think($"u({links}/FUN`API`MAYMANAGE,#{player.Number})");
+
+			// Owning the channel isn't enough, whatever the command.
+			string[] commands =
+			[
+				$"+discord/channel {own}={discord}", $"+discord/channel {own}=new", $"+discord/channel/confirm {own}={discord}",
+				$"+discord/channel/open {own}", $"+discord/channel/follow {own}", $"+discord/channel/restrict {own}",
+				$"+discord/channel/unrestricted {own}", $"+discord/channel/remove {own}", $"+discord/channel/delete {own}=x",
+			];
+			foreach (var command in commands)
+			{
+				await Assert.That(await AsStaff(command)).Contains(NotAManager).Because(command);
+			}
+			await Assert.That(await MayManage(admin)).IsEqualTo("1");
+			await Assert.That(await MayManage(_staff.DbRef)).IsEqualTo("0");
+
+			// config.admin alone doesn't change the setting, so nobody lets themselves in with it.
+			await God($"@permission/allow #{_staff.DbRef.Number}=config.admin");
+			await Assert.That(await AsStaff("+config discord-channels/manage-lock=#true")).Contains("discord.admin");
+			await Assert.That(await MayManage(_staff.DbRef)).IsEqualTo("0");
+
+			await Assert.That(await As(adminPlayer, "+config discord-channels/manage-lock=(((")).Contains("Give a lock, such as role^staff");
+			await Assert.That(await As(adminPlayer, "+config discord-channels/manage-lock=")).Contains("Give a lock, such as role^staff");
+			var name = await Think($"name(#{_staff.DbRef.Number})");
+			await As(adminPlayer, $"+config discord-channels/manage-lock=perm^discord.admin|=*{name}");
+			await Assert.That(await Think($"get({links}/DATA`CONFIG`MANAGE-LOCK)")).Contains($"#{_staff.DbRef.Number}").And.DoesNotContain(name);
+			await Assert.That(await MayManage(_staff.DbRef)).IsEqualTo("1");
+			await Assert.That(await MayManage(admin)).IsEqualTo("1");
+
+			// Those the lock lets in change their own channels, not everyone's.
+			await Assert.That(await AsStaff($"+discord/channel {theirs}={discord}")).Contains($"Only whoever owns {theirs}, or staff who run it");
+			await Assert.That(await AsStaff($"+discord/channel {own}={discord}")).Contains($"Linking Discord channel {discord} too.");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/link {discord}");
+			await God($"+discord/channel {theirs}={second}");
+			await Assert.That(await AsStaff($"+discord/channel/open {theirs}")).Contains("may change its Discord channel.");
+			await Assert.That(await AsStaff($"+discord/channel/remove {theirs}")).Contains("may change its Discord channel.");
+			await Assert.That(await AsStaff("+discord/channels")).Contains(second);
+			await Assert.That(await AsStaff($"+discord/channel/remove {own}")).Contains($"{own} no longer goes to Discord channel {discord}.");
+
+			// Reset goes back to admins, and so does a setting that was emptied by hand.
+			await As(adminPlayer, "+config/reset discord-channels/manage-lock");
+			await Assert.That(await MayManage(_staff.DbRef)).IsEqualTo("0");
+			await God($"&DATA`CONFIG`MANAGE-LOCK {links}");
+			await Assert.That(await MayManage(_staff.DbRef)).IsEqualTo("0");
+			await Assert.That(await MayManage(admin)).IsEqualTo("1");
+			await God($"&DATA`CONFIG`MANAGE-LOCK {links}=(((");
+			await Assert.That(await MayManage(_staff.DbRef)).IsEqualTo("0");
+		}
+		finally
+		{
+			await RemoveStandInAsync();
+			await God($"@channel/delete {own}");
+			await God($"@channel/delete {theirs}");
+			await UninstallAsync("discord-channels", "discord");
+		}
+	}
+
+	/// <summary>
 	/// +group/discordchannel makes a group's channel and a Discord channel only its members see, or uses those that exist,
 	/// and shows it on the group's screen and to whoever joins.
 	/// </summary>
@@ -552,6 +642,7 @@ public class DiscordPackagesIntegrationTests
 		try
 		{
 			await StaffAsync();
+			await God($"@set #{_staff.DbRef.Number}=!WIZARD");
 			await ApplyAsync("discord");
 			await ApplyAsync("discord-channels");
 			await ApplyAsync("groups");
@@ -563,9 +654,25 @@ public class DiscordPackagesIntegrationTests
 			await God($"@role/assign #{_staff.DbRef.Number}=groups-admin");
 			await AsStaff($"+group/create {group}={await Think($"name(#{_staff.DbRef.Number})")}");
 
-			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}")).Contains("needs the discord.admin permission too.");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}")).Contains("Only those who manage the game's Discord channels may use +group/discordchannel.");
 			await Assert.That(await AsStaff($"+group {group}")).DoesNotContain(bridge);
+
+			// A leader who may make channels still needs the lock on Discord channels, and one who passes it needs the setting
+			// that lets leaders make channels.
+			await God($"@role/unassign #{_staff.DbRef.Number}=groups-admin");
+			var groups = await PackageObjectAsync("groups", "groups");
+			await God($"&DATA`CONFIG`LEADER-CHANNELS {groups}=1");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}")).Contains("Only those who manage the game's Discord channels");
+			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains("Only those who manage the game's Discord channels");
+			await Assert.That(await AsStaff($"+group {group}")).DoesNotContain(bridge);
+			await God($"&DATA`CONFIG`MANAGE-LOCK {links}==#{_staff.DbRef.Number}");
+			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"{group} has nothing on Discord.");
+			await God($"&DATA`CONFIG`LEADER-CHANNELS {groups}=0");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}")).Contains("Permission denied.");
+			await Assert.That(await AsStaff($"+group {group}")).DoesNotContain(bridge);
+			await God($"&DATA`CONFIG`MANAGE-LOCK {links}=perm^discord.admin");
 			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
+			await God($"@role/assign #{_staff.DbRef.Number}=groups-admin");
 			await Assert.That(await AsStaff($"+group/discordchannel {group}")).Contains("+group/discordchannel <group>=<name>.");
 			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}/123")).Contains("123 is not a Discord channel id.");
 			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"{group} has nothing on Discord.");
