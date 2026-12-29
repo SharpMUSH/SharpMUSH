@@ -36,7 +36,7 @@ Every `+job` switch, with the AnomalyJobs and Volund spellings it also takes. `<
 | `/merge <from>=<into>` | fold one job into another |
 | `/edit <#>/<entry>=<old>/<new>` | fix your own message |
 | `/format <#>/<entry>=markdown/softcode` | how a message shows |
-| `/create <bucket>/<title>=<text>` | staff open a job |
+| `/create`, `/new <bucket>/<title>=<text>` | file a job in a bucket, as `+request` does |
 | `/query <player>/<title>=<text>` | ask a player something |
 | `/options mail=on/off` | job mail |
 
