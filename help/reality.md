@@ -87,7 +87,7 @@ Every switch needs the `reality.admin` permission on the account linked to the p
 | Layers per world | 32 |
 | Layer name | 1-32 ASCII letters, digits, `_` or `-`; case does not matter |
 
-`@reality` outputs the message it shows.
+`@reality/list` outputs the names of the layers, as `listrlevels()` returns them, and `@reality/inspect` the dbref you gave. The other switches output nothing. See [command output].
 
 ## Layer descriptions
 

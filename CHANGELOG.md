@@ -112,6 +112,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
+  after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
 - A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH
   and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a player's private
   attributes say.

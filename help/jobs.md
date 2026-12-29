@@ -81,7 +81,7 @@ Add `/all` to `/disable`, `/enable`, `/schedule` or `/delete` to select another 
 
 Both are resolved like any other permission (see [administrative capabilities]). A job always runs as the active player who created it; editing another account's schedule never changes who it runs as.
 
-`@job` outputs the message it shows, such as `Created recurring job <id>`.
+`@job/create` outputs the new job's ID, and `@job/list` outputs the IDs of the jobs it lists, separated by spaces. The other switches output nothing. See [command output].
 
 ## Schedule grammar
 
