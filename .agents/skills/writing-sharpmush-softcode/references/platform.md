@@ -30,7 +30,8 @@ Verb routers (`&GET`, `&POST`, …) are pre-installed. URLs live under `/http/` 
 - Everything `think`/`@pemit`-ed during the run **is** the response body; queued work never reaches the client — write inline.
 - `@respond <code> <text>`, `@respond/type`, `@respond/header <name>=<value>`.
 - Build JSON with `json()`, `json_array()`, `json_group_by()`, `json_query()` — never hand-concatenate brackets.
-- JSON whose shape is fixed is a literal: `lit({...})` returns its text exactly. Braces do not: they only stop function names, so `[` `]`, `%` and `\` inside still evaluate (`{{"a":[1,2]}}` gives `{"a":1,2}`). A fixed shape with a few computed values is `json_fill(lit({"kind":"field","key":"title","default":""}),/default,get(%0/TITLE))`, not nested `json(object,…)`.
+- **Fixed JSON lives in an attribute of its own**, such as ``DATA`TEMPLATE`FORM``. Read it with `v()` or `get()`, which never evaluate it, and fill in what changes with ``json_fill(v(DATA`TEMPLATE`FORM),/title,%0)``. `json_fill()` cannot remove a member, and it drops colour and other markup from the values. Only a short options object, such as `{"cols":2}`, is written where it is used, as `lit({"cols":2})`.
+- `lit({...})` returns its text exactly. Braces do not: they only stop function names, so `[` `]`, `%` and `\` inside still evaluate (`{{"a":[1,2]}}` gives `{"a":1,2}`). Use nested `json(object,…)` only when the member names or the number of members are computed.
 - `` http` `` events on `#9` *observe* traffic; sub-handlers on `#8` *answer* it.
 
 ## Persistence
