@@ -7,7 +7,7 @@ horizontal overflow.
 
 ```bash
 docker run -d --name sharpmush-dev-nats -p 127.0.0.1:4222:4222 \
-  -v "$PWD/nats.conf:/etc/nats/nats.conf:ro" nats:2-alpine -js -c /etc/nats/nats.conf
+  -v "$PWD/nats.conf:/etc/nats/nats.conf:ro" nats:2.14-alpine -js -c /etc/nats/nats.conf
 export NATS_URL=nats://localhost:4222               # in every terminal below
 dotnet run --project SharpMUSH.Server               # https://localhost:8081
 dotnet run --project SharpMUSH.SocketServer         # :4201 telnet, :4202 http
