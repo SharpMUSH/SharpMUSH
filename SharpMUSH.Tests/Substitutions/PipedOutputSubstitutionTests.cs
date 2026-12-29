@@ -172,6 +172,14 @@ public class PipedOutputSubstitutionTests
 	}
 
 	[Test]
+	public async Task RealityOutputsTheMessageItShows()
+	{
+		var before = Factory.Notifications.CountFor(_actor.DbRef);
+		await God($"@force/noeval me={{@reality/list;@pemit {_actor.DbRef}=got %>}}");
+		await Assert.That(Factory.Notifications.For(_actor.DbRef).Skip(before).Single()).StartsWith("got Reality is ");
+	}
+
+	[Test]
 	public async Task HelpExampleDigThenName()
 	{
 		var name = Unique("pipekitchen");

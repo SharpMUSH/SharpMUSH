@@ -408,6 +408,17 @@ public class ObjectSnapshotTests
 	}
 
 	[Test]
+	public async Task GameCommandOutputsTheMessageItShows()
+	{
+		var (actor, target, _) = await Setup();
+		await Factory.CommandParser.CommandParse(1, Get<IConnectionService>(),
+			MarkupText.Plain($"@force/noeval me={{@snapshot/capture {target}=piped;&OUTPUT {target}=%>}}"));
+		var snapshot = (await Get<IObjectSnapshotService>().ListAsync(actor, target)).Snapshots.Single();
+		await Assert.That((await Get<IAttributeStore>().GetAttributeAsync(target, ["OUTPUT"]).LastAsync()).Value.ToPlainText())
+			.IsEqualTo("Captured snapshot " + snapshot.Id);
+	}
+
+	[Test]
 	public async Task RevocationAfterValueWriteStopsAttributeFlagMutation()
 	{
 		var (actor, target, player) = await Setup();

@@ -17,7 +17,7 @@ namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
-	[SharpCommand(Name = "@SNAPSHOT", Switches = ["CAPTURE", "LIST", "PREVIEW", "RESTORE", "RESOLVE", "LOCKS", "FLAGS", "NAME"],
+	[SharpCommand(Name = "@SNAPSHOT", Output = CommandOutput.Value, Switches = ["CAPTURE", "LIST", "PREVIEW", "RESTORE", "RESOLVE", "LOCKS", "FLAGS", "NAME"],
 		Behavior = CB.Default | CB.EqSplit | CB.Switches | CB.NoGagged, MinArgs = 1, MaxArgs = 2,
 		ParameterNames = ["object", "description or snapshot-id,preview-token"])]
 	public async ValueTask<Option<CallState>> Snapshot(IMUSHCodeParser parser, SharpCommandAttribute command)

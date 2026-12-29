@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
 using SharpMUSH.Configuration;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Documentation;
+using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 
 namespace SharpMUSH.Tests.Documentation;
@@ -56,6 +58,26 @@ public class HelpRegistryParityTests
 			.ToList();
 
 		await Assert.That(undocumented).IsEmpty();
+	}
+
+	/// <summary>
+	/// A command declared <see cref="CommandOutput.None"/> always clears <c>%></c>, whatever it returns, so
+	/// help may not say "<c>`@command` outputs ...</c>" about it unless what it outputs is "nothing".
+	/// </summary>
+	[Test]
+	public async Task EveryCommandWhoseHelpNamesAnOutputDeclaresOne()
+	{
+		var commands = RegistryInventory.Commands
+			.ToDictionary(command => command.Name, command => command.Attribute.Output, StringComparer.OrdinalIgnoreCase);
+		var documented = TestPaths.Helpfiles.EnumerateFiles("*.md", SearchOption.AllDirectories)
+			.SelectMany(file => File.ReadLines(file.FullName))
+			.SelectMany(line => Regex.Matches(line, "`(?<command>@?[a-z]+)` outputs (?!nothing)"))
+			.Select(match => match.Groups["command"].Value)
+			.Where(commands.ContainsKey)
+			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+		await Assert.That(documented).Contains("@dig");
+		await Assert.That(documented.Where(name => commands[name] == CommandOutput.None)).IsEmpty();
 	}
 
 	[Test]

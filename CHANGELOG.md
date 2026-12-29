@@ -87,6 +87,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `%>` after `@job`, `@reality` and `@snapshot` is the message the command showed, such as `Created recurring job <id>`, as
+  their help says. It was empty unless the command failed.
 - `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.

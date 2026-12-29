@@ -15,7 +15,7 @@ namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
-	[SharpCommand(Name = "@JOB", Switches = ["CREATE", "LIST", "ALL", "DISABLE", "ENABLE", "DELETE", "SCHEDULE"],
+	[SharpCommand(Name = "@JOB", Output = CommandOutput.Value, Switches = ["CREATE", "LIST", "ALL", "DISABLE", "ENABLE", "DELETE", "SCHEDULE"],
 		Behavior = CB.Default | CB.EqSplit | CB.Switches | CB.NoGagged, MinArgs = 0, MaxArgs = 2,
 		ParameterNames = ["target/attribute or job-id", "schedule|timezone|description"])]
 	public async ValueTask<Option<CallState>> RecurringJob(IMUSHCodeParser parser, SharpCommandAttribute command)
