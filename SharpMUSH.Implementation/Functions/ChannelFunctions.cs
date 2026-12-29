@@ -580,7 +580,7 @@ public partial class Functions
 	/// <c>cwho(&lt;channel&gt;[,&lt;on|off|all&gt;[,&lt;skip gagged?&gt;]])</c>, returning space-separated
 	/// dbrefs.
 	/// </summary>
-	[SharpFunction(Name = "cwho", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
+	[SharpFunction(Name = "cwho", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi,
 		ParameterNames = ["channel", "type", "skipgagged"])]
 	public async ValueTask<CallState> ChannelWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{

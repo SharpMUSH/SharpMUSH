@@ -8,6 +8,7 @@ using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Softcode;
 
@@ -76,7 +77,7 @@ public partial class Functions
 
 		if (MemoStore.Find(key) is MemoEntry kept)
 		{
-			if (await MemoReadsHoldAsync(kept.Reads))
+			if (await MemoReadsHoldAsync(kept.KeptReads))
 			{
 				// An enclosing memo() depends on what this answer depended on.
 				AttributeReadLog.Add(kept.Reads);
@@ -173,17 +174,18 @@ public partial class Functions
 
 	/// <summary>
 	/// Whether each read still finds what it found, made again as the same executor. Reads made to check are not
-	/// recorded in an enclosing memo(): the caller adds the entry's reads instead. A read another kept answer already
-	/// checked in this queue entry is not made again (<see cref="ICheckedMemoReads"/>).
+	/// recorded in an enclosing memo(): the caller adds the entry's reads instead. A read shared with a kept answer
+	/// already checked in this queue entry is not made again (<see cref="KeptRead"/>).
 	/// </summary>
-	private async ValueTask<bool> MemoReadsHoldAsync(IReadOnlyList<AttributeReadDependency> reads)
+	private async ValueTask<bool> MemoReadsHoldAsync(IReadOnlyList<KeptRead> reads)
 	{
 		using var notRecorded = AttributeReadLog.Suspend();
-		foreach (var read in reads)
+		foreach (var kept in reads)
 		{
-			if (CheckedMemoReads.Holds(read)) continue;
+			var (epoch, options) = (ObjectVersions.Epoch, Configuration.CurrentValue);
+			if (kept.IsChecked(epoch, options)) continue;
 
-			var before = CheckedMemoReads.Now;
+			var read = kept.Read;
 			if (await MemoObjectAsync(read.Executor) is not AnySharpObject reader
 				|| await MemoObjectAsync(read.Object) is not AnySharpObject target)
 			{
@@ -202,7 +204,7 @@ public partial class Functions
 				return false;
 			}
 
-			CheckedMemoReads.Add(read, before);
+			kept.MarkChecked(epoch, options);
 		}
 
 		return true;

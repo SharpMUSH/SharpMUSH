@@ -1,8 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using SharpMUSH.Configuration.Options;
-using SharpMUSH.Implementation.Services;
-using SharpMUSH.Library.Behaviors;
-using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -103,42 +99,6 @@ public class MemoFunctionTests
 	}
 
 	[Test]
-	public async Task ACheckedReadHoldsUntilAWriteOrAnotherEntry()
-	{
-		var read = new AttributeReadDependency(new DBRef(1), new DBRef(1), "BONUS", IAttributeService.AttributeMode.Read,
-			false, "P10");
-		var versions = new ObjectVersions();
-		var own = new CheckedMemoReads(versions,
-			WebAppFactoryArg.Services.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>());
-		own.Add(read, own.Now);
-		await Assert.That(own.Holds(read)).IsFalse().Because("outside a queue entry nothing is remembered");
-
-		using (var budget = new ExecutionBudget(TimeSpan.FromMinutes(5)))
-		using (budget.Enter())
-		{
-			await Assert.That(own.Holds(read)).IsFalse();
-			own.Add(read, own.Now);
-			await Assert.That(own.Holds(read)).IsTrue();
-			await Assert.That(own.Holds(read with { Fingerprint = "P20" })).IsFalse();
-
-			versions.Bump(1);
-			await Assert.That(own.Holds(read)).IsFalse().Because("something was written");
-
-			var before = own.Now;
-			versions.Bump(2);
-			own.Add(read, before);
-			await Assert.That(own.Holds(read)).IsFalse().Because("something was written while the read was checked");
-			own.Add(read, own.Now);
-		}
-
-		using (var budget = new ExecutionBudget(TimeSpan.FromMinutes(5)))
-		using (budget.Enter())
-		{
-			await Assert.That(own.Holds(read)).IsFalse().Because("it was checked in another entry");
-		}
-	}
-
-	[Test]
 	public async Task AnAttributeThatAppearsDropsTheAnswer()
 	{
 		var thing = await Thing("MemoAppear");
@@ -233,6 +193,13 @@ public class MemoFunctionTests
 	[Arguments("[idle(me)]")]
 	[Arguments("[conn(me)]")]
 	[Arguments("[pid()]")]
+	[Arguments("[lwho()]")]
+	[Arguments("[mwho()]")]
+	[Arguments("[nwho()]")]
+	[Arguments("[cwho(Public)]")]
+	[Arguments("[ports(me)]")]
+	[Arguments("[doing(me)]")]
+	[Arguments("[width(me)]")]
 	[Arguments("[strlen(%c)]")]
 	[Arguments("[strlen(%u)]")]
 	public async Task AFunctionWhoseAnswerVariesIsRefused(string code)

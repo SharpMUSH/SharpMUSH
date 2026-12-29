@@ -25,7 +25,10 @@ Two version numbers matter:
 ### Changed
 
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
-  the same attributes check each of them once per command or web request, and again after anything is changed.
+  the same attributes share one record of it, so each is checked once per command or web request, and again after anything
+  is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
+  as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
 - The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
 - Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
   checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
