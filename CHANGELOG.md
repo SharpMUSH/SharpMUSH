@@ -170,6 +170,9 @@ Two version numbers matter:
   wrote as "house rules" is "house/rules". `+help/rename house/rules=house rules` changes it.
 - `/wiki/<namespace>/<category>/<page>`, an old address of a wiki page, no longer leads to it. It is the address of a
   subpage.
+- Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
+  line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
+  links, which lines held before, stop working after a day; lines already in recall keep those.
 - Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
   bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
   staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.manage`.
@@ -235,6 +238,8 @@ Two version numbers matter:
 
 - `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
   whose middle level has no topic of its own.
+- A linked picture in a line sent to Discord, such as one repeated from another Discord channel, goes out as its address.
+  It went out as `[address](address)`, which Discord shows with the brackets.
 - A line of output too large to send is replaced by a notice that says so. The reader used to see nothing.
 - The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
   one of the category's pages.
