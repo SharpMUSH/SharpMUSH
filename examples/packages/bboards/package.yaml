@@ -858,6 +858,9 @@ objects:
       # A category named %<name> at level %<parent>, last. Sets %q<category_new_id> to its key.
       INC`DO`NEWCATEGORY: |-
         think setq(category_new_id,inc(get({{store}}/SEQ)));&SEQ {{store}}=%q<category_new_id>;&CAT`%q<category_new_id> %<parent>=%<name>;&CATS %<parent>=trim(get(%<parent>/CATS) %q<category_new_id>);&RENUM %<parent>=%q<category_new_id>
+      # Removes category %<key> from level %<parent>. Its boards are in no category then.
+      INC`DO`DELETECATEGORY: |-
+        @dolist/inline u({{bboards}}/FUN`STORE`BOARDS,%<parent>)={@if strmatch(get(##/CATEGORY),%<key>)={&CATEGORY ##}};&CATS %<parent>=remove(get(%<parent>/CATS),%<key>);&CAT`%<key>`OWNER %<parent>;&CAT`%<key> %<parent>;&RENUM %<parent>=get({{store}}/SEQ)
       # A board named %<name> at level %<parent> (the store or a board), in category %<category> (a key, or
       # empty), last. Sets %q<board_new_object> to its objid. Every hook starts as its comment.
       INC`DO`NEWBOARD: |-
@@ -871,6 +874,30 @@ objects:
           think setqm(bboard_object,,
           bboard_error,u({{bboards}}/FUN`CHECK`BOARDNAME,{{store}},trim(%<name>))); @break strlen(%q<bboard_error>); @assert lt(words(get({{store}}/ORDER)),200)={think setq(bboard_error,A level holds at most 200 boards.)}; @include/args/nobreak {{bboards}}/INC`DO`NEWBOARD=parent,{{store}},category,,name,trim(%<name>); think setq(bboard_object,%q<board_new_object>)
         flags: [cmdsyntax]
+      # INC`API`CATEGORY=board,<objid>,owner,<word>,name,<name>: puts a board at the top under a category of the caller's own,
+      # which is made with that name the first time. The owner is a word that tells it from everyone else's, such as
+      # groups/navy, so a name staff use already does no harm. A board staff put in a category of theirs stays there.
+      INC`API`CATEGORY:
+        value: |-
+          @assert cand(u({{bboards}}/FUN`IS`BOARD,%<board>),strlen(%<owner>),u({{bboards}}/FUN`IS`TOP,u({{bboards}}/FUN`STORE`PARENT,%<board>))); think setq(category_old,get(%<board>/CATEGORY)); @assert cor(not(strlen(%q<category_old>)),strlen(get({{store}}/CAT`%q<category_old>`OWNER))); think setq(category_new_id,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @if not(strlen(%q<category_new_id>))={@include/args/nobreak {{bboards}}/INC`DO`NEWCATEGORY=parent,{{store}},name,%<name>; &CAT`%q<category_new_id>`OWNER {{store}}=%<owner>}; &CATEGORY %<board>=%q<category_new_id>; &RENUM {{store}}=get({{store}}/SEQ); @include/args/nobreak {{bboards}}/INC`DO`PRUNECATEGORY=key,%q<category_old>
+        flags: [cmdsyntax]
+      # INC`API`UNCATEGORY=board,<objid>: takes a board out of a category made with INC`API`CATEGORY. The category goes with
+      # its last board.
+      INC`API`UNCATEGORY:
+        value: |-
+          think setq(category_old,get(%<board>/CATEGORY)); @assert cand(strlen(%q<category_old>),strlen(get({{store}}/CAT`%q<category_old>`OWNER))); &CATEGORY %<board>; &RENUM {{store}}=get({{store}}/SEQ); @include/args/nobreak {{bboards}}/INC`DO`PRUNECATEGORY=key,%q<category_old>
+        flags: [cmdsyntax]
+      # INC`API`RENAMECATEGORY=owner,<word>,name,<name>: names it again.
+      INC`API`RENAMECATEGORY:
+        value: |-
+          think setq(category_old,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @assert strlen(%q<category_old>); &CAT`%q<category_old> {{store}}=%<name>
+        flags: [cmdsyntax]
+      # Removes the top's category %<key> when a package made it and no board is in it.
+      INC`DO`PRUNECATEGORY: |-
+        @assert cand(strlen(%<key>),strlen(get({{store}}/CAT`%<key>`OWNER)),not(words(iter(u({{bboards}}/FUN`STORE`BOARDS,{{store}}),if(strmatch(get(%i0/CATEGORY),%<key>),1)))));@include/args/nobreak {{bboards}}/INC`DO`DELETECATEGORY=parent,{{store}},key,%<key>
+      # The key of the top's category that owner %0 made, or nothing.
+      FUN`STORE`OWNEDCATEGORY: |-
+        first(squish(iter(get({{store}}/CATS),if(not(comp(get({{store}}/CAT`%i0`OWNER),%0)),%i0))))
       # INC`API`LOCK=board,<objid>,read,<lock>,post,<lock>,moderate,<lock>: sets each lock that is given.
       INC`API`LOCK:
         value: |-
@@ -1213,10 +1240,11 @@ objects:
       INC`READER`COMMENT: |-
         @assert %q<reader_at_post>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,Open a post first.);@assert cor(not(comp(%q<reader_key_word>,c)),strlen(%q<reader_comment>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,r answers a comment%; open one first%, or use c.);@assert strlen(%q<reader_key_rest>)={&BBOARD`READER`WRITE %q<reader_self>=%q<reader_key_word>; &BBOARD`READER`TEXT %q<reader_self>; @pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`INFO,if(not(comp(%q<reader_key_word>,r)),Writing a reply to %[[u({{bboards}}/FUN`STORE`COMMENTNUMBER,%q<reader_place>,%q<reader_comment>)]%] %([u({{bboards}}/FUN`DISPLAY`AUTHOR,%q<reader_place>,%q<reader_comment>,%q<viewer_objid>)]%).,Writing a comment on [u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>)].) Every line is text now.)%rFinish with a line of just . to post it%, or .toss to drop it.};think u({{bboards}}/FUN`COMMAND`PARSE,if(not(comp(%q<reader_key_word>,r)),reply,comment),,%q<reader_key_rest>);@include {{bboards}}/INC`CMD`COMMENT
       DATA`TEMPLATE`DISPLAY`OPTIONS`BOARDS: |-
-        {"delim":"","rule":"","grow":"","nowrap":"","min":"4"}
-      # The board table: #, Board, New, Last. Names can hold |, so cells split at line breaks.
+        {"delim":"","rule":"","grow":"","nowrap":"","min":""}
+      # The board table: #, Board, New, Last. Names can hold |, so cells split at line breaks. The least widths line up the
+      # columns of one category's part with the next.
       FUN`DISPLAY`OPTIONS`BOARDS: |-
-        json_fill(get({{bboards}}/DATA`TEMPLATE`DISPLAY`OPTIONS`BOARDS),/delim,%r,/grow,%r1,/nowrap,1%r3%r4)
+        json_fill(get({{bboards}}/DATA`TEMPLATE`DISPLAY`OPTIONS`BOARDS),/delim,%r,/grow,%r1,/nowrap,1%r3%r4,/min,4%r1%r4%r6)
       DATA`TEMPLATE`DISPLAY`OPTIONS`POSTS: |-
         {"delim":"","rule":"","grow":"","nowrap":"","min":"","priority":""}
       # The post table: mark, #, Title, By, Comments, Last. Comments goes first on a narrow screen. Only
@@ -1244,28 +1272,20 @@ objects:
       # Category %1's name at level %0.
       FUN`STORE`CATEGORYNAME: |-
         if(strmatch(%1,-),Other boards,get(%0/CAT`%1))
-      # Boards %1 at level %0 as rows: c:<key> before each category's first board (only on a level that
-      # has categories), then b:<objid> for each board.
-      FUN`DISPLAY`BOARDTOKENS: |-
-        setqm(board_last_category,!,
-        category_count,words(get(%0/CATS)))[squish(iter(%1,setq(category_current,u(%!/FUN`STORE`CATEGORYOF,%0,%i0))[if(cand(%q<category_count>,not(strmatch(%q<category_current>,%q<board_last_category>))),c:%q<category_current>%b)][setq(board_last_category,%q<category_current>)]b:%i0))]
-      # The board table for boards %3 at level %0 (number path %2) as viewer %1. Sets %q<board_table_count> to how
-      # many boards it lists and %q<board_table_new_total> to their new items.
+      # The board table for boards %3 at level %0 (number path %2) as viewer %1. A level with categories has a part for each,
+      # headed by the category's name. Sets %q<board_table_count> to how many boards it lists and
+      # %q<board_table_new_total> to their new items.
       FUN`DISPLAY`BOARDTABLE: |-
         setqm(board_store_list,u(%!/FUN`STORE`BOARDS,%0),
         board_table_count,words(%3),
         board_table_new_total,0,
-        table_column_1,#,
-        table_column_2,Board,
+        board_table_parts,if(words(get(%0/CATS)),unique(iter(%3,u(%!/FUN`STORE`CATEGORYOF,%0,%i0))),all))[iter(%q<board_table_parts>,u(%!/FUN`DISPLAY`BOARDTABLE`PART,%0,%1,%2,%3,%i0),,%r%r)]
+      # The boards of category %4, or all of them when %4 is all, as a table: %0 to %3 as above.
+      FUN`DISPLAY`BOARDTABLE`PART: |-
+        setqm(table_column_1,#,
+        table_column_2,tone(strong,if(strmatch(%4,all),Board,u(%!/FUN`STORE`CATEGORYNAME,%0,%4))),
         table_column_3,>New,
-        table_column_4,Last)[null(iter(u(%!/FUN`DISPLAY`BOARDTOKENS,%0,%3),if(strmatch(%i0,c:*),u(%!/FUN`DISPLAY`BOARDTABLE`CATEGORY,%0,after(%i0,:)),u(%!/FUN`DISPLAY`BOARDTABLE`ROW,after(%i0,:),%1,%2))))][datacolumns(u(%!/FUN`DISPLAY`OPTIONS`BOARDS),%q<table_column_1>,%q<table_column_2>,%q<table_column_3>,%q<table_column_4>)]
-      # Category %1's head row at level %0 in the board table: its name in the Board column, the other
-      # columns left blank. Adds a line to %q<table_column_1> to %q<table_column_4>.
-      FUN`DISPLAY`BOARDTABLE`CATEGORY: |-
-        setqm(table_column_1,%q<table_column_1>%r,
-        table_column_2,%q<table_column_2>%r[tone(strong,u(%!/FUN`STORE`CATEGORYNAME,%0,%1))],
-        table_column_3,%q<table_column_3>%r,
-        table_column_4,%q<table_column_4>%r)
+        table_column_4,Last)[null(iter(%3,if(cor(strmatch(%4,all),strmatch(u(%!/FUN`STORE`CATEGORYOF,%0,%i0),%4)),u(%!/FUN`DISPLAY`BOARDTABLE`ROW,%i0,%1,%2))))][datacolumns(u(%!/FUN`DISPLAY`OPTIONS`BOARDS),%q<table_column_1>,%q<table_column_2>,%q<table_column_3>,%q<table_column_4>)]
       # Board %0's row in the board table for viewer %1 at number path %2: number, name (and how many boards
       # it holds), new items, last active. Sets %q<table_board>, %q<board_number>, %q<table_row_new_count> and %q<board_subboard_count>,
       # adds to %q<board_table_new_total> and a line to %q<table_column_1> to %q<table_column_4>.
@@ -1697,7 +1717,7 @@ objects:
         think setqm(category_key,u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>),
         category_list,get(%q<level_object>/CATS));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@assert cand(isint(%q<cmd_right_side>),gt(%q<cmd_right_side>,0),lte(%q<cmd_right_side>,words(%q<category_list>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,The place is 1 to [words(%q<category_list>)].);&CATS %q<level_object>=u({{bboards}}/FUN`LIST`INSERT,remove(%q<category_list>,%q<category_key>),%q<cmd_right_side>,%q<category_key>);&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,get(%q<level_object>/CAT`%q<category_key>) is [if(eq(%q<cmd_right_side>,1),first,category %q<cmd_right_side>)]%; boards renumbered.)
       INC`CATEGORY`DELETE: |-
-        think setq(category_key,u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@dolist/inline u({{bboards}}/FUN`STORE`BOARDS,%q<level_object>)={@if strmatch(get(##/CATEGORY),%q<category_key>)={&CATEGORY ##}};&CATS %q<level_object>=remove(get(%q<level_object>/CATS),%q<category_key>);&CAT`%q<category_key> %q<level_object>;&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Removed category %q<category_name>. Its boards are in no category now%; boards renumbered.)
+        think setq(category_key,u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@include/args {{bboards}}/INC`DO`DELETECATEGORY=parent,%q<level_object>,key,%q<category_key>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Removed category %q<category_name>. Its boards are in no category now%; boards renumbered.)
       # +bbparent <board>=<board>|top: moves a board, with everything in it, under another.
       INC`CMD`PARENT: |-
         @include {{bboards}}/INC`NEED`ADMIN;@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think setqm(parent_moved_board,%q<path_current>,
@@ -2777,7 +2797,7 @@ objects:
       SEQ: |-
         0
       CAT: |-
-        Category names, one leaf per key; CATS lists the keys in order.
+        Category names, one leaf per key; CATS lists the keys in order. CAT`<key>`OWNER names the package that made one.
 
   # The parent of every board.
   - ref: board_proto

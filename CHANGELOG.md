@@ -15,11 +15,13 @@ Two version numbers matter:
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. Each group and rank is a role and each power a permission, so any lock can ask for
   them. The `groups` package is bundled and not installed by default; `groups-bboards` adds bulletin boards for members
-  only.
+  only, listed under the group's name.
 
 ### Changed
 
-- The bulletin boards package answers other packages: they can make a board, find one and set its locks.
+- The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
+  heading of their own.
+- `+bbread` starts a table for each category of boards, with the category's name at its head.
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.

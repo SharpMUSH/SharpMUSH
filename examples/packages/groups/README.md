@@ -56,6 +56,6 @@ its channels, boards and radio frequencies are open to them. Rank 1 always has t
 
 ## Add-ons
 
-- `groups-bboards`: bulletin boards for a group's members.
+- `groups-bboards`: bulletin boards for a group's members. `+bbread` lists them under the group's name.
 - `groups-config`: the settings in `+config groups`.
 - `groups-help`: the topics in `+help groups`.

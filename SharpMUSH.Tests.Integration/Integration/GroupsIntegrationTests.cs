@@ -296,6 +296,64 @@ public class GroupsIntegrationTests
 		}
 	}
 
+	[Test]
+	public async Task AGroupsBoardsAreListedUnderItsNameUnlessStaffChoseAHeading()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			var leader = await Player("GrpLead");
+			var staff = await Player("GrpStaff", "bboard-admin");
+			var group = await Group(leader);
+			groups.Add(group);
+			var (news, plans, sorted) = ($"{group} news", $"{group} plans", $"{group} sorted");
+			var (heading, renamed) = ($"{group}s staff heading", $"{group} Fleet");
+			await God($"+bbcategory/create {heading}");
+			await God($"+bbnewgroup {sorted}");
+			await God($"+bbcategory {sorted}={heading}");
+
+			foreach (var board in (string[])[news, plans, sorted]) await God($"+group/board {group}={board}");
+			await Assert.That(HeadingOf(await As(leader, "+bbread"), news)).IsEqualTo(group);
+			await Assert.That(HeadingOf(await As(leader, "+bbread"), plans)).IsEqualTo(group);
+			await Assert.That(HeadingOf(await As(leader, "+bbread"), sorted)).IsEqualTo(heading);
+
+			await God($"+group/set {group}/name={renamed}");
+			await Assert.That(HeadingOf(await As(leader, "+bbread"), news)).IsEqualTo(renamed);
+			await God($"+group/set {renamed}/name={group}");
+
+			await God($"+group/noboard {group}={news}");
+			await Assert.That(HeadingOf(await As(staff, "+bbread"), news)).IsEqualTo("Other boards");
+			await Assert.That(HeadingOf(await As(staff, "+bbread"), plans)).IsEqualTo(group);
+
+			await DeleteAsync(groups);
+			groups.Clear();
+			await Assert.That(HeadingOf(await As(staff, "+bbread"), plans)).IsEqualTo("Other boards");
+			await Assert.That(HeadingOf(await As(staff, "+bbread"), sorted)).IsEqualTo(heading);
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards");
+		}
+	}
+
+	/// <summary>The heading over <paramref name="board"/> in what +bbread printed: a heading's line starts with # and ends
+	/// with the names of the other columns.</summary>
+	private static string HeadingOf(string listing, string board)
+	{
+		var heading = "";
+		foreach (var line in listing.Split('\n').Select(line => line.Trim()))
+		{
+			if (line.StartsWith('#') && line.Contains("New")) heading = line[1..line.LastIndexOf("New", StringComparison.Ordinal)].Trim();
+			else if (line.Contains(board)) return heading;
+		}
+
+		return "(not listed)";
+	}
+
 	/// <summary>Deletes the groups made here, subgroups first: their roles and permissions are the game's, so an
 	/// uninstall leaves them.</summary>
 	private async Task DeleteAsync(IEnumerable<string> groups)

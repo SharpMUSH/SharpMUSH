@@ -38,6 +38,9 @@ contributes:
   - slot: groups/access
     object: group_boards
     attribute: ACCESS
+  - slot: groups/on-rename
+    object: group_boards
+    attribute: ON`RENAME
   - slot: groups/on-delete
     object: group_boards
     attribute: ON`DELETE
@@ -66,15 +69,16 @@ objects:
         value: |-
           think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); @assert cand(strlen(%q<board_object>),member(u(%!/FUN`BOARDS,%q<group_key>),%q<board_object>))=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no board '%q<cmd_right_side>'.,warn); @include/args %!/INC`RELEASE=board,%q<board_object>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is no longer a board of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Only board admins can read it until its locks are changed with +bblock.,ok)
         flags: [cmdsyntax]
-      # Locks board %<board> to group %<group>, and keeps whoever +group/allow let in there.
+      # Locks board %<board> to group %<group>, and keeps whoever +group/allow let in there. In the list of boards it goes
+      # under the group's name, unless staff put it in a category of theirs.
       INC`CLAIM:
         value: |-
-          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators)
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CATEGORY=board,%<board>,owner,groups/%<group>,name,u({{groups/groups}}/FUN`API`NAME,%<group>)
         flags: [cmdsyntax]
-      # Locks board %<board> to board admins.
+      # Locks board %<board> to board admins, and takes it out from under the group's name.
       INC`RELEASE:
         value: |-
-          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,perm^softcode.bboards.admin,post,perm^softcode.bboards.admin,moderate,perm^softcode.bboards.admin
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,perm^softcode.bboards.admin,post,perm^softcode.bboards.admin,moderate,perm^softcode.bboards.admin; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`UNCATEGORY=board,%<board>
         flags: [cmdsyntax]
       # %0 a group: the boards whose read lock names its role, so one a board admin locks to the role by hand counts too. One
       # with a ! in it keeps somebody out, maybe the group, so it does not count.
@@ -130,6 +134,11 @@ objects:
         value: |-
           Boards|[itemize(iter(u(%!/FUN`BOARDS,%0),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
         flags: [funsyntax]
+      # Group %<group> is called %<name> now.
+      ON`RENAME:
+        value: |-
+          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`RENAMECATEGORY=owner,groups/%<group>,name,%<name>
+        flags: [cmdsyntax]
       # A group is deleted: %<group>.
       ON`DELETE:
         value: |-
@@ -153,6 +162,8 @@ objects:
         - `+group/noboard <group>=<board>` takes a board away from the group. Its posts stay, and only board admins can read it until somebody changes its locks with `+bblock`.
 
         Group staff can do this for every group. So can members with the `manage` power, if `+config groups/leader-channels` is on. Staff who are both group staff and board admins can also name a board that exists, by its name or number: it is locked to the group.
+
+        In `+bbread`, a group's boards are listed under the group's name. A board admin can put one under another heading with `+bbcategory <board>=<category>`.
 
         `+group/allow <group>/<player>=<board>` lets one player from outside the group read and post on a board, and `+group/disallow` takes that away. Both need the `moderate` power.
 

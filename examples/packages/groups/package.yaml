@@ -100,6 +100,12 @@ slots:
     object: groups
     attribute: SLOT`ON`LEAVE
     description: "Runs when a character stops being a member of a group, however it happened. The contribution is a command attribute, triggered with player, group (the group's key) and actor as named arguments."
+  - name: on-rename
+    kind: listener
+    since: 1.0.0
+    object: groups
+    attribute: SLOT`ON`RENAME
+    description: "Runs when a group's name has changed. The contribution is a command attribute, triggered at once with group (the group's key, which stays the same) and name (the new name) as named arguments."
   - name: on-delete
     kind: listener
     since: 1.0.0
@@ -940,7 +946,7 @@ objects:
       # Names group %<key> %<name>, and its roles after it. The key stays.
       INC`GROUP`RENAME:
         value: |-
-          &GROUP`%<key> {{store}}=%<name>; @role/rename group-%<key>=u(%!/FUN`ROLE`LABEL,%<name>,%<key>); @dolist/inline u(%!/FUN`RANK`LIST,%<key>)={@role/rename group-%<key>-r##=u(%!/FUN`RANK`ROLENAME,%<key>,##)}
+          &GROUP`%<key> {{store}}=%<name>; @role/rename group-%<key>=u(%!/FUN`ROLE`LABEL,%<name>,%<key>); @dolist/inline u(%!/FUN`RANK`LIST,%<key>)={@role/rename group-%<key>-r##=u(%!/FUN`RANK`ROLENAME,%<key>,##)}; @dolist/inline v(SLOT`ON`RENAME)={@trigger/inline/nobreak/localize/args ##=group,%<key>,name,%<name>}
         flags: [cmdsyntax]
 
       # ---- changes: ranks and powers --------------------------------------------
@@ -1610,6 +1616,11 @@ objects:
         value: |-
           if(u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`RANK`NAME,%0,u(%!/FUN`RANK`NUMBER,%1,%0)))
         flags: [funsyntax]
+      # %0 a group, %1 a rank's number: its name as a badge, the leading rank's in a colour of its own.
+      FUN`DISPLAY`RANK:
+        value: |-
+          if(strlen(%1),badge(u(%!/FUN`RANK`NAME,%0,%1),if(eq(%1,1),info,muted)))
+        flags: [funsyntax]
       # %0 groups in listing order, %1 the viewer: the +group list. Each category has its groups as a tree, so a subgroup
       # hangs from the group it is in.
       FUN`DISPLAY`LIST:
@@ -1679,7 +1690,7 @@ objects:
       # The lines under a group's description, as <label>|<value> joined by a marked ^, empty ones left out.
       FUN`DISPLAY`GROUPLINES:
         value: |-
-          setq(card_parent,u(%!/FUN`GROUP`GET,%0,PARENT))[u(%!/FUN`DISPLAY`JOIN,Abbreviation|[u(%!/FUN`GROUP`GET,%0,ABBREVIATION)],Category|[u(%!/FUN`GROUP`CATEGORY,%0)],Part of|[if(u(%!/FUN`GROUP`VISIBLE,%q<card_parent>,%1),u(%!/FUN`DISPLAY`NAME,%q<card_parent>)[if(u(%!/FUN`GROUP`GET,%0,INDEPENDENT),%, independent)])],Heads|[u(%!/FUN`DISPLAY`HEADS,%0,%1)],Your rank|[u(%!/FUN`DISPLAY`YOURRANK,%0,%1)][if(cand(u(%!/FUN`MEMBER`IS,%1,%0),strlen(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))),%, [unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))])],Channels|[if(%q<card_inside>,itemize(u(%!/FUN`CHANNEL`LIST,%0)))],Applications|[if(u(%!/FUN`GROUP`GET,%0,OPEN),open)])][if(%q<card_inside>,iter(v(SLOT`CARD),setq(card_added,u(%i0,%0,%1))[if(strlen(after(%q<card_added>,|)),%*<^>%q<card_added>)],,))]
+          setq(card_parent,u(%!/FUN`GROUP`GET,%0,PARENT))[u(%!/FUN`DISPLAY`JOIN,Abbreviation|[u(%!/FUN`GROUP`GET,%0,ABBREVIATION)],Category|[u(%!/FUN`GROUP`CATEGORY,%0)],Part of|[if(u(%!/FUN`GROUP`VISIBLE,%q<card_parent>,%1),u(%!/FUN`DISPLAY`NAME,%q<card_parent>)[if(u(%!/FUN`GROUP`GET,%0,INDEPENDENT),%, independent)])],Heads|[u(%!/FUN`DISPLAY`HEADS,%0,%1)],Your rank|[if(u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`DISPLAY`RANK,%0,u(%!/FUN`RANK`NUMBER,%1,%0)))][if(cand(u(%!/FUN`MEMBER`IS,%1,%0),strlen(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))),%, [unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))])],Channels|[if(%q<card_inside>,itemize(u(%!/FUN`CHANNEL`LIST,%0)))],Applications|[if(u(%!/FUN`GROUP`GET,%0,OPEN),open)])][if(%q<card_inside>,iter(v(SLOT`CARD),setq(card_added,u(%i0,%0,%1))[if(strlen(after(%q<card_added>,|)),%*<^>%q<card_added>)],,))]
         flags: [funsyntax]
       # %0 a group, %1 a viewer: who runs it from the groups above, as in "Raya and Tomas (Navy); Marlo (Fleet)".
       FUN`DISPLAY`HEADS:
@@ -1711,11 +1722,11 @@ objects:
       # %0 a group, %1 members: the +group/members table.
       FUN`DISPLAY`MEMBERS:
         value: |-
-          ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r4,1%r1%r2%r3,%r%r1%r),tone(strong,Name)%r[tone(strong,Rank)]%r[tone(strong,Title)]%r[tone(strong,Joined)],iter(%1,u(%!/FUN`DISPLAY`MEMBERROW,%i0,%0),,%*<^>),%*<^>)
+          ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r3%r5,1%r1%r1%r2%r3,%r%r%r1%r),tone(strong,Name)%r[tone(strong,Online)]%r[tone(strong,Rank)]%r[tone(strong,Title)]%r[tone(strong,Joined)],iter(%1,u(%!/FUN`DISPLAY`MEMBERROW,%i0,%0),,%*<^>),%*<^>)
         flags: [funsyntax]
       FUN`DISPLAY`MEMBERROW:
         value: |-
-          name(%0)[if(member(mwho(),num(%0)),%b[badge(on,ok)])]%r[u(%!/FUN`RANK`NAME,%1,u(%!/FUN`RANK`NUMBER,%0,%1))]%r[unmark(u(%!/FUN`MEMBER`GET,%0,%1,TITLE))]%r[u(%!/FUN`DISPLAY`DATE,u(%!/FUN`MEMBER`GET,%0,%1,SINCE))]
+          name(%0)%r[if(member(mwho(),num(%0)),badge(on,ok))]%r[u(%!/FUN`DISPLAY`RANK,%1,u(%!/FUN`RANK`NUMBER,%0,%1))]%r[unmark(u(%!/FUN`MEMBER`GET,%0,%1,TITLE))]%r[u(%!/FUN`DISPLAY`DATE,u(%!/FUN`MEMBER`GET,%0,%1,SINCE))]
         flags: [funsyntax]
       # %0 a time in seconds: its date in the reader's time zone.
       FUN`DISPLAY`DATE:
@@ -1735,7 +1746,7 @@ objects:
         flags: [funsyntax]
       FUN`DISPLAY`RANKROW:
         value: |-
-          %1%r[u(%!/FUN`RANK`NAME,%0,%1)][if(eq(%1,u(%!/FUN`RANK`START,%0)),%b[badge(new members,info)])]%r[words(squish(iter(u(%!/FUN`MEMBER`LIST,%0),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%0),%1),%i0))))]%r[if(eq(%1,1),every power,firstof(itemize(u(%!/FUN`POWER`OF,%0,%1)),-))]
+          %1%r[u(%!/FUN`DISPLAY`RANK,%0,%1)][if(eq(%1,u(%!/FUN`RANK`START,%0)),%b[tone(muted,new members)])]%r[words(squish(iter(u(%!/FUN`MEMBER`LIST,%0),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%0),%1),%i0))))]%r[if(eq(%1,1),every power,firstof(itemize(u(%!/FUN`POWER`OF,%0,%1)),-))]
         flags: [funsyntax]
       # %0 a group: the +group/settings screen.
       FUN`DISPLAY`SETTINGS:
@@ -1754,7 +1765,7 @@ objects:
         flags: [funsyntax]
       FUN`DISPLAY`MINEROW:
         value: |-
-          [u(%!/FUN`DISPLAY`NAME,%0)][if(strmatch(%0,%q<mine_selected>),%b[badge(selected,info)])]%r[u(%!/FUN`DISPLAY`YOURRANK,%0,%1)]%r[unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))]%r[u(%!/FUN`DISPLAY`DATE,u(%!/FUN`MEMBER`GET,%1,%0,SINCE))]
+          [u(%!/FUN`DISPLAY`NAME,%0)][if(strmatch(%0,%q<mine_selected>),%b[badge(selected,info)])]%r[u(%!/FUN`DISPLAY`RANK,%0,u(%!/FUN`RANK`NUMBER,%1,%0))]%r[unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))]%r[u(%!/FUN`DISPLAY`DATE,u(%!/FUN`MEMBER`GET,%1,%0,SINCE))]
         flags: [funsyntax]
       FUN`DISPLAY`INVITATION:
         value: |-
