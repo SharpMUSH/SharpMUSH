@@ -2216,14 +2216,9 @@ objects:
       # The command a page stands for, shown under its title so players learn the telnet form.
       WEB`ELEMENT`COMMAND: |-
         `+bbread[if(strlen(%0),%b%0)]`
-      # The name of the category board %0 is in, or nothing.
-      WEB`ELEMENT`CATEGORY: |-
-        setqm(category_level,u({{bboards}}/FUN`STORE`PARENT,%0),
-        category_of_board,u({{bboards}}/FUN`STORE`CATEGORYOF,%q<category_level>,%0))[if(not(strmatch(%q<category_of_board>,-)),u({{bboards}}/FUN`STORE`CATEGORYNAME,%q<category_level>,%q<category_of_board>))]
-      # Board or post %0's place, as links, with the category a board is in before it: All boards / Staff / 5 Public /
-      # 3 Announcements.
+      # Board or post %0's place, as links: All boards / 5 Public / 3 Staff Announcements.
       WEB`ELEMENT`CRUMBS: |-
-        setq(crumb_ancestors,revwords(u({{bboards}}/FUN`STORE`ANCESTRY,if(u({{bboards}}/FUN`IS`POST,%0),u({{bboards}}/FUN`STORE`PARENT,%0),%0))))\[All boards\]\(/apps/boards\)[iter(%q<crumb_ancestors>,setq(crumb_category,u({{bboards}}/WEB`ELEMENT`CATEGORY,%i0))%b/ [if(strlen(%q<crumb_category>),%q<crumb_category>%b/%b)]\[[last(u({{bboards}}/FUN`PATH`OFBOARD,%i0),/)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\),%b,)]
+        setq(crumb_ancestors,revwords(u({{bboards}}/FUN`STORE`ANCESTRY,if(u({{bboards}}/FUN`IS`POST,%0),u({{bboards}}/FUN`STORE`PARENT,%0),%0))))\[All boards\]\(/apps/boards\)[iter(%q<crumb_ancestors>,%b/ \[[last(u({{bboards}}/FUN`PATH`OFBOARD,%i0),/)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\),%b,)]
       # Links to pages 1 to %1 of address %0, page %2 shown, as Markdown: Older and Newer at the ends.
       WEB`ELEMENT`PAGES: |-
         if(gt(%1,1),if(gt(%2,1),\[Newer\]\(%0?page=[dec(%2)]\)%b·%b)Page %2 of %1[if(lt(%2,%1),%b·%b\[Older\]\(%0?page=[inc(%2)]\))])
@@ -2459,7 +2454,7 @@ objects:
       WEB`SCHEMA`NEW`BOARD: |-
         setqm(new_board_default,if(strlen(%1),u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[if(cand(not(strlen(%q<path_error>)),strmatch(%q<path_kind>,board)),%q<path_current>)]),
         new_board_list,u({{bboards}}/WEB`LIST`POSTABLEBOARDS,%0),
-        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))][if(strlen(setr(option_category,u({{bboards}}/WEB`ELEMENT`CATEGORY,first(%i0,~)))),%b%([%q<option_category>]%))]),%b,%r)))
+        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))]),%b,%r)))
       DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS: |-
         {"kind":"field","key":"board","label":"Board","type":"select","options":null,"default":"","validation":{"required":true}}
       # The new-post form's fields for viewer %0. Reads %q<new_board_options> and %q<new_board_default>; sets

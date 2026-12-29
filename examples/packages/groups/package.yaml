@@ -681,7 +681,8 @@ objects:
           find_short,first(iter(%q<find_visible>,if(strmatch(u(%!/FUN`GROUP`GET,%i0,ABBREVIATION),%q<find_text>),%i0),,%b)),
           find_start,squish(iter(%q<find_visible>,if(cor(strmatch(%i0,%q<find_text>*),strmatch(u(%!/FUN`GROUP`KEYOF,u(%!/FUN`GROUP`NAME,%i0)),%q<find_text>*)),%i0))))[cond(not(strlen(%q<find_text>)),,member(%q<find_visible>,%q<find_text>),%q<find_text>,strlen(squish(%q<find_short>)),squish(%q<find_short>),eq(words(%q<find_start>),1),%q<find_start>,)]
         flags: [funsyntax]
-      # %0 a viewer: the groups they can see. A hidden one shows to its members, the players it invited, and staff.
+      # %0 a viewer: the groups they can see. A hidden one shows to its members, the players it invited, and staff. With no
+      # viewer, or one that doesn't exist, only the groups that aren't hidden.
       FUN`GROUP`VISIBLETO:
         value: |-
           filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`ALL),,,%0)
@@ -793,11 +794,11 @@ objects:
         flags: [funsyntax]
       FUN`MEMBER`INVITED:
         value: |-
-          cand(strlen(%1),strlen(get(%0/GROUPS`INVITED`%1)))
+          cand(strlen(%1),isdbref(num(%0)),strlen(get(%0/GROUPS`INVITED`%1)))
         flags: [funsyntax]
       FUN`MEMBER`APPLIED:
         value: |-
-          cand(strlen(%1),strlen(get(%0/GROUPS`APPLIED`%1)))
+          cand(strlen(%1),isdbref(num(%0)),strlen(get(%0/GROUPS`APPLIED`%1)))
         flags: [funsyntax]
       # %0 a group, %1 INVITED or APPLIED: the players with one waiting there.
       FUN`MEMBER`WAITING:
@@ -2189,6 +2190,8 @@ objects:
         - `leave`: `no` keeps members from leaving without staff.
         - `parent`: the group this one is a subgroup of, or `none`. Its members become members of that group too, and that group's heads run it: see \[groups subgroups\].
         - `independent`: `yes` keeps the heads of the groups above out of it.
+
+        `hidden` and `private` cover the `+group` commands. A group is also a role, `group-` and a short form of its name, and anyone can still see that role with `@role` and who holds it with `roles\(\)` and `hasrole\(\)`.
       HELP`GROUPS`SUBGROUPS: |-
         A subgroup is a group inside another, such as a squadron of a navy. It has its own members, ranks, titles, settings and channels.
 

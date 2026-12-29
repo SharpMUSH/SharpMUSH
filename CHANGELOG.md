@@ -30,7 +30,6 @@ Two version numbers matter:
 - A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
   for its boards that set none. `+bbcategory/info` shows them. In the portal, board admins set them
   on the Category locks page.
-- In the portal, a board's page and the board list of a new post name the category a board is in.
 - `+bbread` starts a table for each category of boards, with the category's name at its head.
 - The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
 - Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal

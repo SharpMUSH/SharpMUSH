@@ -898,6 +898,9 @@ public class GroupsIntegrationTests
 			await As(leader, $"+group/set {group}/open=yes");
 			await As(outsider, $"+group/apply {group}");
 			await God($"+group/set {group}/hidden=yes");
+			foreach (var nobody in new[] { "", "#-1" })
+				await Assert.That((await God($"think u({await GroupsObjectAsync()}/FUN`GROUP`VISIBLETO,{nobody})")).Split(' ')).Contains(other).And.DoesNotContain(group)
+					.Because("a reader who isn't anybody sees no hidden group");
 			await Assert.That(await As(outsider, $"+group/withdraw {group}")).Contains("You withdrew your application");
 		}
 		finally

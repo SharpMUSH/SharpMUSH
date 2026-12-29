@@ -75,8 +75,8 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
-	/// The portal follows a category's locks as the commands do, names the category on a board's page and in the
-	/// board list of a new post, and lets board admins, and nobody else, change those locks on a page of their own.
+	/// The portal follows a category's locks as the commands do, and lets board admins, and nobody else, change those
+	/// locks on a page of their own.
 	/// </summary>
 	[Test]
 	public async Task ThePortalShowsAndChangesACategorysLocks()
@@ -89,10 +89,8 @@ public partial class BBoardsIntegrationTests
 		await As(admin, $"+bbcategory {board}={category}");
 		var (path, key) = await BoardRow(mira, board);
 
-		await Assert.That(Elements(await Http("GET", $"/boards/schema?at={path}", "", mira)).Select(e => Field(e, "value")))
-			.Contains(v => v.Contains($" / {category} / [{path} {board}](/apps/boards/{path})"));
-		var options = Elements(await Http("GET", "/boards/schema?at=new", "", mira)).Single(e => Field(e, "key") == "board").GetProperty("options");
-		await Assert.That(options.EnumerateArray().Select(o => Field(o, "label"))).Contains($"{path} {board} ({category})");
+		await Assert.That((await Http("GET", $"/boards/schema?at={path}", "", mira)).ToString()).DoesNotContain(category)
+			.Because("a category only heads the lists of boards; it is no part of a board's path");
 
 		static string[] Links(JsonElement nav) => nav.GetProperty("groups").EnumerateArray()
 			.SelectMany(g => g.GetProperty("items").EnumerateArray()).Select(i => Field(i, "path")).ToArray();
