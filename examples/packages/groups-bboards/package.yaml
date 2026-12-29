@@ -90,22 +90,22 @@ objects:
         value: |-
           regmatchi(lock(%0/bbread),^%(%[^!&%(%)%]*%\|%)?%\s*role%\^group-%1%\s*%(%\|%[^!&%(%)%]*%)?$)
         flags: [funsyntax]
-      # %0 a board: 1 when no board above it has a read lock, its own or its category's, so its own lock alone says who reads it.
-      FUN`IS`OPENABOVE:
-        value: |-
-          not(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)))
-        flags: [funsyntax]
       # The group's boards as places +group/allow lets one player into: see the groups/access slot.
       ACCESS:
         value: |-
           A group's boards, for +group/allow.
       ACCESS`PLACES:
         value: |-
-          filterbool(%!/FUN`IS`OPENABOVE,u(%!/FUN`BOARDS,%0))
+          u(%!/FUN`BOARDS,%0)
         flags: [funsyntax]
       ACCESS`NAME:
         value: |-
           name(%0)
+        flags: [funsyntax]
+      # A read lock on a board above, its own or its category's, keeps out a player this board's lock would pass.
+      ACCESS`CLOSED:
+        value: |-
+          if(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)),It is under a board that has a read lock%, which would still keep them out.)
         flags: [funsyntax]
       ACCESS`ALSO:
         value: |-

@@ -334,6 +334,14 @@ public class GroupsIntegrationTests
 				.Contains($"You are the only Leader of {below}. Give another member that rank first")
 				.Because("leaving the group above leaves the subgroup too, and its other member would have no leader");
 			await Assert.That(await Holds(captain, $"group-{group}")).IsTrue();
+
+			var sailor = await Player("GrpSailor");
+			await God($"+group/add {below}/{sailor.Name}");
+			await God($"+group/set {below}/leave=no");
+			await Assert.That(await As(sailor, $"+group/leave {group}")).Contains($"would take you out of {below} too");
+			await Assert.That(await Holds(sailor, $"group-{below}")).IsTrue();
+			await God($"+group/set {below}/leave=yes");
+			await Assert.That(await As(sailor, $"+group/leave {group}")).Contains($"You left {group}, and with it {below}.");
 		}
 		finally
 		{
@@ -550,6 +558,17 @@ public class GroupsIntegrationTests
 			await Assert.That(await OnChannel(john, channel)).IsFalse();
 			await Assert.That(await As(john, $"+bbread {board}")).DoesNotContain("There is no board")
 				.Because("each place is allowed on its own");
+
+			var hall = $"Hall {Guid.NewGuid().ToString("N")[..8]}";
+			await God($"+bbnewgroup {hall}");
+			await God($"+bbparent {board}={hall}");
+			await God($"+bblock {hall}/read=role^wizard");
+			await Assert.That(await As(officer, $"+group/disallow {group}/{john.Name}={board}")).Contains($"may no longer use {board}")
+				.Because("access given before the board above was locked can still be taken away");
+			await Assert.That(await As(officer, $"+group/allow {group}/{john.Name}={board}")).Contains("under a board that has a read lock");
+			await Assert.That(await God($"think roles(#{john.DbRef.Number},Group access)")).IsEmpty();
+			await God($"+bblock {hall}/read=");
+			await Assert.That(await As(officer, $"+group/allow {group}/{john.Name}={board}")).Contains($"may use {board} now");
 
 			await God($"+group/add {group}/{john.Name}");
 			await God($"+group/remove {group}/{john.Name}");

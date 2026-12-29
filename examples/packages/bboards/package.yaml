@@ -652,7 +652,10 @@ objects:
       # CATS order with its boards in ORDER order, then the boards with no category. A board's number
       # is its place in this list, hidden or not.
       FUN`STORE`BOARDS: |-
-        squish(iter(get(%0/CATS),iter(get(%0/ORDER),if(strmatch(get(%i0/CATEGORY),%i1),%i0))) [iter(get(%0/ORDER),if(member(get(%0/CATS),get(%i0/CATEGORY)),,%i0))])
+        squish(if(words(setr(level_categories,get(%0/CATS))),sortkey(%!/FUN`STORE`CATEGORYPLACE,get(%0/ORDER),n),get(%0/ORDER)))
+      # The place of board %0's category in %q<level_categories>, or 9999, after them all, when it is in none of them.
+      FUN`STORE`CATEGORYPLACE: |-
+        setq(level_place,match(%q<level_categories>,firstof(get(%0/CATEGORY),none)))[if(%q<level_place>,%q<level_place>,9999)]
       # Board %0's pinned posts that are still on it, in order, as objids.
       FUN`STORE`PINS: |-
         squish(iter(get(%0/PINS),if(cand(u(%!/FUN`IS`POST,%i0),strmatch(objid(loc(%i0)),%0)),%i0)))
@@ -1748,7 +1751,11 @@ objects:
       # text on the level, CAT`<key>`BB<KIND>. It is set as a real lock there for a moment, so a bad one is refused and names in
       # it become the objects they name.
       INC`CATEGORY`LOCK: |-
-        @include {{bboards}}/INC`CATEGORY`NEEDKEY;@include {{bboards}}/INC`CATEGORY`LOCK`CLEAR;@lock/user:bbcategory %q<level_object>=%q<cmd_right_side>;think setq(category_lock,if(u({{bboards}}/FUN`PERMISSION`SETSLOCK,%q<level_object>,bbcategory),lock(%q<level_object>/bbcategory)));@unlock/user:bbcategory %q<level_object>;@assert strlen(%q<category_lock>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,That lock didn't take. Write it as @lock would%, such as role^approved.);&CAT`%q<category_key>`BB[ucstr(%q<lock_kind>)] %q<level_object>=%q<category_lock>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Category %q<category_label>: %q<lock_kind> lock set. It counts for its boards with no %q<lock_kind> lock of their own.)
+        @include {{bboards}}/INC`CATEGORY`NEEDKEY;@include {{bboards}}/INC`CATEGORY`LOCK`SAVE
+      # Sets the %q<lock_kind> lock of category %q<category_key>, called %q<category_label>, on level %q<level_object> to
+      # %q<cmd_right_side>. The portal runs this itself, because two categories can have the same name and it knows the key.
+      INC`CATEGORY`LOCK`SAVE: |-
+        @include {{bboards}}/INC`CATEGORY`LOCK`CLEAR;@lock/user:bbcategory %q<level_object>=%q<cmd_right_side>;think setq(category_lock,if(u({{bboards}}/FUN`PERMISSION`SETSLOCK,%q<level_object>,bbcategory),lock(%q<level_object>/bbcategory)));@unlock/user:bbcategory %q<level_object>;@assert strlen(%q<category_lock>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,That lock didn't take. Write it as @lock would%, such as role^approved.);&CAT`%q<category_key>`BB[ucstr(%q<lock_kind>)] %q<level_object>=%q<category_lock>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Category %q<category_label>: %q<lock_kind> lock set. It counts for its boards with no %q<lock_kind> lock of their own.)
       # With an empty %q<cmd_right_side>: clears category %q<category_key>'s %q<lock_kind> lock and stops.
       INC`CATEGORY`LOCK`CLEAR: |-
         @assert strlen(%q<cmd_right_side>)={&CAT`%q<category_key>`BB[ucstr(%q<lock_kind>)] %q<level_object>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Category %q<category_label>: %q<lock_kind> lock cleared.)}
@@ -1870,19 +1877,18 @@ objects:
         path_current,u({{bboards}}/FUN`STORE`PARENT,%q<next_post>),
         path_label,u({{bboards}}/FUN`PATH`OFPOST,%q<next_post>));@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`NEXT,%q<next_post>,%q<viewer_objid>,%q<path_label>,%q<next_total>);@include/nobreak/args {{bboards}}/INC`DO`READ=seen,%q<thread_shown>;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
       # Every board viewer %1 follows below level %0, in number order (each board before the boards
-      # inside it).
+      # inside it), as FUN`STORE`CHILDREN tokens, which hold the number path.
       FUN`SCAN`BOARDS: |-
-        squish(iter(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0),first(%i0,~)))
-      # Board %0's +bbscan line for viewer %1, or nothing when nothing on it is new: how many posts are
+        u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0)
+      # FUN`SCAN`BOARDS token %0's +bbscan line for viewer %1, or nothing when nothing on it is new: how many posts are
       # unread, by number in runs (1-40, 45), and the posts with new comments, at most FUN`SCAN`MAXITEMS of
       # each listed.
       FUN`SCAN`LINE: |-
-        if(u(%!/FUN`READING`NEWONBOARD,%0,%1),u(%!/FUN`READING`COUNTS,%0,%1)[u(%!/FUN`SCAN`LINE`NUMBERS,%0,%1)][u(%!/FUN`SCAN`LINE`TEXT,%0)])
-      # The numbers board %0's +bbscan line lists for viewer %1, from what FUN`READING`COUNTS set. Sets %q<scan_board_path>,
+        if(u(%!/FUN`READING`NEWONBOARD,first(%0,~),%1),setq(scan_board_path,last(%0,~))[u(%!/FUN`READING`COUNTS,first(%0,~),%1)][u(%!/FUN`SCAN`LINE`NUMBERS,first(%0,~),%1)][u(%!/FUN`SCAN`LINE`TEXT,first(%0,~))])
+      # The numbers board %0's +bbscan line lists for viewer %1, from what FUN`READING`COUNTS set. Sets
       # %q<scan_board_count>, %q<scan_pin_count>, %q<scan_unread_numbers> (the unread posts, in runs) and %q<scan_new_comment_posts>.
       FUN`SCAN`LINE`NUMBERS: |-
-        setqm(scan_board_path,u(%!/FUN`PATH`OFBOARD,%0),
-        scan_board_count,words(u(%!/FUN`STORE`BOARDS,%0)),
+        setqm(scan_board_count,words(u(%!/FUN`STORE`BOARDS,%0)),
         scan_pin_count,words(%q<reading_pins>),
         scan_unread_numbers,squish(iter(%q<board_unread_pins>,add(%q<scan_board_count>,match(%q<reading_pins>,%i0))) [u(%!/FUN`SCAN`UNREADRUNS,%0,%1,add(%q<scan_board_count>,%q<scan_pin_count>))]),
         scan_new_comment_posts,sort(iter(%q<unread_comment_posts>,add(%q<scan_board_count>,match(%q<reading_pins> %q<board_items>,%i0))),n))
@@ -2281,7 +2287,7 @@ objects:
         u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,What's new,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,`+bbscan`)%r[u({{bboards}}/WEB`ELEMENT`BUTTON,Mark everything read,lit({"op":"catchup","board":"all"}),,Mark every board read?)])%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,u({{bboards}}/WEB`TABLE`BOARDS,boards,Nothing new on the boards you follow.))])
       # The boards the viewer follows with something new, as +bbscan lists them.
       WEB`DATA`UNREAD: |-
-        json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`SCAN`BOARDS,{{store}},%0),if(u({{bboards}}/FUN`READING`NEWONBOARD,%i0,%0),u({{bboards}}/WEB`TABLE`BOARDROW,%i0,%0,u({{bboards}}/FUN`PATH`OFBOARD,%i0),)),%b,%r)))))
+        json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`SCAN`BOARDS,{{store}},%0),if(u({{bboards}}/FUN`READING`NEWONBOARD,first(%i0,~),%0),u({{bboards}}/WEB`TABLE`BOARDROW,first(%i0,~),%0,last(%i0,~),)),%b,%r)))))
       WEB`TABLE`POSTCOLUMNS: |-
         lit([{"key":"num","label":"#","link":"/apps/boards/{path}"},{"key":"title","label":"Title","link":"/apps/boards/{path}"},{"key":"mark","label":"","type":"chip","color_key":"mark_color"},{"key":"author","label":"Author"},{"key":"comments","label":"Comments"},{"key":"last","label":"Last activity"}])
       # Posts on one page of a board.
@@ -2632,7 +2638,13 @@ objects:
         out,u({{bboards}}/WEB`RESULT`DONE,%<viewer>))
       # Saves the %<kind> lock of category %q<web_category> when it differs. Adds to %q<web_locks_saved>, or sets %q<web_lock_failed>.
       WEB`ACT`CATEGORYLOCK: |-
-        @assert cand(not(%q<web_lock_failed>),json_query(%<body>,exists,lock_%<kind>));think setq(web_lock,trim(u({{bboards}}/WEB`REQUEST`FIELD,lock_%<kind>,%<body>)));@assert comp(%q<web_lock>,get(last(%q<web_category>,~)/CAT`[first(%q<web_category>,~)]`BB%<kind>));@include/args {{bboards}}/WEB`COMMAND`RUN=word,category,switches,/lock,argument,%q<web_category_path>/%<kind>=%q<web_lock>;think setq(web_lock_failed,u({{bboards}}/WEB`RESULT`FAILED,lock_%<kind>));@assert not(%q<web_lock_failed>);think setq(web_locks_saved,trim(%q<web_locks_saved> %<kind>))
+        @assert cand(not(%q<web_lock_failed>),json_query(%<body>,exists,lock_%<kind>));think setq(web_lock,trim(u({{bboards}}/WEB`REQUEST`FIELD,lock_%<kind>,%<body>)));@assert comp(%q<web_lock>,get(last(%q<web_category>,~)/CAT`[first(%q<web_category>,~)]`BB%<kind>));think setqm(level_object,last(%q<web_category>,~),
+        category_key,first(%q<web_category>,~),
+        category_label,get(%q<level_object>/CAT`%q<category_key>),
+        lock_kind,%<kind>,
+        cmd_right_side,%q<web_lock>,
+        said,,
+        said_how,);@include/nobreak {{bboards}}/INC`CATEGORY`LOCK`SAVE;think setq(web_lock_failed,u({{bboards}}/WEB`RESULT`FAILED,lock_%<kind>));@assert not(%q<web_lock_failed>);think setq(web_locks_saved,trim(%q<web_locks_saved> %<kind>))
       # The viewer's unread count for the portal ({"count":n}): what the sidebar's What's new shows, beside the Boards
       # entry and on the browser tab.
       WEB`UNREAD: |-

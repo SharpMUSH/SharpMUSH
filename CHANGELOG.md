@@ -51,7 +51,8 @@ Two version numbers matter:
 
 ### Fixed
 
-- The portal's page for a new bulletin board post opens on games with dozens of boards. It ran into the limit on function calls.
+- The portal's pages for a new bulletin board post and for What's new open on games with dozens of boards. They ran into the limit
+  on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
   lost when the error line went away and the button moved.

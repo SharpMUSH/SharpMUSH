@@ -135,6 +135,18 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(Field(row, "post")).IsEqualTo("(not set)");
 		await Assert.That(Field(row, "comment")).IsEqualTo("ROLE^approved").Because("a lock that is not posted stays");
 
+		var ownedBoard = await Board(admin, "BbwOwned");
+		var boards = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards"))
+			.Single(o => o.Ref == "bboards").Objid;
+		await God($"@trigger/inline/spoof/args {boards}/INC`API`CATEGORY=board,{(await BoardRow(admin, ownedBoard)).Key},owner,{category},name,{category}");
+		var namesakes = Rows(await Http("GET", "/boards/data?at=categories", "", admin), "categories")
+			.Where(r => Field(r, "name") == category).Select(r => Field(r, "key")).ToArray();
+		await Assert.That(namesakes.Length).IsEqualTo(2).Because("another package may make a category with a name staff already use");
+		await Act(admin, new { op = "categorylocks", category = namesakes.Single(k => k != categoryKey), lock_post = "role^approved" });
+		var locks = Rows(await Http("GET", "/boards/data?at=categories", "", admin), "categories").ToDictionary(r => Field(r, "key"), r => Field(r, "post"));
+		await Assert.That(locks[categoryKey]).IsEqualTo("(not set)").Because("the lock goes on the category whose page was sent");
+		await Assert.That(locks[namesakes.Single(k => k != categoryKey)]).IsEqualTo("ROLE^approved");
+
 		await Act(admin, new { op = "categorylocks", category = categoryKey, lock_read = "role^approved" });
 		await Assert.That(Rows(await Http("GET", "/boards/data?at=", "", mira), "boards").Select(r => Field(r, "name"))).DoesNotContain(board);
 		await Assert.That((await Act(mira, new { op = "post", board = key, title = "Nope", text = "No.", format = "md" })).GetProperty("ok").GetBoolean()).IsFalse();
