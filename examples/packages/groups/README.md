@@ -4,8 +4,7 @@
 
 Guilds, factions, crews and clubs. A group has members with ranks and titles, takes invitations and applications, and
 can have subgroups and chat channels only its members can join. Each group is a role, and what its members may do are
-permissions of the game, such as `group.navy.invite`, so any lock can ask about them. `help permission` explains
-permissions.
+permissions of the game, such as `group.navy.invite`, so any lock can ask about them.
 
 ![The list of groups with `+group`](shots/list.webp)
 

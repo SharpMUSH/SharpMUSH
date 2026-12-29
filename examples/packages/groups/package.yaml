@@ -2140,8 +2140,6 @@ objects:
       HELP`GROUPS`PERMISSIONS: |-
         A permission lets a member do something for the group. Rank 1 always has every permission. No other rank has any: permissions are given to members by name or with an OOC role (see \[groups roles\]), whatever their rank, and a member keeps them when their rank changes.
 
-        They are permissions like any other in the game. `invite` in the group Navy is `group.navy.invite` there. `help permission` and `help @permission` explain them, and \[groups locks\] how a lock asks for one.
-
         The end of `+group <group>` shows who has each permission. Members with the `moderate` or `manage` permission see it, and so do rank 1, the group's heads and group staff.
 
         - `invite`: invite players and answer applications.
