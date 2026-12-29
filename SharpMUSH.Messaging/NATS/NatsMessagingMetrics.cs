@@ -102,11 +102,17 @@ public sealed class NatsMessagingMetrics : IDisposable
 	public void Dispose() => Meter.Dispose();
 }
 
-/// <param name="LastSequence">The sequence of the newest message the stream has ever numbered.</param>
-public sealed record NatsStreamReading(string Name, long Bytes, long Messages, long MaxBytes, ulong LastSequence);
+public sealed record NatsStreamReading(string Name, long Bytes, long Messages, long MaxBytes)
+{
+	/// <summary>The sequence of the newest message the stream has ever numbered.</summary>
+	public ulong LastSequence { get; init; }
+}
 
-/// <param name="Delivered">The stream sequence the consumer has reached; it waits for the ones after it.</param>
-public sealed record NatsConsumerReading(string Stream, string Durable, long Pending, long AckPending, long Redelivered, ulong Delivered);
+public sealed record NatsConsumerReading(string Stream, string Durable, long Pending, long AckPending, long Redelivered)
+{
+	/// <summary>The stream sequence the consumer has reached; it waits for the ones after it.</summary>
+	public ulong Delivered { get; init; }
+}
 
 public readonly record struct NatsStorageReading(long Used, long Limit);
 

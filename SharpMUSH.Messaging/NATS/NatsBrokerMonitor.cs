@@ -100,8 +100,10 @@ public sealed class NatsBrokerMonitor(
 			{
 				var consumer = await js.GetConsumerAsync(stream, registration.DurableName, ct);
 				consumers.Add(new NatsConsumerReading(stream, registration.DurableName, (long)consumer.Info.NumPending,
-					consumer.Info.NumAckPending, consumer.Info.NumRedelivered,
-					consumer.Info.Delivered.StreamSeq));
+					consumer.Info.NumAckPending, consumer.Info.NumRedelivered)
+				{
+					Delivered = consumer.Info.Delivered.StreamSeq,
+				});
 			}
 			catch (NatsJSApiException ex) when (ex.Error.Code == 404)
 			{
@@ -116,7 +118,10 @@ public sealed class NatsBrokerMonitor(
 			{
 				var stream = await js.GetStreamAsync(name, cancellationToken: ct);
 				streams.Add(new NatsStreamReading(name, stream.Info.State.Bytes, stream.Info.State.Messages,
-					stream.Info.Config.MaxBytes, stream.Info.State.LastSeq));
+					stream.Info.Config.MaxBytes)
+				{
+					LastSequence = stream.Info.State.LastSeq,
+				});
 			}
 			catch (NatsJSApiException ex) when (ex.Error.ErrCode == NatsStreamPolicy.StreamNotFound)
 			{
