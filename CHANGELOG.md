@@ -120,6 +120,8 @@ Two version numbers matter:
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
+- `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
+  destroyed while they run.
 
 ## [1.3.1] - 2026-12-28
 
