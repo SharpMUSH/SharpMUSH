@@ -980,6 +980,26 @@ public class JobsIntegrationTests
 	}
 
 	/// <summary>
+	/// /create, and /new with an =, file a job for anyone who may file in the bucket. /new alone still lists.
+	/// </summary>
+	[Test]
+	public async Task CreateAndNewFileAJobForAnyoneWhoMayFile()
+	{
+		await FreshInstallAsync();
+		var player = await Player("JobsNewP");
+		var staff = await Player("JobsNewS", "job-admin");
+
+		await Assert.That(await As(player, "+ticket/create Bugs/Stuck door=It will not open.")).Contains("Filed job 1 in Bugs: Stuck door.");
+		await Assert.That(await As(player, "+ticket/new Bugs/Dark lamp=It is out.")).Contains("Filed job 2 in Bugs: Dark lamp.");
+		await Assert.That(await As(staff, "+jobs/new")).Contains("Stuck door").And.Contains("Dark lamp");
+		await Assert.That(await As(player, "+job/new Lamp=It is out.")).Contains("+job/create <bucket>/<title>=<text>");
+		await Assert.That(await As(player, "+job/create Nowhere/Lamp=It is out.")).Contains("There is no bucket called Nowhere.");
+
+		await As(staff, "+bucket/lock Bugs/file=role^approved");
+		await Assert.That(await As(player, "+job/create Bugs/Lamp=It is out.")).Contains("Permission denied. Filing in Bugs needs the approved role.");
+	}
+
+	/// <summary>
 	/// Filing where a file lock keeps the player out says what the lock asks for. Someone who may file
 	/// nowhere is told so before a draft or the portal's form starts, and job times are in their zone.
 	/// </summary>

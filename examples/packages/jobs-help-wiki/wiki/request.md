@@ -5,7 +5,7 @@
 - `+request/draft review` checks the request. Then `back` returns to editing, `file` files it, and `cancel` throws it away.
   A draft belongs to the connection that started it. It lasts 30 minutes after you last use it, and ends when you log out, disconnect or the game restarts.
 - `+request <title>=<text>`: files in the Requests bucket.
-- `+request <bucket>/<title>=<text>`: files in a bucket by its full name, such as `+request Applications/Ready for review=...`. The part before the `/` is a bucket only when it is a bucket's whole name, so `+request Help w/ exits=...` is just a title.
+- `+request <bucket>/<title>=<text>`: files in a bucket by its full name, such as `+request Applications/Ready for review=...`. `+job/create` and `+job/new` do the same. The part before the `/` is a bucket only when it is a bucket's whole name, so `+request Help w/ exits=...` is just a title.
 - `+bug`, `+typo`, `+pitch` and `+apply <title>=<text>` file in Bugs, Building, Plots and Applications.
 - `+buckets` lists the buckets you can file in.
 

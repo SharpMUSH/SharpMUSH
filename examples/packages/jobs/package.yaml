@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.24.2
+version: 1.25.0
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -548,7 +548,7 @@ objects:
       # a number and lists otherwise, and so do the switches that list; /all with a number reads a job with its log, and /audit without one
       # lists the approvals waiting to be checked. /bucket moves a job when given one and lists a bucket otherwise.
       FUN`COMMAND`ROUTE: |-
-        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(member(all list pending old finished,%0),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
+        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(member(all list pending old finished,%0),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,new),%q<cmd_has_equals>),create,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
       # The INC`BUCKET` routine that +bucket/%0 runs.
       FUN`BUCKET`ROUTE: |-
         switch(%0,,if(strlen(%q<cmd_argument>),info,list),option,set,options,set,unlock,lock,%0)
@@ -1183,9 +1183,9 @@ objects:
       # /format <#>/<entry>=markdown|softcode: how one message shows. The text is untouched.
       INC`JOB`FORMAT: |-
         @include {{jobs}}/INC`NEED`ENTRY; @assert cor(%q<actor_is_staff>,strmatch(get(%q<job_object>/JOB`ENTRY`%q<entry_stored>`BY),%q<actor>))=@pemit %#=notice(JOBS,Only its author or staff can change how a message shows.,error); @assert match(markdown softcode,setr(text_format,lcstr(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,+job/format %q<job_number>/%q<entry_shown>=markdown or softcode,warn); @include/args {{jobs}}/INC`DO`FORMAT=entry,%q<entry_stored>,format,%q<text_format>; @pemit %#=notice(JOBS,Message %q<entry_shown> on job %q<job_number> shows as %q<text_format>.,ok)
-      # /create <bucket>/<title>=<text>: staff open a job of their own.
+      # /create <bucket>/<title>=<text>, or /new with an =: files a job in that bucket, as +request does.
       INC`JOB`CREATE: |-
-        @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_left_side>,*/*))=@pemit %#=notice(JOBS,+job/create <bucket>/<title>=<text>,warn); @assert strlen(setr(file_bucket,u({{jobs}}/FUN`BUCKET`FIND,before(%q<cmd_left_side>,/))))=@pemit %#=notice(JOBS,There is no bucket called [before(%q<cmd_left_side>,/)].,warn); @assert u({{jobs}}/FUN`CAN`WORK,%q<file_bucket>,%#)=@pemit %#=notice(JOBS,Only staff who work the [name(%q<file_bucket>)] bucket can open a job in it.,error); @include/args {{jobs}}/INC`FILE`CHECKED=bucket,%q<file_bucket>,title,trim(after(%q<cmd_left_side>,/)),text,%q<cmd_right_side>
+        @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_left_side>,*/*))=@pemit %#=notice(JOBS,+job/create <bucket>/<title>=<text>,warn); @assert strlen(setr(file_bucket,u({{jobs}}/FUN`BUCKET`FIND,before(%q<cmd_left_side>,/))))=@pemit %#=notice(JOBS,There is no bucket called [before(%q<cmd_left_side>,/)].,warn); @include/args {{jobs}}/INC`FILE`CHECKED=bucket,%q<file_bucket>,title,trim(after(%q<cmd_left_side>,/)),text,%q<cmd_right_side>
       # /query <player>/<title>=<text>: staff ask a player something. The job is the player's, waiting on them.
       INC`JOB`QUERY: |-
         @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_left_side>,*/*))=@pemit %#=notice(JOBS,+job/query <player>/<title>=<text>,warn); @include {{jobs}}/INC`JOB`QUERY`CHECK; @include/args {{jobs}}/INC`DO`FILE=filer,objid(%q<target_player>),author,%q<actor>,priority,,bucket,%q<file_bucket>,title,%q<job_title>,text,%q<cmd_right_side>,format,%q<text_format>,how,query; @include/args {{jobs}}/INC`DO`CLAIM=handler,%q<actor>,add,1; @include/nobreak/args {{jobs}}/INC`DO`TURN=to,player; @pemit %#=notice(JOBS,Opened job %q<job_number> for [name(%q<target_player>)]: %q<job_title>,ok)
@@ -2567,7 +2567,7 @@ objects:
         - `+request/draft review` checks the request. Then `back` returns to editing, `file` files it, and `cancel` throws it away.
           A draft belongs to the connection that started it. It lasts 30 minutes after you last use it, and ends when you log out, disconnect or the game restarts.
         - `+request <title>=<text>`: files in the Requests bucket.
-        - `+request <bucket>/<title>=<text>`: files in a bucket by its full name, such as `+request Applications/Ready for review=...`. The part before the `/` is a bucket only when it is a bucket's whole name, so `+request Help w/ exits=...` is just a title.
+        - `+request <bucket>/<title>=<text>`: files in a bucket by its full name, such as `+request Applications/Ready for review=...`. `+job/create` and `+job/new` do the same. The part before the `/` is a bucket only when it is a bucket's whole name, so `+request Help w/ exits=...` is just a title.
         - `+bug`, `+typo`, `+pitch` and `+apply <title>=<text>` file in Bugs, Building, Plots and Applications.
         - `+buckets` lists the buckets you can file in.
 
@@ -2658,7 +2658,7 @@ objects:
         | `/merge <from>=<into>` | fold one job into another |
         | `/edit <#>/<entry>=<old>/<new>` | fix your own message |
         | `/format <#>/<entry>=markdown/softcode` | how a message shows |
-        | `/create <bucket>/<title>=<text>` | staff open a job |
+        | `/create`, `/new <bucket>/<title>=<text>` | file a job in a bucket, as `+request` does |
         | `/query <player>/<title>=<text>` | ask a player something |
         | `/options mail=on/off` | job mail |
 

@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.24.2
+    version: 1.25.0
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
@@ -819,7 +819,7 @@ packages:
   - path: jobs-help-wiki/
     name: Jobs help on the wiki
     package: jobs-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The jobs topics of +help as wiki pages (requires jobs-help and plus-help-wiki)
   - path: scene-help-wiki/
     name: Scene help on the wiki

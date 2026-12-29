@@ -154,6 +154,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `+job/create <bucket>/<title>=<text>` files a job for anyone who may file in that bucket, as `+request` does. Before, only
+  staff who work the bucket could. `+job/new` with a bucket, title and text does the same (`jobs` 1.25.0).
 - `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
   everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
