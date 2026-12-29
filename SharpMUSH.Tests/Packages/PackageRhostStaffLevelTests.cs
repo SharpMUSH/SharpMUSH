@@ -26,6 +26,17 @@ public class PackageRhostStaffLevelTests
 	[ClassDataSource<RhostStaffGameServerFactory>(Shared = SharedType.PerClass)]
 	public required RhostStaffGameServerFactory Factory { get; init; }
 
+	/// <summary>The tests share a world, so each starts on SharpMUSH's staff roles whichever ran before it.</summary>
+	[Before(Test)]
+	public async Task StartOnSharpMUSHsStaffRolesAsync()
+	{
+		var roles = Factory.Services.GetRequiredService<IRoleRegistryService>();
+		foreach (var level in BuiltInRoles.RhostLevels) await roles.RemoveRoleAsync(level.Slug);
+		await Factory.Services.GetRequiredService<IExpandedObjectDataService>()
+			.SetExpandedServerDataAsync(new StaffLevelChoice { Set = StaffLevelSets.SharpMUSH });
+		await Factory.Services.GetRequiredService<IPackagePrivilegeService>().ReconcilePrivilegesAsync();
+	}
+
 	[Test]
 	public async Task AnAdminPackageWithALockInstallsAndUpgrades()
 	{
@@ -67,7 +78,6 @@ public class PackageRhostStaffLevelTests
 			? role.Permissions.GetValueOrDefault(permission, PermissionState.Inherit)
 			: PermissionState.Inherit;
 
-		foreach (var level in BuiltInRoles.RhostLevels) await roles.RemoveRoleAsync(level.Slug);
 		(await installer.ApplyAsync(Grants, Request)).Expect<PackageApplyResult>();
 		await Assert.That(await StateAsync(BuiltInRoles.WizardSlug)).IsEqualTo(PermissionState.Allow);
 
