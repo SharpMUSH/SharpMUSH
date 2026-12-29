@@ -1,7 +1,7 @@
 """Native TLS deployment contract. Compose checks skip explicitly if the CLI is absent.
 
 Uses only Python's standard library and never starts containers, reads deploy/.env,
-or uses real certificate/private-key files. The deployment-impact workflow discovers it.
+or uses real certificate/private-key files. CI's checks job discovers it.
 """
 
 import copy

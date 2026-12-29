@@ -10,7 +10,7 @@ refuses (exit 2, with the reason fed back to the agent) while:
    under the current Claude Code process. Ending the turn would kill the job and lose its result.
    Servers and watchers are not matched, so leaving `SharpMUSH.Server` running is fine.
 2. **Changed `.cs` files fail `dotnet format whitespace --verify-no-changes`**, the same check as
-   CI's `format` job. The fix command is in the message. Run it until it reports no changes,
+   CI's `checks` job. The fix command is in the message. Run it until it reports no changes,
    because the formatter needs two passes to converge.
 3. **A test project that depends on the changed files fails.** Changed files are mapped to their
    project, then to every `SharpMUSH.Tests*` project that references it directly or indirectly.

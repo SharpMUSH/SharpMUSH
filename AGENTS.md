@@ -57,9 +57,22 @@ SHARPMUSH_ENABLE_TEST_TELEMETRY=true dotnet run --project SharpMUSH.Tests
 
 The test framework is **TUnit** (not xUnit or MSTest). The `--treenode-filter` format is `/<assembly>/<namespace>/<class>/<method>` with `*` wildcards.
 
+## CI on Pull Requests and on Main
+
+A pull request runs the `.NET` workflow (`dotnet.yml`): one `checks` job (formatting, script tests, package versions,
+release metadata, plugin contract), the build, the unit suite, and the portal component and plugin suites. The
+integration suite runs on a pull request only when `SharpMUSH.Tests.Integration/` changes, and the PennMUSH parity harness
+only when `tools/parity/` changes. Both always run on `main`, with the RhostMUSH export and deployment tests. When a change
+is likely to affect one of them (a bundled package, command output), run it on the branch before merging:
+
+```bash
+gh workflow run dotnet.yml --ref <branch>   # every suite, the integration suite included
+gh workflow run parity.yml --ref <branch>   # the PennMUSH comparison
+```
+
 ## Plugin Contract
 
-The public surface of the `SharpMUSH.Library` package is the plugin contract, `PluginContractVersion.Current` (4.3.0). Within a major it may only grow: CI's `plugin-contract` job (`tools/plugin-contract/check.sh`) fails a PR that removes or changes a public member, or adds a member to a public interface, without bumping the major. Keep the old member beside the new one instead. See `tools/plugin-contract/README.md`.
+The public surface of the `SharpMUSH.Library` package is the plugin contract, `PluginContractVersion.Current` (4.3.0). Within a major it may only grow: CI's `checks` job (`tools/plugin-contract/check.sh`) fails a PR that removes or changes a public member, or adds a member to a public interface, without bumping the major. Keep the old member beside the new one instead. See `tools/plugin-contract/README.md`.
 
 ## Running the Server
 
@@ -257,7 +270,7 @@ Two gates, both running `dotnet format whitespace` against `.editorconfig`:
 | Gate | Where | Scope | Cost |
 |---|---|---|---|
 | `VerifyEditorConfigFormatting` (`Directory.Build.targets`) | every local build | the project being built | ~0.8s, and only when that project's `.cs` files changed — a no-op rebuild pays nothing |
-| `format` job (`_dotnet-build-test.yml`) | CI | whole repo, one pass | ~2s |
+| `checks` job (`_dotnet-build-test.yml`) | CI | whole repo, one pass | ~2s |
 
 If a build fails with **`FORMAT001`**, fix it with the command in the error text:
 
@@ -267,7 +280,7 @@ dotnet format whitespace --folder <project-dir> --exclude "**/bin/**" --exclude 
 
 Run it until it reports no changes — **the formatter needs two passes to converge**.
 
-Escape hatch: `-p:SkipFormatVerification=true`. CI's build steps set it because the `format`
+Escape hatch: `-p:SkipFormatVerification=true`. CI's build steps set it because the `checks`
 job already covers everything.
 
 Two things to know before changing this:

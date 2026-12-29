@@ -23,7 +23,16 @@ on:
     # sessions push (claude/project-thread-...); ** rather than * so a slash
     # in the name cannot quietly drop a stack out of CI.
     branches: [ "main", "codex/**", "claude/**", "fix/**", "feat/**", "feature/**", "chore/**", "refactor/**", "docs/**", "test/**", "lane/**", "parity/**", "GRA-**", "worktree-**" ]
+  workflow_dispatch:
+
+# A new push to a pull request replaces its older run. On main the running one finishes, and of the pushes
+# that arrive meanwhile only the newest is tested.
+concurrency:
+  group: dotnet-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
     uses: ./.github/workflows/_dotnet-build-test.yml
+    with:
+      full: ${{ github.event_name != 'pull_request' }}
