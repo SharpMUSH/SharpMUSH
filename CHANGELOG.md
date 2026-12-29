@@ -27,7 +27,8 @@ Two version numbers matter:
 
 ### Fixed
 
-- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
+- Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
+  when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
@@ -39,6 +40,7 @@ Two version numbers matter:
 - A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
+- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 
 ## [1.3.1] - 2026-12-28
 
