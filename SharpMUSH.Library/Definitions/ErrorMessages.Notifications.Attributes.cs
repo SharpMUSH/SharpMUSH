@@ -209,7 +209,7 @@ public static partial class ErrorMessages
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string AttributeCommandObjidsNoneFormat = "{0} does not store object IDs only.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
-		public const string AttributeCommandObjidsConflictsFormat = "Nothing was changed. {1} of the existing copies of {0} hold a word that is not an object ID:";
+		public const string AttributeCommandObjidsConflictsFormat = "Nothing was changed. Copies of {0} that hold a word other than an object ID: {1}.";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string AttributeCommandObjidsConflictFormat = "  {0}: {1}";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
