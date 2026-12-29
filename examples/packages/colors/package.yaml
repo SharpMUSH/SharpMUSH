@@ -51,7 +51,7 @@ preferences:
     keys:
       me:
         type: choice
-        values: &tones [none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, highlight, strong, muted, subtle, link, success, warning, error, info]
+        values: &tones [none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, strong, muted, subtle, link, success, warning, error, info]
         default: none
         label: Your own name
       speaker:
@@ -100,7 +100,7 @@ objects:
         The colours, and what each switch does.
       # The colours on offer, in the order +color/list shows them. Each is a tone() name.
       DATA`TONES: |-
-        red orange yellow green cyan blue purple pink primary secondary tertiary highlight strong muted subtle link success warning error info
+        red orange yellow green cyan blue purple pink primary secondary tertiary strong muted subtle link success warning error info
       # Other words for a colour.
       DATA`SAME: |-
         Other words for a colour. One leaf per word.
@@ -338,7 +338,7 @@ objects:
         box(%0,%1,,v(DATA`TEMPLATE`FRAME))
       INC`SHOW:
         value: |-
-          @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`SHOW`GROUPS)%r[rule(People)]%r[u(%!/FUN`SHOW`PEOPLE,u(%!/FUN`PEOPLE,%q<home>))][if(u(%!/FUN`NAMES`OF,%#),%r[rule(Your other names)]%r[u(%!/FUN`SHOW`NAMES,%#)])]%r[rule()]%r[tone(muted,+color <person>=<colour> · +color/speaker <colour> · +color/list shows the colours)],Name colours)
+          @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`SHOW`GROUPS)%r[rule(People)]%r[u(%!/FUN`SHOW`PEOPLE,u(%!/FUN`PEOPLE,%q<home>))][if(u(%!/FUN`NAMES`OF,%#),%r[rule(Your other names)]%r[u(%!/FUN`SHOW`NAMES,%#)])]%r[rule()]%r[tone(muted,+color <person>=<colour> · +color/speaker <colour> · +color/list)],Name colours)
         flags: [cmdsyntax]
       # The four general colours, each drawn in itself, with what it covers.
       FUN`SHOW`GROUPS:
@@ -380,12 +380,12 @@ objects:
       # Stops the command unless %<typed> names a colour, or none. Sets tone.
       INC`NEED`TONE:
         value: |-
-          think setq(tone,u(%!/FUN`TONE`FIND,%<typed>)); @assert strlen(%q<tone>)=@pemit %#=notice(COLOR,There is no colour called '%<typed>'. The colours are [u(%!/FUN`LISTED,v(DATA`TONES),and)]%, and none.,warn)
+          think setq(tone,u(%!/FUN`TONE`FIND,%<typed>)); @assert strlen(%q<tone>)=@pemit %#=notice(COLOR,There is no colour called '%<typed>'. The colours are [u(%!/FUN`LISTED,v(DATA`TONES),and)]. Type none to take a colour away.,warn)
         flags: [cmdsyntax]
       # %<group>: +color/me <colour> and the others like it. With no colour, says what it is now.
       INC`GROUP:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%<group>),%<group>)],info); @include/args %!/INC`NEED`TONE=typed,%q<cmd_argument>; @include/args %!/INC`WRITE=name,PREF`COLORS`NAMES`[ucstr(%<group>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[v(DATA`GROUPS`%<group>)] has no colour now.,[v(DATA`GROUPS`%<group>)] is [tone(%q<tone>,%q<tone>)] on your screen now.),ok)
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%<group>),%<group>)],info); @include/args %!/INC`NEED`TONE=typed,%q<cmd_argument>; @include/args %!/INC`WRITE=name,PREF`COLORS`NAMES`[ucstr(%<group>)],tone,%q<tone>; @pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [if(strmatch(%q<tone>,none),no colour now.,now [tone(%q<tone>,%q<tone>)] on your screen.)],ok)
         flags: [cmdsyntax]
       # +color <person>=<colour>, also +color/person and +color/name. With no =, says what that person's colour is.
       INC`PERSON:
@@ -454,7 +454,7 @@ objects:
 
         ## Colours
 
-        A colour is a name, such as `red`, `green` or `highlight`. The shade comes from your theme: `@theme` on telnet, or the portal's theme in the browser. If you change your theme, the colours change with it.
+        A colour is a name, such as `red`, `green` or `primary`. The shade comes from your theme: `@theme` on telnet, or the portal's theme in the browser. If you change your theme, the colours change with it.
 
         Your colours are kept on your account, so all your characters share them. The general ones are also on the portal's Game preferences page. A character that is on no account keeps its own.
 
@@ -462,7 +462,7 @@ objects:
 
         The names of the people in the room with you and of whoever is speaking: the full name, its first word, and their `@alias`. A name that staff gave colours of its own keeps them. Channels, pages and `@pemit` are left as they are.
 
-        If you set your own `@hearformat`, it takes the place of these colours. To keep them, call `namecolors()` in it: ``@hearformat me=%[[timefmt($H:$M)]%] namecolors(%<default>,%<speaker>)``.
+        If you set your own `@hearformat`, it takes the place of these colours. To keep them, call `namecolors()` in it: `@hearformat me=%[timefmt%($H:$M%)%] %[namecolors%(%%<default>,%%<speaker>%)%]`, which also puts the time in front of each line.
       HELP`COLOR`ALIASES: |-
         `+color/aliases` lists other names people call your character, such as a nickname or a title. When somebody colours your name, these are coloured too.
 

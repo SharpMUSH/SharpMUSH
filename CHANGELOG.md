@@ -16,7 +16,7 @@ Two version numbers matter:
   every player without one of their own.
 - `+color`, for the colours a player sees names in: choose a colour for one person, for your own name, for whoever is
   speaking, for everyone else, and for quoted words, in what people around you say, pose and emit. Colours are picked by
-  name, such as `green` or `highlight`, and are drawn from your own theme. They change your screen only, and every
+  name, such as `green` or `primary`, and are drawn from your own theme. They change your screen only, and every
   character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
   The `colors` package is bundled and not installed by default.
 - A package can name the Ancestor Player as `{{$ancestor_player}}`.

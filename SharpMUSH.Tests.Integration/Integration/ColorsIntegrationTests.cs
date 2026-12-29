@@ -120,7 +120,7 @@ public class ColorsIntegrationTests
 		var dee = await Player(room, "Dee");
 		var line = $"{bo.Name} waves to {ann.Name}, {cy.Name} and {dee.Name}.";
 
-		await Assert.That(await As(ann, "+color/others blue")).Contains("Everybody else is blue on your screen now.");
+		await Assert.That(await As(ann, "+color/others blue")).Contains("Everybody else: now blue on your screen.");
 		await Assert.That(await Sees(ann, line, bo))
 			.IsEqualTo($"{{blue:{bo.Name}}} waves to {{blue:{ann.Name}}}, {{blue:{cy.Name}}} and {{blue:{dee.Name}}}.");
 
@@ -189,20 +189,43 @@ public class ColorsIntegrationTests
 	});
 
 	[Test]
+	public Task ANameStaffColoured_KeepsItsColour() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		await As(ann, "+color/others red");
+		var staffs = MarkupText.Concat([MarkupText.Wrap(AnsiMarkup.Create(foreground: new AnsiColor.Standard(4, false)), MarkupText.Plain(bo.Name)), MarkupText.Plain(" waves.")]);
+		var seen = await Get<IHearFormatService>().FormatAsync(ann.DbRef, staffs, bo.DbRef, INotifyService.NotificationType.Pose);
+		await Assert.That(seen.Expect<MString>().Render(MarkupFormat.Ansi)).IsEqualTo(staffs.Render(MarkupFormat.Ansi));
+	});
+
+	[Test]
+	public Task AFormatOfYourOwn_KeepsTheColoursWithNamecolors() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		await As(ann, "+color/others red");
+		await As(ann, "@hearformat me=* [namecolors(%<default>,%<speaker>)]");
+		await Assert.That(await Sees(ann, $"{bo.Name} waves.", bo)).IsEqualTo($"* {{red:{bo.Name}}} waves.");
+	});
+
+	[Test]
 	public Task MistakesSayWhatToType() => Installed(async () =>
 	{
 		var room = await Room();
 		var ann = await Player(room, "Ann");
 		await Assert.That(await As(ann, "+color/me plaid")).Contains("There is no colour called 'plaid'.").And.Contains("red, orange,");
 		await Assert.That(await As(ann, "+color/me p")).Contains("There is no colour called 'p'.");
-		await Assert.That(await As(ann, "+color/me pur")).Contains("Your name is purple");
-		await Assert.That(await As(ann, "+color/me grey")).Contains("Your name is muted");
+		await Assert.That(await As(ann, "+color/me pur")).Contains("Your name: now purple");
+		await Assert.That(await As(ann, "+color/me grey")).Contains("Your name: now muted");
 		await Assert.That(await As(ann, "+color/me")).Contains("Your name: muted");
 		await Assert.That(await As(ann, "+color Nobodyatall=red")).Contains("There is no player called 'Nobodyatall'.");
 		await Assert.That(await As(ann, "+color red")).Contains("Say whose name to colour: +color <person>=red");
 		await Assert.That(await As(ann, "+color/wibble red")).Contains("+color has no /wibble switch. It has /me, /speaker,");
 		await Assert.That(await As(ann, "+color/s red")).Contains("+color/s could be").And.Contains("/speaker").And.Contains("/speech");
-		await Assert.That(await As(ann, "+color/oth red")).Contains("Everybody else is red");
+		await Assert.That(await As(ann, "+color/oth red")).Contains("Everybody else: now red");
 	});
 
 	[Test]
