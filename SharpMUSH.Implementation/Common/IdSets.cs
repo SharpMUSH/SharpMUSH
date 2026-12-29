@@ -57,7 +57,12 @@ internal static class IdSets
 			return new Error<string>(NoSuchSet);
 		// Nobody controls an owner that is gone, so the set waits until it is defined again.
 		if (await OwnerAsync(parser, definition) is not AnySharpObject owner) return PermissionRefusal.Needs(PortalPermission.IdsAdmin);
-		return await controls(owner) ? new IdSetRef(holder.Object().DBRef, name) : PermissionRefusal.NotControlled(owner);
+		return await WhileItExistsAsync(parser, owner, controls) switch
+		{
+			true => new IdSetRef(holder.Object().DBRef, name),
+			false => PermissionRefusal.NotControlled(owner),
+			NotFound => PermissionRefusal.Needs(PortalPermission.IdsAdmin)
+		};
 	}
 
 	/// <summary>The sets on <paramref name="holder"/> that <paramref name="executor"/> may read, each with its owner.</summary>
@@ -91,11 +96,38 @@ internal static class IdSets
 
 	/// <summary>The owner of a definition's sets when <paramref name="executor"/> may read them, else none.</summary>
 	private static async ValueTask<AnyOptionalSharpObject> ReadableOwnerAsync(IMUSHCodeParser parser, AnySharpObject executor, IdSetDefinition definition)
-		=> await OwnerAsync(parser, definition) is AnySharpObject owner && await Permissions(parser).Oversees(executor, owner) ? owner : new None();
+		=> await OwnerAsync(parser, definition) is AnySharpObject owner
+			&& await WhileItExistsAsync(parser, owner, found => Permissions(parser).Oversees(executor, found)) is true
+				? owner
+				: new None();
 
 	/// <summary>The object that owns a definition's sets, or none when it is gone.</summary>
 	public static ValueTask<AnyOptionalSharpObject> OwnerAsync(IMUSHCodeParser parser, IdSetDefinition definition)
 		=> Requests(parser).Send(new GetObjectNodeQuery(definition.Owner), ExecutionBudget.CurrentToken);
+
+	/// <summary>
+	/// What <paramref name="read"/> answers about <paramref name="target"/>, or <see cref="NotFound"/> when the object is destroyed
+	/// before it has answered: reading the owner of a destroyed object throws.
+	/// </summary>
+	public static async ValueTask<Found<T>> WhileItExistsAsync<T>(IMUSHCodeParser parser, AnySharpObject target, Func<AnySharpObject, ValueTask<T>> read)
+	{
+		try
+		{
+			return await read(target);
+		}
+		catch (InvalidOperationException)
+		{
+			if (await ExistsAsync(parser, target.Object())) throw;
+			return new NotFound();
+		}
+	}
+
+	/// <summary>
+	/// Whether an object still has its owner, which a destroyed one loses, and its number has not gone to a new object.
+	/// </summary>
+	private static async ValueTask<bool> ExistsAsync(IMUSHCodeParser parser, SharpObject target)
+		=> await Requests(parser).Send(new GetOwnerOfQuery(target.Key.ToString(), target.Key), ExecutionBudget.CurrentToken) is AnySharpObject
+			&& await Requests(parser).Send(new GetObjectNodeQuery(target.DBRef), ExecutionBudget.CurrentToken) is AnySharpObject;
 
 	private static IMediator Requests(IMUSHCodeParser parser) => parser.ServiceProvider.GetRequiredService<IMediator>();
 
