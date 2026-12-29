@@ -13,9 +13,15 @@ is the same command.
 
 - `+watch/add <name>` watches someone, and `+watch/del <name>` stops.
 - `+watch` lists the people you watch who are on, with where they are and their status.
-- `+watch/mute` keeps the list but stops the lines; `+watch/hide` keeps you out of everyone's.
+- `+watch/mute` keeps the list but stops the lines for this character.
+- `+watch/accadd <name>` has every character on your account watch someone, and `+watch/accdel <name>` stops. The person watched sees only the name of the character who added them.
+- `+watch/optout` stops anyone watching you, and `+watch/optin` lets them. `+watch/accoptout` and `+watch/accoptin` are for your whole account.
+- `+watch/watchers` shows who watches you.
+
+Staff choose whether players can be watched until they opt out, or only once they opt in: `+config watch/optin`.
 
 ## Add-ons
 
 - `watch-config`
 - `watch-help`
+- `watch-alts`, with the `alts` package: `+watch/alts <name>` also watches the alts on someone's public `+alts` list

@@ -32,6 +32,8 @@ public class WatchIntegrationTests
 	private TestHelpers.NotificationRecorder Notifications => WebAppFactoryArg.Notifications;
 	private IPackageInstallService Installer => WebAppFactoryArg.Services.GetRequiredService<IPackageInstallService>();
 
+	private IAccountService Accounts => WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+
 	private string Store { get; set; } = string.Empty;
 
 	private async Task<string> God(string command) =>
@@ -89,6 +91,25 @@ public class WatchIntegrationTests
 	/// <summary>The key a player's records are filed under on the store.</summary>
 	private async Task<string> Key(TestIsolationHelpers.TestPlayer player)
 		=> await God($"think edit(objid(#{player.DbRef.Number}),#,,:,_)");
+
+	/// <summary>An account holding <paramref name="players"/>.</summary>
+	private async Task<SharpAccount> Account(params TestIsolationHelpers.TestPlayer[] players)
+	{
+		var username = TestIsolationHelpers.GenerateUniqueName("watch").ToLowerInvariant();
+		var account = (await Accounts.CreateAccountAsync(username, null, "correct horse battery")).Expect<SharpAccount>();
+		foreach (var player in players)
+			await Accounts.AttachCharacterAsync(account.Id!,
+				(await Mediator.Send(new GetObjectNodeQuery(player.DbRef))).Expect<AnySharpObject>().Expect<SharpPlayer>());
+		return account;
+	}
+
+	/// <summary>Leaves and comes back past the quiet time: <paramref name="player"/>'s connect is announced again.</summary>
+	private async Task<TestIsolationHelpers.TestPlayer> Reconnect(TestIsolationHelpers.TestPlayer player)
+	{
+		await Disconnect(player);
+		await God($"&WATCH`{await Key(player)}`SAID {Store}=1");
+		return await Connect(player);
+	}
 
 	/// <summary>Installs who-where and watch; each test removes both.</summary>
 	private async Task InstallAsync()
@@ -331,7 +352,7 @@ public class WatchIntegrationTests
 			await God($"&WATCH`{annKey}`SAID {Store}=1");
 			ann = await Connect(ann);
 			await Assert.That(Heard(bo, $"{ann.Name} has connected.")).Count().IsEqualTo(2);
-			await Assert.That(await As(ann, "+watch/hide")).Contains("Nobody hears when you connect or leave");
+			await Assert.That(await As(ann, "+watch/hide")).Contains("Nobody can watch you now, or hear when you connect or leave.");
 			await Disconnect(ann);
 			await Assert.That(Heard(bo, $"{ann.Name} has disconnected.")).Count().IsEqualTo(2);
 			await God($"&WATCH`{annKey}`SAID {Store}=1");
@@ -367,6 +388,213 @@ public class WatchIntegrationTests
 		}
 		finally
 		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task AnAccountsListIsEveryCharactersAndNamesOnlyTheOneWhoAdded()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("AcAnn");
+			var bo = await Player("AcBo");
+			var boAlt = await Player("AcAltOfBo");
+			var loner = await Player("AcLoner");
+			var account = await Account(bo, boAlt);
+
+			await Assert.That(await As(loner, $"+watch/accadd {ann.Name}")).Contains("This character is on no account");
+			await Assert.That(await As(bo, $"+watch/accadd {boAlt.Name}")).Contains($"{boAlt.Name} is on your own account.");
+
+			// A watch of Bo's own moves to the account's list.
+			await As(bo, $"+watch/add {ann.Name}");
+			await Assert.That(await As(bo, $"+watch/accadd {ann.Name}"))
+				.Contains($"Every character on your account watches {ann.Name} now. Their +watch/watchers names only {bo.Name}.");
+			await Assert.That(await As(boAlt, "+watch/list")).Contains(ann.Name).And.Contains("your account");
+			await Assert.That(await As(boAlt, "+watch")).Contains(ann.Name);
+			await Assert.That(await As(boAlt, $"+watch/add {ann.Name}")).Contains($"Your account already watches {ann.Name}");
+			await Assert.That(await As(boAlt, $"+watch/accadd {ann.Name}")).Contains($"Your account already watches {ann.Name}.");
+			await Assert.That(await As(boAlt, $"+watch/del {ann.Name}")).Contains($"+watch/accdel {ann.Name} takes them off it.");
+
+			// Both hear, once each; Ann is told of Bo alone.
+			ann = await Reconnect(ann);
+			await Assert.That(Heard(bo, $"{ann.Name} has connected.")).Count().IsEqualTo(1);
+			await Assert.That(Heard(boAlt, $"{ann.Name} has connected.")).Count().IsEqualTo(1);
+			await Assert.That(await As(ann, "+watch/watchers")).Contains($"{bo.Name} (account)").And.Contains("1 watching")
+				.And.DoesNotContain(boAlt.Name);
+			boAlt = await Reconnect(boAlt);
+			await Assert.That(Heard(boAlt, "On now of those you watch:")).Count().IsEqualTo(1);
+
+			// A page lock against the character Ann knows of keeps out the rest of the account, whom she is not told of.
+			await As(ann, $"@lock/page me=!#{bo.DbRef.Number}");
+			ann = await Reconnect(ann);
+			await Assert.That(Heard(bo, $"{ann.Name} has connected.")).Count().IsEqualTo(1);
+			await Assert.That(Heard(boAlt, $"{ann.Name} has connected.")).Count().IsEqualTo(1);
+			await God($"@unlock/page #{ann.DbRef.Number}");
+
+			// Muting is each character's own.
+			await As(bo, "+watch/mute");
+			ann = await Reconnect(ann);
+			await Assert.That(Heard(bo, $"{ann.Name} has connected.")).Count().IsEqualTo(1);
+			await Assert.That(Heard(boAlt, $"{ann.Name} has connected.")).Count().IsEqualTo(2);
+
+			// When the character who added her leaves the account, the entry goes: Ann is never shown a different one.
+			await Accounts.UnlinkCharacterAsync(account.Id!, bo.DbRef);
+			await Assert.That(await As(boAlt, "+watch")).Contains("You watch nobody.");
+			await Assert.That(await As(ann, "+watch/watchers")).Contains("Nobody watches you.");
+
+			await As(boAlt, $"+watch/accadd {ann.Name}");
+			await Assert.That(await As(ann, "+watch/watchers")).Contains(boAlt.Name).And.DoesNotContain(bo.Name);
+			await Assert.That(await As(boAlt, $"+watch/accdel {ann.Name}")).Contains($"Your account no longer watches {ann.Name}.");
+			await Assert.That(await As(boAlt, $"+watch/accdel {ann.Name}")).Contains($"Your account does not watch {ann.Name}.");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task APlayerOptsOutOrInAndTheGameChoosesTheDefault()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("OoAnn");
+			var annAlt = await Player("OoAltOfAnn");
+			var bo = await Player("OoBo");
+			var staff = await Player("OoStaff");
+			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");
+			await Account(ann, annAlt);
+			await As(bo, $"+watch/add {ann.Name}");
+			await Assert.That(await As(ann, "+help watch")).Contains("On this game people can watch you until you opt out.");
+
+			// Opted out: nobody hears, sees when they were on, or adds them.
+			await Assert.That(await As(ann, "+watch/optin")).Contains("People can already watch you.");
+			await Assert.That(await As(ann, "+watch/optout")).Contains("Nobody can watch you now");
+			await Assert.That(await As(ann, "+watch/hide")).Contains("You already opted out of being watched.");
+			ann = await Reconnect(ann);
+			await Assert.That(Heard(bo, $"{ann.Name} has connected.")).IsEmpty();
+			await Assert.That(await As(bo, "+watch")).Contains("Nobody you watch is on.");
+			await Assert.That(await As(bo, "+watch/list")).Contains("not shown").And.DoesNotContain("on now");
+			await Disconnect(ann);
+			await Assert.That(await As(bo, "+watch/list")).Contains("not shown").And.DoesNotContain("ago");
+			ann = await Connect(ann);
+			await Assert.That(await As(staff, $"+watch/add {ann.Name}")).Contains($"{ann.Name} does not allow being watched.");
+			await Assert.That(await As(staff, $"+watch/add {annAlt.Name}")).Contains($"You watch {annAlt.Name} now");
+			await As(staff, $"+watch/del {annAlt.Name}");
+
+			// The whole account, which one character cannot undo for itself.
+			await Assert.That(await As(annAlt, "+watch/accoptout")).Contains("Nobody can watch any character on your account now");
+			await Assert.That(await As(staff, $"+watch/add {annAlt.Name}")).Contains($"{annAlt.Name} does not allow being watched.");
+			await Assert.That(await As(ann, "+watch/optin")).Contains("Your whole account opted out");
+			await Assert.That(await As(ann, "+watch/accoptin")).Contains("People can watch the characters on your account now");
+			ann = await Reconnect(ann);
+			await Assert.That(Heard(bo, $"{ann.Name} has connected.")).Count().IsEqualTo(1).Because("Bo's watch was kept");
+
+			// A game where players opt in: whoever has not is not watched.
+			await Assert.That(await As(staff, "+config watch/optin=yes")).Contains("watch/optin is now yes");
+			try
+			{
+				await Assert.That(await As(bo, "+help watch")).Contains("On this game nobody can watch you until you opt in.");
+				await Assert.That(await As(ann, $"+watch/add {bo.Name}")).Contains($"{bo.Name} does not allow being watched.");
+				await Assert.That(await As(bo, "+watch/optin")).Contains("People can watch you now");
+				await Assert.That(await As(ann, $"+watch/add {bo.Name}")).Contains($"You watch {bo.Name} now");
+			}
+			finally
+			{
+				await As(staff, "+config/reset watch/optin");
+			}
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task WatchingPublicAltsFollowsTheListAndNeverAHiddenOne()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("PaAnn");
+			var brand = await Player("PaBrand");
+			var cass = await Player("PaCass");
+			var bo = await Player("PaBo");
+			var loner = await Player("PaLoner");
+			await Account(ann, brand, cass);
+
+			await Assert.That(await As(bo, $"+watch/alts {ann.Name}")).Contains("+watch has no /alts switch.");
+			await ApplyAsync("alts");
+			await Assert.That(await As(bo, "+help watch alts")).Contains("every alt on their public list");
+
+			// A private list and a player with no alts get the same answer, and nobody else is followed.
+			var privately = await As(bo, $"+watch/alts {ann.Name}");
+			await Assert.That(privately).Contains("You can follow none at the moment.").And.DoesNotContain(brand.Name);
+			var none = await As(bo, $"+watch/alts {loner.Name}");
+			await Assert.That(none.Replace(loner.Name, "X")).IsEqualTo(privately.Replace(ann.Name, "X"));
+			await As(bo, $"+watch/del {loner.Name}");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).IsEmpty();
+
+			// Made public, with one kept off it: the listed one is followed, the hidden one never named.
+			await As(ann, $"+alts/hide {cass.Name}");
+			await As(ann, "+alts/public on");
+			brand = await Reconnect(brand);
+			cass = await Reconnect(cass);
+			await Assert.That(Heard(bo, brand.Name)).IsEquivalentTo(new[] { $"[WATCH] {brand.Name} has connected. They are an alt of {ann.Name}." });
+			await Assert.That(await As(bo, "+watch")).Contains($"{brand.Name} (alt of {ann.Name})");
+			await Assert.That(await As(bo, "+watch/list")).Contains("with alts").And.Contains($"alt of {ann.Name}");
+			await Assert.That(string.Join("\n", Notifications.For(bo.DbRef))).DoesNotContain(cass.Name);
+			await Assert.That(await As(brand, "+watch/watchers")).Contains($"{bo.Name} through {ann.Name}");
+			await Assert.That(await As(cass, "+watch/watchers")).Contains("Nobody watches you.");
+			await Assert.That(await As(bo, $"+watch/alts {ann.Name}")).Contains($"You already watch {ann.Name} and their alts.");
+
+			// The hint when adding someone names no alt, and is there only when the list is public.
+			await Assert.That(await As(loner, $"+watch/add {ann.Name}")).Contains($"+watch/alts {ann.Name} watches their public alts too.");
+			await Assert.That(await As(loner, $"+watch/add {cass.Name}")).DoesNotContain("+watch/alts");
+
+			// Opting out as Ann stops her alts being followed through her.
+			await As(ann, "+watch/optout");
+			await As(loner, $"+watch/del {ann.Name}");
+			await Assert.That(await As(loner, $"+watch/alts {ann.Name}")).Contains($"{ann.Name} does not allow being watched.").And.DoesNotContain("You watch");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(1);
+			await As(ann, "+watch/optin");
+
+			// A page lock on either of them keeps the watcher out.
+			await As(ann, $"@lock/page me=!#{bo.DbRef.Number}");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(1);
+			await God($"@unlock/page #{ann.DbRef.Number}");
+
+			// Watched directly as well, Brand is announced once, plainly.
+			await As(bo, $"+watch/add {brand.Name}");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.").Last()).IsEqualTo($"[WATCH] {brand.Name} has connected.");
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(2);
+			await As(bo, $"+watch/del {brand.Name}");
+
+			// In a group of her own, she is not followed through Ann.
+			await As(ann, $"+alts/group {brand.Name}=2");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(2);
+			await As(ann, $"+alts/group {brand.Name}=1");
+
+			// Private again, she is on her own again; and off, only she is watched.
+			await As(ann, "+alts/public off");
+			brand = await Reconnect(brand);
+			await Assert.That(Heard(bo, $"{brand.Name} has connected.")).Count().IsEqualTo(2);
+			await Assert.That(await As(bo, "+watch")).DoesNotContain(brand.Name);
+			await As(ann, "+alts/public on");
+			await Assert.That(await As(bo, $"+watch/alts {ann.Name}=off")).Contains($"You watch only {ann.Name} now");
+			await Assert.That(await As(bo, "+watch")).Contains(ann.Name).And.DoesNotContain(brand.Name);
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("alts");
 			await UninstallAsync();
 		}
 	}

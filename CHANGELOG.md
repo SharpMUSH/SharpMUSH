@@ -46,6 +46,15 @@ Two version numbers matter:
   and an object that is destroyed is removed from every list that holds it, so reading the list only gives objects that
   exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
   becomes 6: an older server cannot open a world that this one has opened.
+- `+watch/accadd` has every character on your account watch someone. The person watched sees only the name of the
+  character who added them.
+- `+watch/optout` stops anyone watching you: they can't add you, hear when you connect or leave, or see when you were last
+  on. `+watch/accoptout` does it for your whole account. Staff can turn on `+config watch/optin` so that nobody can be
+  watched until they opt in.
+- `+watch/alts <name>` watches someone and the alts on their public `+alts` list. The `watch-alts` package adds it where
+  `watch` and `alts` are both installed.
+- `+alts/group` splits your characters into numbered groups. Someone who asks about one of them sees only the others in
+  the same group, and isn't told there are more.
 
 ### Changed
 

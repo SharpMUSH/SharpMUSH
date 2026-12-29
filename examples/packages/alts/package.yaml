@@ -1,9 +1,9 @@
 format: "1.28"
 package: alts
 title: "Alts"
-version: 1.7.1
+version: 1.8.0
 authors: [SharpMUSH]
-description: "+alts: list the characters on your account, and choose whether anyone else may. Private until you make the list public; hide one alt and the rest stay listed."
+description: "+alts: list the characters on your account, and choose whether anyone else may. Private until you make the list public; hide one alt and the rest stay listed, or split them into numbered groups that are never linked to each other."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [alts, account, characters, privacy]
@@ -39,7 +39,9 @@ objects:
   # Who sees an account's characters:
   # - a character on the account, always, every one of them;
   # - staff with players.view (the permission account() checks), always, every one of them;
-  # - anyone else, only when the account made its list public, and never a character the account hid. Asked
+  # - anyone else, only when the account made its list public, only those in the same numbered group as the
+  #   character asked about, and never a character the account hid. The number is shown to nobody else, since it
+  #   would say there are other groups. Asked
   #   about a hidden character, or about one whose account keeps its list private (or that is on no account),
   #   the answer is the same sentence, so it says nothing about how many alts there are or whether there are any.
   #
@@ -68,6 +70,10 @@ objects:
         CMD`HIDE
       DATA`ROUTE`UNHIDE: |-
         CMD`UNHIDE
+      DATA`ROUTE`GROUP: |-
+        CMD`GROUP
+      DATA`ROUTE`SET: |-
+        CMD`GROUP
 
       # ---- commands -------------------------------------------------------------
       # %1 the switches and %2 what follows, exactly as typed.
@@ -137,6 +143,42 @@ objects:
         value: |-
           not(u(%!/FUN`IS`HIDDEN,%0,%1))
         flags: [funsyntax]
+      # %0 an objid, %1 an account key: the number of the character's group. 1 until its owner chooses another.
+      FUN`GROUP`OF:
+        value: |-
+          if(strlen(setr(group_number,get({{store}}/ACCOUNT`%1`GROUP`[u(%!/FUN`KEY`CHARACTER,%0)]))),%q<group_number>,1)
+        flags: [funsyntax]
+      # %0 an objid, %1 an account key, %2 a number: 1 when the character is in that group.
+      FUN`GROUP`HAS:
+        value: |-
+          eq(u(%!/FUN`GROUP`OF,%0,%1),%2)
+        flags: [funsyntax]
+      # %0 characters, with %q<table_key> their account key: by group, and within one as they were.
+      FUN`GROUP`SORT:
+        value: |-
+          sortkey(%!/FUN`GROUP`SORT`KEY,%0,n)
+        flags: [funsyntax]
+      FUN`GROUP`SORT`KEY:
+        value: |-
+          u(%!/FUN`GROUP`OF,%0,%q<table_key>)
+        flags: [funsyntax]
+      # %0 an account key: 1 or more when any of its characters was put in a group other than 1.
+      FUN`GROUP`USED:
+        value: |-
+          words(lattr({{store}}/ACCOUNT`%0`GROUP`*))
+        flags: [funsyntax]
+      # %0 an objid, %1 its account key: the characters anyone may know are together with it, itself among them: those of
+      # its group the account does not hide. Nothing when the list is private or the character is hidden.
+      FUN`LIST`PUBLIC:
+        value: |-
+          if(cand(u(%!/FUN`IS`PUBLIC,%1),u(%!/FUN`IS`LISTED,%0,%1)),filterbool(%!/FUN`GROUP`HAS,filterbool(%!/FUN`IS`LISTED,accountchars(%0),,,%1),,,%1,u(%!/FUN`GROUP`OF,%0,%1)))
+        flags: [funsyntax]
+      # For other packages, such as watch-alts and availability-alts. %0 a player: the characters anyone may know are
+      # that player's, themself among them. Nothing when the list is private or the player is kept off it.
+      API`TOGETHER:
+        value: |-
+          u(%!/FUN`LIST`PUBLIC,objid(%0),u(%!/FUN`KEY`ACCOUNT,account(%0)))
+        flags: [funsyntax]
       # %0 an objid, %1 the dbrefs the reader sees connected: online when they are among them.
       FUN`DISPLAY`ONLINE:
         value: |-
@@ -151,7 +193,7 @@ objects:
       # The account key %<key> when it no longer holds anything: its branch is cleared.
       INC`DO`TIDY:
         value: |-
-          @break hasattr({{store}},ACCOUNT`%<key>`PUBLIC); @break words(lattr({{store}}/ACCOUNT`%<key>`HIDDEN`*)); &ACCOUNT`%<key>`HIDDEN {{store}}; &ACCOUNT`%<key> {{store}}
+          @break hasattr({{store}},ACCOUNT`%<key>`PUBLIC); @break words(lattr({{store}}/ACCOUNT`%<key>`HIDDEN`*) [lattr({{store}}/ACCOUNT`%<key>`GROUP`*)]); &ACCOUNT`%<key>`HIDDEN {{store}}; &ACCOUNT`%<key>`GROUP {{store}}; &ACCOUNT`%<key> {{store}}
         flags: [cmdsyntax]
       # Stops a command whose player is on no account.
       INC`NEED`ACCOUNT:
@@ -177,10 +219,28 @@ objects:
           json_fill(v(DATA`TEMPLATE`DISPLAY`TABLEOPTIONS),/delim,%r,/nowrap,%0,/priority,%1,/grow,%2)
         flags: [funsyntax]
       # %0 characters, %1 their account key, %2 the title, %3 the footer: every one of them, with whether each is
-      # online and on the public list. For the account's own characters and for staff.
+      # online and on the public list, and its group when the account uses more than one. For the account's own characters
+      # and for staff.
       FUN`TABLE`FULL:
         value: |-
-          setq(table_online,lwho(%#))[box(datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r3,1%r2%r3,1%r%r),tone(strong,Name)%r[iter(%0,name(%i0),,%r)],tone(strong,Online)%r[iter(%0,u(%!/FUN`DISPLAY`ONLINE,%i0,%q<table_online>),,%r)],tone(strong,Public list)%r[iter(%0,u(%!/FUN`DISPLAY`LISTED,%i0,%1),,%r)])%r[rule()]%r[tone(muted,%3)],%2,,u(%!/FUN`DISPLAY`FRAME))]
+          setqm(table_online,lwho(%#),table_key,%1)[box([if(u(%!/FUN`GROUP`USED,%1),u(%!/FUN`TABLE`GROUPS,u(%!/FUN`GROUP`SORT,%0),%1),datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r3,1%r2%r3,1%r%r),u(%!/FUN`COLUMN`NAME,%0),u(%!/FUN`COLUMN`ONLINE,%0),u(%!/FUN`COLUMN`LISTED,%0,%1)))]%r[rule()]%r[tone(muted,%3)],%2,,u(%!/FUN`DISPLAY`FRAME))]
+        flags: [funsyntax]
+      # The same table with a Group column.
+      FUN`TABLE`GROUPS:
+        value: |-
+          datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r3%r4,1%r1%r2%r3,1%r%r%r),u(%!/FUN`COLUMN`NAME,%0),tone(strong,Group)%r[iter(%0,u(%!/FUN`GROUP`OF,%i0,%1),,%r)],u(%!/FUN`COLUMN`ONLINE,%0),u(%!/FUN`COLUMN`LISTED,%0,%1))
+        flags: [funsyntax]
+      FUN`COLUMN`NAME:
+        value: |-
+          tone(strong,Name)%r[iter(%0,name(%i0),,%r)]
+        flags: [funsyntax]
+      FUN`COLUMN`ONLINE:
+        value: |-
+          tone(strong,Online)%r[iter(%0,u(%!/FUN`DISPLAY`ONLINE,%i0,%q<table_online>),,%r)]
+        flags: [funsyntax]
+      FUN`COLUMN`LISTED:
+        value: |-
+          tone(strong,Public list)%r[iter(%0,u(%!/FUN`DISPLAY`LISTED,%i0,%1),,%r)]
         flags: [funsyntax]
       # %0 characters, %1 the title, %2 the footer: the public list.
       FUN`TABLE`PUBLIC:
@@ -203,7 +263,12 @@ objects:
       # public list, when they have one and are on it.
       INC`CMD`SHOW:
         value: |-
-          @assert strlen(setr(alts_target,u(%!/FUN`FIND`PLAYER,%q<cmd_argument>)))=@pemit %#=notice(ALTS,There is no player called '%q<cmd_argument>'.,warn); @break not(comp(%q<alts_target>,%q<viewer_objid>))={@include %!/INC`CMD`MINE}; think setq(alts_key,u(%!/FUN`KEY`ACCOUNT,account(%q<alts_target>))); @break cand(strlen(%q<alts_key>),not(comp(%q<alts_key>,%q<viewer_key>)))={@include %!/INC`CMD`MINE}; @break %q<viewer_is_staff>={@include %!/INC`CMD`SHOW`STAFF}; @assert cand(u(%!/FUN`IS`PUBLIC,%q<alts_key>),u(%!/FUN`IS`LISTED,%q<alts_target>,%q<alts_key>))=@pemit %#=notice(ALTS,name(%q<alts_target>)'s alts are private.); think setq(alts_list,remove(filterbool(%!/FUN`IS`LISTED,accountchars(%q<alts_target>),,,%q<alts_key>),%q<alts_target>)); @assert words(%q<alts_list>)=@pemit %#=notice(ALTS,name(%q<alts_target>) lists no other characters.); @pemit %#=u(%!/FUN`TABLE`PUBLIC,%q<alts_list>,Alts of [name(%q<alts_target>)],+alts lists your own)
+          @break cand(isint(%q<cmd_argument>),strlen(%q<viewer_key>))={@include %!/INC`CMD`SHOW`GROUP}; @assert strlen(setr(alts_target,u(%!/FUN`FIND`PLAYER,%q<cmd_argument>)))=@pemit %#=notice(ALTS,There is no player called '%q<cmd_argument>'.,warn); @break not(comp(%q<alts_target>,%q<viewer_objid>))={@include %!/INC`CMD`MINE}; think setq(alts_key,u(%!/FUN`KEY`ACCOUNT,account(%q<alts_target>))); @break cand(strlen(%q<alts_key>),not(comp(%q<alts_key>,%q<viewer_key>)))={@include %!/INC`CMD`MINE}; @break %q<viewer_is_staff>={@include %!/INC`CMD`SHOW`STAFF}; @assert cand(u(%!/FUN`IS`PUBLIC,%q<alts_key>),u(%!/FUN`IS`LISTED,%q<alts_target>,%q<alts_key>))=@pemit %#=notice(ALTS,name(%q<alts_target>)'s alts are private.); think setq(alts_list,remove(u(%!/FUN`LIST`PUBLIC,%q<alts_target>,%q<alts_key>),%q<alts_target>)); @assert words(%q<alts_list>)=@pemit %#=notice(ALTS,name(%q<alts_target>) lists no other characters.); @pemit %#=u(%!/FUN`TABLE`PUBLIC,%q<alts_list>,Alts of [name(%q<alts_target>)],+alts lists your own)
+        flags: [cmdsyntax]
+      # +alts <number>: your own characters in that group.
+      INC`CMD`SHOW`GROUP:
+        value: |-
+          @include %!/INC`NEED`ACCOUNT; think setq(alts_list,filterbool(%!/FUN`GROUP`HAS,accountchars(%#),,,%q<viewer_key>,%q<cmd_argument>)); @assert words(%q<alts_list>)=@pemit %#=notice(ALTS,You have nobody in group %q<cmd_argument>. +alts/group <name>=%q<cmd_argument> puts one of your characters in it.,warn); @pemit %#=u(%!/FUN`TABLE`FULL,%q<alts_list>,%q<viewer_key>,Your alts in group %q<cmd_argument>,u(%!/FUN`FOOTER`OWN))
         flags: [cmdsyntax]
       # +alts <player> for staff: every character on the account, hidden ones marked, and the account's name.
       INC`CMD`SHOW`STAFF:
@@ -223,32 +288,65 @@ objects:
       # to its key.
       INC`NEED`ALT:
         value: |-
-          @include %!/INC`NEED`ACCOUNT; @assert strlen(%q<cmd_argument>)=@pemit %#=notice(ALTS,Which alt? +alts/%q<cmd_switch> <name>,warn); @assert strlen(setr(alt_target,u(%!/FUN`FIND`PLAYER,%q<cmd_argument>)))=@pemit %#=notice(ALTS,There is no player called '%q<cmd_argument>'.,warn); @assert not(comp(u(%!/FUN`KEY`ACCOUNT,account(%q<alt_target>)),%q<viewer_key>))=@pemit %#=notice(ALTS,name(%q<alt_target>) is not on your account.,warn); think setq(alt_charkey,u(%!/FUN`KEY`CHARACTER,%q<alt_target>))
+          @include %!/INC`NEED`ACCOUNT; @assert strlen(%q<cmd_argument>)=@pemit %#=notice(ALTS,Which alt? +alts/%q<cmd_switch> <name>[if(member(group set,%q<cmd_switch>),=<number>)],warn); @assert strlen(setr(alt_target,u(%!/FUN`FIND`PLAYER,%q<cmd_argument>)))=@pemit %#=notice(ALTS,There is no player called '%q<cmd_argument>'.,warn); @assert not(comp(u(%!/FUN`KEY`ACCOUNT,account(%q<alt_target>)),%q<viewer_key>))=@pemit %#=notice(ALTS,name(%q<alt_target>) is not on your account.,warn); think setq(alt_charkey,u(%!/FUN`KEY`CHARACTER,%q<alt_target>))
         flags: [cmdsyntax]
-      # +alts/hide <alt>
+      # +alts/hide <alt>, or <number> for everyone in that group
       INC`CMD`HIDE:
         value: |-
-          @include %!/INC`NEED`ALT; @assert u(%!/FUN`IS`LISTED,%q<alt_target>,%q<viewer_key>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is already off your public list.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_key> {{store}}=%q<viewer_account>; &ACCOUNT`%q<viewer_key>`HIDDEN`%q<alt_charkey> {{store}}=%q<alt_target>; @pemit %#=notice(ALTS,name(%q<alt_target>) is off your public list. Only you and staff see it.,ok)
+          @break isint(%q<cmd_argument>)={@include %!/INC`CMD`HIDE`GROUP}; @include %!/INC`NEED`ALT; @assert u(%!/FUN`IS`LISTED,%q<alt_target>,%q<viewer_key>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is already off your public list.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_key> {{store}}=%q<viewer_account>; &ACCOUNT`%q<viewer_key>`HIDDEN`%q<alt_charkey> {{store}}=%q<alt_target>; @pemit %#=notice(ALTS,name(%q<alt_target>) is off your public list. Only you and staff see it.,ok)
         flags: [cmdsyntax]
-      # +alts/unhide <alt>
+      # +alts/unhide <alt>, or <number>
       INC`CMD`UNHIDE:
         value: |-
-          @include %!/INC`NEED`ALT; @assert u(%!/FUN`IS`HIDDEN,%q<alt_target>,%q<viewer_key>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is not hidden.,warn); &ACCOUNT`%q<viewer_key>`HIDDEN`%q<alt_charkey> {{store}}; @pemit %#=notice(ALTS,name(%q<alt_target>) is back on your public list[if(not(u(%!/FUN`IS`PUBLIC,%q<viewer_key>)),%, which is private: +alts/public on makes it public)].,ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
+          @break isint(%q<cmd_argument>)={@include %!/INC`CMD`UNHIDE`GROUP}; @include %!/INC`NEED`ALT; @assert u(%!/FUN`IS`HIDDEN,%q<alt_target>,%q<viewer_key>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is not hidden.,warn); &ACCOUNT`%q<viewer_key>`HIDDEN`%q<alt_charkey> {{store}}; @pemit %#=notice(ALTS,name(%q<alt_target>) is back on your public list[if(not(u(%!/FUN`IS`PUBLIC,%q<viewer_key>)),%, which is private: +alts/public on makes it public)].,ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
         flags: [cmdsyntax]
+
+      # Sets alts_list to the player's characters in the group %q<cmd_argument>, and stops when there are none.
+      INC`NEED`GROUP:
+        value: |-
+          @include %!/INC`NEED`ACCOUNT; think setq(alts_list,filterbool(%!/FUN`GROUP`HAS,accountchars(%#),,,%q<viewer_key>,%q<cmd_argument>)); @assert words(%q<alts_list>)=@pemit %#=notice(ALTS,You have nobody in group %q<cmd_argument>.,warn)
+        flags: [cmdsyntax]
+      INC`CMD`HIDE`GROUP:
+        value: |-
+          @include %!/INC`NEED`GROUP; @assert u(%!/FUN`ROOM,inc(words(%q<alts_list>)))=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_key> {{store}}=%q<viewer_account>; @dolist/inline %q<alts_list>={&ACCOUNT`%q<viewer_key>`HIDDEN`[u(%!/FUN`KEY`CHARACTER,##)] {{store}}=##}; @pemit %#=notice(ALTS,Everyone in group %q<cmd_argument> is off your public list: [itemize(iter(%q<alts_list>,name(%i0),,|),|)]. Only you and staff see them.,ok)
+        flags: [cmdsyntax]
+      INC`CMD`UNHIDE`GROUP:
+        value: |-
+          @include %!/INC`NEED`GROUP; @dolist/inline %q<alts_list>={&ACCOUNT`%q<viewer_key>`HIDDEN`[u(%!/FUN`KEY`CHARACTER,##)] {{store}}}; @pemit %#=notice(ALTS,Everyone in group %q<cmd_argument> is on your public list: [itemize(iter(%q<alts_list>,name(%i0),,|),|)].[if(not(u(%!/FUN`IS`PUBLIC,%q<viewer_key>)),%bThe list is private: +alts/public on makes it public.)],ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
+        flags: [cmdsyntax]
+
+      # ---- +alts/group -------------------------------------------------------------
+      # Each character is in one numbered group, 1 until its owner says otherwise. Others see only the characters
+      # in the same group as the one they asked about.
+      # +alts/group <alt>=<number>, <number> for the character being played, or <alt> alone to ask. /set is the same.
+      INC`CMD`GROUP:
+        value: |-
+          think setqm(cmd_argument,if(isint(%q<cmd_argument>),[name(%#)]=%q<cmd_argument>,%q<cmd_argument>),alts_number,trim(after(%q<cmd_argument>,=)),alts_choosing,strmatch(%q<cmd_argument>,*=*),cmd_argument,trim(before(%q<cmd_argument>,=))); @include %!/INC`NEED`ALT; think setq(alts_group,u(%!/FUN`GROUP`OF,%q<alt_target>,%q<viewer_key>)); @assert %q<alts_choosing>=@pemit %#=notice(ALTS,name(%q<alt_target>) is in group %q<alts_group>. +alts/group [name(%q<alt_target>)]=<number> moves them.); @assert cand(isint(%q<alts_number>),gte(%q<alts_number>,1),lte(%q<alts_number>,999))=@pemit %#=notice(ALTS,A group is a number from 1 to 999. +alts/hide <name> keeps someone off your public list.,warn); think setq(alts_number,add(%q<alts_number>,0)); @break eq(%q<alts_number>,%q<alts_group>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is already in group %q<alts_group>.,warn); @assert u(%!/FUN`ROOM,3)=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`DO`GROUP; @pemit %#=u(%!/FUN`DISPLAY`GROUPED,%q<alt_target>,%q<alts_number>,remove(filterbool(%!/FUN`GROUP`HAS,accountchars(%#),,,%q<viewer_key>,%q<alts_number>),%q<alt_target>)); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
+        flags: [cmdsyntax]
+      # Puts %q<alt_target> in group %q<alts_number>. Group 1 is not stored.
+      INC`DO`GROUP:
+        value: |-
+          @if eq(%q<alts_number>,1)={&ACCOUNT`%q<viewer_key>`GROUP`%q<alt_charkey> {{store}}},{&ACCOUNT`%q<viewer_key> {{store}}=%q<viewer_account>; &ACCOUNT`%q<viewer_key>`GROUP`%q<alt_charkey> {{store}}=%q<alts_number>}
+        flags: [cmdsyntax]
+      # %0 the character, %1 its group, %2 who else is in it.
+      FUN`DISPLAY`GROUPED:
+        value: |-
+          notice(ALTS,[name(%0)] is in group %1 now[if(words(%2),%, with [itemize(iter(%2,name(%i0),,|),|)],%, alone)]. [if(u(%!/FUN`IS`PUBLIC,%q<viewer_key>),Others see only the characters in the same group together.,Your list is private%, so nobody else sees any group.)],ok)
+        flags: [funsyntax]
 
       # ---- PLAYER`UNLINK ----------------------------------------------------------
       # Triggered by the event handler when a character leaves an account: %<objid> the character, %<account> the
-      # id of the account it left. The account forgets whether it hid that character.
+      # id of the account it left. The account forgets whether it hid that character, and its group.
       EVENT`UNLINK:
         value: |-
-          @assert cand(strlen(%<objid>),strlen(setr(event_key,u(%!/FUN`KEY`ACCOUNT,%<account>)))); &ACCOUNT`%q<event_key>`HIDDEN`[u(%!/FUN`KEY`CHARACTER,%<objid>)] {{store}}; @include/args %!/INC`DO`TIDY=key,%q<event_key>
+          @assert cand(strlen(%<objid>),strlen(setr(event_key,u(%!/FUN`KEY`ACCOUNT,%<account>)))); &ACCOUNT`%q<event_key>`HIDDEN`[u(%!/FUN`KEY`CHARACTER,%<objid>)] {{store}}; &ACCOUNT`%q<event_key>`GROUP`[u(%!/FUN`KEY`CHARACTER,%<objid>)] {{store}}; @include/args %!/INC`DO`TIDY=key,%q<event_key>
         flags: [cmdsyntax]
 
   # Every account's choices, one branch per account key: ACCOUNT`<key> (NODE_ACCOUNTS_<n> for #acct:<n>), with PUBLIC (1 when
-  # its list is public; unset is private) and HIDDEN`<character key> (the objid of each character it keeps off
-  # the list) beneath. Kept by account, not on a character, so a choice made from one character holds for all of
-  # them. Inside the Alts object, so no player can reach it, and no_command, so nothing kept on it is matched as a
-  # command.
+  # its list is public; unset is private), HIDDEN`<character key> (the objid of each character it keeps off
+  # the list) and GROUP`<character key> (the number of each character's group, when it is not 1) beneath. Kept
+  # by account, not on a character, so a choice made from one character holds for all of them. Inside the Alts
+  # object, so no player can reach it, and no_command, so nothing kept on it is matched as a command.
   - ref: store
     type: thing
     name: Alts Store
@@ -301,13 +399,26 @@ objects:
 
         - `+alts/hide <name>` keeps one of your characters off your public list.
         - `+alts/unhide <name>` puts it back.
+        - `+alts/hide <number>` and `+alts/unhide <number>` do the same for everyone in one of your groups.
 
-        Anyone asking about a hidden character is told its alts are private, so it is never linked to the others. A hidden character is forgotten when it leaves your account.
+        Anyone asking about a hidden character is told its alts are private, so it is never linked to the others. When a character leaves your account, its place in a group and whether it was hidden are forgotten.
+
+        ## Groups that are not linked to each other
+
+        You can let people know that two of your characters are both yours, without telling them about a third. Every character starts in group 1.
+
+        - `+alts/group <name>=<number>` puts one of your characters in another group, from 1 to 999. `+alts/group <number>` does it for the character you are playing.
+        - `+alts/group <name>` says which group one is in.
+        - `+alts <number>` lists your characters in that group.
+
+        When someone uses `+alts <name>` on one of your characters, they see only the others in the same group. They are not told the number, or that you have other groups. `+alts` shows you the group of each.
+
+        For example, with Ariel and Brand in group 1 and Cass and Dov in group 2, `+alts Ariel` shows Brand, and `+alts Cass` shows Dov.
 
         Online shows only when the reader could already see that character connected in `WHO`.
       LOCK`ALTS`STAFF: |-
         perm^players.view
       HELP`ALTS`STAFF: |-
-        Staff with the `players.view` permission, the one `account\(\)` checks, see every character on an account with `+alts <name>`, hidden ones marked, whatever the account chose. The footer names the account.
+        Staff with the `players.view` permission, the one `account\(\)` checks, see every character on an account with `+alts <name>`, hidden ones marked and each one's group shown, whatever the account chose. The footer names the account.
 
-        The choices are kept on the Alts Store, inside the Alts object in the master room, by account: `` ACCOUNT`<key>`PUBLIC `` and `` ACCOUNT`<key>`HIDDEN`<character> ``, where `<key>` is `NODE_ACCOUNTS_<n>` for the `#acct:<n>` that `account\(\)` returns.
+        The choices are kept on the Alts Store, inside the Alts object in the master room, by account: `` ACCOUNT`<key>`PUBLIC ``, `` ACCOUNT`<key>`HIDDEN`<character> `` and `` ACCOUNT`<key>`GROUP`<character> ``, where `<key>` is `NODE_ACCOUNTS_<n>` for the `#acct:<n>` that `account\(\)` returns.

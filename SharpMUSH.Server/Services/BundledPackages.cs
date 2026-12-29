@@ -317,6 +317,8 @@ public static class BundledPackages
 		// on the event handler, so an account forgets a hidden character that leaves it.
 		new("alts", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("alts-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// Joins watch and alts: +watch/alts follows the alts on someone's public list. Listed after both, which it needs.
+		new("watch-alts", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: counts an account's public alts as one person in +avail, for a game running both
 		// availability and alts that wants it.
 		new("availability-alts", BundledPackageHandler.None, InstallAtFirstBoot: false),
