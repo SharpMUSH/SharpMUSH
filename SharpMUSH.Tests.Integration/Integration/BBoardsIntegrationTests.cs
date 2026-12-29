@@ -456,14 +456,15 @@ public partial class BBoardsIntegrationTests
 		foreach (var (typed, says) in new[]
 		{
 			("30d 5h", "times out 31 days"), ("2w", "times out 14 days"), ("9", "times out 9 days"), ("-1", "no longer times out"),
-			("soon", "A timeout is"), ("0", "A timeout is"),
+			("soon", "A timeout is"), ("2mo", "A timeout is"), ("2w 1bogus", "A timeout is"), ("0", "A timeout is"),
 		})
 		{
 			await Assert.That(await As(admin, $"+bbtimeout {renamed}/1={typed}")).Contains(says).Because($"+bbtimeout ={typed}");
 		}
 
-		await Assert.That(await As(admin, $"+bboptions {renamed}/pins=3")).DoesNotContain("knows format");
+		await As(admin, $"+bboptions {renamed}/pins=3");
 		await Assert.That(await As(mira, $"+bboptions {renamed}/pins=4")).Contains("Only board admins");
+		await Assert.That(await As(admin, $"+bbinfo {renamed}")).Contains("0/3");
 		await Assert.That(await As(admin, $"+bbcreate 5={name}")).Contains($"+bbnewgroup {name}. +bborder <board>=<number> then moves it.");
 
 		await Assert.That(await As(admin, $"+bbdelete {renamed}")).Contains("+bbdelete").And.Contains("holds 1 post.");

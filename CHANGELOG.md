@@ -186,6 +186,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when there may be more
+  than the 50 they count.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
   after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
 - A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH

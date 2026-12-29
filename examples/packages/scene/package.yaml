@@ -1419,7 +1419,7 @@ objects:
       # Named arguments: filter, its scenes, the page, how many pages, the command that lists them, and match, the
       # detail filter as typed (verse=Marvel) or empty, and typed, anything else the command needs again for the next page.
       FUN`LIST`RENDER: |-
-        setq(list_page,extract(%<scenes>,add(1,mul(sub(%<page>,1),u(%!/FUN`LIST`ROWS))),u(%!/FUN`LIST`ROWS)))[box(if(words(%q<list_page>),u(%!/FUN`LIST`TABLE,%q<list_page>),No scenes.)%r[rule()]%r[words(%<scenes>)] [if(eq(words(%<scenes>),1),scene,scenes)][if(gt(%<pages>,1),%b[chr(183)] page %<page> of %<pages>[if(lt(%<page>,%<pages>),%b[chr(183)] %<command>/[add(%<page>,1)][if(strlen(%<match>%<typed>),%b%<match>%<typed>)])])][if(strmatch(%<filter>,active),if(words(setr(list_coming,scenelist(upcoming))),%b[chr(183)] [cmdlink(words(%q<list_coming>) scheduled: +scene/upcoming,+scene/upcoming,List what is scheduled)]))],Scenes: %<filter>[if(strlen(%<match>),%b[chr(183)] %<match>)],,u(%!/FUN`FRAME))]
+        setq(list_page,extract(%<scenes>,add(1,mul(sub(%<page>,1),u(%!/FUN`LIST`ROWS))),u(%!/FUN`LIST`ROWS)))[box(if(words(%q<list_page>),u(%!/FUN`LIST`TABLE,%q<list_page>),No scenes.)%r[rule()]%r[words(%<scenes>)] [if(eq(words(%<scenes>),1),scene,scenes)][if(gt(%<pages>,1),%b[chr(183)] page %<page> of %<pages>[if(lt(%<page>,%<pages>),%b[chr(183)] %<command>/[add(%<page>,1)][if(strlen(%<match>%<typed>),%b%<match>%<typed>)])])][if(strmatch(%<filter>,active),if(words(setr(list_coming,scenelist(upcoming))),%b[chr(183)] [cmdlink([u(%!/FUN`SCHEDULE`COUNT,words(%q<list_coming>))] scheduled: +scene/upcoming,+scene/upcoming,List what is scheduled)]))],Scenes: %<filter>[if(strlen(%<match>),%b[chr(183)] %<match>)],,u(%!/FUN`FRAME))]
       # Named arguments: filter, the scenelist() filter; page, the page as typed (empty for the first);
       # switch, the switch whose usage line answers a page of 0; detail and pattern, a detail and the value it must
       # match (a wildcard pattern, ignoring case), both empty for every scene.
@@ -1540,9 +1540,12 @@ objects:
       # FUN`SCHEDULE`TABLE, %q<table_prior_day> is the day of the row before, so a day is named only where it changes.
       FUN`SCHEDULE`RENDER: |-
         setq(schedule_all,scenelist(upcoming))[setq(schedule_limit,if(isint(%0),mul(add(secs(),mul(%0,86400)),1000)))][setq(schedule_list,if(strlen(%q<schedule_limit>),squish(iter(%q<schedule_all>,if(lt(firstof(scene(%i0,scheduledfor),0),%q<schedule_limit>),%i0))),%q<schedule_all>))][box(if(words(%q<schedule_list>),u(%!/FUN`SCHEDULE`TABLE,%q<schedule_list>,%1),Nothing is scheduled[if(isint(%0),%bin the next %0 days)].)%r[rule()]%r[u(%!/FUN`SCHEDULE`FOOTER,%0,words(%q<schedule_list>),sub(words(%q<schedule_all>),words(%q<schedule_list>)),%1)],Scheduled Scenes,,u(%!/FUN`FRAME))]
+      # %0 a number of scheduled scenes: 50 is as many as scenelist() lists, so it reads 50+.
+      FUN`SCHEDULE`COUNT: |-
+        if(gte(%0,50),50+,%0)
       # "2 in the next 30 days", how to see the rest when the window hides some, and whose times they are.
       FUN`SCHEDULE`FOOTER: |-
-        if(isint(%0),%1 in the next %0 days[if(%2,[chr(44)] %2 later: +scenes <days>)],%1 scheduled) · [if(strlen(%3),times in %3,game time)]
+        if(isint(%0),%1 in the next %0 days[if(%2,[chr(44)] %2[if(gte(add(%1,%2),50),+)] later: +scenes <days>)],[u(%!/FUN`SCHEDULE`COUNT,%1)] scheduled) · [if(strlen(%3),times in %3,game time)]
       # +scene/upcoming [<days>|all]. +scenes and +events with no switch are this list too.
       CMD`UPCOMING:
         value: |-
