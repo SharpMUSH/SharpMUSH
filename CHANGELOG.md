@@ -93,6 +93,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `@editor` saves code that has several spaces in a row, such as indented lines. It answered "could not be saved". For the God
+  character (#1), which the editor can never save for, `@editor` says so before it opens, not when the code is saved.
 - `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
