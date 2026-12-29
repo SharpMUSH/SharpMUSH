@@ -54,7 +54,7 @@ public sealed class DiscordInboundHandler(DiscordInbound inbound, ILogger<Discor
 			DisplayName(posted.Author),
 			posted.Author.IsBot || posted.Author.IsWebhook,
 			posted.Content,
-			[.. posted.Attachments.Select(attachment => new DiscordAttachment(attachment.Filename, attachment.Url, attachment.ContentType))],
+			[.. posted.Attachments.Select(attachment => new DiscordAttachment(attachment.Filename, attachment.Url, attachment.ContentType, attachment.Id))],
 			replied is null ? null : DisplayName(replied.Author),
 			replied?.Author.Id,
 			posted.MentionedUsers.DistinctBy(user => user.Id).ToDictionary(user => user.Id, user => DisplayName(user)),

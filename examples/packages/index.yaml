@@ -829,7 +829,7 @@ packages:
   - path: achievements-help-wiki/
     name: "Achievements help on the wiki"
     package: achievements-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The achievements topics of +help as wiki pages (requires achievements-help and plus-help-wiki)
   - path: alts-help-wiki/
     name: "Alts help on the wiki"
@@ -849,7 +849,7 @@ packages:
   - path: bboards-help-wiki/
     name: "Bulletin boards help on the wiki"
     package: bboards-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The bboards topics of +help as wiki pages (requires bboards-help and plus-help-wiki)
   - path: casefiles-help-wiki/
     name: "Case files help on the wiki"
@@ -889,7 +889,7 @@ packages:
   - path: finger-help-wiki/
     name: "Finger profiles help on the wiki"
     package: finger-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The finger topics of +help as wiki pages (requires finger-help and plus-help-wiki)
   - path: gmcp-beip-help-wiki/
     name: "GMCP for BeipMU help on the wiki"
@@ -924,7 +924,7 @@ packages:
   - path: info-help-wiki/
     name: "Info files and journals help on the wiki"
     package: info-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The info topics of +help as wiki pages (requires info-help and plus-help-wiki)
   - path: lore-help-wiki/
     name: "Lore and knowledge help on the wiki"
@@ -954,12 +954,12 @@ packages:
   - path: relationships-help-wiki/
     name: "Relationships help on the wiki"
     package: relationships-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The relationships topics of +help as wiki pages (requires relationships-help and plus-help-wiki)
   - path: roster-help-wiki/
     name: "Roster help on the wiki"
     package: roster-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The roster topics of +help as wiki pages (requires roster-help and plus-help-wiki)
   - path: roster-jobs-help-wiki/
     name: "Roster applications through jobs help on the wiki"
@@ -979,7 +979,7 @@ packages:
   - path: status-help-wiki/
     name: "Roleplay status help on the wiki"
     package: status-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The status topics of +help as wiki pages (requires status-help and plus-help-wiki)
   - path: time-help-wiki/
     name: "Time and time zones help on the wiki"

@@ -1,4 +1,4 @@
-Staff holding the `softcode.achievements.admin` permission make plaques and award them. The Achievements page on the website does all of this too.
+Wizards, and anyone holding the `softcode.achievements.admin` permission, make plaques and award them. The Achievements page on the website does all of this too.
 
 ## Making plaques
 
