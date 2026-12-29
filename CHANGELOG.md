@@ -20,6 +20,8 @@ Two version numbers matter:
   character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
   The `colors` package is bundled and not installed by default.
 - A package can name the Ancestor Player as `{{$ancestor_player}}`.
+- `renderplayers()` can also look for names kept in an attribute of each player, such as nicknames, with the option
+  `names=<attribute>`.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

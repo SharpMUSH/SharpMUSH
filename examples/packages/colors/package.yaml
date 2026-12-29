@@ -122,8 +122,6 @@ objects:
         pink
       DATA`SAME`VIOLET: |-
         purple
-      # The characters that have other names, kept by INC`NAMED.
-      DATA`NAMED: ""
       # Words of a name that are never coloured on their own.
       DATA`SMALLWORDS: |-
         the of and a an
@@ -279,17 +277,17 @@ objects:
       AUPDATE: |-
         @trigger %!/STARTUP
       STARTUP: |-
-        @function/privileged namecolors=%!,FUN`HEAR,1,2,localize; @include %!/INC`NAMED
-      # namecolors(<line>[,<who sent it>]): the line as the caller sees it. The reader is %@, whoever called it, so
-      # nobody can read another player's colours with it.
+        @function/privileged namecolors=%!,FUN`HEAR,1,2,localize
+      # namecolors(<line>[,<who sent it>]): the line as the caller sees it. The reader is whoever called it, or, when
+      # the room they are in calls it from its @conformat, whoever is looking. Nothing else can use another player's colours.
       FUN`HEAR:
         value: |-
-          setqm(home,u(%!/FUN`HOME,%@),reader,num(%@),speaker,num(%1),
+          setq(reader,num(if(cand(hastype(%@,room),strmatch(num(%@),loc(%#))),%#,%@)))[setqm(home,u(%!/FUN`HOME,%q<reader>),speaker,num(%1),
           tone_me,u(%!/FUN`GROUP`TONE,%q<home>,ME),
           tone_speaker,u(%!/FUN`GROUP`TONE,%q<home>,SPEAKER),
           tone_others,u(%!/FUN`GROUP`TONE,%q<home>,OTHERS),
           tone_quotes,u(%!/FUN`GROUP`TONE,%q<home>,QUOTES),
-          people,u(%!/FUN`PEOPLE,%q<home>))[if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%0,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%0))]
+          people,u(%!/FUN`PEOPLE,%q<home>))][if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%0,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%0))]
         flags: [funsyntax]
       # %0 a player: 1 when the reader can see them. The name of somebody DARK, or in a reality the
       # reader cannot perceive, is not coloured, since that would say they are there.
@@ -303,26 +301,17 @@ objects:
         value: |-
           firstof(if(words(%q<people>),u(%!/FUN`TONE`VALID,get(%q<home>/COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%0)]))),if(strmatch(%0,%q<reader>),%q<tone_me>),if(strmatch(%0,%q<speaker>),%q<tone_speaker>),%q<tone_others>)
         flags: [funsyntax]
-      # %0 a line, %1 the players whose names are looked for: the line with those names coloured, then their other names.
+      # %0 a line, %1 the players whose names are looked for: the line with their names coloured, the
+      # other names in COLORS`NAMES among them.
       # Whether a player is seen, and in what colour, is worked out only for a name the line has.
       FUN`HEAR`NAMES:
         value: |-
-          fold(%!/FUN`HEAR`OTHERNAMES,setinter(v(DATA`NAMED),%1),renderplayers(%!/FUN`HEAR`NAME,%0,0,%1,,first))
+          renderplayers(%!/FUN`HEAR`NAME,%0,0,%1,,first names=COLORS`NAMES)
         flags: [funsyntax]
       # %0 a player and %1 their name as written in the line.
       FUN`HEAR`NAME:
         value: |-
           if(cand(not(member(v(DATA`SMALLWORDS),lcstr(%1))),u(%!/FUN`HEAR`SEEN,%0)),u(%!/FUN`PAINT,u(%!/FUN`HEAR`TONE,%0),%1),%1)
-        flags: [funsyntax]
-      # %0 a line, %1 a player with other names: the line with those coloured, whole words, longest first. The names
-      # hold only letters, digits, spaces and ' . _ -, of which a pattern reads only the . (as any one character).
-      FUN`HEAR`OTHERNAMES:
-        value: |-
-          setq(other_tone,if(u(%!/FUN`HEAR`SEEN,num(%1)),u(%!/FUN`HEAR`TONE,num(%1))))[regeditalli(%0,iter(sortby(%!/FUN`NAMES`LONGER,u(%!/FUN`NAMES`OF,%1),|),\\b%i0\\b,|,|),u(%!/FUN`PAINT,%q<other_tone>,$0))]
-        flags: [funsyntax]
-      FUN`NAMES`LONGER:
-        value: |-
-          sub(strlen(%1),strlen(%0))
         flags: [funsyntax]
       # %0 a line: the words in double quotes coloured, with their marks. A name inside keeps its own colour.
       FUN`HEAR`QUOTES:
@@ -402,12 +391,7 @@ objects:
       # +color/aliases <name>|<name>: other names people call this character. With no names, lists them.
       INC`ALIASES:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,if(u(%!/FUN`NAMES`OF,%#),People also call you [u(%!/FUN`SHOW`NAMES,%#)].,You have no other names. +color/aliases <name>|<name> adds them.),info); @break strmatch(%q<cmd_argument>,none)={&COLORS`NAMES %#; @include %!/INC`NAMED; @pemit %#=notice(COLOR,Your other names are cleared.,ok)}; think setq(names,setunion(iter(%q<cmd_argument>,trim(squish(%i0)),|,|),,|,,|)); @assert lte(words(%q<names>,|),v(DATA`NAMES`MOST))=@pemit %#=notice(COLOR,Give at most [v(DATA`NAMES`MOST)] names.,warn); @assert every(%!/FUN`NAMES`SHAPED,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' cannot be one of your names. A name has [v(DATA`NAMES`SHORTEST)] to [v(DATA`NAMES`LONGEST)] letters%, digits%, spaces or any of ' . _ -%, and starts and ends with a letter or digit.,warn); @assert every(%!/FUN`NAMES`FREE,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' is another player's name.,warn); &COLORS`NAMES %#=%q<names>; @include %!/INC`NAMED; @pemit %#=notice(COLOR,People also call you [u(%!/FUN`SHOW`NAMES,%#)]. Anyone who colours your name sees these coloured too.,ok)
-        flags: [cmdsyntax]
-      # Keeps the list of characters that have other names, DATA`NAMED, so a line asks nothing of the rest.
-      INC`NAMED:
-        value: |-
-          &DATA`NAMED %!=iter(lsearch(all,type,player,elock,COLORS`NAMES:*),objid(%i0))
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,if(u(%!/FUN`NAMES`OF,%#),People also call you [u(%!/FUN`SHOW`NAMES,%#)].,You have no other names. +color/aliases <name>|<name> adds them.),info); @break strmatch(%q<cmd_argument>,none)={&COLORS`NAMES %#; @pemit %#=notice(COLOR,Your other names are cleared.,ok)}; think setq(names,setunion(iter(%q<cmd_argument>,trim(squish(%i0)),|,|),,|,,|)); @assert lte(words(%q<names>,|),v(DATA`NAMES`MOST))=@pemit %#=notice(COLOR,Give at most [v(DATA`NAMES`MOST)] names.,warn); @assert every(%!/FUN`NAMES`SHAPED,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' cannot be one of your names. A name has [v(DATA`NAMES`SHORTEST)] to [v(DATA`NAMES`LONGEST)] letters%, digits%, spaces or any of ' . _ -%, and starts and ends with a letter or digit.,warn); @assert every(%!/FUN`NAMES`FREE,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' is another player's name.,warn); &COLORS`NAMES %#=%q<names>; @pemit %#=notice(COLOR,People also call you [u(%!/FUN`SHOW`NAMES,%#)]. Anyone who colours your name sees these coloured too.,ok)
         flags: [cmdsyntax]
       # %0 a name: 1 when it may be somebody's other name.
       FUN`NAMES`SHAPED:

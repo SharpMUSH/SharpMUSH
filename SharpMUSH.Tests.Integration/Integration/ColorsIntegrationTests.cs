@@ -192,6 +192,34 @@ public class ColorsIntegrationTests
 	});
 
 	[Test]
+	public Task ARoomsOwnListCanUseTheColoursOfWhoeverIsLooking() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		await As(ann, $"+color {bo.Name}=pink");
+		await God($"&CONFORMAT #{room.Number}=Here: [namecolors({bo.Name})]");
+
+		await As(ann, "look");
+		await As(bo, "look");
+		await Assert.That(List(ann)).IsEqualTo($"Here: {{pink:{bo.Name}}}");
+		await Assert.That(List(bo)).IsEqualTo($"Here: {bo.Name}");
+
+		// Anything else that calls it reads its own colours, not the enactor's.
+		var thing = await God("@create ColorPeeker");
+		await God($"@tel {thing}=#{room.Number}");
+		await God($"&PEEK {thing}=$peek:@pemit %#=Here: [namecolors({bo.Name})]");
+		await God($"@set {thing}=!no_command");
+		await As(ann, "peek");
+		await Assert.That(List(ann)).IsEqualTo($"Here: {bo.Name}");
+	});
+
+	/// <summary>The last line starting <c>Here: </c> that <paramref name="who"/> was sent.</summary>
+	private string List(Person who) => Notifications.DeliveriesFor(who.DbRef)
+		.Select(delivery => delivery.Raw switch { MString text => Marked(text), string text => text })
+		.Last(line => line.StartsWith("Here: ", StringComparison.Ordinal));
+
+	[Test]
 	public Task FirstWordsAndOtherNamesAreColoured_WholeWordsOnly() => Installed(async () =>
 	{
 		var room = await Room();

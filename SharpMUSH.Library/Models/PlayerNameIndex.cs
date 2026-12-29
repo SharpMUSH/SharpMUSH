@@ -1,12 +1,16 @@
 namespace SharpMUSH.Library.Models;
 
 /// <summary>A player's name and the aliases it answers to.</summary>
-public sealed record PlayerNameEntry(DBRef DBRef, string Name, string[] Aliases);
+public sealed record PlayerNameEntry(DBRef DBRef, string Name, string[] Aliases)
+{
+	/// <summary>Names an attribute gives the player, used where no player has them as a name or an alias.</summary>
+	public string[] ExtraNames { get; init; } = [];
+}
 
 /// <summary>
 /// The names <c>renderplayers()</c> looks for in a text, keyed without regard to case: full names and,
-/// when asked, aliases first; when asked, the first word of a name with spaces where nothing else holds
-/// it. A name two players answer to at the same rank stands for neither.
+/// when asked, aliases first; then the extra names an attribute gives; then, when asked, the first word of a
+/// name with spaces where nothing else holds it. A name two players answer to at the same rank stands for neither.
 /// </summary>
 public sealed class PlayerNameIndex
 {
@@ -53,13 +57,18 @@ public sealed class PlayerNameIndex
 			foreach (var alias in player.Aliases) Add(alias, player.DBRef, 0);
 		}
 
+		foreach (var player in players)
+		{
+			foreach (var extra in player.ExtraNames) Add(extra, player.DBRef, 1);
+		}
+
 		if (firstNames)
 		{
 			foreach (var player in players)
 			{
 				var name = player.Name.Trim();
 				var space = name.IndexOf(' ');
-				if (space > 0) Add(name[..space], player.DBRef, 1);
+				if (space > 0) Add(name[..space], player.DBRef, 2);
 			}
 		}
 

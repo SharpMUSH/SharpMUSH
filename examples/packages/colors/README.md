@@ -26,6 +26,9 @@ The package sets `@hearformat` on the Ancestor Player. A player who sets an `@he
 instead. To keep the colours, it calls `namecolors(%<default>,%<speaker>)`, a global function the package adds: the
 line as whoever calls it sees it.
 
+To colour the names in a room's contents list, call `namecolors()` in the room's `@conformat`, with the list as its
+argument. Each player who looks sees their own colours.
+
 ## What it stores
 
 On the player's account, or on the character when it is on no account: ``PREF`COLORS`NAMES`<GROUP>`` for `ME`,

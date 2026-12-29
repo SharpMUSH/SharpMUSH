@@ -269,6 +269,29 @@ public class RenderPlayersFunctionTests
 		=> await Assert.That(await Plain($"[renderplayers(me/LINK,text,{count})]")).IsEqualTo(expected);
 
 	[Test]
+	public async ValueTask ExtraNamesComeFromTheAttribute_AndGiveWayToRealNames()
+	{
+		var first = Unique("RpExtra");
+		var second = Unique("RpOther");
+		var nick = Unique("RpNick");
+		var jim = await Player(first);
+		var sue = await Player(second);
+		var linker = await Linker();
+		await God($"&NICKNAMES {Ref(jim)}={nick}|{nick} Vale|{second}");
+		await God($"&NICKNAMES {Ref(sue)}={nick}|(a+)+$");
+
+		string Call(string players, string options) => $"[renderplayers({linker}/LINK,{nick.ToLowerInvariant()} Vale and {second}\\, {nick}.,0,{players},,{options})]";
+
+		await Assert.That(await Plain(Call(Ref(jim), "names=NICKNAMES")))
+			.IsEqualTo($"<{Ref(jim)}|{nick.ToLowerInvariant()} Vale|{nick.ToLowerInvariant()} Vale> and <{Ref(jim)}|{second}|{second}>, <{Ref(jim)}|{nick}|{nick}>.");
+		await Assert.That(await Plain(Call($"{Ref(jim)} {Ref(sue)}", "names=NICKNAMES")))
+			.IsEqualTo($"<{Ref(jim)}|{nick.ToLowerInvariant()} Vale|{nick.ToLowerInvariant()} Vale> and <{Ref(sue)}|{second}|{second}>, {nick}.")
+			.Because("a real name wins, and an extra name two players share matches neither");
+		await Assert.That(await Plain(Call(string.Empty, "names=NICKNAMES"))).IsEqualTo("#-1 THE NAMES OPTION NEEDS A LIST OF PLAYERS");
+		await Assert.That(await Plain(Call(Ref(jim), "names="))).IsEqualTo("#-1 INVALID OPTION NAMES=");
+	}
+
+	[Test]
 	public async ValueTask AnUnknownOptionIsRefused()
 		=> await Assert.That(await Plain("[renderplayers(me/LINK,text,1,,,first loud)]")).IsEqualTo("#-1 INVALID OPTION LOUD");
 
