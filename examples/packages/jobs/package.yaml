@@ -535,7 +535,7 @@ objects:
       DATA`SWITCHES`JOB`FULL: |-
         archive bucketall bucketfinished
       DATA`SWITCHES`BUCKET`FULL: |-
-        describe grant options revoke unlock
+        describe grant option options revoke unlock
       # The switches of %1 (JOB or BUCKET) that switch %0 is a prefix of.
       FUN`SWITCH`LIKE: |-
         if(regmatch(%0,^\[a-z\]+$),squish(iter(get({{jobs}}/DATA`SWITCHES`%1),if(strmatch(%i0,%0*),%i0))))
@@ -551,7 +551,7 @@ objects:
         switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(strmatch(%0,all),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
       # The INC`BUCKET` routine that +bucket/%0 runs.
       FUN`BUCKET`ROUTE: |-
-        switch(%0,,if(strlen(%q<cmd_argument>),info,list),options,set,unlock,lock,%0)
+        switch(%0,,if(strlen(%q<cmd_argument>),info,list),option,set,options,set,unlock,lock,%0)
       # A line a package adds to one of this object's messages: HINT`<message>, filling the jobs/hints slot, as
       # jobs-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
       # passed to it. Nothing when no package adds one, so the message stands without it.
@@ -755,7 +755,7 @@ objects:
         if(gt(setr(turnaround_days,firstof(get(%0/TURNAROUND),0)),0),add(secs(),mul(%q<turnaround_days>,86400)))
       # none, +<n>h, +<n>d, +<n>w, or a date convtime() reads. Seconds, none, or #-1.
       FUN`DUE`PARSE: |-
-        setq(due_typed,edit(trim(lcstr(%0)),+,,%b,))[switch(1,t(match(none clear,%q<due_typed>)),none,cand(isint(left(%q<due_typed>,dec(strlen(%q<due_typed>)))),match(h d w,right(%q<due_typed>,1))),add(secs(),mul(left(%q<due_typed>,dec(strlen(%q<due_typed>))),switch(right(%q<due_typed>,1),h,3600,w,604800,86400))),t(regmatch(%q<due_typed>,^\(\[0-9\]+\[wdhm\]\)+$)),add(secs(),stringsecs(regeditall(%q<due_typed>,\(\[wdhm\]\),$1%b))),isint(setr(due_converted,convtime(%0))),%q<due_converted>,#-1)]
+        setq(due_typed,edit(trim(lcstr(%0)),+,,%b,))[switch(1,t(match(none clear,%q<due_typed>)),none,cand(isint(left(%q<due_typed>,dec(strlen(%q<due_typed>)))),match(h d w,right(%q<due_typed>,1))),add(secs(),mul(left(%q<due_typed>,dec(strlen(%q<due_typed>))),switch(right(%q<due_typed>,1),h,3600,w,604800,86400))),cand(regmatch(%q<due_typed>,^\(\[0-9\]+\[wdhm\]\)+$),isint(setr(due_length,stringsecs(regeditall(%q<due_typed>,\(\[wdhm\]\),$1%b))))),add(secs(),%q<due_length>),isint(setr(due_converted,convtime(%0))),%q<due_converted>,#-1)]
       FUN`PRIORITY`PARSE: |-
         switch(lcstr(trim(%0)),low,low,green,low,normal,normal,yellow,normal,high,high,red,high,)
       FUN`OUTCOME`HOOK: |-
@@ -2737,7 +2737,7 @@ objects:
         - `+bucket/disable <bucket>`: nothing new is filed in it or moved into it. Its jobs stay and are worked as before. `+bucket/enable <bucket>` takes new jobs again.
         - `+bucket/delete <bucket>`: an empty bucket. Its role and permission go with it.
         - `+bucket/delete <bucket>=<other bucket>`: moves its jobs, open and closed, to the other bucket first. A bucket with more jobs than `+config jobs/move-batch` \(10 at first\) stops taking new ones and moves them that many at a time; it is deleted, and you are told, once the last has moved.
-        - `+bucket/lock <bucket>/file=<lock>`, `/work=<lock>` and `/audit=<lock>`: who may file, who works it, and whose jobs it approves at once when `audit` is on. They are ordinary locks. `+bucket/unlock <bucket>/<lock>` clears one.
+        - `+bucket/lock <bucket>/file=<lock>`, `/work=<lock>` and `/audit=<lock>`: who may file, who works it, and whose jobs it approves at once when `audit` is on. They are ordinary locks. `+bucket/unlock <bucket>/<lock>` clears the file or audit lock; a bucket always has a work lock.
         - `+bucket/grant <bucket>=<player>`: gives them the bucket's role, so they work its jobs. `+bucket/revoke <bucket>=<player>` takes it back.
 
         The bucket `+request` files in can be neither disabled nor deleted. Renaming it keeps `+request` filing there. `+config jobs/default-bucket` points `+request` at another bucket, and `+config jobs` lists the buckets `+bug`, `+typo`, `+pitch`, `+apply` and gallery reports file in.

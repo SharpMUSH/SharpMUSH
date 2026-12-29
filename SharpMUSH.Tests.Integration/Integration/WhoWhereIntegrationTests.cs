@@ -63,6 +63,10 @@ public class WhoWhereIntegrationTests
 			WebAppFactoryArg.Services, Mediator, ConnectionService, prefix, home);
 	}
 
+	private void ConnectedSince(TestIsolationHelpers.TestPlayer player, int seconds)
+		=> ConnectionService.Update(player.Handle, "ConnectionStartTime",
+			TimeProvider.System.GetUtcNow().AddSeconds(-seconds).ToUnixTimeMilliseconds().ToString());
+
 	/// <summary>The line of <paramref name="screen"/> that holds <paramref name="text"/>.</summary>
 	private static string LineWith(string screen, string text)
 		=> screen.Split('\n').Single(line => line.Contains(text, StringComparison.Ordinal));
@@ -222,7 +226,12 @@ public class WhoWhereIntegrationTests
 			await Assert.That(await As(ann, "+who Wz*")).Contains("Nobody connected has a name starting with Wz*.");
 
 			await Assert.That(await As(ann, "+who/idle")).Contains(ann.Name).And.Contains(cy.Name);
-			await Assert.That(await As(ann, "+who/conn")).Contains(ann.Name).And.Contains(cy.Name);
+			// The longest connected first, against the order of the names; by name when they connected together.
+			ConnectedSince(cy, 9000);
+			ConnectedSince(ann, 3000);
+			await Assert.That(Order(await As(ann, "+who/conn"), cy.Name, ann.Name)).IsTrue();
+			ConnectedSince(cy, 3000);
+			await Assert.That(Order(await As(ann, "+who/conn"), ann.Name, cy.Name)).IsTrue();
 			await Assert.That(await As(ann, "+who/bogus")).Contains("+who has no /bogus switch.");
 			await Assert.That(await As(ann, "+help who")).Contains("+who/idle");
 		}

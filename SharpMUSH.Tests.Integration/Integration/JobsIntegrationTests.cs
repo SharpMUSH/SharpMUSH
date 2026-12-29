@@ -377,6 +377,9 @@ public class JobsIntegrationTests
 		}
 
 		await Assert.That(await As(staff, $"+job/due {n}=soonish")).Contains("I can't read soonish as a date.");
+		var kept = await God($"think [job({n},due)]");
+		await Assert.That(await As(staff, $"+job/due {n}=200000000000000m1h")).Contains("as a date.");
+		await Assert.That(await God($"think [job({n},due)]")).IsEqualTo(kept);
 
 		await As(staff, $"+job/complete {n}=Mended.");
 		await Assert.That(await As(staff, "+tickets/finished")).Contains(title);
@@ -394,6 +397,11 @@ public class JobsIntegrationTests
 
 		await Assert.That(await As(staff, "+bucket/describe Building=Rooms and exits.")).Contains("Building description is Rooms and exits.");
 		await Assert.That(await As(staff, "+bucket/describe Building")).Contains("+bucket/describe <bucket>=<text>");
+		foreach (var word in new[] { "option", "options" })
+		{
+			await Assert.That(await As(staff, $"+bucket/{word} Building/turnaround=3")).Contains("turnaround is 3").Because(word);
+		}
+
 		await Assert.That(await As(staff, "+buckets/options Building/turnaround=3")).Contains("Building turnaround is 3");
 
 		await Assert.That(await As(player, $"+bucket/grant Building={player.Name}")).Contains("Only a Job Admin can do that.");

@@ -898,6 +898,38 @@ public class PlusHelpIntegrationTests
 	}
 
 	/// <summary>
+	/// A subtopic keeps its name when its topic is renamed, so the lock that hides it stays too. A deleted
+	/// topic's lock does not pass to the topic renamed to its name, unless subtopics there still need it.
+	/// </summary>
+	[Test]
+	public async Task RenamingATopic_LeavesNoSubtopicUnlocked()
+	{
+		await PutLibrarianInMasterRoomAsync();
+		var staff = await StaffAsync();
+		var reader = await ReaderAsync();
+		var (vault, attic, hall) = ($"vault{Guid.NewGuid():N}"[..14], $"attic{Guid.NewGuid():N}"[..14], $"hall{Guid.NewGuid():N}"[..14]);
+
+		await RunAs(staff, $"+help/add {vault}=The vault text.");
+		await RunAs(staff, $"+help/add {vault} keys=The keys text.");
+		await RunAs(staff, $"+help/restrict {vault}=flag^wizard");
+		await Assert.That(Joined(await RunAs(staff, $"+help/rename {vault}={attic}"))).Contains($"game/{vault} is now game/{attic}.");
+		await Assert.That(Joined(await RunAs(staff, $"+help {vault} keys"))).Contains("The keys text.");
+		await Assert.That(Joined(await RunAs(reader, $"+help {vault} keys"))).DoesNotContain("The keys text.");
+		await Assert.That(Joined(await RunAs(reader, $"+help {attic}"))).DoesNotContain("The vault text.");
+
+		await RunAs(staff, $"+help/add {hall}=The hall text.");
+		await Assert.That(Joined(await RunAs(staff, $"+help/rename {hall}={vault}"))).Contains("That name has a lock that its subtopics use.");
+
+		await RunAs(staff, $"+help/delete {attic}");
+		await Assert.That(Joined(await RunAs(staff, $"+help/rename {hall}={attic}"))).Contains($"game/{hall} is now game/{attic}.");
+		await Assert.That(Joined(await RunAs(reader, $"+help {attic}"))).Contains("The hall text.");
+
+		await RunAs(staff, $"+help/delete {attic}");
+		await RunAs(staff, $"+help/delete {vault} keys");
+		await RunAs(staff, $"+help/unrestrict {vault}");
+	}
+
+	/// <summary>
 	/// A line whose brackets do not close cannot be evaluated, so nothing in it runs. It used to say
 	/// nothing at all.
 	/// </summary>
