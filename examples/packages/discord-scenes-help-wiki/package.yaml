@@ -44,5 +44,5 @@ wiki:
     file: wiki/plus_help_discord_scenes.md
   - page: "help:discord-scenes.discord_scenes"
     title: "Discord scenes"
-    categories: [plus_help, plus_help_discord_scenes]
+    categories: [plus_help_discord_scenes, plus_help]
     file: wiki/discord_scenes.md

@@ -44,35 +44,35 @@ wiki:
     file: wiki/plus_help_bboards.md
   - page: "help:bboards.bboards"
     title: "Bboards"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards.md
   - page: "help:bboards.bboards_admin"
     title: "Bboards admin"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     requires:
       view: [softcode.bboards.admin]
     file: wiki/bboards_admin.md
   - page: "help:bboards.bboards_format"
     title: "Bboards format"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards_format.md
   - page: "help:bboards.bboards_moderate"
     title: "Bboards moderate"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards_moderate.md
   - page: "help:bboards.bboards_new"
     title: "Bboards new"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards_new.md
   - page: "help:bboards.bboards_posting"
     title: "Bboards posting"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards_posting.md
   - page: "help:bboards.bboards_reader"
     title: "Bboards reader"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards_reader.md
   - page: "help:bboards.bboards_search"
     title: "Bboards search"
-    categories: [plus_help, plus_help_bboards]
+    categories: [plus_help_bboards, plus_help]
     file: wiki/bboards_search.md

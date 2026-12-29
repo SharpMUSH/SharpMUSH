@@ -44,33 +44,33 @@ wiki:
     file: wiki/plus_help_time.md
   - page: "help:time.time"
     title: "Time"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     file: wiki/time.md
   - page: "help:time.timezone"
     title: "Timezone"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     file: wiki/timezone.md
   - page: "help:time.timezone_client"
     title: "Timezone client"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     file: wiki/timezone_client.md
   - page: "help:time.time_code"
     title: "Time code"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     file: wiki/time_code.md
   - page: "help:time.time_ic"
     title: "Time ic"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     requires:
       view: [config.admin]
     file: wiki/time_ic.md
   - page: "help:time.time_room"
     title: "Time room"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     file: wiki/time_room.md
   - page: "help:time.time_settings"
     title: "Time settings"
-    categories: [plus_help, plus_help_time]
+    categories: [plus_help_time, plus_help]
     requires:
       view: [config.admin]
     file: wiki/time_settings.md

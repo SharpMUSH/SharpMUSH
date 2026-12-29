@@ -44,25 +44,25 @@ wiki:
     file: wiki/plus_help_avail.md
   - page: "help:avail.avail"
     title: "Avail"
-    categories: [plus_help, plus_help_avail]
+    categories: [plus_help_avail, plus_help]
     file: wiki/avail.md
   - page: "help:avail.avail_code"
     title: "Avail code"
-    categories: [plus_help, plus_help_avail]
+    categories: [plus_help_avail, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/avail_code.md
   - page: "help:avail.avail_find"
     title: "Avail find"
-    categories: [plus_help, plus_help_avail]
+    categories: [plus_help_avail, plus_help]
     file: wiki/avail_find.md
   - page: "help:avail.avail_settings"
     title: "Avail settings"
-    categories: [plus_help, plus_help_avail]
+    categories: [plus_help_avail, plus_help]
     requires:
       view: [config.admin]
     file: wiki/avail_settings.md
   - page: "help:avail.avail_when"
     title: "Avail when"
-    categories: [plus_help, plus_help_avail]
+    categories: [plus_help_avail, plus_help]
     file: wiki/avail_when.md

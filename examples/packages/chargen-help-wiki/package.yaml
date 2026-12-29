@@ -44,39 +44,39 @@ wiki:
     file: wiki/plus_help_chargen.md
   - page: "help:chargen.app"
     title: "App"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     file: wiki/app.md
   - page: "help:chargen.approve"
     title: "Approve"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     requires:
       view: [softcode.chargen.review]
     file: wiki/approve.md
   - page: "help:chargen.app_chapters"
     title: "App chapters"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     file: wiki/app_chapters.md
   - page: "help:chargen.app_fields"
     title: "App fields"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     requires:
       view: [config.admin]
     file: wiki/app_fields.md
   - page: "help:chargen.app_form"
     title: "App form"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     requires:
       view: [config.admin]
     file: wiki/app_form.md
   - page: "help:chargen.app_review"
     title: "App review"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     requires:
       view: [softcode.chargen.review]
     file: wiki/app_review.md
   - page: "help:chargen.app_settings"
     title: "App settings"
-    categories: [plus_help, plus_help_chargen]
+    categories: [plus_help_chargen, plus_help]
     requires:
       view: [config.admin]
     file: wiki/app_settings.md

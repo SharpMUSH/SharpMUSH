@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_gmcp_beip.md
   - page: "help:gmcp-beip.beipmu"
     title: "Beipmu"
-    categories: [plus_help, plus_help_gmcp_beip]
+    categories: [plus_help_gmcp_beip, plus_help]
     file: wiki/beipmu.md
   - page: "help:gmcp-beip.beipmu_setup"
     title: "Beipmu setup"
-    categories: [plus_help, plus_help_gmcp_beip]
+    categories: [plus_help_gmcp_beip, plus_help]
     requires:
       view: [config.admin]
     file: wiki/beipmu_setup.md

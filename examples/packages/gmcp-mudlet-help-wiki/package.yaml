@@ -44,15 +44,15 @@ wiki:
     file: wiki/plus_help_gmcp_mudlet.md
   - page: "help:gmcp-mudlet.edit"
     title: "Edit"
-    categories: [plus_help, plus_help_gmcp_mudlet]
+    categories: [plus_help_gmcp_mudlet, plus_help]
     file: wiki/edit.md
   - page: "help:gmcp-mudlet.gui"
     title: "Gui"
-    categories: [plus_help, plus_help_gmcp_mudlet]
+    categories: [plus_help_gmcp_mudlet, plus_help]
     file: wiki/gui.md
   - page: "help:gmcp-mudlet.gui_setup"
     title: "Gui setup"
-    categories: [plus_help, plus_help_gmcp_mudlet]
+    categories: [plus_help_gmcp_mudlet, plus_help]
     requires:
       view: [config.admin]
     file: wiki/gui_setup.md

@@ -44,37 +44,37 @@ wiki:
     file: wiki/plus_help_health.md
   - page: "help:health.health"
     title: "Health"
-    categories: [plus_help, plus_help_health]
+    categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
     file: wiki/health.md
   - page: "help:health.health_code"
     title: "Health code"
-    categories: [plus_help, plus_help_health]
+    categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
     file: wiki/health_code.md
   - page: "help:health.health_drifting"
     title: "Health drifting"
-    categories: [plus_help, plus_help_health]
+    categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
     file: wiki/health_drifting.md
   - page: "help:health.health_rooms"
     title: "Health rooms"
-    categories: [plus_help, plus_help_health]
+    categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
     file: wiki/health_rooms.md
   - page: "help:health.health_settings"
     title: "Health settings"
-    categories: [plus_help, plus_help_health]
+    categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
     file: wiki/health_settings.md
   - page: "help:health.health_when"
     title: "Health when"
-    categories: [plus_help, plus_help_health]
+    categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
     file: wiki/health_when.md

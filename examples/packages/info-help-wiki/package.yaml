@@ -44,29 +44,29 @@ wiki:
     file: wiki/plus_help_info.md
   - page: "help:info.info"
     title: "Info"
-    categories: [plus_help, plus_help_info]
+    categories: [plus_help_info, plus_help]
     file: wiki/info.md
   - page: "help:info.info_settings"
     title: "Info settings"
-    categories: [plus_help, plus_help_info]
+    categories: [plus_help_info, plus_help]
     requires:
       view: [config.admin]
     file: wiki/info_settings.md
   - page: "help:info.info_staff"
     title: "Info staff"
-    categories: [plus_help, plus_help_info]
+    categories: [plus_help_info, plus_help]
     requires:
       view: [softcode.info.staff]
     file: wiki/info_staff.md
   - page: "help:info.info_write"
     title: "Info write"
-    categories: [plus_help, plus_help_info]
+    categories: [plus_help_info, plus_help]
     file: wiki/info_write.md
   - page: "help:info.journal"
     title: "Journal"
-    categories: [plus_help, plus_help_info]
+    categories: [plus_help_info, plus_help]
     file: wiki/journal.md
   - page: "help:info.pinfo"
     title: "Pinfo"
-    categories: [plus_help, plus_help_info]
+    categories: [plus_help_info, plus_help]
     file: wiki/pinfo.md

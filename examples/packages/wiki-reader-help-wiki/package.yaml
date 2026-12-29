@@ -38,11 +38,11 @@ wiki:
     file: wiki/plus_help_wiki_reader.md
   - page: "help:wiki-reader.wiki"
     title: "Wiki"
-    categories: [plus_help, plus_help_wiki_reader]
+    categories: [plus_help_wiki_reader, plus_help]
     file: wiki/wiki.md
   - page: "help:wiki-reader.wiki_audit"
     title: "Wiki audit"
-    categories: [plus_help, plus_help_wiki_reader]
+    categories: [plus_help_wiki_reader, plus_help]
     requires:
       view: ["flag^wizard|flag^royalty"]
     file: wiki/wiki_audit.md

@@ -44,19 +44,19 @@ wiki:
     file: wiki/plus_help_multidescer.md
   - page: "help:multidescer.desc"
     title: "Desc"
-    categories: [plus_help, plus_help_multidescer]
+    categories: [plus_help_multidescer, plus_help]
     file: wiki/desc.md
   - page: "help:multidescer.desc_staff"
     title: "Desc staff"
-    categories: [plus_help, plus_help_multidescer]
+    categories: [plus_help_multidescer, plus_help]
     requires:
       view: [config.admin]
     file: wiki/desc_staff.md
   - page: "help:multidescer.shortdesc"
     title: "Shortdesc"
-    categories: [plus_help, plus_help_multidescer]
+    categories: [plus_help_multidescer, plus_help]
     file: wiki/shortdesc.md
   - page: "help:multidescer.wear"
     title: "Wear"
-    categories: [plus_help, plus_help_multidescer]
+    categories: [plus_help_multidescer, plus_help]
     file: wiki/wear.md

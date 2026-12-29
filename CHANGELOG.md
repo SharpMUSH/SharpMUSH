@@ -17,6 +17,9 @@ Two version numbers matter:
   goes back to the built-in topics, and `+config/add help/builtin=jobs` does so for one system.
 - Help topics on the wiki link to each other, and the same links work in `+help`. Text saved with `+help/write` links to a
   topic wherever it says `` `+help <topic>` ``, and `+help` makes that text a link in built-in topics too.
+- On the portal, a wiki category's page lists its subcategories first, each with a line about it and its number of pages,
+  then the pages in none of them. "+help files" shows a card for each system, then the game's own topics. Pages
+  without pictures are listed one to a line with the start of their text.
 - A wiki page, category or namespace can require a lock, written as `@lock` takes it:
   `@wiki/require staff_notes=read role^storyteller|flag^wizard`. The permissions form on the wiki takes one too, and
   `wiki(<page>, lock)` returns what a page requires of its readers. `+help/restrict` puts any lock on a topic's page and on

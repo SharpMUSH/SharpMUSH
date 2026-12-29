@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_notifications.md
   - page: "help:notifications.notify"
     title: "Notify"
-    categories: [plus_help, plus_help_notifications]
+    categories: [plus_help_notifications, plus_help]
     file: wiki/notify.md
   - page: "help:notifications.notify_staff"
     title: "Notify staff"
-    categories: [plus_help, plus_help_notifications]
+    categories: [plus_help_notifications, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/notify_staff.md

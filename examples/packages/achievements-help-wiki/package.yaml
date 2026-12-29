@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_achievements.md
   - page: "help:achievements.achievements"
     title: "Achievements"
-    categories: [plus_help, plus_help_achievements]
+    categories: [plus_help_achievements, plus_help]
     file: wiki/achievements.md
   - page: "help:achievements.achievements_staff"
     title: "Achievements staff"
-    categories: [plus_help, plus_help_achievements]
+    categories: [plus_help_achievements, plus_help]
     requires:
       view: [softcode.achievements.admin]
     file: wiki/achievements_staff.md

@@ -44,9 +44,9 @@ wiki:
     file: wiki/plus_help_colors.md
   - page: "help:colors.color"
     title: "Color"
-    categories: [plus_help, plus_help_colors]
+    categories: [plus_help_colors, plus_help]
     file: wiki/color.md
   - page: "help:colors.color_aliases"
     title: "Color aliases"
-    categories: [plus_help, plus_help_colors]
+    categories: [plus_help_colors, plus_help]
     file: wiki/color_aliases.md

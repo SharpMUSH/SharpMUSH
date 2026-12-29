@@ -44,25 +44,25 @@ wiki:
     file: wiki/plus_help_gmcp.md
   - page: "help:gmcp.gmcp"
     title: "Gmcp"
-    categories: [plus_help, plus_help_gmcp]
+    categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp.md
   - page: "help:gmcp.gmcp_char"
     title: "Gmcp char"
-    categories: [plus_help, plus_help_gmcp]
+    categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp_char.md
   - page: "help:gmcp.gmcp_comm"
     title: "Gmcp comm"
-    categories: [plus_help, plus_help_gmcp]
+    categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp_comm.md
   - page: "help:gmcp.gmcp_commands"
     title: "Gmcp commands"
-    categories: [plus_help, plus_help_gmcp]
+    categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp_commands.md
   - page: "help:gmcp.gmcp_items"
     title: "Gmcp items"
-    categories: [plus_help, plus_help_gmcp]
+    categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp_items.md
   - page: "help:gmcp.gmcp_room"
     title: "Gmcp room"
-    categories: [plus_help, plus_help_gmcp]
+    categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp_room.md

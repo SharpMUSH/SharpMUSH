@@ -44,5 +44,5 @@ wiki:
     file: wiki/plus_help_chargen_jobs.md
   - page: "help:chargen-jobs.app_jobs"
     title: "App jobs"
-    categories: [plus_help, plus_help_chargen_jobs]
+    categories: [plus_help_chargen_jobs, plus_help]
     file: wiki/app_jobs.md

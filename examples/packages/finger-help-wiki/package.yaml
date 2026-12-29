@@ -44,21 +44,21 @@ wiki:
     file: wiki/plus_help_finger.md
   - page: "help:finger.finger"
     title: "Finger"
-    categories: [plus_help, plus_help_finger]
+    categories: [plus_help_finger, plus_help]
     file: wiki/finger.md
   - page: "help:finger.finger_fields"
     title: "Finger fields"
-    categories: [plus_help, plus_help_finger]
+    categories: [plus_help_finger, plus_help]
     requires:
       view: [config.admin]
     file: wiki/finger_fields.md
   - page: "help:finger.finger_notify"
     title: "Finger notify"
-    categories: [plus_help, plus_help_finger]
+    categories: [plus_help_finger, plus_help]
     file: wiki/finger_notify.md
   - page: "help:finger.finger_staff"
     title: "Finger staff"
-    categories: [plus_help, plus_help_finger]
+    categories: [plus_help_finger, plus_help]
     requires:
       view: [softcode.finger.edit]
     file: wiki/finger_staff.md

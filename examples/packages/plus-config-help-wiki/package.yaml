@@ -38,19 +38,19 @@ wiki:
     file: wiki/plus_help_plus_config.md
   - page: "help:plus-config.config"
     title: "Config"
-    categories: [plus_help, plus_help_plus_config]
+    categories: [plus_help_plus_config, plus_help]
     requires:
       view: [config.admin]
     file: wiki/config.md
   - page: "help:plus-config.config_types"
     title: "Config types"
-    categories: [plus_help, plus_help_plus_config]
+    categories: [plus_help_plus_config, plus_help]
     requires:
       view: [config.admin]
     file: wiki/config_types.md
   - page: "help:plus-config.config_writing"
     title: "Config writing"
-    categories: [plus_help, plus_help_plus_config]
+    categories: [plus_help_plus_config, plus_help]
     requires:
       view: [config.admin]
     file: wiki/config_writing.md

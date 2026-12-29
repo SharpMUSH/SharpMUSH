@@ -44,27 +44,27 @@ wiki:
     file: wiki/plus_help_relationships.md
   - page: "help:relationships.rel"
     title: "Rel"
-    categories: [plus_help, plus_help_relationships]
+    categories: [plus_help_relationships, plus_help]
     file: wiki/rel.md
   - page: "help:relationships.rel_card"
     title: "Rel card"
-    categories: [plus_help, plus_help_relationships]
+    categories: [plus_help_relationships, plus_help]
     file: wiki/rel_card.md
   - page: "help:relationships.rel_settings"
     title: "Rel settings"
-    categories: [plus_help, plus_help_relationships]
+    categories: [plus_help_relationships, plus_help]
     requires:
       view: [config.admin]
     file: wiki/rel_settings.md
   - page: "help:relationships.rel_staff"
     title: "Rel staff"
-    categories: [plus_help, plus_help_relationships]
+    categories: [plus_help_relationships, plus_help]
     requires:
       view: [softcode.relationships.see]
     file: wiki/rel_staff.md
   - page: "help:relationships.rel_types"
     title: "Rel types"
-    categories: [plus_help, plus_help_relationships]
+    categories: [plus_help_relationships, plus_help]
     requires:
       view: [config.admin]
     file: wiki/rel_types.md

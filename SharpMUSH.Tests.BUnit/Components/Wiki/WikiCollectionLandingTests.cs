@@ -62,6 +62,29 @@ public class WikiCollectionLandingTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ACollectionThatOpensOnACategoryShowsItsSubcategories()
+	{
+		var (api, _) = WikiApiFake.Install(this);
+		api.NavigationResult = new WikiNavigationDto("package:help", 2, [new WikiCollectionSummaryDto("package:help", "+help files", 2)],
+			[new WikiCategorySummaryDto("plus_help", "+help files", 2, true, true)])
+		{ LandingPage = new WikiLandingPageDto("c1", "category", "plus_help", "+help files", "en", false) };
+		api.CollectionRows = [WikiApiFake.Page("1", "house_rules", "House rules", "plus_help")];
+		api.Subcategories.Add(new WikiCategorySummaryDto("plus_help_jobs", "Jobs", 5, true) { Summary = "Asking staff for things." });
+
+		var cut = Render<WikiCollectionBrowser>(p => p.Add(x => x.Collection, "package:help"));
+		cut.WaitForAssertion(() => cut.Find(".wiki-cat-sub"), Deadline);
+		await Assert.That(cut.Find(".wiki-cat-sub").TextContent).Contains("Jobs").And.Contains("Asking staff for things.");
+		await Assert.That(cut.Find(".wiki-cat-entry").TextContent).Contains("House rules");
+		await Assert.That(cut.FindAll(".wiki-collection-landing, .wiki-collection-featured, .wiki-collection-page")).IsEmpty()
+			.Because("the category is already on the page");
+
+		// Searching or choosing a category lists pages, as in any collection.
+		cut.Render(p => p.Add(x => x.Collection, "package:help").Add(x => x.Search, "House"));
+		cut.WaitForAssertion(() => cut.Find(".wiki-collection-page"), Deadline);
+		await Assert.That(cut.FindAll(".wiki-cat-sub")).IsEmpty();
+	}
+
+	[Test]
 	public async Task LandingLinkKeepsBrowseLocaleAndExpectedId()
 	{
 		var (api, _) = WikiApiFake.Install(this);

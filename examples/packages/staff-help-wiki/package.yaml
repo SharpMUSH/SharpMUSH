@@ -44,23 +44,23 @@ wiki:
     file: wiki/plus_help_staff.md
   - page: "help:staff.staff"
     title: "Staff"
-    categories: [plus_help, plus_help_staff]
+    categories: [plus_help_staff, plus_help]
     file: wiki/staff.md
   - page: "help:staff.staff_duties"
     title: "Staff duties"
-    categories: [plus_help, plus_help_staff]
+    categories: [plus_help_staff, plus_help]
     requires:
       view: [config.admin]
     file: wiki/staff_duties.md
   - page: "help:staff.staff_filters"
     title: "Staff filters"
-    categories: [plus_help, plus_help_staff]
+    categories: [plus_help_staff, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/staff_filters.md
   - page: "help:staff.staff_roles"
     title: "Staff roles"
-    categories: [plus_help, plus_help_staff]
+    categories: [plus_help_staff, plus_help]
     requires:
       view: [config.admin]
     file: wiki/staff_roles.md

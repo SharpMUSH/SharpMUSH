@@ -291,12 +291,12 @@ wiki:
     file: pages/plus_help.md
   - page: "help:plus-help.wiki"
     title: "+help on the wiki"
-    categories: [plus_help, plus_help_plus_help]
+    categories: [plus_help_plus_help, plus_help]
     file: pages/wiki.md
   # Written by hand, since a page on the wiki is written differently.
   - page: "help:plus-help.write"
     title: "Write"
-    categories: [plus_help, plus_help_plus_help]
+    categories: [plus_help_plus_help, plus_help]
     requires:
       view: ["flag^wizard|flag^royalty"]
     file: pages/write.md
@@ -307,20 +307,20 @@ wiki:
     file: wiki/plus_help_plus_help.md
   - page: "help:plus-help.help"
     title: "Help"
-    categories: [plus_help, plus_help_plus_help]
+    categories: [plus_help_plus_help, plus_help]
     file: wiki/help.md
   - page: "help:plus-help.locks"
     title: "Locks"
-    categories: [plus_help, plus_help_plus_help]
+    categories: [plus_help_plus_help, plus_help]
     requires:
       view: ["flag^wizard|flag^royalty"]
     file: wiki/locks.md
   - page: "help:plus-help.search"
     title: "Search"
-    categories: [plus_help, plus_help_plus_help]
+    categories: [plus_help_plus_help, plus_help]
     file: wiki/search.md
   - page: "help:plus-help.sources"
     title: "Sources"
-    categories: [plus_help, plus_help_plus_help]
+    categories: [plus_help_plus_help, plus_help]
     file: wiki/sources.md
   # Built in only: index. Its text runs softcode.

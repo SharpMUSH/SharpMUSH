@@ -44,31 +44,31 @@ wiki:
     file: wiki/plus_help_census.md
   - page: "help:census.census"
     title: "Census"
-    categories: [plus_help, plus_help_census]
+    categories: [plus_help_census, plus_help]
     file: wiki/census.md
   - page: "help:census.census_dimensions"
     title: "Census dimensions"
-    categories: [plus_help, plus_help_census]
+    categories: [plus_help_census, plus_help]
     requires:
       view: [config.admin]
     file: wiki/census_dimensions.md
   - page: "help:census.census_kinds"
     title: "Census kinds"
-    categories: [plus_help, plus_help_census]
+    categories: [plus_help_census, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/census_kinds.md
   - page: "help:census.census_listed"
     title: "Census listed"
-    categories: [plus_help, plus_help_census]
+    categories: [plus_help_census, plus_help]
     file: wiki/census_listed.md
   - page: "help:census.census_queries"
     title: "Census queries"
-    categories: [plus_help, plus_help_census]
+    categories: [plus_help_census, plus_help]
     file: wiki/census_queries.md
   - page: "help:census.census_scope"
     title: "Census scope"
-    categories: [plus_help, plus_help_census]
+    categories: [plus_help_census, plus_help]
     requires:
       view: [config.admin]
     file: wiki/census_scope.md

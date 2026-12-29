@@ -78,7 +78,7 @@ public static partial class HelpWikiPages
 		foreach (var topic in topics.Where(topic => !byHand.Contains($"help:{source}.{topic.Slug}")))
 		{
 			var file = $"wiki/{topic.Slug}.md";
-			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Name), ["plus_help", category], file, topic.Requires));
+			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Name), [category, "plus_help"], file, topic.Requires));
 			files[file] = Body(topic, targets);
 		}
 

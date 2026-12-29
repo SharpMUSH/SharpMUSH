@@ -44,29 +44,29 @@ wiki:
     file: wiki/plus_help_roster.md
   - page: "help:roster.roster"
     title: "Roster"
-    categories: [plus_help, plus_help_roster]
+    categories: [plus_help_roster, plus_help]
     file: wiki/roster.md
   - page: "help:roster.roster_code"
     title: "Roster code"
-    categories: [plus_help, plus_help_roster]
+    categories: [plus_help_roster, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/roster_code.md
   - page: "help:roster.roster_how"
     title: "Roster how"
-    categories: [plus_help, plus_help_roster]
+    categories: [plus_help_roster, plus_help]
     requires:
       view: [config.admin]
     file: wiki/roster_how.md
   - page: "help:roster.roster_settings"
     title: "Roster settings"
-    categories: [plus_help, plus_help_roster]
+    categories: [plus_help_roster, plus_help]
     requires:
       view: [config.admin]
     file: wiki/roster_settings.md
   - page: "help:roster.roster_staff"
     title: "Roster staff"
-    categories: [plus_help, plus_help_roster]
+    categories: [plus_help_roster, plus_help]
     requires:
       view: [softcode.roster.manage]
     file: wiki/roster_staff.md

@@ -44,7 +44,7 @@ wiki:
     file: wiki/plus_help_watch.md
   - page: "help:watch.watch_staff"
     title: "Watch staff"
-    categories: [plus_help, plus_help_watch]
+    categories: [plus_help_watch, plus_help]
     requires:
       view: [config.admin]
     file: wiki/watch_staff.md

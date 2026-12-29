@@ -44,21 +44,21 @@ wiki:
     file: wiki/plus_help_who_where.md
   - page: "help:who-where.where"
     title: "Where"
-    categories: [plus_help, plus_help_who_where]
+    categories: [plus_help_who_where, plus_help]
     file: wiki/where.md
   - page: "help:who-where.who"
     title: "Who"
-    categories: [plus_help, plus_help_who_where]
+    categories: [plus_help_who_where, plus_help]
     file: wiki/who.md
   - page: "help:who-where.who_filters"
     title: "Who filters"
-    categories: [plus_help, plus_help_who_where]
+    categories: [plus_help_who_where, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/who_filters.md
   - page: "help:who-where.who_settings"
     title: "Who settings"
-    categories: [plus_help, plus_help_who_where]
+    categories: [plus_help_who_where, plus_help]
     requires:
       view: [config.admin]
     file: wiki/who_settings.md

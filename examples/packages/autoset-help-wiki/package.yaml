@@ -44,13 +44,13 @@ wiki:
     file: wiki/plus_help_autoset.md
   - page: "help:autoset.autoset"
     title: "Autoset"
-    categories: [plus_help, plus_help_autoset]
+    categories: [plus_help_autoset, plus_help]
     requires:
       view: ["perm^roles.admin|perm^config.admin"]
     file: wiki/autoset.md
   - page: "help:autoset.autoset_rules"
     title: "Autoset rules"
-    categories: [plus_help, plus_help_autoset]
+    categories: [plus_help_autoset, plus_help]
     requires:
       view: [game.wizard, "perm^roles.admin|perm^config.admin"]
     file: wiki/autoset_rules.md

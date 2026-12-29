@@ -44,7 +44,7 @@ wiki:
     file: wiki/plus_help_world_grid.md
   - page: "help:world-grid.map_grid"
     title: "Map grid"
-    categories: [plus_help, plus_help_world_grid]
+    categories: [plus_help_world_grid, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_grid.md

@@ -44,19 +44,19 @@ wiki:
     file: wiki/plus_help_gmcp_mudforge.md
   - page: "help:gmcp-mudforge.mudforge"
     title: "Mudforge"
-    categories: [plus_help, plus_help_gmcp_mudforge]
+    categories: [plus_help_gmcp_mudforge, plus_help]
     file: wiki/mudforge.md
   - page: "help:gmcp-mudforge.mudforge_draw"
     title: "Mudforge draw"
-    categories: [plus_help, plus_help_gmcp_mudforge]
+    categories: [plus_help_gmcp_mudforge, plus_help]
     file: wiki/mudforge_draw.md
   - page: "help:gmcp-mudforge.mudforge_setup"
     title: "Mudforge setup"
-    categories: [plus_help, plus_help_gmcp_mudforge]
+    categories: [plus_help_gmcp_mudforge, plus_help]
     file: wiki/mudforge_setup.md
   - page: "help:gmcp-mudforge.mudforge_terrains"
     title: "Mudforge terrains"
-    categories: [plus_help, plus_help_gmcp_mudforge]
+    categories: [plus_help_gmcp_mudforge, plus_help]
     requires:
       view: [config.admin]
     file: wiki/mudforge_terrains.md

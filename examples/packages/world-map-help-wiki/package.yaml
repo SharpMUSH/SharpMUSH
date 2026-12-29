@@ -44,59 +44,59 @@ wiki:
     file: wiki/plus_help_world_map.md
   - page: "help:world-map.map"
     title: "Map"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     file: wiki/map.md
   - page: "help:world-map.map_building"
     title: "Map building"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_building.md
   - page: "help:world-map.map_legend"
     title: "Map legend"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_legend.md
   - page: "help:world-map.map_levels"
     title: "Map levels"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_levels.md
   - page: "help:world-map.map_light"
     title: "Map light"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     file: wiki/map_light.md
   - page: "help:world-map.map_making"
     title: "Map making"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_making.md
   - page: "help:world-map.map_people"
     title: "Map people"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     file: wiki/map_people.md
   - page: "help:world-map.map_pictures"
     title: "Map pictures"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_pictures.md
   - page: "help:world-map.map_regions"
     title: "Map regions"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_regions.md
   - page: "help:world-map.map_routes"
     title: "Map routes"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     file: wiki/map_routes.md
   - page: "help:world-map.map_signs"
     title: "Map signs"
-    categories: [plus_help, plus_help_world_map]
+    categories: [plus_help_world_map, plus_help]
     requires:
       view: ["power^builder|flag^wizard|flag^royalty"]
     file: wiki/map_signs.md

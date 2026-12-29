@@ -44,59 +44,59 @@ wiki:
     file: wiki/plus_help_groups.md
   - page: "help:groups.groups"
     title: "Groups"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups.md
   - page: "help:groups.groups_channels"
     title: "Groups channels"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_channels.md
   - page: "help:groups.groups_code"
     title: "Groups code"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     requires:
       view: [packages.admin]
     file: wiki/groups_code.md
   - page: "help:groups.groups_config"
     title: "Groups config"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     requires:
       view: [config.admin]
     file: wiki/groups_config.md
   - page: "help:groups.groups_joining"
     title: "Groups joining"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_joining.md
   - page: "help:groups.groups_leading"
     title: "Groups leading"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_leading.md
   - page: "help:groups.groups_locks"
     title: "Groups locks"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_locks.md
   - page: "help:groups.groups_permissions"
     title: "Groups permissions"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_permissions.md
   - page: "help:groups.groups_ranks"
     title: "Groups ranks"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_ranks.md
   - page: "help:groups.groups_roles"
     title: "Groups roles"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_roles.md
   - page: "help:groups.groups_settings"
     title: "Groups settings"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_settings.md
   - page: "help:groups.groups_staff"
     title: "Groups staff"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     requires:
       view: [softcode.groups.admin]
     file: wiki/groups_staff.md
   - page: "help:groups.groups_subgroups"
     title: "Groups subgroups"
-    categories: [plus_help, plus_help_groups]
+    categories: [plus_help_groups, plus_help]
     file: wiki/groups_subgroups.md

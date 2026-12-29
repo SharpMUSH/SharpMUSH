@@ -44,9 +44,9 @@ wiki:
     file: wiki/plus_help_timeline.md
   - page: "help:timeline.timeline"
     title: "Timeline"
-    categories: [plus_help, plus_help_timeline]
+    categories: [plus_help_timeline, plus_help]
     file: wiki/timeline.md
   - page: "help:timeline.timeline_code"
     title: "Timeline code"
-    categories: [plus_help, plus_help_timeline]
+    categories: [plus_help_timeline, plus_help]
     file: wiki/timeline_code.md

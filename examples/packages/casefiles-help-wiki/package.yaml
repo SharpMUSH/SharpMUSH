@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_casefiles.md
   - page: "help:casefiles.casefile"
     title: "Casefile"
-    categories: [plus_help, plus_help_casefiles]
+    categories: [plus_help_casefiles, plus_help]
     file: wiki/casefile.md
   - page: "help:casefiles.casefile_staff"
     title: "Casefile staff"
-    categories: [plus_help, plus_help_casefiles]
+    categories: [plus_help_casefiles, plus_help]
     requires:
       view: [wiki.admin]
     file: wiki/casefile_staff.md

@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_roster_jobs.md
   - page: "help:roster-jobs.roster_apply"
     title: "Roster apply"
-    categories: [plus_help, plus_help_roster_jobs]
+    categories: [plus_help_roster_jobs, plus_help]
     file: wiki/roster_apply.md
   - page: "help:roster-jobs.roster_apply_staff"
     title: "Roster apply staff"
-    categories: [plus_help, plus_help_roster_jobs]
+    categories: [plus_help_roster_jobs, plus_help]
     requires:
       view: ["perm^softcode.jobs.roster|perm^softcode.jobs.admin"]
     file: wiki/roster_apply_staff.md

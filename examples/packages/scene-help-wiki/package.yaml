@@ -44,58 +44,58 @@ wiki:
     file: wiki/plus_help_scene.md
   - page: "help:scene.scene"
     title: "Scene"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene.md
   - page: "help:scene.scene_details"
     title: "Scene details"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_details.md
   - page: "help:scene.scene_filters"
     title: "Scene filters"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_filters.md
   - page: "help:scene.scene_invite"
     title: "Scene invite"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_invite.md
   - page: "help:scene.scene_join"
     title: "Scene join"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_join.md
   - page: "help:scene.scene_limit"
     title: "Scene limit"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_limit.md
   - page: "help:scene.scene_permissions"
     title: "Scene permissions"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_permissions.md
   - page: "help:scene.scene_pitch"
     title: "Scene pitch"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_pitch.md
   - page: "help:scene.scene_policy"
     title: "Scene policy"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_policy.md
   - page: "help:scene.scene_pose"
     title: "Scene pose"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_pose.md
   - page: "help:scene.scene_privacy"
     title: "Scene privacy"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_privacy.md
   - page: "help:scene.scene_schedule"
     title: "Scene schedule"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_schedule.md
   - page: "help:scene.scene_types"
     title: "Scene types"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/scene_types.md
   - page: "help:scene.summary"
     title: "Summary"
-    categories: [plus_help, plus_help_scene]
+    categories: [plus_help_scene, plus_help]
     file: wiki/summary.md
   # Built in only: pot. Its text runs softcode.

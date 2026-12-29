@@ -44,17 +44,17 @@ wiki:
     file: wiki/plus_help_lore.md
   - page: "help:lore.lore"
     title: "Lore"
-    categories: [plus_help, plus_help_lore]
+    categories: [plus_help_lore, plus_help]
     file: wiki/lore.md
   - page: "help:lore.lore_admins"
     title: "Lore admins"
-    categories: [plus_help, plus_help_lore]
+    categories: [plus_help_lore, plus_help]
     file: wiki/lore_admins.md
   - page: "help:lore.lore_sharing"
     title: "Lore sharing"
-    categories: [plus_help, plus_help_lore]
+    categories: [plus_help_lore, plus_help]
     file: wiki/lore_sharing.md
   - page: "help:lore.lore_staff"
     title: "Lore staff"
-    categories: [plus_help, plus_help_lore]
+    categories: [plus_help_lore, plus_help]
     file: wiki/lore_staff.md

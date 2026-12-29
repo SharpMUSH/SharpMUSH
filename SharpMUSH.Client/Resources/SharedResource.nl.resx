@@ -6994,6 +6994,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>Spelwiki</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>Vorige</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>Volgende</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>Subcategorieën</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>Alle pagina's in één lijst</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>{0}–{1} van {2}</value></data>
   <data name="NavWikiBackToResults" xml:space="preserve">
     <value>Terug naar de resultaten</value>

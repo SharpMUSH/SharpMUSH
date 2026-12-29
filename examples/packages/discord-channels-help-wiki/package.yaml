@@ -44,5 +44,5 @@ wiki:
     file: wiki/plus_help_discord_channels.md
   - page: "help:discord-channels.discord_channels"
     title: "Discord channels"
-    categories: [plus_help, plus_help_discord_channels]
+    categories: [plus_help_discord_channels, plus_help]
     file: wiki/discord_channels.md

@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_safety.md
   - page: "help:safety.safety"
     title: "Safety"
-    categories: [plus_help, plus_help_safety]
+    categories: [plus_help_safety, plus_help]
     file: wiki/safety.md
   - page: "help:safety.safety_staff"
     title: "Safety staff"
-    categories: [plus_help, plus_help_safety]
+    categories: [plus_help_safety, plus_help]
     requires:
       view: [config.admin]
     file: wiki/safety_staff.md

@@ -44,11 +44,11 @@ wiki:
     file: wiki/plus_help_alts.md
   - page: "help:alts.alts"
     title: "Alts"
-    categories: [plus_help, plus_help_alts]
+    categories: [plus_help_alts, plus_help]
     file: wiki/alts.md
   - page: "help:alts.alts_staff"
     title: "Alts staff"
-    categories: [plus_help, plus_help_alts]
+    categories: [plus_help_alts, plus_help]
     requires:
       view: [players.view]
     file: wiki/alts_staff.md
