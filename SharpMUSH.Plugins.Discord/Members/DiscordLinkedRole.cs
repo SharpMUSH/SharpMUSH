@@ -10,10 +10,21 @@ public interface IDiscordChannelGate
 {
 	/// <summary>
 	/// Denies Send Messages to <c>@everyone</c> in the channel and allows it to the Linked role, keeping the channel's
-	/// other permissions as they are.
+	/// other permissions as they are. A channel with a lock is hidden from everyone who does not pass it as well.
 	/// </summary>
 	/// <returns>Null once done, else why it could not be, said for the admin.</returns>
 	Task<string?> GateAsync(ulong channelId, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Lets only the members who pass <paramref name="lockText"/> see the channel and post in it, replacing any lock it had.
+	/// </summary>
+	/// <param name="holder">The object the lock is evaluated on, by objid.</param>
+	Task<string?> KeyAsync(ulong channelId, string lockText, string holder, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Drops the channel's lock, then lets every linked member post in it, or anyone on the server when
+	/// <paramref name="unrestricted"/>.
+	/// </summary>
 	Task<string?> SetUnrestrictedAsync(ulong channelId, bool unrestricted, CancellationToken cancellationToken);
 	Task<string?> RestoreAsync(ulong channelId, CancellationToken cancellationToken);
 	Task<string?> ReconcileAsync(ulong channelId, CancellationToken cancellationToken);

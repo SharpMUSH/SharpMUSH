@@ -78,11 +78,13 @@ public static class DiscordSetup
 
 	/// <summary>
 	/// The link that adds the bot to a server, with its slash commands and exactly <see cref="Permissions"/>, and Ban
-	/// Members as well when game bans are mirrored to Discord.
+	/// Members as well when game bans are mirrored to Discord, and Manage Channels when the bot makes channels.
 	/// </summary>
-	public static string InviteUrl(ulong applicationId, bool mirrorBans = false)
+	public static string InviteUrl(ulong applicationId, bool mirrorBans = false, bool makeChannels = false)
 	{
-		var permissions = mirrorBans ? Permissions | GuildPermission.BanMembers : Permissions;
+		var permissions = Permissions
+			| (mirrorBans ? GuildPermission.BanMembers : 0)
+			| (makeChannels ? GuildPermission.ManageChannels : 0);
 		return $"https://discord.com/oauth2/authorize?client_id={applicationId}&permissions={(ulong)permissions}&scope=bot+applications.commands";
 	}
 
@@ -131,9 +133,9 @@ public static class DiscordSetup
 		return missing;
 	}
 
-	public static DiscordSetupView View(DiscordGatewayState state, bool mirrorBans = false)
+	public static DiscordSetupView View(DiscordGatewayState state, bool mirrorBans = false, bool makeChannels = false)
 	{
-		var invite = state.ApplicationId is { } id ? InviteUrl(id, mirrorBans) : null;
+		var invite = state.ApplicationId is { } id ? InviteUrl(id, mirrorBans, makeChannels) : null;
 		List<DiscordSetupStep> steps = [Token(state), IntentsStep(state), Private(state), Gateway(state), Server(state, invite)];
 		if (mirrorBans)
 		{

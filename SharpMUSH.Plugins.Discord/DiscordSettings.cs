@@ -5,7 +5,8 @@ namespace SharpMUSH.Plugins.Discord;
 
 /// <summary>The bot's options, set by staff with <c>discord.admin</c>.</summary>
 /// <param name="MirrorBans">Whether a game ban also bans the account's Discord member in every server the bot is in.</param>
-public sealed record DiscordSettings(bool MirrorBans = false);
+/// <param name="Category">The Discord category the bot makes channels in, or null when it makes none.</param>
+public sealed record DiscordSettings(bool MirrorBans = false, ulong? Category = null);
 
 public interface IDiscordSettingsStore
 {

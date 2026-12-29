@@ -151,6 +151,14 @@ public sealed class DiscordOutbox(DiscordOutboxOptions options, Random random)
 		}
 	}
 
+	/// <summary>Forgets every waiting line and the post being retried, without a notice.</summary>
+	public void Clear()
+	{
+		_queue.Clear();
+		_inFlight = null;
+		_attempts = 0;
+	}
+
 	/// <summary>Stops the link as if a post had failed with <paramref name="broken"/>: a link that was faulted when the server stopped.</summary>
 	public void Halt(LinkBroken broken) => Fault = broken;
 
