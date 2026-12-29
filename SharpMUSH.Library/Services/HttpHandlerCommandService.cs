@@ -19,8 +19,23 @@ public class HttpHandlerCommandService(
 	IEventService eventService,
 	ITaskScheduler scheduler,
 	IOptionsWrapper<SharpMUSHOptions> options,
-	ILogger<HttpHandlerCommandService> logger) : IHttpHandlerCommandDispatcher
+	ILogger<HttpHandlerCommandService> logger,
+	HttpResponseCache? responses) : IHttpHandlerCommandDispatcher
 {
+	/// <summary>A dispatcher that keeps no answers: <c>@respond/cache</c> has no effect.</summary>
+	public HttpHandlerCommandService(
+		IMediator mediator,
+		IAttributeService attributeService,
+		IMUSHCodeParser parser,
+		IHttpOutputCapture outputCapture,
+		IEventService eventService,
+		ITaskScheduler scheduler,
+		IOptionsWrapper<SharpMUSHOptions> options,
+		ILogger<HttpHandlerCommandService> logger)
+		: this(mediator, attributeService, parser, outputCapture, eventService, scheduler, options, logger, null)
+	{
+	}
+
 	/// <inheritdoc />
 	public ValueTask<Found<HttpHandlerResult>> DispatchAsync(
 		string method,
@@ -61,6 +76,13 @@ public class HttpHandlerCommandService(
 			return new NotFound();
 		}
 
+		// An answer the route's softcode asked to be kept needs no queue entry. A traced request runs the softcode, because
+		// its trace is what was asked for.
+		Found<HttpHandlerResult> Kept() => responses is not null && DebugTrace.Current is null
+			? responses.Find(handlerDbRef.Value, method, path)
+			: new NotFound();
+		if (Kept() is HttpHandlerResult ready) return ready;
+
 		// PennMUSH runs the request as a queue entry in the main loop (run_http_command, src/cque.c:1092),
 		// never beside softcode. It is a socket-type entry, so like run_user_input it is not charged to a
 		// queue quota (do_entry skips it for QUEUE_SOCKET) — hence AdmitSocketWork, which counts it against
@@ -76,6 +98,13 @@ public class HttpHandlerCommandService(
 			// A request that gave up while waiting its turn (or whose token has since been disposed) has
 			// nothing left to answer.
 			if (Volatile.Read(ref abandoned)) return null;
+			// Requests for one address that arrived together wait here in turn: the first builds the answer, the rest use it.
+			if (Kept() is HttpHandlerResult built)
+			{
+				completion.TrySetResult(built);
+				return null;
+			}
+
 			var execution = ExecuteAsync(method, path, body, headers, clientIp, viewer, handler, parentBudget, ct).AsTask();
 			// The outcome, a fault included, belongs to the request waiting on it, not to the queue.
 			await ((Task)execution).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -205,6 +234,7 @@ public class HttpHandlerCommandService(
 		if (DeadlineExpired())
 			return new HttpHandlerResult(503, "Service Unavailable", "text/plain", [], ExecutionBudget.Error);
 
+		if (context.CacheSeconds > 0) responses?.Keep((uint)handlerDbRefValue, method, path, result, context.CacheSeconds);
 		return result;
 	}
 

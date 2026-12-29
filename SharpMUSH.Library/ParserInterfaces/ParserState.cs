@@ -211,6 +211,11 @@ public class HttpResponseContext
 	public string? ContentType { get; set; }
 
 	/// <summary>
+	/// How many seconds <c>@respond/cache</c> asked for this answer to be kept and given to every reader; 0 keeps nothing.
+	/// </summary>
+	public int CacheSeconds { get; set; }
+
+	/// <summary>
 	/// Additional HTTP headers
 	/// </summary>
 	public List<(string Name, string Value)> Headers { get; } = new();

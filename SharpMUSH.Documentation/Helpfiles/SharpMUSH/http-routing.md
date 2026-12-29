@@ -10,6 +10,7 @@
     {"id": "roster", "heading": "The roster", "lookup": "http roster"},
     {"id": "online", "heading": "The connection list", "lookup": "http online"},
     {"id": "kept-rows", "heading": "Kept rows", "lookup": "http kept rows"},
+    {"id": "large-roster", "heading": "The roster of a large game", "lookup": "http large roster"},
     {"id": "profiles", "heading": "Profiles", "lookup": "http profiles"}
   ]
 }
@@ -36,6 +37,7 @@ Before dispatching, the router sets:
 - [http roster]: the `/http/characters` roster
 - [http online]: the `/http/online` connection list
 - [http kept rows]: how both lists keep their rows with memo()
+- [http large roster]: how a game with many players has its roster built
 - [http profiles]: the `/http/profile` routes
 
 ## Adding a route
@@ -74,7 +76,7 @@ SharpMUSH also seeds these routed sub-attributes, used by the web portal. Like t
 The roster is `/http/characters`.
 
 
-``&GET`CHARACTERS`` answers the **roster**: a JSON array of listed players, ``[{name, objid, created, category, image}, ...]``. `image` is the player's `IMAGE` attribute (see [IMAGE]), read with `get()` and blank when unset. It says who *exists*, not who is connected; for that see `/http/online`. It is built with ``json_array(squish(iter(lsearch(all,type,player), u(me/FUN`PROFILE`KEPTENTRY,%i0,FUN`PROFILE`CHARACTERVISIBLE), , %r), %r), %r)``: one ``&FUN`PROFILE`CHARACTERROW`` per player that ``&FUN`PROFILE`CHARACTERVISIBLE`` lists, kept by [memo()] until the player's name, category or flags, whether their `IMAGE` is visual, or an attribute the row read changes.
+``&GET`CHARACTERS`` answers the **roster**: a JSON array of listed players, ``[{name, objid, created, category, image}, ...]``. `image` is the player's `IMAGE` attribute (see [IMAGE]), read with `get()` and blank when unset. It says who *exists*, not who is connected; for that see `/http/online`. It is built by ``&FUN`PROFILE`ROWS``: one ``&FUN`PROFILE`CHARACTERROW`` per player that ``&FUN`PROFILE`CHARACTERVISIBLE`` lists, kept by [memo()] until something the row looked at changes: the player, their roles or an attribute.
 
 `category` comes from ``&FUN`PROFILE`CHARACTERCATEGORY``, by default flag-based, first match wins: `Wizard` (WIZARD flag), `Royalty` (ROYALTY flag), `Guest` (the Guest power); everyone else is blank. Who is listed at all comes from ``&FUN`PROFILE`CHARACTERVISIBLE`` (1 to list, 0 to hide); the default hides the `Guest` category and the `package_manager` principal, which is seeded as a real player (it owns softcode-package objects) but is nobody's character. Both are MUSH-side policy: redefine them freely. The portal hard-codes nothing; it lists exactly what comes back, grouping by label (alphabetically) and pooling blanks in an untitled section at the bottom.
 
@@ -93,9 +95,17 @@ Both routes pass `%r` as the [json_array()] separator rather than taking the def
 
 Both lists build each row through ``&FUN`PROFILE`KEPTENTRY``, which runs ``&FUN`PROFILE`ENTRY`` through [memo()]. A row is built again when anything it looked at changes: the player's name, flags, roles or location, or an attribute it read, such as `IMAGE`.
 
-Each list's whole answer is also kept for ``&DATA`PROFILE`CACHEWINDOW`` seconds (30) by [cache()] in ``&CACHE`PROFILE`CHARACTERS`` or ``&CACHE`PROFILE`ONLINE``; a rename, a login or logout, or a player turning DARK can show that much later. Set the window to 0, or clear the attribute, to see a change at once.
+Each list's whole answer is also kept in memory for ``&DATA`PROFILE`CACHEWINDOW`` seconds (30) with [@respond cache]; a rename, a login or logout, or a player turning DARK can show that much later. With 0, each request builds its list.
 
 A redefined ``&FUN`PROFILE`CHARACTERCATEGORY`` or visibility rule runs inside [memo()]. With one that searches the game, such as [lsearch()], no row is kept and each request builds them all. One that reads the clock or connections, such as conn() or idle(), is refused by memo(): have both routes call ``&FUN`PROFILE`ENTRY`` instead.
+
+## The roster of a large game
+
+A game with more than ``&DATA`PROFILE`PARTSFROM`` players (500) has its roster built in parts of ``&DATA`PROFILE`PARTSIZE`` players (100). Each part is a queue entry of its own, so commands run in between.
+
+The finished roster is kept in ``&CACHE`PROFILE`CHARACTERS``. `/http/characters` answers it while a newer one is built. Until the first one is finished, or when the last one is more than an hour old, the answer is 503 with a `Retry-After` header, and the portal asks again.
+
+If a row is an error, or the roster is longer than `max_wizard_attribute_value_length` (see [@config limits attributes]), the error is kept in ``&CACHE`PROFILE`ERROR``. An hour after the last good roster, the route answers 500 with that error.
 
 ## Profiles
 

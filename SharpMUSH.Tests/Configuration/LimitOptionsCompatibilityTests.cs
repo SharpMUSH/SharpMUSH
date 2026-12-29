@@ -71,6 +71,22 @@ public class LimitOptionsCompatibilityTests
 	}
 
 	[Test]
+	public async Task WizardAttributeValueLengthBindsToItsConfigurationName()
+	{
+		await Assert.That(Options().Limit.MaxWizardAttributeValueLength).IsEqualTo(2097152u);
+		var path = Path.GetTempFileName();
+		try
+		{
+			await File.WriteAllTextAsync(path, "max_wizard_attribute_value_length 70000\n");
+			await Assert.That(ReadPennMushConfig.Create(path).Limit.MaxWizardAttributeValueLength).IsEqualTo(70000u);
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[Test]
 	public async Task GuestOutputLimitBindsToItsConfigurationName()
 	{
 		await Assert.That(Options().Limit.GuestOutputLimit).IsEqualTo(LimitOptions.DefaultGuestOutputLimit);

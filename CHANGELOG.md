@@ -58,6 +58,12 @@ Two version numbers matter:
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
+- `+job`, `+bucket` and `+bb` take more names for what they do: `+job/staffcomment`, `/finished` and `/pending`, `+bbcreate`,
+  `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a bucket's locks
+  (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and `+bucket/revoke` give and take a bucket's role,
+  `+bucket/describe` sets its description, `+bucket/unlock` clears a lock, and `+job/due` reads `8d 5h`.
+- `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes the
+  name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
 - Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
   player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
   without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
@@ -102,9 +108,17 @@ Two version numbers matter:
   `help json_get()`.
 - `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
 - In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
+- `@respond/cache <seconds>` keeps the response of a softcode web page in the server's memory. Everyone who asks for the same
+  address gets it until the time has passed, and the softcode does not run.
+- `max_wizard_attribute_value_length`, an `@config` option: attributes on objects owned by a wizard can hold up to 2 MB.
+  Everyone else's keep the 64 KB limit of `max_attribute_value_length`.
 
 ### Changed
 
+- The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
+  commands run in between, and the last finished list is shown until the next one is ready.
+- The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a
+  game with thousands of them.
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.

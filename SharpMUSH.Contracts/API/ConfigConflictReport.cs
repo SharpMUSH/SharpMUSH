@@ -47,7 +47,7 @@ public enum ConfigConflictKind
 	/// <summary><c>max_attrs_per_obj</c> lowered: objects holding more attributes.</summary>
 	AttributesPerObject,
 
-	/// <summary><c>max_attribute_value_length</c> lowered: attribute values longer, in bytes.</summary>
+	/// <summary><c>max_attribute_value_length</c> or <c>max_wizard_attribute_value_length</c> lowered: attribute values longer, in bytes.</summary>
 	AttributeValueLength,
 
 	/// <summary><c>page_log_retention_days</c> lowered: logged pages older, which the next purge deletes.</summary>

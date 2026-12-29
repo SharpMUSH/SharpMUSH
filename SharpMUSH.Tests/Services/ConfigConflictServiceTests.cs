@@ -135,8 +135,8 @@ public class ConfigConflictServiceTests
 	public async Task AttributeValueLength_FindsTheLongValue()
 	{
 		var god = await God();
-		var room = await Mediator.Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName("CfgValue"), god));
-		var node = (await Get<IObjectStore>().GetObjectNodeAsync(room)).Expect<AnySharpObject>().Object();
+		var player = await TestIsolationHelpers.CreateTestPlayerAsync(Factory.Services, Mediator, "CfgValue");
+		var node = (await Get<IObjectStore>().GetObjectNodeAsync(player)).Expect<AnySharpObject>().Object();
 		var limit = (int)Current.Limit.MaxAttributeValueLength;
 		await Mediator.Send(new SetAttributeCommand(node.DBRef, ["LONG"], MarkupText.Plain(new string('y', limit)), god));
 		var proposed = Current with { Limit = Current.Limit with { MaxAttributeValueLength = (uint)limit - 1 } };
@@ -144,6 +144,25 @@ public class ConfigConflictServiceTests
 		var report = (await Conflicts.MeasureAsync(ValueLength, proposed)).Expect<ConfigConflictReport>();
 
 		await Assert.That(report.Examples).Contains(new ConfigConflictExample(Label(node.DBRef, node.Name), "LONG", limit));
+	}
+
+	[Test]
+	public async Task WizardAttributeValueLength_IsTheLimitForAWizardsObjects()
+	{
+		var god = await God();
+		var room = await Mediator.Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName("CfgWizValue"), god));
+		var node = (await Get<IObjectStore>().GetObjectNodeAsync(room)).Expect<AnySharpObject>().Object();
+		const int length = 300_000;
+		await Mediator.Send(new SetAttributeCommand(node.DBRef, ["LONG"], MarkupText.Plain(new string('y', length)), god));
+		var expected = new ConfigConflictExample(Label(node.DBRef, node.Name), "LONG", length);
+		var lowered = Current with { Limit = Current.Limit with { MaxWizardAttributeValueLength = length - 1 } };
+
+		var found = (await Conflicts.MeasureAsync("MaxWizardAttributeValueLength", lowered)).Expect<ConfigConflictReport>();
+		var fits = (await Conflicts.MeasureAsync(ValueLength, Current)).Expect<ConfigConflictReport>();
+
+		await Assert.That(found.Option).IsEqualTo("max_wizard_attribute_value_length");
+		await Assert.That(found.Examples).Contains(expected);
+		await Assert.That(fits.Examples).DoesNotContain(expected);
 	}
 
 	[Test]

@@ -100,7 +100,7 @@ Output: the wall, with "Announcement:" in bright red.
 
 `@config/preview <option>=<value>`
 
-Four options apply only to what is written after a change: `player_name_spaces`, `player_name_len`, `max_attrs_per_obj` and `max_attribute_value_length`. A lower `page_log_retention_days` makes the hourly purge delete older logged pages.
+Some options apply only to what is written after a change: `player_name_spaces`, `player_name_len` and the [@config limits attributes]. A lower `page_log_retention_days` makes the hourly purge delete older logged pages.
 
 When `/set` or `@disable` makes one tighter, it lists what already breaks it: how many, and the ten largest (pages are only counted). `/preview` does this without setting anything and outputs the number. The portal shows it before saving.
 

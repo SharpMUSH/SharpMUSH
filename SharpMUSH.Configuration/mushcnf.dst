@@ -411,6 +411,9 @@ push_limit 10
 # sends one request per browser.
 push_devices 10
 
+# The longest attribute value on an object owned by a wizard, in bytes.
+max_wizard_attribute_value_length 2097152
+
 # The most memory memo() may keep answers in, in bytes. Past it the least
 # recently used answers are dropped. 0 keeps none.
 memo_max_bytes 16777216

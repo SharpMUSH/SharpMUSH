@@ -1,5 +1,6 @@
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Services;
+using System.Net;
 using System.Text.Json;
 
 namespace SharpMUSH.Client.Services;
@@ -10,7 +11,8 @@ namespace SharpMUSH.Client.Services;
 /// see help sharphttp). Each row carries the character's objid, which is how profiles are
 /// addressed (the profile view is a schema-driven <see cref="SchemaAppService"/> fetch).
 /// </summary>
-public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILogger<CharacterDirectoryService> logger)
+public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILogger<CharacterDirectoryService> logger,
+	TimeProvider? time = null)
 	: ICharacterPictures
 {
 	private const string CharactersRoute = "http/characters";
@@ -26,6 +28,13 @@ public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILo
 
 	private readonly ShortMemo<ApiResult<IReadOnlyList<CharacterSummary>>> _online =
 		new(TimeSpan.FromSeconds(10), r => r is IReadOnlyList<CharacterSummary>);
+
+	/// <summary>How often a list the game is still building is asked for again before the read counts as failed.</summary>
+	private const int MostAttempts = 30;
+
+	private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(10);
+
+	private readonly TimeProvider _time = time ?? TimeProvider.System;
 
 	/// <summary>
 	/// A directory row from the GET`CHARACTERS softcode: name, objid, creation unix-ms, and the
@@ -90,7 +99,7 @@ public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILo
 	/// </summary>
 	private async Task<ApiResult<IReadOnlyList<CharacterSummary>>> FetchAsync(string route, string failureMessage)
 	{
-		var result = await httpClientFactory.CreateClient("api").GetTextApiAsync(route) switch
+		var result = await ReadAsync(route) switch
 		{
 			string body => Parse(body),
 			ApiFailure failure => failure
@@ -100,6 +109,35 @@ public class CharacterDirectoryService(IHttpClientFactory httpClientFactory, ILo
 			logger.LogWarning("{FailureMessage} {Reason}", failureMessage, failed.Message);
 
 		return result;
+	}
+
+	/// <summary>
+	/// The route's answer. A game with thousands of characters answers <c>503</c> with a <c>Retry-After</c> until its
+	/// first list is built, so the route is asked again after that many seconds.
+	/// </summary>
+	private async Task<ApiResult<string>> ReadAsync(string route)
+	{
+		var http = httpClientFactory.CreateClient("api");
+		try
+		{
+			for (var attempt = 1; ; attempt++)
+			{
+				using var response = await http.GetAsync(route);
+				if (response is { StatusCode: HttpStatusCode.ServiceUnavailable, Headers.RetryAfter.Delta: { } wait }
+					&& attempt < MostAttempts)
+				{
+					await Task.Delay(wait < LongestWait ? wait : LongestWait, _time);
+					continue;
+				}
+
+				var body = await response.Content.ReadAsStringAsync();
+				return response.IsSuccessStatusCode ? body : ApiFailure.FromStatus(response.StatusCode, body);
+			}
+		}
+		catch (Exception ex)
+		{
+			return ApiFailure.Transport(ex);
+		}
 	}
 
 	/// <summary>
