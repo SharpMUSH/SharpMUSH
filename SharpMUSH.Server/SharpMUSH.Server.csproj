@@ -543,6 +543,10 @@
       <Link>BundledPackages\watch.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.watch.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\watch-alts\package.yaml">
+      <Link>BundledPackages\watch-alts.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.watch-alts.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\watch-help\package.yaml">
       <Link>BundledPackages\watch-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.watch-help.package.yaml</LogicalName>

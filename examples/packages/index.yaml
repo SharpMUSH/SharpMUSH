@@ -247,8 +247,13 @@ packages:
   - path: watch/
     name: Watch
     package: watch
-    version: 1.8.1
-    description: +watch and +friend — hearing when the people you watch connect and leave (requires who-where)
+    version: 1.9.0
+    description: +watch and +friend — hearing when the people you watch connect and leave, on one character or your whole account (requires who-where)
+  - path: watch-alts/
+    name: Watch list with alts
+    package: watch-alts
+    version: 1.0.0
+    description: +watch/alts — watching someone and the alts on their public +alts list (requires watch and alts)
   - path: watch-help/
     name: Watch list help
     package: watch-help
@@ -642,7 +647,7 @@ packages:
   - path: availability-alts/
     name: Availability with alts
     package: availability-alts
-    version: 1.1.0
+    version: 1.1.1
     description: Counts the characters an account lists in public with +alts as one person in +avail (requires availability and alts)
   - path: scene-availability/
     name: Scene Availability
@@ -712,8 +717,8 @@ packages:
   - path: alts/
     name: Alts
     package: alts
-    version: 1.7.1
-    description: +alts — the characters on your account, private until you make the list public, with any one kept off it
+    version: 1.8.0
+    description: +alts — the characters on your account, private until you make the list public, with any one kept off it, and groups that are not linked to each other
   - path: alts-help/
     name: Alts help
     package: alts-help
