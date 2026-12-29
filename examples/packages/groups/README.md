@@ -39,6 +39,15 @@ power a rank has is a permission, so any lock in the game can ask about them.
 `+group/set navy/category=Military` puts a group under a heading in the list. `+config groups/categories=Military|Guilds|Families`
 names the headings staff may use and their order; without it, any text will do and the list is alphabetical.
 
+## Heads
+
+Members with the `subgroups` power in a group are the heads of every group below it: they can do there what rank 1 can, and
+its channels, boards and radio frequencies are open to them. Rank 1 always has the power.
+
+- `+group/set navy/parent=fleet` puts a group under another, and so under its heads. Only group staff can.
+- `+group/grant fleet/second=subgroups` makes everyone at a rank a head, and `+group/grant fleet/Raya=subgroups` one member.
+- `+group/set navy/independent=yes` keeps the heads above out of a group. Only group staff can.
+
 ## Locks
 
 - `role^group-navy` passes the members of Navy, and `role^group-navy-r1` its rank 1.

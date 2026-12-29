@@ -375,6 +375,7 @@ public class GroupsIntegrationTests
 			await ApplyAsync("groups");
 			var leader = await Player("GrpTLead");
 			var viewer = await Player("GrpTView");
+			var staff = await Player("GrpTStaff", "groups-admin");
 			var family = await Group(leader);
 			var navy = await Group(leader);
 			groups.Add(family);
@@ -389,10 +390,11 @@ public class GroupsIntegrationTests
 			var list = await As(viewer, "+group");
 			await Assert.That(list.IndexOf("Families", StringComparison.Ordinal)).IsLessThan(list.IndexOf("Military", StringComparison.Ordinal));
 			await Assert.That(list.IndexOf($"sub{navy}", StringComparison.Ordinal)).IsGreaterThan(list.IndexOf(navy, StringComparison.Ordinal));
-			await Assert.That(list).Contains("GrpTLead").And.Contains("Online").And.DoesNotContain("Key");
+			await Assert.That(list).Contains("GrpTLead").And.Contains("Online");
 			await God($"+group/set {navy}/private=yes");
-			await God($"+group/set {navy}/name=Harbour Guard, Lamps & {navy}");
-			await Assert.That(await As(viewer, "+group")).Contains("Harbour Guard, Lamps &");
+			await God($"+group/set {navy}/name=Harbour Guard, Lamps & Co");
+			await Assert.That(await As(viewer, "+group")).Contains("Harbour Guard, Lamps &").And.DoesNotMatch($"(?<!sub){navy}");
+			await Assert.That(await As(staff, "+group")).Matches($"(?<!sub){navy}").Because("staff see a key its name no longer gives");
 		}
 		finally
 		{
@@ -426,6 +428,66 @@ public class GroupsIntegrationTests
 		{
 			await DeleteAsync(groups);
 			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task AHeadRunsEveryGroupBelowUntilTheyLoseThePowerOrItIsIndependent()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			var admiral = await Player("GrpHAdmiral");
+			var captain = await Player("GrpHCaptain");
+			var engineer = await Player("GrpHEngineer");
+			var fleet = await Group(admiral);
+			var navy = await Group(captain);
+			groups.Add(fleet);
+			groups.Insert(0, navy);
+			await As(captain, $"+group/subgroup {navy}=sub{navy}");
+			var crew = $"sub{navy}";
+			groups.Insert(0, crew);
+			await God($"+group/add {crew}/{engineer.Name}");
+			await God($"+group/channel {crew}={channel}");
+			await God($"+group/board {crew}={crew} notes");
+
+			await Assert.That(await As(admiral, $"+group/set {crew}/description=Ours")).Contains("Permission denied");
+			await God($"+group/set {navy}/parent={fleet}");
+			await Assert.That(await As(admiral, $"+group {crew}")).Contains($"{admiral.Name} ({fleet})");
+			await Assert.That(await As(admiral, "+group")).Contains("head");
+			await As(admiral, $"+group/rank {crew}/{engineer.Name}=2");
+			await Assert.That(await Holds(engineer, $"group-{crew}-r2")).IsTrue()
+				.Because("a head two groups up does what rank 1 can");
+			await As(admiral, $"@channel/on {channel}");
+			await Assert.That(await OnChannel(admiral, channel)).IsTrue().Because("the group's channels are open to its heads");
+			await Assert.That(await As(admiral, $"+bbread {crew} notes")).DoesNotContain("There is no board");
+
+			await God($"+group/set {crew}/independent=yes");
+			await Assert.That(await OnChannel(admiral, channel)).IsFalse();
+			await Assert.That(await As(admiral, $"+bbread {crew} notes")).Contains("There is no board");
+			await Assert.That(await As(admiral, $"+group/set {crew}/description=Ours")).Contains("Permission denied");
+			await Assert.That(await As(captain, $"+group/set {crew}/independent=no")).Contains("Permission denied");
+
+			await God($"+group/set {crew}/independent=no");
+			var deputy = await Player("GrpHDeputy");
+			await God($"+group/add {fleet}/{deputy.Name}=Member");
+			await Assert.That(await As(deputy, $"+group/remove {crew}/{engineer.Name}")).Contains("Permission denied");
+			await As(admiral, $"+group/grant {fleet}/{deputy.Name}=subgroups");
+			await As(deputy, $"@channel/on {channel}");
+			await Assert.That(await OnChannel(deputy, channel)).IsTrue();
+			await As(admiral, $"+group/revoke {fleet}/{deputy.Name}=subgroups");
+			await Assert.That(await OnChannel(deputy, channel)).IsFalse()
+				.Because("someone who is no longer a head is taken off the channels below");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards");
 		}
 	}
 
