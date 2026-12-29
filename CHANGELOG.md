@@ -24,6 +24,9 @@ Two version numbers matter:
 
 ### Fixed
 
+- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
+  one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
+  general sentence.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start

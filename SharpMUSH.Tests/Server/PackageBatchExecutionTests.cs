@@ -534,6 +534,57 @@ public class PackageBatchExecutionTests
 		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(new PackageBatchSource?[] { new("test", "pack") });
 	}
 
+	/// <summary>A package that cannot be installed is reviewed with each thing in its way, versions included.</summary>
+	[Test]
+	public async Task ABlockedInstallNamesEachReasonWithItsVersions()
+	{
+		using var f = new Fixture();
+		f.Add("pack");
+		f.PlanFor = manifest => Changes(manifest) with
+		{
+			Compatibility = new(PackageServerFit.BelowMinimum, "1.3.0", ">=1.3.1", null, null),
+			Commands = [new("+ask", PackageCommandAction.Blocked, "room", "CMD_ASK", "The questions package adds it.")]
+		};
+
+		var plan = (await f.Service.PlanAsync(new([Install("pack")]), Actor)).Expect<PackageBatchPlanResponse>();
+
+		await Assert.That(plan.Blockers.Where(b => b.Code == "content-blocked").Select(b => b.Message)).IsEquivalentTo(new[]
+		{
+			"Needs SharpMUSH >=1.3.1. This server is 1.3.0.",
+			"The command +ask cannot be installed: The questions package adds it."
+		});
+	}
+
+	/// <summary>A blocked changeset always has a reason, whichever part of it is blocked.</summary>
+	[Test]
+	public async Task EveryKindOfBlockHasAReason()
+	{
+		using var f = new Fixture();
+		f.Add("pack");
+		var clean = (await f.Service.PlanAsync(new([Install("pack")]), Actor)).Expect<PackageBatchPlanResponse>().Steps.Single().Review!.Changeset;
+		(PackageChangeset Blocked, string Reason)[] cases =
+		[
+			(clean with { DependencyIssues = [new("tiles", ">=1.17", null, null, false)] }, "Needs tiles >=1.17, which is neither installed nor queued."),
+			(clean with { DependencyIssues = [new("tiles", ">=1.17", "1.2.0", null, false)] }, "Needs tiles >=1.17. The installed or queued version is 1.2.0."),
+			(clean with { DependencyIssues = [new("world", "", null, null, false, true)] }, "Needs the world plugin, which is not running."),
+			(clean with { DependencyIssues = [new("other", ">=1", "1.2.0", null, true)] }, "Cannot be installed together with other 1.2.0."),
+			(clean with { ManifestIssues = [PackageManifestIssue.Error("kind", "Wrong.")] }, "kind: Wrong."),
+			(clean with { Declarations = [new(PackageDeclarationKind.Role, "smith", PackageDeclarationAction.Blocked, "Taken.")] }, "The role smith cannot be installed: Taken."),
+			(clean with { Settings = [new("motd", PackageSettingAction.Blocked, null, null, "Unknown.")] }, "The setting motd cannot be installed: Unknown."),
+			(clean with { Wiki = [new("Main", "home", "Home", PackageWikiAction.Blocked, Detail: "Taken.")] }, "The wiki page home cannot be installed: Taken."),
+			(clean with { Themes = [new("dusk", "Dusk", true, PackageThemeAction.Blocked)] }, "The theme Dusk cannot be installed."),
+			(clean with { Layouts = [new("rail", "Rail", PackageThemeAction.Blocked)] }, "The layout Rail cannot be installed."),
+			(clean with { SoundPacks = [new("bells", "Bells", PackageThemeAction.Blocked)] }, "The sound pack Bells cannot be installed."),
+			(clean with { StyleChoices = [new("motion", "nudge", "Nudge", PackageThemeAction.Blocked)] }, "The theme style Nudge cannot be installed."),
+			(clean with { TileMaps = [new("coral", "Coral", PackageThemeAction.Blocked)] }, "The tile set Coral cannot be installed."),
+			(clean with { Slots = [new("home.top", false, PackageSlotAction.Blocked, "In use.")] }, "The slot home.top cannot be installed: In use.")
+		];
+
+		await Assert.That(PackageBlockReasons.For(clean)).IsEmpty();
+		foreach (var (blocked, reason) in cases)
+			await Assert.That(PackageBlockReasons.For(blocked)).IsEquivalentTo(new[] { reason });
+	}
+
 	/// <summary>A theme waiting for a style pack's choice is reviewed as installable once the batch installs that pack before it.</summary>
 	[Test]
 	[Arguments("motion-pack/nudge", true)]
