@@ -2,6 +2,7 @@
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Notifications;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -112,20 +113,27 @@ public class ConnectionService(
 
 	// The handle set is read without the lock, so a handle may have been rebound since; the Ref check
 	// drops it rather than answering for the wrong player.
-	public IAsyncEnumerable<IConnectionService.ConnectionData> Get(DBRef reference) =>
-		_handlesByPlayer.GetValueOrDefault(reference, [])
+	public IAsyncEnumerable<IConnectionService.ConnectionData> Get(DBRef reference)
+	{
+		// Logging in or out changes no version memo() checks, so an answer that asked who is connected is not kept.
+		AttributeReadLog.Untracked();
+		return _handlesByPlayer.GetValueOrDefault(reference, [])
 			.Select(Get)
 			.OfType<IConnectionService.ConnectionData>()
 			.Where(x => x.Ref == reference)
 			.ToAsyncEnumerable();
+	}
 
 	// Enumerates the dictionary itself. Its Values property takes every bucket lock and copies the
 	// whole table on each call; the enumerator does neither. It is not a point-in-time snapshot, which
 	// nothing here relied on: each caller re-checks a connection it acts on.
-	public IAsyncEnumerable<IConnectionService.ConnectionData> GetAll() =>
-		_sessionState
+	public IAsyncEnumerable<IConnectionService.ConnectionData> GetAll()
+	{
+		AttributeReadLog.Untracked();
+		return _sessionState
 			.Select(x => x.Value)
 			.ToAsyncEnumerable();
+	}
 
 	public async ValueTask<bool> IsPlayerHiddenAsync(DBRef playerRef)
 		=> await Get(playerRef).AnyAsync(conn => conn.IsHidden);

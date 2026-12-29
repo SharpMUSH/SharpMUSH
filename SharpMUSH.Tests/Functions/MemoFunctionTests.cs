@@ -211,6 +211,10 @@ public class MemoFunctionTests
 	[Arguments("msecs(me)")]
 	[Arguments("mtime(me)")]
 	[Arguments("ids(me)")]
+	[Arguments("hasflag(%#,CONNECTED)")]
+	[Arguments("orflags(%#,c)")]
+	[Arguments("flags(%#)")]
+	[Arguments("rule(auto)")]
 	public async Task AnAnswerNothingSaysWhenToDropIsNotKept(string code)
 	{
 		var thing = await Thing("MemoUnkept");

@@ -594,6 +594,8 @@ public partial class Functions
 		var text = arg.ToPlainText().Trim();
 		if (text.Length == 0 || text.Equals("auto", StringComparison.OrdinalIgnoreCase))
 		{
+			// The connection's width can change, so a memo() that draws at it does not keep its answer.
+			AttributeReadLog.Untracked();
 			var reported = parser.CurrentState.Handle is { } handle
 				&& ConnectionService.Get(handle)?.Metadata.GetValueOrDefault("WIDTH") is { } value
 				&& int.TryParse(value, out var cells) && cells > 0

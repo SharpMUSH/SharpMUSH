@@ -35,8 +35,8 @@ as `IMAGE`.
 
 If you redefine `` FUN`PROFILE`CHARACTERCATEGORY `` or a visibility rule:
 
-- One that searches the game, such as `lsearch()`, is not kept, and its rows are
-  built on every request.
+- One that searches the game, such as `lsearch()`, or asks for the `CONNECTED`
+  flag is not kept, and its rows are built on every request.
 - One that reads the clock or connections, such as `conn()` or `idle()`, is
   refused by `memo()`, and every row reads `#-1 MEMO REFUSES NONDETERMINISTIC
   FUNCTIONS`. Make both routes call `` FUN`PROFILE`ENTRY `` instead.

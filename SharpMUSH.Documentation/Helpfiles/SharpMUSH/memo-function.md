@@ -98,7 +98,9 @@ memo() runs the code every time when it cannot tell when the answer changes. Tha
 
 - searches the game, as lsearch() and children() do;
 - reads mail, id sets, channel members or wiki pages;
-- asks for a modification time, as mtime() does; or
+- asks for a modification time, as mtime() does;
+- asks whether a player is connected through the flags, as hasflag(<player>,connected) and flags(<player>) do;
+- draws a layout at the width of the reader's client; or
 - reads an attribute through indexed() or an alias lookup.
 
 An answer that hit a function limit, or is longer than 65536 characters, is not kept.

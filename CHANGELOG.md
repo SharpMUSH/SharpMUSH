@@ -51,7 +51,7 @@ Two version numbers matter:
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
 - `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
   roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
-  an answer that depends on a search, mail, id sets, wiki pages or a modification time.
+  an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.
 - The portal's character list answers in less than half the time once its rows are kept: about 205 ms for 2,000
   characters, from about 490 ms (`profile-handler` 1.5.1).
 - `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
