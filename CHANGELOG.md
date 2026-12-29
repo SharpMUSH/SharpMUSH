@@ -22,8 +22,8 @@ Two version numbers matter:
   `+discord/channel <channel>=new` has the bot create the Discord channel, `/open` shows one to every linked member, `/follow`
   goes back, and `/delete` deletes one the bot created. Packages can make other things linkable with the
   `discord-channels/sources` slot, as `discord-radio` does for radio frequencies.
-- `+group/discord <group>=new` gives a group's channel a Discord channel that only the group's members see. The
-  `groups-discord` package is bundled and not installed by default.
+- `+group/discordchannel <group>=<channel>` makes a group's channel together with a Discord channel for it that only the
+  group's members see. The `groups-discord` package is bundled and not installed by default.
 - A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to

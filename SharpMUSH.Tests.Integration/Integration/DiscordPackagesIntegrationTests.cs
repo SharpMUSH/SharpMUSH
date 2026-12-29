@@ -520,8 +520,8 @@ public class DiscordPackagesIntegrationTests
 	}
 
 	/// <summary>
-	/// +group/discord links a group's channel to a Discord channel only its members see, says which channel when there are
-	/// several, and shows it on the group's screen and to whoever joins.
+	/// +group/discordchannel makes a group's channel and a Discord channel only its members see, or uses those that exist,
+	/// and shows it on the group's screen and to whoever joins.
 	/// </summary>
 	[Test]
 	public async Task AGroupsChannelGoesToADiscordChannelOnlyItsMembersSee()
@@ -529,6 +529,7 @@ public class DiscordPackagesIntegrationTests
 		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordGroupHook");
 		var group = $"g{Guid.NewGuid().ToString("N")[..10]}";
 		var (bridge, deck) = ($"Br{Random.Shared.Next(100000, 999999)}", $"De{Random.Shared.Next(100000, 999999)}");
+		var spare = $"Sp{Random.Shared.Next(100000, 999999)}";
 		var discord = DiscordChannelId();
 		try
 		{
@@ -544,14 +545,17 @@ public class DiscordPackagesIntegrationTests
 			await God($"@role/assign #{_staff.DbRef.Number}=groups-admin");
 			await AsStaff($"+group/create {group}={await Think($"name(#{_staff.DbRef.Number})")}");
 
-			await Assert.That(await AsStaff($"+group/discord {group}=new")).Contains("needs the discord.admin permission too.");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}")).Contains("needs the discord.admin permission too.");
+			await Assert.That(await AsStaff($"+group {group}")).DoesNotContain(bridge);
 			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
-			await Assert.That(await AsStaff($"+group/discord {group}=new")).Contains($"{group} has no channel to link to Discord.");
-			await AsStaff($"+group/channel {group}={bridge}");
-			await Assert.That(await AsStaff($"+group/discord {group}=nonsense")).Contains("+group/discord <group>=new has the bot create a Discord channel");
-			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"No channel of {group} goes to Discord.");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}")).Contains("+group/discordchannel <group>=<name>.");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={bridge}/123")).Contains("123 is not a Discord channel id.");
+			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"{group} has nothing on Discord.");
 
-			await Assert.That(await AsStaff($"+group/discord {group}={discord}")).Contains($"{bridge} goes to Discord channel {discord}");
+			// One command makes the group's channel and links it to a Discord channel that exists.
+			var made = await AsStaff($"+group/discordchannel {group}={bridge}/{discord}");
+			await Assert.That(made).Contains($"{bridge} is a new channel, only for members of {group}.");
+			await Assert.That(made).Contains($"{bridge} goes to Discord channel {discord}");
 			await SettleAsync();
 			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/link {discord}=LOCK`READ/1");
 			await God($"&STATE {hook}=locked");
@@ -569,15 +573,18 @@ public class DiscordPackagesIntegrationTests
 			await SettleAsync();
 			await Assert.That(await MayRead()).IsEqualTo("0");
 
-			// With a second channel, the command says which.
-			await AsStaff($"+group/channel {group}={deck}");
-			await Assert.That(await AsStaff($"+group/discord {group}=new")).Contains($"Say which channel of {group}:");
-			await Assert.That(await AsStaff($"+group/discord {group}=Nowhere/new")).Contains($"{group} has no channel called 'Nowhere'.");
+			// Without an id, the bot is asked for a Discord channel. A channel the group has already is used as it is.
 			await God($"&LOG {hook}");
-			await AsStaff($"+group/discord {group}={deck}/new");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={deck}")).Contains($"{deck} is a new channel, only for members of {group}.");
 			await SettleAsync();
 			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/create {deck}=LOCK`READ/1");
+			await God($"&LOG {hook}");
+			await AsStaff($"+group/channel {group}={spare}");
+			await Assert.That(await AsStaff($"+group/discordchannel {group}={spare}")).DoesNotContain("is a new channel");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/create {spare}=LOCK`READ/1");
 
+			await Assert.That(await AsStaff($"+group/nodiscord {group}=Nowhere")).Contains($"{group} has nothing called 'Nowhere' on Discord. It has {bridge}.");
 			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"{bridge} no longer goes to Discord channel {discord}.");
 			await Assert.That(await AsStaff($"+group {group}")).DoesNotContain("#bridge");
 		}
@@ -587,6 +594,7 @@ public class DiscordPackagesIntegrationTests
 			await God($"+group/delete {group}=confirm");
 			await God($"@channel/delete {bridge}");
 			await God($"@channel/delete {deck}");
+			await God($"@channel/delete {spare}");
 			await UninstallAsync("groups", "discord-channels", "discord");
 		}
 	}

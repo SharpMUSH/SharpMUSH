@@ -93,7 +93,7 @@ A lock decides which Discord members see a linked channel. On the game's Discord
 
 A member sees the channel while one of the characters on their linked game account passes the lock. Members who don't pass, and members without a linked account, don't see that the channel exists. The bot needs **Manage Roles**, which Discord calls **Manage Permissions** in a channel's own settings. **Remove lock** shows the channel to everyone again, with the messages posted in the meantime. `help @discord locks` has the details.
 
-The Discord channel bridge package sets the lock for you. When a game channel is for staff only, or has a join or see lock, `+discord/channel <channel>=<Discord channel id>` lets only the players who may join it see its Discord channel, and `+discord/channel <channel>=new` creates one that is hidden from the start. With the Groups: Discord channels package, `+group/discord <group>=new` does that for a group: members see the Discord channel when they join the group, and stop seeing it when they leave.
+The Discord channel bridge package sets the lock for you. When a game channel is for staff only, or has a join or see lock, `+discord/channel <channel>=<Discord channel id>` lets only the players who may join it see its Discord channel, and `+discord/channel <channel>=new` creates one that is hidden from the start. With the Groups: Discord channels package, `+group/discordchannel <group>=<channel>` makes a group's channel and its Discord channel in one step: members see the Discord channel when they join the group, and stop seeing it when they leave.
 
 ### Let the bot create channels
 

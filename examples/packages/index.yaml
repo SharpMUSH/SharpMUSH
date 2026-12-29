@@ -593,7 +593,7 @@ packages:
     name: Groups Discord channels
     package: groups-discord
     version: 1.0.0
-    description: +group/discord gives a group's channel a Discord channel only its members see (requires groups and discord-channels)
+    description: +group/discordchannel makes a group's channel and a Discord channel for it that only its members see (requires groups and discord-channels)
   - path: groups-profile/
     name: "Groups: Characters page"
     package: groups-profile
