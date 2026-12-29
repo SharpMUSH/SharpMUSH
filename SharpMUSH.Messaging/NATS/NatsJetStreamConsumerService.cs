@@ -23,7 +23,7 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 	private readonly IServiceProvider _serviceProvider;
 	private readonly ILogger<NatsJetStreamConsumerService> _logger;
 	private readonly NatsMessagingMetrics? _metrics;
-	private readonly ConcurrentDictionary<string, HandledSequences> _handled = new();
+	private readonly ConcurrentDictionary<string, HandledMessages> _handled = new();
 
 	public NatsJetStreamConsumerService(
 		NatsConsumerRegistry registry,
@@ -130,10 +130,6 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 			},
 			ct);
 
-		// A durable created anew (its stream was deleted and recreated) numbers from 1 again, so what this
-		// process finished under the old one says nothing about the sequences it will see now.
-		_handled.GetOrAdd(reg.DurableName, static _ => new HandledSequences()).BeginIncarnation(consumer.Info.Created);
-
 		_registry.MarkActive(reg.DurableName);
 		_logger.LogInformation("[NATS-CONSUMER] Consumer active — subject: {Subject}, durable: {Durable}",
 			reg.Subject, reg.DurableName);
@@ -192,7 +188,8 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 		if (msg.Metadata is { NumDelivered: > 1 } redelivery)
 			_logger.LogInformation("[NATS-CONSUMER] Delivery {Count} of message {Sequence} on {Subject}",
 				redelivery.NumDelivered, redelivery.Sequence.Stream, reg.Subject);
-		var outcome = await HandleDeliveryAsync(reg, msg.Data, msg.Metadata?.Sequence.Stream,
+		var outcome = await HandleDeliveryAsync(reg, msg.Data,
+			msg.Metadata is { } metadata ? new StoredMessage(metadata.Sequence.Stream, metadata.Timestamp) : null,
 			progress => msg.AckProgressAsync(cancellationToken: progress), ct);
 		// Broker failures belong to the consumer-group recovery boundary, including ACKs. An ACK lost
 		// here leads to a redelivery, which HandleDeliveryAsync recognises as already handled.
@@ -211,19 +208,19 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 	///   <item><see cref="RetryableMessageException"/> is retried in place with doubling backoff, up to
 	///   <see cref="NatsOptions.HandlerMaxAttempts"/> runs, keeping later messages behind it in order;</item>
 	///   <item>any other exception is terminal, because the handler may already have acted;</item>
-	///   <item>a redelivery of a stream sequence this process already finished (its ACK was lost) is
+	///   <item>a redelivery of a message this process already finished (its ACK was lost) is
 	///   acknowledged without running the handler again.</item>
 	/// </list>
 	/// </summary>
 	internal async Task<DeliveryOutcome> HandleDeliveryAsync(NatsConsumerRegistration reg, JsonElement data,
-		ulong? streamSequence, Func<CancellationToken, ValueTask> progress, CancellationToken ct)
+		StoredMessage? stored, Func<CancellationToken, ValueTask> progress, CancellationToken ct)
 	{
-		var handled = _handled.GetOrAdd(reg.DurableName, static _ => new HandledSequences());
-		if (streamSequence is { } seen && handled.Contains(seen))
+		var handled = _handled.GetOrAdd(reg.DurableName, static _ => new HandledMessages());
+		if (stored is { } seen && handled.Contains(seen))
 		{
 			_metrics?.RecordDuplicate(reg.DurableName);
 			_logger.LogInformation("[NATS-CONSUMER] Message {Sequence} on {Subject} was already handled; acknowledging the redelivery.",
-				seen, reg.Subject);
+				seen.Sequence, reg.Subject);
 			return DeliveryOutcome.Duplicate;
 		}
 
@@ -231,7 +228,7 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 		{
 			_metrics?.RecordTerminal(reg.DurableName, "unreadable");
 			_logger.LogWarning("[NATS-CONSUMER] Empty or unreadable payload on subject {Subject}; terminating it.", reg.Subject);
-			return Finish(handled, streamSequence, DeliveryOutcome.Terminated);
+			return Finish(handled, stored, DeliveryOutcome.Terminated);
 		}
 
 		for (var attempt = 1; ; attempt++)
@@ -241,7 +238,7 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 				_logger.LogDebug("[NATS-CONSUMER] Received message on subject {Subject} ({Type})", reg.Subject, reg.MessageType.Name);
 				using var scope = _serviceProvider.CreateScope();
 				await reg.Handler(scope.ServiceProvider, message, ct);
-				return Finish(handled, streamSequence, DeliveryOutcome.Handled);
+				return Finish(handled, stored, DeliveryOutcome.Handled);
 			}
 			catch (RetryableMessageException ex) when (attempt < _options.HandlerMaxAttempts)
 			{
@@ -260,14 +257,14 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 				_metrics?.RecordTerminal(reg.DurableName, reason);
 				_logger.LogError(ex, "[NATS-CONSUMER] Error handling message on subject {Subject} ({Reason}); terminating it.",
 					reg.Subject, reason);
-				return Finish(handled, streamSequence, DeliveryOutcome.Terminated);
+				return Finish(handled, stored, DeliveryOutcome.Terminated);
 			}
 		}
 	}
 
-	private static DeliveryOutcome Finish(HandledSequences handled, ulong? streamSequence, DeliveryOutcome outcome)
+	private static DeliveryOutcome Finish(HandledMessages handled, StoredMessage? stored, DeliveryOutcome outcome)
 	{
-		if (streamSequence is { } seq) handled.Add(seq);
+		if (stored is { } message) handled.Add(message);
 		return outcome;
 	}
 
@@ -286,42 +283,32 @@ public sealed class NatsJetStreamConsumerService : BackgroundService
 	}
 
 	/// <summary>
-	/// The stream sequences one consumer finished most recently, so a redelivery caused by a lost ACK is
+	/// One message as its stream stored it. The sequence alone does not name a message: a stream that was
+	/// recreated, or whose broker lost its newest messages, gives the same numbers out again.
+	/// </summary>
+	internal readonly record struct StoredMessage(ulong Sequence, DateTimeOffset StoredAt);
+
+	/// <summary>
+	/// The messages one consumer finished most recently, so a redelivery caused by a lost ACK is
 	/// recognised. Bounded, and process-local: it covers broker reconnects, not a restart of this process.
 	/// </summary>
-	internal sealed class HandledSequences
+	internal sealed class HandledMessages
 	{
 		private const int Capacity = 4096;
-		private readonly HashSet<ulong> _set = [];
-		private readonly Queue<ulong> _order = new();
-		private DateTimeOffset? _incarnation;
+		private readonly HashSet<StoredMessage> _set = [];
+		private readonly Queue<StoredMessage> _order = new();
 
-		/// <summary>
-		/// Forgets every sequence when <paramref name="created"/>, the consumer's creation time, differs from
-		/// the one these sequences were recorded under.
-		/// </summary>
-		public void BeginIncarnation(DateTimeOffset created)
+		public bool Contains(StoredMessage message)
+		{
+			lock (_set) return _set.Contains(message);
+		}
+
+		public void Add(StoredMessage message)
 		{
 			lock (_set)
 			{
-				if (_incarnation == created) return;
-				_incarnation = created;
-				_set.Clear();
-				_order.Clear();
-			}
-		}
-
-		public bool Contains(ulong seq)
-		{
-			lock (_set) return _set.Contains(seq);
-		}
-
-		public void Add(ulong seq)
-		{
-			lock (_set)
-			{
-				if (!_set.Add(seq)) return;
-				_order.Enqueue(seq);
+				if (!_set.Add(message)) return;
+				_order.Enqueue(message);
 				if (_order.Count > Capacity) _set.Remove(_order.Dequeue());
 			}
 		}
