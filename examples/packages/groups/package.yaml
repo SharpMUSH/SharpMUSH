@@ -1670,7 +1670,7 @@ objects:
       FUN`DISPLAY`TREELINE:
         value: |-
           setqm(tree_shows,u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),
-          tree_members,if(%q<tree_shows>,u(%!/FUN`MEMBER`LIST,%0)))[u(%!/FUN`DISPLAY`TREEROW,u(%!/FUN`DISPLAY`NAME,%0)[if(cand(%q<tree_staff>,not(strmatch(%0,u(%!/FUN`GROUP`KEYOF,u(%!/FUN`GROUP`NAME,%0))))),%b[tone(muted,%0)])][u(%!/FUN`DISPLAY`MARKS,%0,%1)],if(%q<tree_shows>,u(%!/FUN`DISPLAY`HOLDING,%0,%q<tree_members>,1),-),if(%q<tree_shows>,u(%!/FUN`DISPLAY`HOLDING,%0,%q<tree_members>,2),-),if(%q<tree_shows>,u(%!/FUN`DISPLAY`ONLINE,%q<tree_members>),-))]
+          tree_members,if(%q<tree_shows>,u(%!/FUN`MEMBER`LIST,%0)))[u(%!/FUN`DISPLAY`TREEROW,u(%!/FUN`DISPLAY`NAME,%0)[if(cand(%q<tree_staff>,not(strmatch(%0,u(%!/FUN`GROUP`KEYOF,u(%!/FUN`GROUP`NAME,%0))))),%b[tone(muted,%0)])][u(%!/FUN`DISPLAY`MARKS,%0,%1)],if(%q<tree_shows>,u(%!/FUN`DISPLAY`HOLDING,%0,%q<tree_members>,1),-),if(%q<tree_second>,if(%q<tree_shows>,u(%!/FUN`DISPLAY`HOLDING,%0,%q<tree_members>,2),-)),if(%q<tree_shows>,u(%!/FUN`DISPLAY`ONLINE,%q<tree_members>),-))]
         flags: [funsyntax]
       # One line: %0 the name, %1 the leaders, %2 the seconds, %3 how many are online.
       FUN`DISPLAY`TREEROW:
