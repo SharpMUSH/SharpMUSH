@@ -341,7 +341,7 @@ public class WikiBrowseController(
 			}
 			else if ((WikiSections.Cut(localized.MarkdownSource, heading) ?? WikiSections.Cut(page.MarkdownSource, heading)) is { } section)
 			{
-				openings[name] = new WikiOpeningDto(section.Title, $"{address}#{WikiSections.Fragment(heading)}",
+				openings[name] = new WikiOpeningDto(section.Title, $"{address}#{Uri.EscapeDataString(section.Id is { Length: > 0 } id ? id : WikiSections.Anchor(section.Title))}",
 					WikiSections.Opening(section.Markdown));
 			}
 		}

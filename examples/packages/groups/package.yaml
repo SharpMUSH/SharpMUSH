@@ -1880,10 +1880,10 @@ objects:
         value: |-
           setq(online_count,words(setinter(%0,mwho())))[if(%q<online_count>,tone(success,%q<online_count>),0)]/[words(%0)]
         flags: [funsyntax]
-      # %0 a group, %1 a viewer: the group's wiki page, when it has one and the viewer can read it.
+      # %0 a group, %1 a viewer, empty for a visitor to the portal: the group's wiki page, when it has one they can read.
       FUN`GROUP`PAGE:
         value: |-
-          setq(page_name,u(%!/FUN`GROUP`GET,%0,WIKI))[if(cand(strlen(%q<page_name>),strmatch(wikiaccess(before(%q<page_name>,#),read,%1),1)),%q<page_name>)]
+          setq(page_name,u(%!/FUN`GROUP`GET,%0,WIKI))[if(cand(strlen(%q<page_name>),strmatch(wikiaccess(before(%q<page_name>,#),read,if(strlen(%1),%1,#-1)),1)),%q<page_name>)]
         flags: [funsyntax]
       # %0 a group, %1 a viewer: its screen. The labels and values are built as two lists, one entry a line.
       FUN`DISPLAY`GROUP:

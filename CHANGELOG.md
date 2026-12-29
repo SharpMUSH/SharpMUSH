@@ -39,6 +39,7 @@ Two version numbers matter:
 - A group can have a wiki page: `+group/set <group>/wiki=<page>`, or `<page>#<heading>` for one section. `+group <group>`
   and the group's card on the Characters page link to it. A group with no description of its own shows the page
   instead, and its card shows the page's opening paragraph. Only those who can read the page on the wiki see either.
+- `wikiaccess(<page>, <action>, #-1)` answers for a visitor to the web wiki who isn't signed in.
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`
   1.5.0, which its README describes.
 - The Characters page sorts by name, newest or who is online when a package has added a way to arrange it.

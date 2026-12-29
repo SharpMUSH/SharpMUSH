@@ -129,6 +129,9 @@ public class GroupsProfileIntegrationTests
 			await God($"+group/set {fleet}/wiki={fleet} Page");
 			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString())
 				.IsEqualTo($"{fleet} Page");
+			// Not even its name reaches a reader who can't read it.
+			await God($"@wiki/member {fleet} Page=#{leader.DbRef.Number}/lead");
+			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString()).IsEmpty();
 
 			// A private group's members show only to its members and group staff.
 			await God($"+group/set {fleet}/private=yes");
