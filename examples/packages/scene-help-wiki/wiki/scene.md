@@ -6,6 +6,8 @@ permissions you hold; see `+help scene permissions`.
 
 - `+scene` (or `+scene/list`) — the scenes running now
 - `+scene/old` — the finished ones; `+scene/mine` — yours
+- `+scene/with <name>` — the scenes you and they are both in; `+scene/with <name>=<name>` for two
+  other characters
 - `+scene <id>` (or `+event <id>`) — what a scene is, where it is, and who is in it. Its
   title, or the start of it, works as well as its number
 - `+scene/log [<id>]` — read a scene's log, your focused one or any you can see
@@ -51,5 +53,3 @@ also told when a pose in it is edited, or an edit is undone or redone:
 Staff turn this off with `+config scene/announce=no`.
 
 Wizards, and anyone holding the `scene.manage` permission, can do all of these on any scene.
-
-**See also:** [[pot|help:scene.pot]]

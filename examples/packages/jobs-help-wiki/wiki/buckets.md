@@ -49,7 +49,8 @@ Job Admin only:
 - `+bucket/disable <bucket>`: nothing new is filed in it or moved into it. Its jobs stay and are worked as before. `+bucket/enable <bucket>` takes new jobs again.
 - `+bucket/delete <bucket>`: an empty bucket. Its role and permission go with it.
 - `+bucket/delete <bucket>=<other bucket>`: moves its jobs, open and closed, to the other bucket first. A bucket with more jobs than `+config jobs/move-batch` (10 at first) stops taking new ones and moves them that many at a time; it is deleted, and you are told, once the last has moved.
-- `+bucket/lock <bucket>/file=<lock>`, `/work=<lock>` and `/audit=<lock>`: who may file, who works it, and whose jobs it approves at once when `audit` is on. They are ordinary locks.
+- `+bucket/lock <bucket>/file=<lock>`, `/work=<lock>` and `/audit=<lock>`: who may file, who works it, and whose jobs it approves at once when `audit` is on. They are ordinary locks. `+bucket/unlock <bucket>/<lock>` clears the file or audit lock; a bucket always has a work lock.
+- `+bucket/grant <bucket>=<player>`: gives them the bucket's role, so they work its jobs. `+bucket/revoke <bucket>=<player>` takes it back.
 
 The bucket `+request` files in can be neither disabled nor deleted. Renaming it keeps `+request` filing there. `+config jobs/default-bucket` points `+request` at another bucket, and `+config jobs` lists the buckets `+bug`, `+typo`, `+pitch`, `+apply` and gallery reports file in.
 

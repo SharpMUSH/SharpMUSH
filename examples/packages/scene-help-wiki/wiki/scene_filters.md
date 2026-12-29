@@ -9,6 +9,7 @@ returns what is shown instead; the next one gets that.
 - `scene/pose-rule` — the right side of the line under a pose, plain text. `%1` is the scene, `%2` the pose
 - `scene/detail-show` — a scene's value for a detail, wherever it is shown. `%1` the scene, `%2` the detail
 - `scene/join` — what a player is told when they join. `%1` is the scene, `%2` the player
+- `scene/summary` — the line the room is told for `+summary`. `%1` is the player, `%2` the summary
 - `scene/help` — the command list `+scene/help` shows
 
 A contribution runs as the object it is on, with `%#` the player reading. `@package/slot

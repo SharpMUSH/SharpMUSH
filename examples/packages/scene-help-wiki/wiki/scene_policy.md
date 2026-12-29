@@ -12,4 +12,5 @@ The owner, GMs and players in the scene take a seat each; observers and invited 
 joined do not. Joining uses an invitation, and only when a seat is free. A player who leaves and comes
 back keeps their role and seat.
 
-Scene cards and lists show the policy and the limit.
+A scene's card shows its policy and its limit. In a list, a scene that has not ended shows
+`[invite]` or its limit, such as `[cap 5]`, beside its title. A scene anyone may join shows neither.

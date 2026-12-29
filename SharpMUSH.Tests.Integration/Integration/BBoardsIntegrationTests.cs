@@ -429,6 +429,37 @@ public partial class BBoardsIntegrationTests
 	}
 
 	[Test]
+	public async Task OtherNamesOfBoardCommandsDoTheSameWork()
+	{
+		var admin = await Player("BbNamA", "bboard-admin");
+		var mira = await Player("BbNamM");
+		var name = TestIsolationHelpers.GenerateUniqueName("BbNamed");
+		var renamed = TestIsolationHelpers.GenerateUniqueName("BbRenamed");
+
+		await Assert.That(await As(admin, $"+bbcreate {name}")).Contains("Made board");
+		await Assert.That(await As(admin, $"+bbrename {name}")).Contains("+bbrename <board>=<new name>.");
+		await Assert.That(await As(mira, $"+bbrename {name}={renamed}")).DoesNotContain("is now called");
+		await Assert.That(await As(admin, $"+bbrename {name}={renamed}")).Contains($"is now called {renamed}.");
+		await Assert.That(await As(admin, $"+bbexamine {renamed}")).Contains("Moderate");
+		await Assert.That(await As(mira, "+bbs")).Contains(renamed);
+
+		await Assert.That(await As(admin, $"+bblock {renamed}/PostLock=#false")).Contains("post lock set.");
+		await Assert.That(await As(mira, $"+bbpost {renamed}/Nope=No.")).DoesNotContain("Posted");
+		await Assert.That(await As(mira, $"+bbunlock {renamed}/PostLock")).DoesNotContain("cleared");
+		await Assert.That(await As(admin, $"+bbunlock {renamed}/PostLock")).Contains("post lock cleared");
+		await Assert.That(await As(mira, $"+bbposts {renamed}/Yes=Allowed now.")).Contains("Posted");
+		await Assert.That(await As(admin, $"+bbpins {renamed}")).Contains("No pinned posts.");
+		await Assert.That(await As(admin, $"+bblocks {renamed}/AdminLock=#{mira.DbRef.Number}")).Contains("moderate lock set.");
+		await Assert.That(await As(admin, $"+bblock {renamed}=#true")).Contains("read lock set.");
+		await Assert.That(await As(admin, $"+bbunlock {renamed}")).Contains("read lock cleared");
+
+		await Assert.That(await As(admin, $"+bbdelete {renamed}")).Contains("+bbdelete").And.Contains("holds 1 post.");
+		await Assert.That(await As(admin, $"+bbdelete {renamed}=Bb*")).Contains("Nothing was removed.");
+		await Assert.That(await As(mira, $"+bbdelete {renamed}={renamed}")).DoesNotContain("Removed");
+		await Assert.That(await As(admin, $"+bbdelete {renamed}={renamed}")).Contains($"{renamed} and its 1 post.");
+	}
+
+	[Test]
 	public async Task LocksDecideWhoReadsPostsAndModerates()
 	{
 		var admin = await Player("BbLckA", "bboard-admin");

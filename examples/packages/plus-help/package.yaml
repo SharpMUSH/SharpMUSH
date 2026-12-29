@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.11.0
+version: 1.12.0
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -37,7 +37,7 @@ slots:
     description: "A source of +help topics. The contribution is SRC`<NAME>: <NAME> names the source, and the attribute's value is the object carrying its HELP tree."
   - name: pages
     kind: exclusive
-    since: 1.11.0
+    since: 1.12.0
     object: librarian
     attribute: SLOT`PAGES
     description: >-
@@ -45,7 +45,7 @@ slots:
       pages. list: the pages of the sources %1, only those at the path %2 when it is given, each as
       <source>:wiki:HELP`<PATH>, or <source>:locked:HELP`<PATH> when the reader may not read it. text: the Markdown of
       the record %1. page: the wiki page of the record %1. A page replaces the source's own topic of the same path.
-      +help/write, /delete, /restrict and /unrestrict are left to the package that fills this slot while game is read
+      +help/write, /add, /rename, /delete, /restrict and /unrestrict are left to the package that fills this slot while game is read
       from pages.
 
 objects:
@@ -718,7 +718,7 @@ objects:
       # last switch of digits: +help/list/2, and +help/2 <topic> for a topic several match.
       CMD`SWITCH:
         value: |-
-          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u(%!/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @break cand(strlen(%q<cmd_page>),not(strlen(%q<cmd_typed>)))={@assert u(%!/FUN`IS`PAGE,%q<cmd_page>)=@pemit %#=notice(HELP,Usage: +help%[/<page>%] <topic>,warn); @include/args %!/INC`DO`SHOW=query,%q<cmd_rest>,page,%q<cmd_page>}; @assert strlen(%q<cmd_switch>)=@include %!/INC`DISPLAY`BADSWITCH; @assert cor(not(strlen(%q<cmd_page>)),u(%!/FUN`IS`PAGED,%q<cmd_switch>))=@include %!/INC`DISPLAY`WARN=+help/%q<cmd_switch> takes no page number.; @assert u(%!/FUN`IS`PAGE,setr(cmd_page,strfirstof(%q<cmd_page>,1)))=@include %!/INC`DISPLAY`USAGE; @break cand(member(write delete restrict unrestrict,%q<cmd_switch>),u(%!/FUN`PAGES,on,game)); @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
+          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u(%!/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @break cand(strlen(%q<cmd_page>),not(strlen(%q<cmd_typed>)))={@assert u(%!/FUN`IS`PAGE,%q<cmd_page>)=@pemit %#=notice(HELP,Usage: +help%[/<page>%] <topic>,warn); @include/args %!/INC`DO`SHOW=query,%q<cmd_rest>,page,%q<cmd_page>}; @assert strlen(%q<cmd_switch>)=@include %!/INC`DISPLAY`BADSWITCH; @assert cor(not(strlen(%q<cmd_page>)),u(%!/FUN`IS`PAGED,%q<cmd_switch>))=@include %!/INC`DISPLAY`WARN=+help/%q<cmd_switch> takes no page number.; @assert u(%!/FUN`IS`PAGE,setr(cmd_page,strfirstof(%q<cmd_page>,1)))=@include %!/INC`DISPLAY`USAGE; @break cand(member(write add rename delete restrict unrestrict,%q<cmd_switch>),u(%!/FUN`PAGES,on,game)); @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
         flags: [regexp, cmdsyntax]
       # %0 the switches as typed, %1 what followed them: sets cmd_typed (the switches without the page),
       # cmd_rest, cmd_page (the page they end with, or nothing) and cmd_switch (the switch they name).
@@ -734,7 +734,7 @@ objects:
       # %0 the reader, optional — the switches, the staff ones too when %0 is staff or not given
       FUN`GET`SWITCHES:
         value: |-
-          list search sources[if(cor(not(strlen(%0)),orflags(%0,Wr)),%bwrite delete restrict unrestrict source unsource)]
+          list search sources[if(cor(not(strlen(%0)),orflags(%0,Wr)),%bwrite add rename delete restrict unrestrict source unsource)]
         flags: [funsyntax]
       # %0 a switch as typed — the one it names, whole or by a beginning no other switch has, or nothing
       # · %1 the switches to choose from, optional: this object's own when not given. wiki-reader passes
@@ -746,7 +746,7 @@ objects:
       # %0 a switch — how it is typed, after +help/
       FUN`GET`USAGE:
         value: |-
-          switch(%0,list,list\[/<page>\] \[<source>\],search,search\[/<page>\] <text>,sources,sources,write,write <topic>=<text>,delete,delete <topic>,restrict,restrict <topic>=<lock>,unrestrict,unrestrict <topic>,source,source <name>=<object>,unsource,unsource <name>)
+          switch(%0,list,list\[/<page>\] \[<source>\],search,search\[/<page>\] <text>,sources,sources,write,write <topic>=<text>,add,add <topic>=<text>,rename,rename <topic>=<new name>,delete,delete <topic>,restrict,restrict <topic>=<lock>,unrestrict,unrestrict <topic>,source,source <name>=<object>,unsource,unsource <name>)
         flags: [funsyntax]
       # %0 a switch — whether what it lists comes in pages
       FUN`IS`PAGED:
@@ -786,6 +786,18 @@ objects:
       INC`SWITCH`WRITE:
         value: |-
           @include %!/INC`IS`STAFF; @assert cand(strmatch(%q<cmd_rest>,*=*),strlen(trim(before(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; think setq(topic,ucstr(trim(before(%q<cmd_rest>,=)))); @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(setr(topic_body,after(%q<cmd_rest>,=)))=@include %!/INC`DISPLAY`WARN=A topic needs a body. Use +help/delete to remove one.; think attrib_set(%q<topic_object>/%q<topic_attribute>,%q<topic_body>); @pemit %#=notice(HELP,Wrote game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
+        flags: [cmdsyntax]
+      # +help/add is +help/write.
+      INC`SWITCH`ADD:
+        value: |-
+          @include %!/INC`SWITCH`WRITE
+        flags: [cmdsyntax]
+      # A topic's text, SEE line and lock move together, over whatever a deleted topic left at the new name.
+      # Its subtopics keep their names, so the old name keeps the lock while it has any.
+      # %q<cmd_rest> — <topic>=<new name>.
+      INC`SWITCH`RENAME:
+        value: |-
+          @include %!/INC`IS`STAFF; @assert cand(strlen(trim(before(%q<cmd_rest>,=))),strlen(trim(after(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(before(%q<cmd_rest>,=))); think setq(rename_from,after(%q<topic_attribute>,`)); @assert strlen(get(%q<topic_object>/HELP`%q<rename_from>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(after(%q<cmd_rest>,=))); think setq(rename_to,after(%q<topic_attribute>,`)); @assert not(strlen(get(%q<topic_object>/HELP`%q<rename_to>)))=@include %!/INC`DISPLAY`WARN=There is a game topic by that name already.; @assert not(cand(strlen(get(%q<topic_object>/LOCK`%q<rename_to>)),words(lattr(%q<topic_object>/HELP`%q<rename_to>`**))))=@include %!/INC`DISPLAY`WARN=That name has a lock that its subtopics use. +help/unrestrict takes the lock off.; @dolist/inline HELP SEE LOCK={think if(strlen(get(%q<topic_object>/##`%q<rename_from>)),attrib_set(%q<topic_object>/##`%q<rename_to>,get(%q<topic_object>/##`%q<rename_from>)),if(hasattr(%q<topic_object>/##`%q<rename_to>),attrib_set(%q<topic_object>/##`%q<rename_to>)))[if(cand(hasattr(%q<topic_object>/##`%q<rename_from>),not(cand(strmatch(##,LOCK),words(lattr(%q<topic_object>/HELP`%q<rename_from>`**))))),attrib_set(%q<topic_object>/##`%q<rename_from>))]}; @pemit %#=notice(HELP,game/[lcstr(edit(%q<rename_from>,`,%b))] is now game/[lcstr(edit(%q<rename_to>,`,%b))].,ok)
         flags: [cmdsyntax]
       # %q<cmd_rest> — <topic>.
       INC`SWITCH`DELETE:
@@ -905,6 +917,8 @@ objects:
           Staff write this game's own topics in-game, rather than by editing a file:
 
           - `+help/write <topic>=<text>` — create or replace a topic
+          - `+help/add <topic>=<text>` — the same as `/write`
+          - `+help/rename <topic>=<new name>` — change its name; its subtopics keep theirs
           - `+help/delete <topic>` — remove one
           - `+help/restrict <topic>=<lock>` — show it, and its subtopics, only to those passing the lock
           - `+help/unrestrict <topic>` — take its own lock off; a lock above it still applies

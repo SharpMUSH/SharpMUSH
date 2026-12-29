@@ -20,7 +20,7 @@
 <div class="char-page">
     <PageHeader Title="@Loc["Characters"]" Description="@HeaderDescription">
         <Search>
-            <PageSearch Id="character-search" Placeholder="@Loc["SearchCharacters"]" @bind-Value="_search" />
+            <PageSearch Id="character-search" Placeholder="@Loc["SearchCharacters"]" @bind-Value="_search" @bind-Value:after="StartAtTheTop" />
         </Search>
     </PageHeader>
 
@@ -138,21 +138,30 @@
         }
         else
         {
-            @foreach (var section in CharacterArrangement.Characters(Filtered, OnlyCard, IsOnline, Order))
+            var found = Filtered;
+            var left = _drawn;
+            @foreach (var section in CharacterArrangement.Characters(found, OnlyCard, IsOnline, Order))
             {
+                if (left <= 0) break;
+                var tiles = section.Items.Take(left);
+                left -= section.Items.Count;
                 <section class="char-section" @key="section.Heading">
                     @if (section.Heading.Length > 0)
                     {
                         <h2 class="char-heading">@section.Heading <span class="char-heading-count">@section.Items.Count</span></h2>
                     }
                     <div class="char-grid">
-                        @foreach (var ch in section.Items)
+                        @foreach (var ch in tiles)
                         {
                             <PortraitTile @key="ch.Objid" Name="@ch.Name" ImageUrl="@ch.Image" Alt="@ch.Name" Label="@ch.Name" Height="120"
                                           Highlight="@IsOnline(ch)" Href="@($"/character/{Uri.EscapeDataString(ch.Name)}")" />
                         }
                     </div>
                 </section>
+            }
+            @if (found.Count > _drawn)
+            {
+                <MoreAsSeen @key="_drawn" More="@(() => _drawn += TilesAtATime)" />
             }
         }
     }
@@ -161,6 +170,10 @@
 @code {
     private const string AllKey = "";
     private const string UncategorisedKey = "\u0000";
+    /// <summary>How many characters are drawn at first, and how many more each time the end of the list comes into view.</summary>
+    private const int TilesAtATime = 300;
+
+    private int _drawn = TilesAtATime;
 
     private IReadOnlyList<CharacterSummary> _all = [];
     /// <summary>Who is connected, by objid: two characters may share a display name, never an objid.</summary>
@@ -323,8 +336,13 @@
 
     private bool IsOnline(CharacterSummary character) => _onlineObjids.Contains(character.Objid);
 
-    private void SelectCategory(string key) =>
+    private void SelectCategory(string key)
+    {
         _selectedCategory = key == AllKey ? null : key == UncategorisedKey ? string.Empty : key;
+        StartAtTheTop();
+    }
+
+    private void StartAtTheTop() => _drawn = TilesAtATime;
 
     private void ShowBy(string key) =>
         Nav.NavigateTo((_address with { By = key == AllKey ? null : key, Sort = null, Search = _search }).Href);
@@ -372,6 +390,7 @@
     {
         _address = CharactersAddress.Parse(new Uri(Nav.Uri).Query);
         _search = _address.Search;
+        StartAtTheTop();
     }
 
     public void Dispose()

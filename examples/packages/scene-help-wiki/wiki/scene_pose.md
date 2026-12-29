@@ -33,6 +33,8 @@ portal's scene page can show only the poses with one. The pose's author or the s
   gives you two rounds of the room (twice the size of the cast)
 - `+scene/recall <id>=<n>` — the same for any scene you can see
 - `+scene/log [<id>]` — the whole log
+- `+scene/last` — everyone's last pose in your scene, or in the one running in the room, oldest first.
+  `+scene/last <name>` shows only that character's
 
 Each pose is introduced by a rule naming who posed it and its number, which is the `<pose>` the
 commands above take, and closed by a rule naming its scene and marks. Each line is drawn as its type draws it, so an out-of-character line starts with

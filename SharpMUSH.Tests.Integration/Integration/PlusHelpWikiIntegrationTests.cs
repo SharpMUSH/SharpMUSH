@@ -172,6 +172,11 @@ public class PlusHelpWikiIntegrationTests
 			await Assert.That(await As(staff, $"+help/wri {topic}=Second version.")).IsEqualTo($"[HELP] Done: Wrote game/{topic} on the wiki page {page}.");
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("Second version.").And.DoesNotContain("Be kind");
 
+			await Assert.That(await As(staff, $"+help/add {topic}=Third version.")).IsEqualTo($"[HELP] Done: Wrote game/{topic} on the wiki page {page}.");
+			await As(staff, $"+help/write {topic}=Second version.");
+			await Assert.That(await As(staff, $"+help/rename {topic}={topic} two")).Contains("A wiki page keeps its name.");
+			await Assert.That(await As(ann, $"+help {topic}")).Contains("Second version.");
+
 			await Assert.That(await As(staff, $"+help/restrict {topic}=flag^wizard")).Contains("On the wiki a topic asks for a permission");
 			await Assert.That(await As(staff, $"+help/restrict {topic}=perm^no.such")).Contains("There is no permission called no.such");
 			await Assert.That(await As(staff, $"+help/restrict {topic}=perm^wiki.admin"))
@@ -209,6 +214,10 @@ public class PlusHelpWikiIntegrationTests
 			await Assert.That(await As(staff, $"+help {topic}")).Contains("Kept in the game.");
 			await Assert.That(await As(staff, $"+help/restrict {topic}=flag^wizard")).Contains($"game/{topic} is now shown only to: flag^wizard");
 			await Assert.That(await As(staff, $"+help/unrestrict {topic}")).Contains("Done:");
+
+			await Assert.That(await As(staff, $"+help/rename {topic}={topic} two")).Contains($"is now game/{topic} two");
+			await Assert.That(await As(staff, $"+help {topic} two")).Contains("Kept in the game.");
+			await Assert.That(await As(staff, $"+help/rename {topic} two={topic}")).Contains($"is now game/{topic}.");
 
 			await As(staff, $"+help/write {topic}=Kept on the wiki.");
 			await Assert.That(await As(staff, $"+help {topic}")).Contains("Kept on the wiki.").And.DoesNotContain("Kept in the game.");

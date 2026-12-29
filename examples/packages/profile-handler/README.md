@@ -43,15 +43,38 @@ If you redefine `` FUN`PROFILE`CHARACTERCATEGORY `` or a visibility rule:
 
 ### Kept lists
 
-On top of the kept rows, each list route keeps its whole answer for
-`` DATA`PROFILE`CACHEWINDOW `` seconds (30) in `` CACHE`PROFILE`CHARACTERS `` or
-`` CACHE`PROFILE`ONLINE `` on the handler, through `cache()` (`help cache()`).
-Within that window a rename, a role, an image made private, a login or logout,
-or a player turning DARK can show late.
-Set the window to 0 to build the list on every request, or clear the
-attribute to rebuild it once. A list longer than `max_attribute_value_length`
-(about 650 players at the default 65536) cannot be stored, so it is built on
-every request from the kept rows.
+The finished answer of each list route is kept in the server's memory for
+`` DATA`PROFILE`CACHEWINDOW `` seconds (30), with `@respond/cache`
+(`help @respond cache`), and given to everyone who asks. A rename, a role, an
+image made private, a login or logout, or a player turning DARK can show that
+much later. With 0, each request builds its list.
+
+### Large games
+
+One queue entry cannot build a row for each of thousands of players: it runs
+out of function calls or time, and everyone's commands wait for it. A game with
+more than `` DATA`PROFILE`PARTSFROM `` players (500) has its directory built in
+parts of `` DATA`PROFILE`PARTSIZE `` players (100), one queue entry each, so
+commands run in between.
+
+- The finished list is kept in `` CACHE`PROFILE`CHARACTERS `` on the handler,
+  also across a restart. `GET /http/characters` answers it while the next one is
+  built.
+- A request starts the next build once the list is older than the window, or
+  than ten times as long as it took to build if that is longer. Building it for
+  10,000 players took 6 to 10 seconds on a test machine, so a list that people
+  keep opening is built again every minute or two.
+- Before the first list is finished, and when the last one is more than an hour
+  old, the route answers `503` with `Retry-After: 2`. The portal waits and asks
+  again.
+- 10,000 players without pictures take about 1 MB. That needs the handler to be
+  owned by a wizard, whose attributes may hold
+  `max_wizard_attribute_value_length` bytes (2 MB by default).
+- If a row is an error, or the list is too long to keep, the error is in
+  `` CACHE`PROFILE`ERROR ``. The last list is still answered for up to an hour;
+  after that the route answers `500` with the error.
+- Above 5,000 players the rows are built without `memo()`, which does not hold
+  that many at its default size.
 
 ## Images and colour (1.5)
 

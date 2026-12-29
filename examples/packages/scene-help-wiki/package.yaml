@@ -42,10 +42,6 @@ wiki:
     title: "Scene System"
     categories: [plus_help]
     file: wiki/plus_help_scene.md
-  - page: "help:scene.pot"
-    title: "Pot"
-    categories: [plus_help, plus_help_scene]
-    file: wiki/pot.md
   - page: "help:scene.scene"
     title: "Scene"
     categories: [plus_help, plus_help_scene]
@@ -98,3 +94,8 @@ wiki:
     title: "Scene types"
     categories: [plus_help, plus_help_scene]
     file: wiki/scene_types.md
+  - page: "help:scene.summary"
+    title: "Summary"
+    categories: [plus_help, plus_help_scene]
+    file: wiki/summary.md
+  # Built in only: pot. Its text runs softcode.

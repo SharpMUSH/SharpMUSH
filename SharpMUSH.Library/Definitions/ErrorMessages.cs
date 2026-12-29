@@ -74,7 +74,7 @@ public static partial class ErrorMessages
 		public const string AttrSetPermissions = "#-1 NO PERMISSION TO SET ATTRIBUTE";
 		/// <summary>PennMUSH <c>do_set_atr</c> on <c>AE_BADNAME</c>.</summary>
 		public const string AttrBadName = "That's not a good name for an attribute.";
-		/// <summary>A value longer than <c>max_attribute_value_length</c> bytes.</summary>
+		/// <summary>A value longer than <c>max_attribute_value_length</c> bytes, or <c>max_wizard_attribute_value_length</c> on a wizard's object.</summary>
 		public const string AttrValueTooLong = "#-1 ATTRIBUTE VALUE TOO LONG";
 		/// <summary>A new attribute that would take its object past <c>max_attrs_per_obj</c>.</summary>
 		public const string TooManyAttributes = "#-1 TOO MANY ATTRIBUTES";
@@ -378,6 +378,7 @@ public static partial class ErrorMessages
 		public const string InvalidLockType = "#-1 INVALID LOCK TYPE";
 		public const string InvalidNumber = "#-1 INVALID NUMBER";
 		public const string InvalidOption = "#-1 INVALID OPTION";
+		public const string NamesOptionNeedsPlayers = "#-1 THE NAMES OPTION NEEDS A LIST OF PLAYERS";
 		public const string InvalidPath = "#-1 INVALID PATH";
 		public const string InvalidPattern = "#-1 INVALID PATTERN";
 		public const string InvalidQregPairs = "#-1 INVALID QREG PAIRS";

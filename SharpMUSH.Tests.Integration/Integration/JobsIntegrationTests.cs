@@ -343,6 +343,96 @@ public class JobsIntegrationTests
 	}
 
 	[Test]
+	public async Task OtherNamesOfSwitchesDoTheSameWork()
+	{
+		await SharedInstallAsync();
+		var filer = await Player("JobsNamF");
+		var other = await Player("JobsNamO", "job-admin");
+		var staff = await Player("JobsNamS", "job-admin");
+		var title = TestIsolationHelpers.GenerateUniqueName("Lamp");
+		var n = await FiledJob(await As(filer, $"+request {title}=It is broken."));
+
+		await Assert.That(await As(staff, $"+ticket/staffcomment {n}=Ask the owner.")).Contains($"You added a staff note to job {n}.");
+		await Assert.That(await As(filer, $"+job {n}")).DoesNotContain("Ask the owner.");
+		foreach (var list in new[] { "+tickets/pending", "+ticket/bucket Requests", "+ticket/bucketall Requests", "+ticket/buckets Requests" })
+		{
+			await Assert.That(await As(staff, list)).Contains(title).Because(list);
+		}
+
+		await Assert.That(await As(staff, $"+ticket/bucket {n}")).Contains($"<#>=<bucket>");
+		await Assert.That(await As(staff, "+ticket/bucket Nowhere")).Contains("There is no bucket called Nowhere.");
+
+		await As(staff, $"+job/assign {n}={staff.Name} {other.Name} +helper");
+		await Assert.That(await As(filer, $"+job/unassign {n}={other.Name}")).Contains("Only staff who work");
+		await Assert.That(await As(staff, $"+job/unassign {n}")).Contains($"+job/unassign {n}=<players and +roles>");
+		await Assert.That(await As(staff, $"+job/unassign {n}={filer.Name}")).Contains($"{filer.Name} doesn't handle job {n}.");
+		await Assert.That(await As(staff, $"+job/unassign {n}={other.Name} +helper")).Contains($"Job {n} is handled by {staff.Name}.");
+		await Assert.That(await God($"think [job({n},handlers)]")).IsEqualTo(await Objid(staff));
+
+		foreach (var (typed, seconds) in new[] { ("8d 5h", 709200), ("+1w 2d", 777600), ("3d", 259200), ("+12h", 43200) })
+		{
+			await As(staff, $"+job/due {n}={typed}");
+			var due = long.Parse(await God($"think [sub(job({n},due),secs())]"));
+			await Assert.That(Math.Abs(due - seconds)).IsLessThan(60).Because(typed);
+		}
+
+		await Assert.That(await As(staff, $"+job/due {n}=soonish")).Contains("I can't read soonish as a date.");
+		var kept = await God($"think [job({n},due)]");
+		await Assert.That(await As(staff, $"+job/due {n}=200000000000000m1h")).Contains("as a date.");
+		await Assert.That(await God($"think [job({n},due)]")).IsEqualTo(kept);
+
+		await As(staff, $"+job/complete {n}=Mended.");
+		await Assert.That(await As(staff, "+tickets/finished")).Contains(title);
+		await Assert.That(await As(staff, "+ticket/bucketfinished Requests")).Contains(title);
+		await Assert.That(await As(staff, "+job/buck Requests")).Contains("Open jobs in Requests")
+			.Because("the longer names leave the short form of /bucket alone");
+	}
+
+	[Test]
+	public async Task ABucketIsDescribedLockedAndGivenByName()
+	{
+		await FreshInstallAsync();
+		var player = await Player("JobsBktP");
+		var staff = await Player("JobsBktS", "job-admin");
+
+		await Assert.That(await As(staff, "+bucket/describe Building=Rooms and exits.")).Contains("Building description is Rooms and exits.");
+		await Assert.That(await As(staff, "+bucket/describe Building")).Contains("+bucket/describe <bucket>=<text>");
+		foreach (var word in new[] { "option", "options" })
+		{
+			await Assert.That(await As(staff, $"+bucket/{word} Building/turnaround=3")).Contains("turnaround is 3").Because(word);
+		}
+
+		await Assert.That(await As(staff, "+buckets/options Building/turnaround=3")).Contains("Building turnaround is 3");
+
+		await Assert.That(await As(player, $"+bucket/grant Building={player.Name}")).Contains("Only a Job Admin can do that.");
+		await Assert.That(await As(staff, "+bucket/grant Building")).Contains("+bucket/grant <bucket>=<player>");
+		await Assert.That(await As(staff, $"+bucket/grant Nowhere={player.Name}")).Contains("There is no bucket called Nowhere.");
+		var before = Notifications.CountFor(player.DbRef);
+		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains($"{player.Name} works the jobs in Building now.");
+		await Assert.That(string.Join("\n", Notifications.For(player.DbRef).Skip(before))).Contains("You work the jobs in Building now.");
+		await Assert.That(await God($"think hasrole(#{player.DbRef.Number},job-admin-building)")).IsEqualTo("1");
+		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains($"{player.Name} holds the role job-admin-building already.");
+		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains($"{player.Name} no longer works the jobs in Building.");
+		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains("doesn't hold the role job-admin-building.");
+
+		var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+		var account = (await accounts.CreateAccountAsync(TestIsolationHelpers.GenerateUniqueName("JobsAcc"), null, "Password123!")).Expect<SharpAccount>();
+		await accounts.LinkCharacterAsync(account.Id!, player.DbRef);
+		await God($"@role/assign/account #{player.DbRef.Number}=job-admin-building");
+		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains($"holds job-admin-building through their account. @role/unassign/account *{player.Name}=job-admin-building takes it away.");
+		await God($"@role/unassign/account *{player.Name}=job-admin-building");
+		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains("doesn't hold the role job-admin-building.");
+
+		await As(staff, $"+bucket/lock Building/AdminLock==#{staff.DbRef.Number}");
+		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains("but the work lock of Building still keeps them out.");
+		await Assert.That(await As(staff, "+bucket/lock Building/PostLock=#false")).Contains("Building file lock: #FALSE");
+		await Assert.That(await As(player, "+request Building/Shed=Please.")).Contains("Permission denied.");
+		await Assert.That(await As(staff, "+bucket/unlock Building/PostLock")).Contains("Building file lock:");
+		await Assert.That(await As(player, "+request Building/Shed=Please.")).Contains("Filed job");
+		await Assert.That(await As(staff, "+bucket/unlock Building/AdminLock")).Contains("Someone has to work Building");
+	}
+
+	[Test]
 	public async Task HelpersAreNamedAsTheTyperMeansThemAndCanBeRemoved()
 	{
 		await SharedInstallAsync();

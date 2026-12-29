@@ -19,7 +19,7 @@ requires_server: ">=1.3.1"
 # through a global function, helppages(), which answers nobody else.
 depends:
   - package: plus-help
-    version: ">=1.11"
+    version: ">=1.12"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
@@ -148,12 +148,12 @@ objects:
           page_topic,if(strmatch(%q<page_source>,game),%q<page_slug>,after(%q<page_slug>,.)))[if(member(%q<ask_on>,%q<page_source>),%q<page_source>:[if(wikiaccess(%0,read,%#),wiki,locked)]:HELP`[ucstr(edit(%q<page_topic>,_,`))])]
         flags: [funsyntax]
 
-      # ---- +help/write, /delete, /restrict and /unrestrict ---------------------
-      # The librarian leaves these four alone while the game's topics are on the wiki, and answers them otherwise.
+      # ---- +help/write, /add, /rename, /delete, /restrict and /unrestrict ------
+      # The librarian leaves these alone while the game's topics are on the wiki, and answers them otherwise.
       # Its own parser reads the switch, so a shortened one means the same to both.
       CMD`SWITCH:
         value: |-
-          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u({{plus-help/librarian}}/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @assert cand(member(write delete restrict unrestrict,%q<cmd_switch>),not(strlen(%q<cmd_page>)),u(%!/FUN`ASK`ON,game)); @assert permission(%#,wiki.admin)=@include %!/INC`DISPLAY`SAY=Permission denied. Changing +help topics on the wiki needs wiki.admin.,error; @include %!/INC`READ`TOPIC; @assert strlen(%q<help_page>); @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
+          $(?s)^\+help/(?<sw>[^\s=]*)(?<rest>.*)$:think u({{plus-help/librarian}}/FUN`COMMAND`PARSE,r(sw,args),r(rest,args)); @assert cand(member(write add rename delete restrict unrestrict,%q<cmd_switch>),not(strlen(%q<cmd_page>)),u(%!/FUN`ASK`ON,game)); @assert permission(%#,wiki.admin)=@include %!/INC`DISPLAY`SAY=Permission denied. Changing +help topics on the wiki needs wiki.admin.,error; @include %!/INC`READ`TOPIC; @assert strlen(%q<help_page>); @include %!/INC`SWITCH`[ucstr(%q<cmd_switch>)]
         flags: [regexp, cmdsyntax]
       # %0 the message · %1 ok, warn or error
       INC`DISPLAY`SAY:
@@ -164,11 +164,11 @@ objects:
         value: |-
           @pemit %#=notice(HELP,Usage: +help/[u({{plus-help/librarian}}/FUN`GET`USAGE,%q<cmd_switch>)],warn)
         flags: [cmdsyntax]
-      # Reads %q<cmd_rest> as <topic>, or <topic>=<value> for /write and /restrict. Leaves %q<help_topic>, %q<help_value>
+      # Reads %q<cmd_rest> as <topic>, or <topic>=<value> for /write, /add, /rename and /restrict. Leaves %q<help_topic>, %q<help_value>
       # and %q<help_page>, which is empty when something was wrong and the player has been told.
       INC`READ`TOPIC:
         value: |-
-          think setqm(help_page,,help_pair,member(write restrict,%q<cmd_switch>),help_topic,lcstr(trim(squish(if(%q<help_pair>,before(%q<cmd_rest>,=),%q<cmd_rest>)))),help_value,if(%q<help_pair>,after(%q<cmd_rest>,=))); @assert cand(strlen(%q<help_topic>),cor(not(%q<help_pair>),strlen(trim(%q<help_value>))))=@include %!/INC`DISPLAY`USAGE; @assert cand(regmatch(%q<help_topic>,^\[^*?/#:\]+$),valid(attrname,HELP`[ucstr(edit(%q<help_topic>,%b,`))]))=@include %!/INC`DISPLAY`SAY=A topic name is words of letters%, digits and _ . -,warn; think setq(help_page,help:[edit(%q<help_topic>,%b,_)])
+          think setqm(help_page,,help_pair,member(write add rename restrict,%q<cmd_switch>),help_topic,lcstr(trim(squish(if(%q<help_pair>,before(%q<cmd_rest>,=),%q<cmd_rest>)))),help_value,if(%q<help_pair>,after(%q<cmd_rest>,=))); @assert cand(strlen(%q<help_topic>),cor(not(%q<help_pair>),strlen(trim(%q<help_value>))))=@include %!/INC`DISPLAY`USAGE; @assert cand(regmatch(%q<help_topic>,^\[^*?/#:\]+$),valid(attrname,HELP`[ucstr(edit(%q<help_topic>,%b,`))]))=@include %!/INC`DISPLAY`SAY=A topic name is words of letters%, digits and _ . -,warn; think setq(help_page,help:[edit(%q<help_topic>,%b,_)])
         flags: [cmdsyntax]
       # %<command> a wiki command, already escaped, run as the player. God, who can't be forced, has it run here.
       INC`RUN:
@@ -178,6 +178,16 @@ objects:
       INC`SWITCH`WRITE:
         value: |-
           think setq(page_before,wiki(%q<help_page>,revision)); @assert cor(strmatch(%q<page_before>,#-*),u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki has a page %q<help_page> that is not a +help file. Choose another name%, or file that page in the category plus_help.,warn; @include/nobreak/args %!/INC`RUN=command,if(strmatch(%q<page_before>,#-*),@wiki/create/quiet Help:[escape(capstr(%q<help_topic>))],@wiki/edit/quiet %q<help_page>)=[escape(%q<help_value>)]; @if cand(strmatch(%q<page_before>,#-*),not(strmatch(wiki(%q<help_page>,revision),#-*)))={@include/nobreak/args %!/INC`RUN=command,@wiki/category/quiet %q<help_page>=plus_help}; @assert cand(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),cor(not(strmatch(wiki(%q<help_page>,revision),%q<page_before>)),not(comp(trim(wiki(%q<help_page>,markdown,-),r),trim(%q<help_value>,r)))))=@include %!/INC`DISPLAY`SAY=The wiki did not save %q<help_page>.,error; @include %!/INC`DISPLAY`SAY=Wrote game/%q<help_topic> on the wiki page %q<help_page>.,ok
+        flags: [cmdsyntax]
+      INC`SWITCH`ADD:
+        value: |-
+          @include %!/INC`SWITCH`WRITE
+        flags: [cmdsyntax]
+      # The wiki has no way to rename a page, and copying one would lose its history and translations, so staff are told
+      # what to do. The librarian renames a topic that has no page.
+      INC`SWITCH`RENAME:
+        value: |-
+          @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=A wiki page keeps its name. Write the topic again with +help/write <new name>=<text>%, then use +help/delete %q<help_topic>.,warn; @assert strmatch(wiki(help:[edit(lcstr(trim(squish(%q<help_value>))),%b,_)],revision),#-*)=@include %!/INC`DISPLAY`SAY=There is a game topic by that name already.,warn; @trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`RENAME
         flags: [cmdsyntax]
       # A topic written before the wiki was used is on the Game Help object, and would show again without its page, so
       # it goes with it.

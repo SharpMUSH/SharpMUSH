@@ -30,6 +30,8 @@ says who may.
 | Command | What |
 |---|---|
 | `+help/write <topic>=<text>` | Make the topic's page, or replace its text |
+| `+help/add <topic>=<text>` | The same as `/write` |
+| `+help/rename <topic>=<new name>` | Rename a topic that has no page. A page keeps its name |
 | `+help/delete <topic>` | Delete the page |
 | `+help/restrict <topic>=perm^<permission>` | Let only players with the permission read it |
 | `+help/unrestrict <topic>` | Take that off again |
