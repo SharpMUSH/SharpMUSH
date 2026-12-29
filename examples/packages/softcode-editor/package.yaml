@@ -1,13 +1,13 @@
 format: "1.25"
 package: softcode-editor
 title: "Softcode line editor"
-version: 1.3.4
+version: 1.3.5
 authors: [SharpMUSH]
 description: "@editor — an @input-driven line editor for function and command softcode."
 license: MIT
 keywords: [editor, softcode, input]
 category: Essentials
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 # Active editors call these attributes by name. Finish them before upgrading,
 # rolling back or uninstalling this package.
@@ -139,7 +139,7 @@ objects:
         flags: [funsyntax]
       FUN`DISPLAY`ERROR:
         value: |-
-          notice(EDITOR,Line [json_query(%1,get,line)]%, column [json_query(%1,get,column)]: [json_query(%1,get,message)],warn)
+          json_get(%1,/line,error_line,/column,error_column,/message,error_text)[notice(EDITOR,Line %q<error_line>%, column %q<error_column>: %q<error_text>,warn)]
         flags: [funsyntax]
       # The draft with line numbers.
       FUN`DISPLAY`LIST:

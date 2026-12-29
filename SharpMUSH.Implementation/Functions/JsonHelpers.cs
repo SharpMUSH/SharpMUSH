@@ -2,6 +2,7 @@
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
 using System.Text.Encodings.Web;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -272,8 +273,13 @@ public static class JsonHelpers
 	/// <summary>
 	/// json_fill()'s work: <paramref name="json"/> with each JSON Pointer in <paramref name="fills"/>
 	/// given its value, typed by the value already there (see <see cref="FillValue"/>), or the error for
-	/// the first fill that cannot be made.
+	/// the first fill that cannot be made. A pointer written <c>/hint?</c> takes the member or element out
+	/// when its value is empty.
 	/// </summary>
+	/// <remarks>
+	/// Everything taken out goes after the last fill, so every pointer names a place in the template as it
+	/// was written, whatever the pointers before it took out.
+	/// </remarks>
 	public static Result<string> Fill(string json, IEnumerable<(string Pointer, string Value)> fills)
 	{
 		JsonNode? root;
@@ -286,8 +292,25 @@ public static class JsonHelpers
 			return new Error<string>(string.Format(ErrorMessages.Returns.BadArgumentFormat, "json_fill"));
 		}
 
-		foreach (var (pointer, value) in fills)
+		var emptied = new List<JsonSlot>();
+		foreach (var (written, value) in fills)
 		{
+			var pointer = written;
+			if (written.EndsWith('?') && FindSlot(root, written) is not JsonSlot)
+			{
+				pointer = written[..^1];
+				if (value.Length == 0)
+				{
+					switch (FindSlot(root, pointer))
+					{
+						case JsonSlot slot:
+							emptied.Add(slot);
+							continue;
+						case Error<string> missing:
+							return missing;
+					}
+				}
+			}
 			if (pointer.Length == 0)
 			{
 				// RFC 6901: the empty pointer names the whole document, so its fill replaces the root.
@@ -302,7 +325,87 @@ public static class JsonHelpers
 			}
 			if (FillOne(root, pointer, value) is Error<string> error) return error;
 		}
+
+		TakeOut(emptied);
 		return root?.ToJsonString(RelaxedJsonOptions) ?? "null";
+	}
+
+	/// <summary>Removes each slot. An array's elements go from the last to the first, so an index stays right until it is used.</summary>
+	private static void TakeOut(IEnumerable<JsonSlot> slots)
+	{
+		foreach (var slot in slots.DistinctBy(slot => (slot.Container, slot.Key)).OrderByDescending(slot => slot.Index))
+			slot.Remove();
+	}
+
+	/// <summary>
+	/// json_get()'s work: the value each JSON Pointer names in <paramref name="json"/>, as text. A string is
+	/// its characters without quotes or escapes, an object or array is JSON, and null or a place that is not
+	/// there is empty, as json_query()'s <c>extract</c> gives them.
+	/// </summary>
+	public static Result<ImmutableArray<string>> Read(string json, IReadOnlyList<string> pointers)
+	{
+		if (pointers.FirstOrDefault(pointer => pointer.Length > 0 && !pointer.StartsWith('/')) is { } wrong)
+			return new Error<string>(string.Format(ErrorMessages.Returns.JsonPathNotFoundFormat, wrong));
+
+		try
+		{
+			using var document = JsonDocument.Parse(json);
+			var root = document.RootElement;
+			return pointers.Select(pointer => ReadOne(root, pointer)).ToImmutableArray();
+		}
+		catch (JsonException)
+		{
+			return new Error<string>(string.Format(ErrorMessages.Returns.BadArgumentFormat, "json_get"));
+		}
+	}
+
+	private static string ReadOne(JsonElement root, string pointer)
+	{
+		var element = root;
+		foreach (var segment in PointerSegments(pointer))
+		{
+			switch (element.ValueKind)
+			{
+				case JsonValueKind.Object when element.TryGetProperty(segment, out var member):
+					element = member;
+					break;
+				case JsonValueKind.Array when ArrayIndex(element.GetArrayLength(), segment) is { } index:
+					element = element[index];
+					break;
+				default:
+					return string.Empty;
+			}
+		}
+		return element.ValueKind == JsonValueKind.Null ? string.Empty : MapValue(element);
+	}
+
+	/// <summary>
+	/// json_merge()'s work: one object with every member of <paramref name="documents"/>, each an object or an
+	/// array of objects. The last value given to a name is the one kept, in the place the name first had.
+	/// A blank document adds nothing.
+	/// </summary>
+	public static Result<string> Merge(IEnumerable<string> documents)
+	{
+		var merged = new JsonObject();
+		try
+		{
+			foreach (var document in documents.Where(document => !string.IsNullOrWhiteSpace(document)))
+			{
+				var parsed = JsonNode.Parse(document);
+				foreach (var source in parsed is JsonArray array ? array : [parsed])
+				{
+					if (source is not JsonObject members) return new Error<string>(ErrorMessages.Returns.NotAnObject);
+					foreach (var (name, value) in members)
+						merged[name] = value?.DeepClone();
+				}
+			}
+		}
+		catch (Exception ex) when (ex is JsonException or ArgumentException)
+		{
+			// JsonNode reports a name written twice in one object as an ArgumentException, when it is first read.
+			return new Error<string>(string.Format(ErrorMessages.Returns.BadArgumentFormat, "json_merge"));
+		}
+		return merged.ToJsonString(RelaxedJsonOptions);
 	}
 
 	private static Result<Success> FillOne(JsonNode? root, string pointer, string value)
@@ -325,7 +428,7 @@ public static class JsonHelpers
 		var notFound = new Error<string>(string.Format(ErrorMessages.Returns.JsonPathNotFoundFormat, pointer));
 		if (!pointer.StartsWith('/')) return notFound;
 
-		var segments = pointer[1..].Split('/').Select(segment => segment.Replace("~1", "/").Replace("~0", "~")).ToArray();
+		var segments = PointerSegments(pointer);
 		var container = root;
 		foreach (var segment in segments[..^1])
 		{
@@ -338,16 +441,21 @@ public static class JsonHelpers
 			: notFound;
 	}
 
+	/// <summary>The steps of an RFC 6901 JSON Pointer; none for the empty pointer, which names the whole document.</summary>
+	private static string[] PointerSegments(string pointer) => pointer.Length == 0
+		? []
+		: pointer[1..].Split('/').Select(segment => segment.Replace("~1", "/").Replace("~0", "~")).ToArray();
+
 	/// <summary>The member or element <paramref name="segment"/> names, or null when there is none.</summary>
 	private static JsonFill? Child(JsonNode? container, string segment) => container switch
 	{
 		JsonObject obj when obj.TryGetPropertyValue(segment, out var member) => new JsonFill(member),
-		JsonArray array when ArrayIndex(array, segment) is { } index => new JsonFill(array[index]),
+		JsonArray array when ArrayIndex(array.Count, segment) is { } index => new JsonFill(array[index]),
 		_ => null
 	};
 
-	private static int? ArrayIndex(JsonArray array, string segment)
-		=> int.TryParse(segment, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < array.Count
+	private static int? ArrayIndex(int count, string segment)
+		=> int.TryParse(segment, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < count
 			? index
 			: null;
 
@@ -393,10 +501,21 @@ public static class JsonHelpers
 		public Success Set(JsonNode? value)
 		{
 			if (Container is JsonArray array)
-				array[int.Parse(Key, CultureInfo.InvariantCulture)] = value;
+				array[Index] = value;
 			else
 				Container[Key] = value;
 			return new Success();
+		}
+
+		/// <summary>The place of an array's element; 0 for an object's member.</summary>
+		public int Index => Container is JsonArray ? int.Parse(Key, CultureInfo.InvariantCulture) : 0;
+
+		public void Remove()
+		{
+			if (Container is JsonArray array)
+				array.RemoveAt(Index);
+			else
+				((JsonObject)Container).Remove(Key);
 		}
 	}
 }

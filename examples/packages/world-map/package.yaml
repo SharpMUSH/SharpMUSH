@@ -1,14 +1,14 @@
 format: "1.28"
 package: world-map
 title: "World map"
-version: 1.7.2
+version: 1.7.3
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [map, world, grid, building, portal]
 category: Building
-requires_server: ">=1.3"
+requires_server: ">=1.3.1"
 
 # The portal reads the maps through api/maps, which lists them from this index: an object is a map when it holds
 # its own MAP`KIND. Any type may be one, so a zone master room can be a map. The World Map object carries +map; the
@@ -69,7 +69,7 @@ objects:
       # the key of the kinds drawn, and what the drawing leaves out. The title, the key and what is left out take four lines.
       INC`ROOMS:
         value: |-
-          think setqm(width,max(3,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setqm(drawing,mapinfo(%#,%0,%q<width>,%q<height>,,json)); @assert json_query(%q<drawing>,exists,map)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,json_query(%q<drawing>,get,level),setr(reality,if(json_query(%q<drawing>,exists,reality),json_query(%q<drawing>,get,reality))),%q<reality>)%r[mapdraw(%#,%0,%q<width>,%q<height>,,@)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,json_query(%q<drawing>,get,hidden),ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,json_query(%q<drawing>,get,exits),EXIT,Exits not drawn))]
+          think setqm(width,max(3,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setq(drawing,mapinfo(%#,%0,%q<width>,%q<height>,,json))[json_get(%q<drawing>,/map,drawn_map,/level,level,/reality,reality,/hidden,hidden_rooms,/exits,hidden_exits)]; @assert strlen(%q<drawn_map>)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,%q<level>,%q<reality>,%q<reality>)%r[mapdraw(%#,%0,%q<width>,%q<height>,,@)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,%q<hidden_rooms>,ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,%q<hidden_exits>,EXIT,Exits not drawn))]
         flags: [cmdsyntax]
       # ---- reads ----------------------------------------------------------------
       # %0 a room: the map it is on, its zone when that holds its own MAP`KIND.
@@ -86,11 +86,11 @@ objects:
       # %0 what mapinfo() tells as JSON: <character> <label> for each kind drawn, | between, and what braces mean when any are.
       FUN`ROOMS`KEY:
         value: |-
-          [json_map(%!/FUN`ROOMS`KIND,json_query(%0,get,types),|)][if(json_query(json_query(%0,get,hidden),size),[if(json_query(json_query(%0,get,types),size),|)]\{ \} more than one room)]
+          json_get(%0,/types,drawn_types,/hidden,hidden_rooms)[json_map(%!/FUN`ROOMS`KIND,%q<drawn_types>,|)][if(json_query(%q<hidden_rooms>,size),[if(json_query(%q<drawn_types>,size),|)]\{ \} more than one room)]
         flags: [funsyntax]
       FUN`ROOMS`KIND:
         value: |-
-          [json_query(%1,extract,$.char)] [json_query(%1,extract,$.label)]
+          json_get(%1,/char,kind_char,/label,kind_label)%q<kind_char> %q<kind_label>
         flags: [funsyntax]
       # %0 a JSON list a drawing leaves out, %1 what each is (ROOM or EXIT), %2 what the line calls them: the line, with the
       # first five and how many more; nothing for an empty list.
