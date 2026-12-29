@@ -1,7 +1,7 @@
 format: "1.28"
 package: onboarding-chargen
 title: "Onboarding: character applications"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Joins the checklist to character applications: the Get approved step says where the player's +app application stands and what to do next."
 license: MIT
@@ -41,5 +41,5 @@ objects:
     attributes:
       NOTE`APPROVAL:
         value: |-
-          if(not(isapproved(%0)),switch(get({{chargen/store}}/APP`[u({{chargen/chargen}}/FUN`APP`KEY,%0)]`STATE),,+app starts your application.,draft,Your application is a draft. +app/submit sends it to staff.,submitted,Staff have your application. +app shows where it stands.,changes,Staff asked for changes. +app shows what they said.,waitlist,Approved. You get a place when one opens.,retired,Your application was retired. Ask staff about it.,+app shows your application.))
+          if(not(isapproved(%0)),switch(get({{chargen/store}}/APP`[u({{chargen/chargen}}/FUN`APP`KEY,%0)]`STATE),,+app starts your application.,draft,Your application is a draft. +app/submit sends it to staff.,submitted,Staff have your application. +app shows where it stands.,changes,Staff asked for changes. +app shows what they said.,waitlist,Approved. You get a place when one opens.,unapproved,Staff took your approval back. +app shows what they said.,retired,Your application was retired. Ask staff about it.,+app shows your application.))
         flags: [funsyntax]
