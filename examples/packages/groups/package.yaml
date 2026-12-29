@@ -1351,10 +1351,10 @@ objects:
           think setq(group_list,u(%!/FUN`GROUP`SORT,u(%!/FUN`GROUP`VISIBLETO,%#))); @assert words(%q<group_list>)=@pemit %#=notice(GROUPS,There are no groups yet.[if(u(%!/FUN`MAY`CREATE,%#),%b+group/create <name> starts one.)]); @include/args %!/INC`PAGE`CHECK=list,%q<group_list>; @pemit %#=box(u(%!/FUN`DISPLAY`LIST,u(%!/FUN`PAGE`OF,%q<group_list>),%#)%r[u(%!/FUN`PAGE`FOOTER,+group <group> shows one.[if(u(%!/FUN`MAY`CREATE,%#),%b+group/create <name> starts one.)])],Groups)
         flags: [cmdsyntax]
       # +group <group>: what it is and who is in it. A group with no description of its own shows its wiki page first, with
-      # @wiki run as the player, so the wiki decides what they see.
+      # @wiki run as the player, so the wiki decides what they see. God cannot be forced, and gets the link alone.
       INC`CMD`SHOW:
         value: |-
-          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; think setq(show_page,u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)); @if cand(strlen(%q<show_page>),not(strlen(u(%!/FUN`GROUP`GET,%q<group_key>,DESC))))={@force/inline %#={@wiki [escape(%q<show_page>)]}}; @pemit %#=u(%!/FUN`DISPLAY`GROUP,%q<group_key>,%#)
+          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; think setq(show_page,u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)); @if cand(strlen(%q<show_page>),controls(%!,%#),not(strlen(u(%!/FUN`GROUP`GET,%q<group_key>,DESC))))={@force/inline %#={@wiki [escape(%q<show_page>)]}}; @pemit %#=u(%!/FUN`DISPLAY`GROUP,%q<group_key>,%#)
         flags: [cmdsyntax]
       # +group/members [<group>]: its members by rank, with their titles.
       INC`CMD`MEMBERS:
@@ -1890,7 +1890,7 @@ objects:
         value: |-
           setqm(card_inside,lt(u(%!/FUN`RANK`ACTING,%1,%0),999),
           card_lines,u(%!/FUN`DISPLAY`GROUPLINES,%0,%1),
-          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,if(strlen(u(%!/FUN`GROUP`PAGE,%0,%1)),Described on the wiki page above.,No description.)))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
+          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,if(strlen(u(%!/FUN`GROUP`PAGE,%0,%1)),Described on its wiki page.,No description.)))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
         flags: [funsyntax]
       # %0 a group, %1 the top of its screen: with the group's logo at its side, for a reader whose client draws pictures there.
       # Everyone else, and a group with no logo, gets %1 alone. DATA`LOGO is the logo's width and height in characters.

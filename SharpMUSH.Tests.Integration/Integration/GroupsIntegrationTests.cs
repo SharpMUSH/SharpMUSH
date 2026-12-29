@@ -323,7 +323,7 @@ public class GroupsIntegrationTests
 			// No description of its own: the page is shown first, and the screen links to it.
 			var shown = await As(outsider, $"+group {group}");
 			await Assert.That(shown).Contains("Lamps and harbours.").And.Contains("Never leave a lamp dark.")
-				.And.Contains("Described on the wiki page above.").And.Contains("Wiki page");
+				.And.Contains("Described on its wiki page.").And.Contains("Wiki page");
 
 			await As(leader, $"+group/set {group}/wiki={page}#Oaths");
 			await Assert.That(await As(outsider, $"+group {group}")).Contains("Never leave a lamp dark.").And.DoesNotContain("Lamps and harbours.");
