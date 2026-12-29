@@ -300,6 +300,20 @@ public sealed partial class TileSet
 			select change(Channel(red) << 16 | Channel(green) << 8 | Channel(blue))];
 	}
 
+	/// <summary>The <see cref="Version"/> of the set <paramref name="spec"/> describes, found without reading its pictures as pictures.</summary>
+	public static string VersionOf(PackageTileMapSpec spec)
+	{
+		using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+		hash.AppendData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(spec with { Files = [] }));
+		foreach (var file in spec.Files)
+		{
+			hash.AppendData(Encoding.UTF8.GetBytes($"\n{file.File}\n{file.Content?.Length}\n"));
+			hash.AppendData(file.Content ?? []);
+		}
+
+		return Convert.ToHexStringLower(hash.GetHashAndReset());
+	}
+
 	private sealed class Builder(PackageTileMapSpec spec, ITilePictureCodec codec)
 	{
 		/// <summary>The most of a picture's width that melts away from each side, at its foot.</summary>
@@ -679,19 +693,6 @@ public sealed partial class TileSet
 
 			for (var x = 0; x < picture.Width; x++) changes[Colour(x, 0)] = Colour(x, 1);
 			return changes;
-		}
-
-		private static string VersionOf(PackageTileMapSpec spec)
-		{
-			using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-			hash.AppendData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(spec with { Files = [] }));
-			foreach (var file in spec.Files)
-			{
-				hash.AppendData(Encoding.UTF8.GetBytes($"\n{file.File}\n{file.Content?.Length}\n"));
-				hash.AppendData(file.Content ?? []);
-			}
-
-			return Convert.ToHexStringLower(hash.GetHashAndReset());
 		}
 	}
 }
