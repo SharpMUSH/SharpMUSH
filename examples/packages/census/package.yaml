@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.3.0
+version: 1.3.1
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -243,6 +243,7 @@ objects:
         cmd_query,trim(%q<cmd_query>),
         viewer_staff,permission(%#,softcode.census.staff),
         viewer_sees_all,permission(%#,game.see_all),
+        viewer_sees_roles,permission(%#,players.view),
         census_error,,
         query_filters,,
         query_groups,,
@@ -276,11 +277,12 @@ objects:
       FUN`QUERY`VALUES: |-
         if(strmatch(%q<cmd_verb>,unlisted),if(regmatch(%q<cmd_query>,^%[A-Za-z0-9_%]+$),setq(term_dim,lcstr(%q<cmd_query>)),setq(census_error,Name one dimension: +census/unlisted <dimension>.)),if(regmatch(%q<cmd_query>,^%(%[A-Za-z0-9_%]+%) *%(=%) *%(.*%[^ %].*%)$,-1 term_dim term_op term_operand),u(%!/FUN`QUERY`FILTER,0),setq(census_error,Name a dimension and a value: +census/%q<cmd_verb> <dimension>=<value>.)))[if(strlen(%q<census_error>),,u(%!/FUN`QUERY`GROUP,%q<term_dim>,0))][if(strlen(%q<census_error>),,setq(census_error,u(%!/FUN`VALUE`REFUSED,%q<term_dim>)))]
       # %1 1 for the scope; term_dim, term_op and term_operand as typed: the filter added to query_filters as
-      # dimension, comparison, value to compare with, kind, path, how it compares and the value as typed, split by tabs.
+      # dimension, comparison, value to compare with, kind, path, how it compares, the value as typed
+      # and 1 for the scope, split by tabs.
       FUN`QUERY`FILTER: |-
         setqm(term_dim,lcstr(%q<term_dim>),
         term_operand,trim(%q<term_operand>),
-        term_typed,trim(%q<term_operand>))[if(not(u(%!/FUN`DIMENSION`KNOWN,%q<term_dim>,%0)),setq(census_error,u(%!/FUN`DISPLAY`UNKNOWN,%q<term_dim>)),if(strlen(setr(census_error,u(%!/FUN`DIMENSION`PROBLEM,%q<term_dim>))),,[setq(term_spec,u(%!/FUN`DIMENSION`SPEC,%q<term_dim>))][setq(census_error,u(%!/FUN`QUERY`OPERAND,last(%q<term_spec>,%t)))][if(not(strlen(%q<census_error>)),setq(query_filters,if(strlen(%q<query_filters>),%q<query_filters>|)%q<term_dim>%t%q<term_op>%t%q<term_operand>%t%q<term_spec>%t%q<term_typed>))]))]
+        term_typed,trim(%q<term_operand>))[if(not(u(%!/FUN`DIMENSION`KNOWN,%q<term_dim>,%0)),setq(census_error,u(%!/FUN`DISPLAY`UNKNOWN,%q<term_dim>)),if(strlen(setr(census_error,u(%!/FUN`DIMENSION`PROBLEM,%q<term_dim>))),,[setq(term_spec,u(%!/FUN`DIMENSION`SPEC,%q<term_dim>))][setq(census_error,u(%!/FUN`QUERY`OPERAND,last(%q<term_spec>,%t)))][if(not(strlen(%q<census_error>)),setq(query_filters,if(strlen(%q<query_filters>),%q<query_filters>|)%q<term_dim>%t%q<term_op>%t%q<term_operand>%t%q<term_spec>%t%q<term_typed>%t%0))]))]
       # %0 how the dimension compares: why the comparison or value will not do, or nothing, with term_operand
       # made ready to compare: a duration in seconds, a number alone counted as days.
       FUN`QUERY`OPERAND: |-
@@ -393,13 +395,17 @@ objects:
       # An = filter with no wildcard, on an attribute with an index (@attribute/index), finds its characters there.
       KIND`ATTRIBUTE`FIND: |-
         if(cand(strlen(%0),not(comp(%1,=)),strlen(%2),not(regmatch(%2,%[*?%]))),indexed(%0,=,%2),#-1)
-      # role: the highest of the roles the path names that the character holds, or of all their roles but
-      # player and everyone when the path is empty.
+      # role: the highest of the roles the census shows for the character.
       KIND`ROLE: |-
-        iter(%0,first(if(strlen(%1),iter(roles(%i0),if(member(lcstr(%1),%i0),%i0)),remove(remove(roles(%i0),everyone),player))),,%r)
-      # A role filter asks whether the character holds the role at all: role=approved counts an approved wizard.
+        iter(%0,first(u(%!/FUN`ROLE`SHOWN,%i0,%1)),,%r)
+      # A role filter asks whether the character holds the role at all: role=approved counts an approved wizard. Only
+      # staff who may see anyone's roles find the holders of one the census doesn't show.
       KIND`ROLE`TEST: |-
-        squish(iter(%0,if(xor(not(comp(%2,!=)),if(strlen(%3),t(match(roles(%i0),%3)),not(strlen(u(%!/KIND`ROLE,%i0,%1))))),%i0)))
+        squish(iter(%0,if(xor(not(comp(%2,!=)),if(strlen(%3),t(match(if(cor(%q<viewer_sees_roles>,%q<term_scope>),roles(%i0),u(%!/FUN`ROLE`SHOWN,%i0,%1)),%3)),not(strlen(u(%!/KIND`ROLE,%i0,%1))))),%i0)))
+      # %0 a character, %1 the path: which of their roles the census shows, highest first. Those the path names, or, when it
+      # is empty, all but player, everyone and +group's, since a group can be hidden.
+      FUN`ROLE`SHOWN: |-
+        squish(iter(roles(%0),if(if(strlen(%1),member(lcstr(%1),%i0),not(member(everyone player [roles(%0,Groups)] [roles(%0,Group access)],%i0))),%i0)))
       # offline: seconds since the character was last on, 0 while a mortal sees them on the who list.
       KIND`OFFLINE: |-
         setq(kind_now,secs())[iter(%0,if(member(%q<census_online>,%i0),0,max(0,sub(%q<kind_now>,firstof(convtime(get(%i0/LASTLOGOUT)),convtime(get(%i0/LAST)),csecs(%i0))))),,%r)]
@@ -454,7 +460,8 @@ objects:
         term_operand,extract(%0,3,1,%t),
         term_kind,extract(%0,4,1,%t),
         term_path,extract(%0,5,1,%t),
-        term_compare,extract(%0,6,1,%t))[setqm(term_negate,not(comp(%q<term_op>,!=)),
+        term_compare,extract(%0,6,1,%t),
+        term_scope,extract(%0,8,1,%t))[setqm(term_negate,not(comp(%q<term_op>,!=)),
         term_test,if(u(%!/FUN`KIND`HAS,%q<term_kind>,TEST),u(%!/FUN`KIND`ITEM,%q<term_kind>)`TEST))][setq(term_filter,if(strlen(%q<term_test>),TEST,%q<term_compare>))]
       # %0 characters: those the loaded filter keeps. TEST asks the kind's own KIND`<NAME>`TEST.
       FUN`FILTER`TEST: |-
@@ -822,7 +829,7 @@ objects:
         reads, how values `compare`, who sees it \(`access`\) and an `order`.
 
         - `attribute`: the attribute the path names, such as `` APP`THEME ``.
-        - `role`: the highest role they hold among those the path names, any role when it is empty.
+        - `role`: the highest role they hold among those the path names, any role when it is empty. Players can count only by those, and an empty path leaves out the roles of `+group`.
         - `offline`, `created`: how long since they were last on, or were made. Compare as `duration`.
         - `alts`: how many characters are on their account. Compare as `number`.
 

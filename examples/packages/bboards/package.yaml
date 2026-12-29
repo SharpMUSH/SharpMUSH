@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.15.2
+version: 1.15.3
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -656,7 +656,7 @@ objects:
       FUN`STORE`BOARDS: |-
         if(words(get(%0/CATS)),memo(%!/FUN`STORE`BOARDS`BYCATEGORY,%0),squish(get(%0/ORDER)))
       # The same, sorted, for a level with categories. memo() keeps the answer until ORDER, CATS or a board's CATEGORY
-      # changes, so it may read attributes only: memo() does not notice a change to a name or a lock.
+      # changes.
       FUN`STORE`BOARDS`BYCATEGORY: |-
         setq(level_categories,get(%0/CATS))[squish(sortkey(%!/FUN`STORE`CATEGORYPLACE,get(%0/ORDER),n))]
       # The place of board %0's category in %q<level_categories>, or 9999, after them all, when it is in none of them.

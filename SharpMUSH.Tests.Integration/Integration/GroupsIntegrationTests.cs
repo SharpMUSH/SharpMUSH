@@ -1066,6 +1066,69 @@ public class GroupsIntegrationTests
 		}
 	}
 
+	/// <summary>
+	/// Nobody outside a hidden group finds out who is in it from its role, its permissions, a lock or what +group keeps on its
+	/// members, while the group's channels, boards and guests work.
+	/// </summary>
+	[Test]
+	public async Task AnOutsiderCannotFindOutWhoIsInAHiddenGroup()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		var board = $"Orders {Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			await ApplyAsync("census");
+			var leader = await Player("GrpHLead");
+			var member = await Player("GrpHMember");
+			var guest = await Player("GrpHGuest");
+			var outsider = await Player("GrpHOut");
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/set {group}/hidden=yes");
+			await God($"+group/add {group}/{member.Name}");
+			await God($"@channel/add {channel}=player");
+			await God($"+group/channel {group}={channel}");
+			await Assert.That(await God($"think clock({channel}/JOIN)")).Contains($"ROLE^group-{group}").IgnoringCase();
+			await God($"+group/board {group}={board}");
+			await Assert.That(await As(leader, $"+group/allow {group}/{guest.Name}={channel}")).Contains($"may use {channel} now");
+			var who = $"#{member.DbRef.Number}";
+
+			foreach (var question in new[]
+				{
+					$"hasrole({who},group-{group})", $"roles({who})", $"roles(#{guest.DbRef.Number},Group access)", $"permission({who},group.{group}.invite)",
+					$"testlock(role^group-{group},{who})", $"testlock(perm^group.{group}.invite,{who})"
+				})
+				await Assert.That(await As(outsider, $"think {question}")).StartsWith("#-1 PERMISSION DENIED").Because(question);
+			await Assert.That(await As(outsider, $"think testlock(GROUPS`MEMBER`{group}`RANK:4,{who})")).IsEqualTo("0");
+			await Assert.That(await As(outsider, $"think hasattr({who},GROUPS`MEMBER`{group})"))
+				.IsEqualTo(await As(outsider, $"think hasattr({who},GROUPS`MEMBER`NOSUCHGROUP)"));
+			foreach (var command in new[] { $"examine {who}", $"@role/player {who}", "+group", $"+group {group}", $"+census role=group-{group}" })
+				await Assert.That((await As(outsider, command)).Replace($"group-{group}", "").Replace($"'{group}'", ""))
+					.DoesNotContain(group).And.DoesNotContain(leader.Name).Because(command);
+			await Assert.That(await As(outsider, $"+census role=group-{group}")).DoesNotContain(member.Name);
+
+			await Assert.That(await As(member, $"think hasrole(me,group-{group})")).IsEqualTo("1");
+			await Assert.That(await As(member, $"+group {group}")).Contains(leader.Name);
+			await Assert.That(await God($"think hasrole({who},group-{group})")).IsEqualTo("1");
+			foreach (var player in new[] { leader, member, guest })
+				await Assert.That(await OnChannel(player, channel)).IsTrue().Because(player.Name);
+			await Assert.That(await As(member, $"@chat {channel}=Hello")).Contains("Hello");
+			await Assert.That(await As(member, $"+bbread {board}")).DoesNotContain("There is no board");
+			await Assert.That(await As(outsider, $"@channel/on {channel}")).DoesNotContain("You have joined");
+			await Assert.That(await As(outsider, $"+bbread {board}")).Contains("There is no board");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards", "census");
+		}
+	}
+
 	private async Task<bool> OnChannel(TestIsolationHelpers.TestPlayer player, string channel)
 		=> await God($"think t(member(cwho({channel},all),#{player.DbRef.Number}))") == "1";
 

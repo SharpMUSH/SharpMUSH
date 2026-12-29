@@ -47,7 +47,7 @@ These flags restrict access or alter attribute behavior. Propagation depends on 
 - `no_command ($)`    Attribute won't be checked for $-commands or ^-listen patterns.
 - `no_inherit (i)`    Attribute will not be inherited by the children of this object.
 - `no_clone (c)`      Attribute will not be copied if the object is `@clone`'d.
-- `mortal_dark (m)`   Attribute cannot be seen by mortals. This flag can only be set by royalty and wizards. "hidden" is a synonym.
+- `mortal_dark (m)`   Attribute cannot be seen by mortals. This flag can only be set by royalty and wizards. "hidden" is a synonym. On a branch it also covers names that do not exist: a mortal is refused every name below the branch, so the answer does not say which are there.
 - `wizard_dark`       Only God can read it or set the flag (TinyMUX's `dark`).
 - `wizard (w)`        Attribute can only be set by wizards. This flag can only be set by royalty and wizards.
 - `veiled (V)`        Attribute value won't be shown on default examine, but is still otherwise accessible (for spammy attribs).

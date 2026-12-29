@@ -23,9 +23,12 @@ namespace SharpMUSH.Library.Commands.Database;
 /// holds — survive. <c>null</c> takes the next one.
 /// </param>
 public record CreateThingCommand(string Name, AnySharpContainer Where, SharpPlayer Owner, AnySharpContainer Home, bool ApplyDefaultFlags = true,
-	long? CreationTime = null, long? ModifiedTime = null, int? RequestedDbref = null) : ICommand<DBRef>, ICacheInvalidating, ICacheInvalidatingByResult<DBRef>
+	long? CreationTime = null, long? ModifiedTime = null, int? RequestedDbref = null) : ICommand<DBRef>, IPartialObjectWrite, ICacheInvalidatingByResult<DBRef>
 {
 	public string[] CacheKeys => [Definitions.CacheKeys.Contents(Where.Object().DBRef), Definitions.CacheKeys.Object(Owner.Object.DBRef), Definitions.CacheKeys.Object(Home.Object().DBRef)];
+
+	/// <summary>The owner and the home are named only because the new object refers to them.</summary>
+	public bool ChangesObject(int number) => false;
 
 	public string[] CacheTags => [
 		Definitions.CacheTags.ObjectList,

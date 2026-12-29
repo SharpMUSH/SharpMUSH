@@ -23,9 +23,12 @@ namespace SharpMUSH.Library.Commands.Database;
 /// </param>
 public record CreateExitCommand(string Name, string[] Aliases, AnySharpContainer Location, SharpPlayer Creator, bool ApplyDefaultFlags = true,
 	long? CreationTime = null, long? ModifiedTime = null, int? RequestedDbref = null)
-	: ICommand<DBRef>, ICacheInvalidating, ICacheInvalidatingByResult<DBRef>
+	: ICommand<DBRef>, IPartialObjectWrite, ICacheInvalidatingByResult<DBRef>
 {
 	public string[] CacheKeys => [Definitions.CacheKeys.Contents(Location.Object().DBRef), Definitions.CacheKeys.Object(Creator.Object.DBRef)];
+
+	/// <summary>The owner is named only because the new object refers to it.</summary>
+	public bool ChangesObject(int number) => false;
 
 	public string[] CacheTags =>
 	[

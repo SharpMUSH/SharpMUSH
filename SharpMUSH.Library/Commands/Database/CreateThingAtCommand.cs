@@ -16,9 +16,12 @@ namespace SharpMUSH.Library.Commands.Database;
 /// <param name="ModifiedTime">Modification time in Unix milliseconds, or <c>null</c> for now — a clone
 /// keeps the original's (<c>create.c:653-655</c>).</param>
 public record CreateThingAtCommand(DBRef Requested, string Name, AnySharpContainer Where, SharpPlayer Owner,
-	AnySharpContainer Home, long? ModifiedTime = null) : ICommand<Result<DBRef>>, ICacheInvalidating, ICacheInvalidatingByResult<Result<DBRef>>
+	AnySharpContainer Home, long? ModifiedTime = null) : ICommand<Result<DBRef>>, IPartialObjectWrite, ICacheInvalidatingByResult<Result<DBRef>>
 {
 	public string[] CacheKeys => [Definitions.CacheKeys.Contents(Where.Object().DBRef), Definitions.CacheKeys.Object(Owner.Object.DBRef), Definitions.CacheKeys.Object(Home.Object().DBRef)];
+
+	/// <summary>The owner and the home are named only because the new object refers to them.</summary>
+	public bool ChangesObject(int number) => false;
 
 	public string[] CacheTags => [
 		Definitions.CacheTags.ObjectList,

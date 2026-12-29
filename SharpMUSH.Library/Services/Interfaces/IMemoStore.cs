@@ -1,3 +1,4 @@
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.ParserInterfaces;
 
@@ -8,6 +9,12 @@ namespace SharpMUSH.Library.Services.Interfaces;
 /// <param name="Reads">The reads to repeat before using it: it is good while each finds what it found then.</param>
 public sealed record MemoEntry(MString Value, IReadOnlyList<AttributeReadDependency> Reads)
 {
+	/// <summary>What else the answer looked at: it is good while each still has that version.</summary>
+	public IReadOnlyList<ContentVersion> Contents { get; init; } = [];
+
+	/// <summary>The configuration the answer was worked out under: any change to it drops the answer.</summary>
+	public SharpMUSHOptions? Options { get; init; }
+
 	/// <summary>
 	/// The same reads, each with when it was last checked. In an entry the store answers, they are shared with the other
 	/// entries that made the same read.

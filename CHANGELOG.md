@@ -72,8 +72,18 @@ Two version numbers matter:
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
+  roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
+  an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.
+- The portal's character list answers in less than half the time once its rows are kept: about 205 ms for 2,000
+  characters, from about 490 ms (`profile-handler` 1.5.3).
 - `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
   as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
+- Which roles a character holds is no longer public. `roles()`, `hasrole()`, `permission()`, `isapproved()` and `@role/player` answer
+  only about yourself, what you control and, for staff, everyone. An object may ask what its owner may, so staff's globals and
+  doors work as before. An object that belongs to a player gets `#-1 PERMISSION DENIED` about anyone else. `testlock()`, `elock()`
+  and `lockfilter()` refuse `role^` and `perm^` keys in the same way. A lock with such a key still works for whoever tries it.
+  See `help roles seeing`.
 - One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
   already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
@@ -109,6 +119,12 @@ Two version numbers matter:
 
 ### Fixed
 
+- A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH
+  and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a player's private
+  attributes say.
+- Below a `mortal_dark` attribute branch, someone who may not read it gets the same refusal for every name. `hasattr()` and
+  `default()` used to say which names were there.
+- `+census role=<role>` finds only the roles staff chose to count. It found the holders of any role.
 - `@editor` saves code that has several spaces in a row, such as indented lines. It answered "could not be saved". For the God
   character (#1), which the editor can never save for, `@editor` says so before it opens, not when the code is saved.
 - `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
