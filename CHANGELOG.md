@@ -214,6 +214,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- A line of output too large to send is replaced by a notice that says so. The reader used to see nothing.
 - The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
   one of the category's pages.
 - The permissions of a single wiki page can be saved in the portal. It answered "Not found."

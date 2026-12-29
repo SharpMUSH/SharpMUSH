@@ -7,6 +7,7 @@ using NSubstitute;
 using SharpMUSH.SocketServer.Models;
 using SharpMUSH.RenderingWorker.Services;
 using SharpMUSH.SocketServer.Services;
+using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
@@ -80,6 +81,31 @@ public class PuppetRelayOutputTests
 		await Assert.That(rendered).Contains("Fido&gt; ");
 	}
 
+	[Test]
+	public async Task RelayTooLargeToSendBecomesANoticeInTheOwnersLanguage()
+	{
+		var (service, bus) = BuildRelay("french");
+		var sent = new List<string>();
+		bus.HandlePublish(Arg.Any<MarkupOutputMessage>(), Arg.Any<CancellationToken>()).Returns(call =>
+		{
+			var text = MarkupTextSerializer.Deserialize(call.Arg<MarkupOutputMessage>().Markup).ToPlainText();
+			if (text.Contains(Heard)) throw new MessageTooLargeException("too large", new InvalidOperationException());
+			sent.Add(text);
+			return Task.CompletedTask;
+		});
+
+		await service.ProcessNotificationAsync(
+			new NotificationContext(Target: PuppetRef, Location: RoomRef, ExcludedObjects: []),
+			MarkupText.Plain(Heard),
+			Speaker,
+			INotifyService.NotificationType.Say);
+
+		var french = new LocalizationService().Get(nameof(ErrorMessages.Notifications.OutputTooLarge), "fr");
+		await Assert.That(french).IsNotEqualTo(ErrorMessages.Notifications.OutputTooLarge);
+		await Assert.That(sent).Count().IsEqualTo(1);
+		await Assert.That(sent[0]).EndsWith(french);
+	}
+
 	// ── Fixture ──────────────────────────────────────────────────────────────────
 
 	private static readonly DBRef RoomRef = new(0, 0);
@@ -139,6 +165,7 @@ public class PuppetRelayOutputTests
 				"character" => current with { Ref = Speaker.Object().DBRef },
 				"stamp" => current with { Ref = new DBRef(OwnerRef.Number, 999) },
 				"session" => current with { Metadata = new(new[] { KeyValuePair.Create("SessionId", "new-session") }) },
+				"french" => current with { Metadata = new(current.Metadata.Append(KeyValuePair.Create("Locale", "fr"))) },
 				"logout" => current with { State = IConnectionService.ConnectionState.Connected, Ref = null },
 				_ => current
 			};
@@ -151,7 +178,8 @@ public class PuppetRelayOutputTests
 
 		var bus = Substitute.For<IMessageBus>();
 
-		var service = new Relay(new PuppetRelay(mediator, permissions, connections, bus, policy ?? DisabledRealityPolicy.Instance));
+		var service = new Relay(new PuppetRelay(mediator, permissions, connections, bus, policy ?? DisabledRealityPolicy.Instance,
+			null, new LocalizationService()));
 
 		return (service, bus);
 	}

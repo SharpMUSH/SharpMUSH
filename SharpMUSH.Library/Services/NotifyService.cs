@@ -1,5 +1,6 @@
 using Mediator;
 using SharpMUSH.Library.Common;
+using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
@@ -253,7 +254,16 @@ public class NotifyService(
 	/// </summary>
 	private ValueTask Publish<T>(long handle, T message, string? sessionId) where T : IHandleMessage
 		=> OutputBatch.Defer(Lane.PublishAsync(handle, sessionId ?? connections.Get(handle)?.Metadata.GetValueOrDefault("SessionId"),
-			token => publishEndpoint.HandlePublish(message, token), ExecutionBudget.CurrentToken));
+			token => message switch
+			{
+				MarkupOutputMessage line => publishEndpoint.PublishLineAsync(line, token, TooLargeNotice(handle)),
+				MarkupPromptMessage prompt => publishEndpoint.PublishLineAsync(prompt, token, TooLargeNotice(handle)),
+				_ => publishEndpoint.HandlePublish(message, token)
+			}, ExecutionBudget.CurrentToken));
+
+	/// <summary>What a reader is told in place of a line too large to send, in their connection's language.</summary>
+	private string TooLargeNotice(long handle)
+		=> localizationService.TooLargeNotice(connections.Get(handle));
 
 	/// <summary>
 	/// Wraps markup with OUTPUTPREFIX / OUTPUTSUFFIX if set on the connection, keeping everything as
@@ -535,7 +545,8 @@ public class NotifyService(
 				{
 					var wrapped = ApplyOutputPrefixSuffix(binding.Handle, reading.Text);
 					var serialized = ReferenceEquals(wrapped, reading.Text) ? reading.Serialized : MarkupTextSerializer.Serialize(wrapped);
-					await publishEndpoint.HandlePublish(new MarkupOutputMessage(binding.Handle, serialized) { SessionId = sessionId }, token);
+					await publishEndpoint.PublishLineAsync(new MarkupOutputMessage(binding.Handle, serialized) { SessionId = sessionId }, token,
+						TooLargeNotice(binding.Handle));
 				}
 				foreach (var json in reading.Json)
 					await publishEndpoint.HandlePublish(new WebSocketOutputMessage(binding.Handle, WebSocketOobEnvelope.BuildJson(json)), token);

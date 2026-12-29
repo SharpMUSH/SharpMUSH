@@ -9,6 +9,9 @@ namespace SharpMUSH.Library.Markup;
 /// </summary>
 public static class GameNotice
 {
+	/// <summary>What a reader is told in place of output too large to send them, in English.</summary>
+	public const string OutputTooLarge = "A message to you was too large to send, so you can't see it.";
+
 	/// <summary>The badge every game-wide notice carries.</summary>
 	public const string Source = "GAME";
 
