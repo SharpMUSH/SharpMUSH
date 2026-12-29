@@ -620,6 +620,42 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task ReviewingTheSameSetAgainReadsNoPicture()
+	{
+		var codec = new CountingCodec();
+		var tiles = new TileMapService(Substitute.For<IMediator>(), codec, Substitute.For<IWikiAssetService>(), NullLogger<TileMapService>.Instance);
+		var set = (await LoadedAsync()).PackagedTileMaps.Single();
+		var other = set with { Files = [.. set.Files.Select(file => file with { Content = file.File == "t/rock.png" ? Png(16, 16, (_, _) => 0x909090) : file.Content })] };
+		var broken = set with { Files = [.. set.Files.Select(file => file with { Content = [1, 2, 3] })] };
+
+		var first = tiles.Review(set).Expect<byte[]>();
+		var read = codec.Reads;
+		await Assert.That(read).IsGreaterThan(0);
+		await Assert.That(tiles.Review((await LoadedAsync()).PackagedTileMaps.Single()).Expect<byte[]>()).IsSameReferenceAs(first);
+		await Assert.That(codec.Reads).IsEqualTo(read);
+
+		tiles.Review(other).Expect<byte[]>();
+		await Assert.That(codec.Reads).IsEqualTo(read * 2);
+		await Assert.That(tiles.Review(broken).Expect<Error<string>>().Value).IsEqualTo(tiles.Review(broken).Expect<Error<string>>().Value);
+		await Assert.That(tiles.Review(set).Expect<byte[]>()).IsSameReferenceAs(first);
+	}
+
+	private sealed class CountingCodec : ITilePictureCodec
+	{
+		private readonly TilePictureCodec _codec = new();
+		public int Reads { get; private set; }
+
+		public Result<TilePicture> Read(byte[] file)
+		{
+			Reads++;
+			return _codec.Read(file);
+		}
+
+		public byte[] Write(TilePicture picture, bool painted = false) => _codec.Write(picture, painted);
+		public byte[] Write(IReadOnlyList<TilePicture> frames, TimeSpan each, bool painted) => _codec.Write(frames, each, painted);
+	}
+
+	[Test]
 	public async Task AnUpgradeUpdatesItsSetsAndDropsWhatItNoLongerShips()
 	{
 		var world = new World();

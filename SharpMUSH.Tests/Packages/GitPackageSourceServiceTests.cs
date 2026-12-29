@@ -337,7 +337,14 @@ public class GitPackageSourceServiceTests
 			await Assert.That(Versions((await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>())).DoesNotContain("9.9.0");
 
 			clock.Now += TimeSpan.FromSeconds(2);
-			await Assert.That(Versions((await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>())).Contains("9.9.0");
+			var listed = (await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
+			await Assert.That(Versions(listed)).Contains("9.9.0");
+
+			// Until the next fetch the listing is kept, and only for the remote it was made for.
+			await Assert.That((await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>()).IsSameReferenceAs(listed);
+			var other = (await service.RefreshAsync(Remote with { Name = "other" })).Expect<PackageRepoSnapshot>();
+			await Assert.That(other.RemoteName).IsEqualTo("other");
+			await Assert.That((await service.RefreshAsync(Remote with { Branch = "no-such-branch" })).Expect<Error<string>>().Value).Contains("no-such-branch");
 		}
 		finally
 		{

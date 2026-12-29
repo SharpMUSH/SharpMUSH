@@ -41,10 +41,10 @@ public sealed class TileMapPackageInstallService(
 			.Select(change => change with { Scale = manifest.PackagedTileMaps.FirstOrDefault(set => set.Id == change.Id)?.Scale }).ToList();
 		foreach (var set in manifest.PackagedTileMaps.Where(set => set.Loaded))
 		{
-			switch (tiles.Compile(set))
+			switch (tiles.Review(set))
 			{
-				case TileSet compiled:
-					var preview = $"data:image/webp;base64,{Convert.ToBase64String(tiles.Preview(compiled))}";
+				case byte[] picture:
+					var preview = $"data:image/webp;base64,{Convert.ToBase64String(picture)}";
 					changes = [.. changes.Select(change => change.Id == set.Id ? change with { Preview = preview } : change)];
 					break;
 				case Error<string> error:
