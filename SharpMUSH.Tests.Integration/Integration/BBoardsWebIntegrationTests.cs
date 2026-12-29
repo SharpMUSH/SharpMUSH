@@ -153,6 +153,75 @@ public partial class BBoardsIntegrationTests
 		await Assert.That((await Http("GET", $"/boards/schema?at={path}", "", mira)).ToString()).DoesNotContain(board);
 	}
 
+	/// <summary>
+	/// Each page that lists boards makes about the same number of function calls for every board, however many there are,
+	/// so a game can have a hundred before one reaches the limit on them.
+	/// </summary>
+	[Test]
+	public async Task ABoardAddsFewFunctionCallsToThePagesThatListBoards()
+	{
+		var admin = await Player("BbwCostA", "bboard-admin");
+		var mira = await Player("BbwCostM");
+		var viewer = await Objid(mira);
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		var boards = objects.Single(o => o.Ref == "bboards").Objid;
+		var store = objects.Single(o => o.Ref == "store").Objid;
+		var pages = new Dictionary<string, string>
+		{
+			["the portal's boards"] = $"u({boards}/WEB`DATA`INDEX,{viewer})",
+			["the portal's What's new"] = $"u({boards}/WEB`DATA`UNREAD,{viewer})",
+			["the portal's sidebar"] = $"u({boards}/WEB`NAV,{viewer})",
+			["the portal's new post"] = $"u({boards}/WEB`SCHEMA`NEW,{viewer},)",
+			["+bbread"] = $"u({boards}/FUN`SCREEN`INDEX,{viewer})",
+			["+bbread/all"] = $"u({boards}/FUN`SCREEN`TREE,{store},{viewer},,all)",
+			["+bbscan"] = $"iter(u({boards}/FUN`SCAN`BOARDS,{store},{viewer}),u({boards}/FUN`SCAN`LINE,%i0,{viewer}))"
+		};
+		async Task<Dictionary<string, int>> Calls()
+		{
+			var calls = new Dictionary<string, int>();
+			foreach (var (page, code) in pages)
+				calls[page] = int.Parse((await God($"think [null({code})]%?")).Split(' ')[0]);
+			return calls;
+		}
+
+		var category = TestIsolationHelpers.GenerateUniqueName("BbwCost");
+		await As(admin, $"+bbcategory/create {category}");
+		var before = await Calls();
+		const int added = 6;
+		for (var i = 0; i < added; i++)
+		{
+			var board = await Board(admin, "BbwCost");
+			await As(admin, $"+bbcategory {board}={category}");
+			await As(admin, $"+bbpost {board}/News=Something new.");
+		}
+		var after = await Calls();
+		foreach (var page in pages.Keys)
+			await Assert.That((after[page] - before[page]) / added).IsBetween(1, 220).Because($"{page} went from {before[page]} to {after[page]} calls");
+	}
+
+	/// <summary>+bbread/all says what a player may do on each board, also when only one board of a category has a lock of its own.</summary>
+	[Test]
+	public async Task TheListOfAllBoardsSaysWhatEachBoardAllows()
+	{
+		var admin = await Player("BbwMayA", "bboard-admin");
+		var mira = await Player("BbwMayM");
+		var category = TestIsolationHelpers.GenerateUniqueName("BbwMay");
+		await As(admin, $"+bbcategory/create {category}");
+		var names = new List<string>();
+		foreach (var prefix in new[] { "BbwMayOne", "BbwMayTwo", "BbwMayThree" })
+		{
+			names.Add(await Board(admin, prefix));
+			await As(admin, $"+bbcategory {names[^1]}={category}");
+		}
+		await As(admin, $"+bblock {names[1]}/post=role^approved");
+		async Task<string> Line(string board) => (await As(mira, "+bbread/all")).Split('\n').Single(l => l.Contains(board));
+		await Assert.That(await Line(names[0])).Contains("post, comment");
+		await Assert.That(await Line(names[1])).DoesNotContain("post").And.Contains("comment");
+		await Assert.That(await Line(names[2])).Contains("post, comment");
+		await As(admin, $"+bbcategory/lock {category}/post=role^approved");
+		await Assert.That(await Line(names[0])).DoesNotContain("post").And.Contains("comment");
+	}
+
 	[Test]
 	public async Task ThePortalPostsCommentsAndRepliesAndReadsThemBackAsConversations()
 	{

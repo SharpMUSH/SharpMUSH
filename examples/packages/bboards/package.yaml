@@ -624,9 +624,11 @@ objects:
         cand(isdbref(%0),strmatch(objid(parent(%0)),{{post_proto}}))
       # What viewer %0 has read, follows, left and chose (bboards_seen, bboards_followed, BBOARD`B<key>, BBOARD`NOTIFY,
       # BBOARD`FORMAT): their account (#acct:<key>) when DATA`CONFIG`READ-STORE is account and they are on one,
-      # so every character on it shares them; else where FUN`READER`SELF keeps the rest.
+      # so every character on it shares them; else where FUN`READER`SELF keeps the rest. A screen asks several times for
+      # each board, so the last answer is kept in %q<reading_holder> with whose it is.
       FUN`READING`HOLDER: |-
-        if(cand(strmatch(get(%!/DATA`CONFIG`READ-STORE),account),strlen(setr(reading_account,account(%0)))),%q<reading_account>,u(%!/FUN`READER`SELF,%0))
+        if(cand(strlen(%0),strmatch(%q<reading_holder_viewer>,%0)),%q<reading_holder>,setqm(reading_holder_viewer,%0,
+        reading_holder,if(cand(strmatch(get(%!/DATA`CONFIG`READ-STORE),account),strlen(setr(reading_account,account(%0)))),%q<reading_account>,u(%!/FUN`READER`SELF,%0)))%q<reading_holder>)
       # The id set of what viewer %0 has read.
       FUN`READING`SEENSET: |-
         u(%!/FUN`READING`HOLDER,%0)/bboards_seen
@@ -736,8 +738,10 @@ objects:
       FUN`PERMISSION`PASSESREAD: |-
         cand(elock(%0/bbread,%1),cor(not(strlen(setr(read_category,get(%0/CATEGORY)))),not(strlen(setr(read_category,get(firstof(get(%0/UP),{{store}})/CAT`%q<read_category>`BBREAD)))),u(%!/FUN`PERMISSION`SETSLOCK,%0,bbread),t(testlock(%q<read_category>,%1))))
       # The lock holder nearest board %0 that sets a %1 lock, or empty: the board, its category, the board above, that
-      # board's category, and so on up.
+      # board's category, and so on up. Most boards are at the top, with nothing above to look at.
       FUN`PERMISSION`NEARESTLOCK: |-
+        setq(nearest_holder,u(%!/FUN`PERMISSION`LOCKHOLDER,%0,%1))[if(cor(strlen(%q<nearest_holder>),strmatch(firstof(get(%0/UP),{{store}}),{{store}})),%q<nearest_holder>,u(%!/FUN`PERMISSION`NEARESTLOCK`ABOVE,%0,%1))]
+      FUN`PERMISSION`NEARESTLOCK`ABOVE: |-
         first(squish(iter(u(%!/FUN`STORE`ANCESTRY,%0),setq(nearest_holder,u(%!/FUN`PERMISSION`LOCKHOLDER,%i0,%1))[if(strlen(%q<nearest_holder>),%q<nearest_holder>[ibreak()])])))
       # 1 when viewer %1 passes the read lock of board %0 and of every board above it, each its own
       # or its category's. A lock nothing sets passes everyone.
@@ -755,7 +759,10 @@ objects:
       # the nearest post or comment lock (none at all lets anyone who reads); moderate needs read and the
       # nearest moderate lock (none lets nobody) or softcode.bboards.moderate.
       FUN`PERMISSION`CAN: |-
-        cand(u(%!/FUN`PERMISSION`CANREAD,%0,%2),cor(u(%!/FUN`PERMISSION`ISADMIN,%2),setq(lock_nearest,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[switch(%1,moderate,cor(permission(%2,softcode.bboards.moderate),cand(strlen(%q<lock_nearest>),u(%!/FUN`PERMISSION`PASSES,%q<lock_nearest>,bbmoderate,%2))),if(strlen(%q<lock_nearest>),u(%!/FUN`PERMISSION`PASSES,%q<lock_nearest>,bb%1,%2),1))]))
+        cand(u(%!/FUN`PERMISSION`CANREAD,%0,%2),u(%!/FUN`PERMISSION`ALLOWS,%0,%1,%2))
+      # The same for a board the viewer is known to read, as every board in FUN`STORE`DESCENDANTS is.
+      FUN`PERMISSION`ALLOWS: |-
+        cor(u(%!/FUN`PERMISSION`ISADMIN,%2),setq(lock_nearest,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[switch(%1,moderate,cor(permission(%2,softcode.bboards.moderate),cand(strlen(%q<lock_nearest>),u(%!/FUN`PERMISSION`PASSES,%q<lock_nearest>,bbmoderate,%2))),if(strlen(%q<lock_nearest>),u(%!/FUN`PERMISSION`PASSES,%q<lock_nearest>,bb%1,%2),1))])
       # Why viewer %2 may not %1 (post or comment) on board %0, as "Permission denied. <reason>".
       FUN`PERMISSION`WHY: |-
         setqm(why_label,u(%!/FUN`PATH`OFBOARD,%0) [name(%0)],
@@ -866,7 +873,7 @@ objects:
       # read and have not left. The registers it sets (children_*, descendants_*) are scratch no caller
       # reads, so a row loop calls it with u(), not ulocal().
       FUN`READING`NEWBELOW: |-
-        u(%!/FUN`READING`NEWONBOARD,squish([if(not(u(%!/FUN`IS`TOP,%0)),%0)] [iter(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0),first(%i0,~))]),%1)
+        u(%!/FUN`READING`NEWONBOARD,if(strlen(get(%0/ORDER)),squish([if(not(u(%!/FUN`IS`TOP,%0)),%0)] [iter(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0),first(%i0,~))]),%0),%1)
       # 1 when viewer %1 has left board %0.
       FUN`READING`HASLEFT: |-
         t(strlen(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`B[get(%0/KEY)]`LEFT)))
@@ -1284,9 +1291,10 @@ objects:
         cmdlink(%0,%1)
       # The boards at level %0 viewer %1 may read, in order; left boards too when %2 is 1. Every caller
       # has already shown the viewer reads level %0, so only each board's own read lock is left to pass.
-      # Sets only board_viewer_is_admin and FUN`PERMISSION`ISADMIN's perm_*, so it is called with u().
+      # Sets only board_viewer_is_admin, visible_holder and what the functions it asks set, so it is called with u().
       FUN`STORE`VISIBLEBOARDS: |-
-        setq(board_viewer_is_admin,u(%!/FUN`PERMISSION`ISADMIN,%1))[squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(cor(%q<board_viewer_is_admin>,u(%!/FUN`PERMISSION`PASSESREAD,%i0,%1)),cor(%2,not(strlen(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`B[get(%i0/KEY)]`LEFT))))),%i0)))]
+        if(strlen(get(%0/ORDER)),setqm(board_viewer_is_admin,u(%!/FUN`PERMISSION`ISADMIN,%1),
+        visible_holder,u(%!/FUN`READING`HOLDER,%1))[squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(cor(%q<board_viewer_is_admin>,u(%!/FUN`PERMISSION`PASSESREAD,%i0,%1)),cor(%2,not(strlen(get(%q<visible_holder>/BBOARD`B[get(%i0/KEY)]`LEFT))))),%i0)))])
       # The category board %1 shows under at level %0: its key, or - for none.
       FUN`STORE`CATEGORYOF: |-
         setq(category_key,get(%1/CATEGORY))[if(cand(strlen(%q<category_key>),member(get(%0/CATS),%q<category_key>)),%q<category_key>,-)]
@@ -1300,13 +1308,15 @@ objects:
         setqm(board_store_list,u(%!/FUN`STORE`BOARDS,%0),
         board_table_count,words(%3),
         board_table_new_total,0,
-        board_table_parts,if(words(get(%0/CATS)),unique(iter(%3,u(%!/FUN`STORE`CATEGORYOF,%0,%i0))),all))[iter(%q<board_table_parts>,u(%!/FUN`DISPLAY`BOARDTABLE`PART,%0,%1,%2,%3,%i0),,%r)]
-      # The boards of category %4, or all of them when %4 is all, as a table: %0 to %3 as above.
+        board_table_boards,iter(%3,if(words(get(%0/CATS)),u(%!/FUN`STORE`CATEGORYOF,%0,%i0),all)~%i0),
+        board_table_parts,unique(iter(%q<board_table_boards>,first(%i0,~))))[iter(%q<board_table_parts>,u(%!/FUN`DISPLAY`BOARDTABLE`PART,%0,%1,%2,%i0),,%r)]
+      # The boards of category %3, or all of them when %3 is all, as a table: %0 to %2 as above. The boards are in
+      # %q<board_table_boards>, as <category>~<objid>.
       FUN`DISPLAY`BOARDTABLE`PART: |-
         setqm(table_column_1,#,
-        table_column_2,tone(strong,if(strmatch(%4,all),Board,u(%!/FUN`STORE`CATEGORYNAME,%0,%4))),
+        table_column_2,tone(strong,if(strmatch(%3,all),Board,u(%!/FUN`STORE`CATEGORYNAME,%0,%3))),
         table_column_3,>New,
-        table_column_4,Last)[null(iter(%3,if(cor(strmatch(%4,all),strmatch(u(%!/FUN`STORE`CATEGORYOF,%0,%i0),%4)),u(%!/FUN`DISPLAY`BOARDTABLE`ROW,%i0,%1,%2))))][datacolumns(u(%!/FUN`DISPLAY`OPTIONS`BOARDS),%q<table_column_1>,%q<table_column_2>,%q<table_column_3>,%q<table_column_4>)]
+        table_column_4,Last)[null(iter(graball(%q<board_table_boards>,%3~*),u(%!/FUN`DISPLAY`BOARDTABLE`ROW,last(%i0,~),%1,%2)))][datacolumns(u(%!/FUN`DISPLAY`OPTIONS`BOARDS),%q<table_column_1>,%q<table_column_2>,%q<table_column_3>,%q<table_column_4>)]
       # Board %0's row in the board table for viewer %1 at number path %2: number, name (and how many boards
       # it holds), new items, last active. Sets %q<table_board>, %q<board_number>, %q<table_row_new_count> and %q<board_subboard_count>,
       # adds to %q<board_table_new_total> and a line to %q<table_column_1> to %q<table_column_4>.
@@ -1932,21 +1942,24 @@ objects:
       # The boards viewer %1 reads directly in board %0 (left ones too when %2 is 1), in order, as tokens
       # objid~depth~last~path: depth %3, last 1 for the last of them, path their number path below %4.
       FUN`STORE`CHILDREN: |-
-        setqm(children_visible_boards,u(%!/FUN`STORE`VISIBLEBOARDS,%0,%1,%2),
+        if(strlen(get(%0/ORDER)),setqm(children_path,if(strlen(%4),%4/),
+        children_visible_boards,u(%!/FUN`STORE`VISIBLEBOARDS,%0,%1,%2),
         children_all_boards,u(%!/FUN`STORE`BOARDS,%0),
-        children_visible_count,words(%q<children_visible_boards>))[iter(%q<children_visible_boards>,%i0~%3~[eq(inum(0),%q<children_visible_count>)]~[u(%!/FUN`PATH`JOIN,%4,match(%q<children_all_boards>,%i0))])]
+        children_visible_count,words(%q<children_visible_boards>))[iter(%q<children_visible_boards>,%i0~%3~[eq(inum(0),%q<children_visible_count>)]~%q<children_path>[match(%q<children_all_boards>,%i0)])])
       # Every board below board %0 (number path %3) that viewer %1 reads, left ones too when %2 is 1, as
       # FUN`STORE`CHILDREN tokens, each board before the boards inside it. With %4 1 each board's boards come last
       # first, which read backwards puts each board after the boards inside it. Boards inside one the
-      # viewer may not read, or has left, are not reached. Walks a list instead of recursing, so depth
-      # costs no function nesting.
+      # viewer may not read, or has left, are not reached. Adds a level at a time instead of recursing, so depth
+      # costs no function nesting, and looks once at each board for boards inside it.
       FUN`STORE`DESCENDANTS: |-
-        setqm(descendants_output,,
-        descendants_stack,u(%!/FUN`STORE`CHILDREN,%0,%1,%2,1,%3))[if(not(%4),setq(descendants_stack,revwords(%q<descendants_stack>)))][null(iter(lnum(1,2000),if(words(%q<descendants_stack>),setqm(descendants_current,last(%q<descendants_stack>),
-        descendants_stack,ldelete(%q<descendants_stack>,words(%q<descendants_stack>)),
-        descendants_output,%q<descendants_output> %q<descendants_current>,
-        descendants_children,u(%!/FUN`STORE`CHILDREN,first(%q<descendants_current>,~),%1,%2,inc(extract(%q<descendants_current>,2,1,~)),last(%q<descendants_current>,~)),
-        descendants_stack,%q<descendants_stack> [if(%4,%q<descendants_children>,revwords(%q<descendants_children>))]),ibreak())))][squish(%q<descendants_output>)]
+        setqm(descendants_output,u(%!/FUN`STORE`CHILDRENINORDER,%0,%1,%2,1,%3,%4),
+        descendants_added,%q<descendants_output>)[null(iter(lnum(2,64),setqm(descendants_parents,squish(iter(%q<descendants_added>,if(strlen(get(first(%i0,~)/ORDER)),%i0))),
+        descendants_added,)[if(words(%q<descendants_parents>),iter(%q<descendants_parents>,setqm(descendants_children,u(%!/FUN`STORE`CHILDRENINORDER,first(%i0,~),%1,%2,%i1,last(%i0,~),%4),
+        descendants_added,%q<descendants_added> %q<descendants_children>,
+        descendants_output,u(%!/FUN`LIST`INSERT,%q<descendants_output>,inc(member(%q<descendants_output>,%i0)),%q<descendants_children>))),ibreak())]))]%q<descendants_output>
+      # FUN`STORE`CHILDREN with the same %0 to %4, last first when %5 is 1.
+      FUN`STORE`CHILDRENINORDER: |-
+        if(%5,revwords(u(%!/FUN`STORE`CHILDREN,%0,%1,%2,%3,%4)),u(%!/FUN`STORE`CHILDREN,%0,%1,%2,%3,%4))
       # Marks boards %<boards> read for the reader. Sets %q<catchup_new_count> to how many items that was.
       INC`DO`CATCHUP: |-
         think setq(catchup_new_count,u({{bboards}}/FUN`READING`NEWONBOARD,%<boards>,%q<viewer_objid>));@dolist/inline %<boards>={@include/nobreak/args {{bboards}}/INC`DO`SEEBOARD=holder,%q<reader_holder>,board,##,last,get({{store}}/SEQ)}
@@ -2056,9 +2069,13 @@ objects:
       # (%q<search_cumulative_counts>), and each board's label (%q<search_board_paths>) and sub-board count (%q<search_board_offsets>), worked out once.
       FUN`SEARCH`PATH: |-
         setq(search_chunk_index,if(eq(words(%q<search_cumulative_counts>),1),1,first(squish(iter(%q<search_cumulative_counts>,if(lte(%0,%i0),inum(0)[ibreak()]))))))[extract(%q<search_board_paths>,%q<search_chunk_index>,1)]/[add(extract(%q<search_board_offsets>,%q<search_chunk_index>,1),sub(%0,if(gt(%q<search_chunk_index>,1),extract(%q<search_cumulative_counts>,dec(%q<search_chunk_index>),1),0)))]
-      # The most viewer %1 may do on board %0, for +bbread/all.
+      # The most viewer %1 may do on board %0, which they read, for +bbread/all. Boards on one level and in one category
+      # with no such lock of their own give the same answer, so the last one is kept in %q<most_answer>.
       FUN`PERMISSION`MOST: |-
-        cond(u(%!/FUN`PERMISSION`CAN,%0,moderate,%1),moderate,cand(u(%!/FUN`PERMISSION`CAN,%0,post,%1),u(%!/FUN`PERMISSION`CAN,%0,comment,%1)),post%, comment,u(%!/FUN`PERMISSION`CAN,%0,post,%1),post,u(%!/FUN`PERMISSION`CAN,%0,comment,%1),comment,read)
+        setq(most_key,%1~[get(%0/UP)]~[get(%0/CATEGORY)])[cond(regmatchi(llocks(%0),bb%(post|comment|moderate%)),u(%!/FUN`PERMISSION`MOST`ASK,%0,%1),strmatch(%q<most_answer_key>,%q<most_key>),%q<most_answer>,setqm(most_answer_key,%q<most_key>,
+        most_answer,u(%!/FUN`PERMISSION`MOST`ASK,%0,%1))%q<most_answer>)]
+      FUN`PERMISSION`MOST`ASK: |-
+        if(u(%!/FUN`PERMISSION`ALLOWS,%0,moderate,%1),moderate,firstof(edit(squish(iter(post comment,if(u(%!/FUN`PERMISSION`ALLOWS,%0,%i0,%1),%i0))),%b,%,%b),read))
       # Board %<board>'s row in a tree for %<viewer>: its number path %<path> and its name, each a column, then what's new and when (%<mode>
       # list; %<new> the new items when the caller has counted them) or what the viewer may do (%<mode> all).
       # Columns are split by ^^^, never shown: SHOW`TREE hands each column to datacolumns().
@@ -2099,9 +2116,8 @@ objects:
       # Leaves out the rows deeper than %q<tree_depth_cap>, from %q<tree_walk> and their counts from %q<tree_new_totals>. %q<tree_all_rows>
       # keeps every row, for counting what is below the deepest shown.
       FUN`DISPLAY`TREEROWS`CAP: |-
-        setqm(tree_all_rows,%q<tree_walk>,
-        tree_walk,squish(iter(%q<tree_all_rows>,if(lte(extract(%i0,2,1,~),%q<tree_depth_cap>),%i0))),
-        tree_new_totals,squish(iter(%q<tree_all_rows>,if(lte(extract(%i0,2,1,~),%q<tree_depth_cap>),extract(%q<tree_new_totals>,inum(0),1)))))
+        setq(tree_all_rows,%q<tree_walk>)[if(gt(lmath(max,0 [iter(%q<tree_walk>,extract(%i0,2,1,~))]),%q<tree_depth_cap>),setqm(tree_walk,squish(iter(%q<tree_all_rows>,if(lte(extract(%i0,2,1,~),%q<tree_depth_cap>),%i0))),
+        tree_new_totals,squish(iter(%q<tree_all_rows>,if(lte(extract(%i0,2,1,~),%q<tree_depth_cap>),extract(%q<tree_new_totals>,inum(0),1))))))]
       # Row token %0, place %1 in %q<tree_walk>, of the tree below level %2 for viewer %3 (%4 all or list): a
       # category head first when one starts here, then the guide and the board's row. %q<tree_guides> carries the
       # guide pieces from one row to the next, @-separated by depth.
@@ -2278,7 +2294,8 @@ objects:
         setqm(row_new_count,u({{bboards}}/FUN`READING`NEWBELOW,%0,%1),
         board_is_left,u({{bboards}}/FUN`READING`HASLEFT,%0,%1),
         row_child_count,words(u({{bboards}}/FUN`STORE`VISIBLEBOARDS,%0,%1,1)),
-        board_last_post,last(u({{bboards}}/FUN`STORE`POSTS,%0)))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`BOARDROW),/num,last(%2,/),/path,%2,/key,%0,/name,name(%0),/group,%3,/new,cond(%q<board_is_left>,Left,%q<row_new_count>,%q<row_new_count> new,),/new_color,if(%q<board_is_left>,default,info),/boards,if(%q<row_child_count>,%q<row_child_count>),/posts,words(u({{bboards}}/FUN`STORE`POSTS,%0)),/last,if(get(%0/ACTIVE),u({{bboards}}/FUN`DISPLAY`TIME,get(%0/ACTIVE))[if(strlen(%q<board_last_post>),%b[chr(183)] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%q<board_last_post>,,%1)])]))]
+        row_posts,u({{bboards}}/FUN`STORE`POSTS,%0),
+        board_last_post,last(%q<row_posts>))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`BOARDROW),/num,last(%2,/),/path,%2,/key,%0,/name,name(%0),/group,%3,/new,cond(%q<board_is_left>,Left,%q<row_new_count>,%q<row_new_count> new,),/new_color,if(%q<board_is_left>,default,info),/boards,if(%q<row_child_count>,%q<row_child_count>),/posts,words(%q<row_posts>),/last,if(get(%0/ACTIVE),u({{bboards}}/FUN`DISPLAY`TIME,get(%0/ACTIVE))[if(strlen(%q<board_last_post>),%b[chr(183)] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%q<board_last_post>,,%1)])]))]
       WEB`SCHEMA`INDEX: |-
         u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Boards,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`COMMAND,)))%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,u({{bboards}}/WEB`TABLE`BOARDS,boards,There are no boards you can read.))])
       WEB`DATA`INDEX: |-
@@ -2472,7 +2489,7 @@ objects:
         new_format_field,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX),/options/0,u({{bboards}}/WEB`ELEMENT`OPTION,md,Markdown),/options/1,u({{bboards}}/WEB`ELEMENT`OPTION,mush,SharpMUSH text),/default,if(strmatch(get(u({{bboards}}/FUN`READING`HOLDER,%0)/BBOARD`FORMAT),mush),mush,md)))
       # Every board viewer %0 may post on, in number order, as FUN`STORE`CHILDREN tokens, which end in the number path.
       WEB`LIST`POSTABLEBOARDS: |-
-        squish(iter(u({{bboards}}/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),if(u({{bboards}}/FUN`PERMISSION`CAN,first(%i0,~),post,%0),%i0)))
+        squish(iter(u({{bboards}}/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),if(u({{bboards}}/FUN`PERMISSION`ALLOWS,first(%i0,~),post,%0),%i0)))
       # Every category, as <key>~<level>: the top's, then those of each board that has some.
       WEB`LIST`CATEGORIES: |-
         squish(iter({{store}} [iter(u({{bboards}}/FUN`API`BOARDS),if(words(get(%i0/CATS)),%i0))],iter(get(%i0/CATS),%i0~%i1)))
