@@ -114,6 +114,17 @@ Two version numbers matter:
   `help json_get()`.
 - `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
 - In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
+- `+app/approve <name>` approves a character whether or not they have an application, and `+app/unapprove <name>` takes the
+  approval back. `+approve` and `+unapprove` are aliases of them. Both take a message, record who decided and when, and tell
+  the character and the other reviewers. The character applications page in the portal has the same: **Approve a character**
+  in its sidebar, and **Take approval back** on an approved character. They are part of the `chargen` package. A character
+  who has the approved role from `@role/assign`, an import, or from before `chargen` was installed counts as approved, and is
+  in `+apps/decided` too.
+- A game can limit how many approved characters one account has: `+config chargen/account-cap=<number>`. At the limit, the
+  account's other characters cannot be submitted or approved. It is off by default.
+- When the game refuses to give or take the approved role, `+app/approve`, `+app/unapprove` and the portal say why: a missing
+  permission, a character or role ranked too high, a guarded role, or an account that holds the role. The reviewers are told when
+  a character on the waitlist is refused it.
 - `@respond/cache <seconds>` keeps the response of a softcode web page in the server's memory. Everyone who asks for the same
   address gets it until the time has passed, and the softcode does not run.
 - `max_wizard_attribute_value_length`, an `@config` option: attributes on objects owned by a wizard can hold up to 2 MB.
@@ -121,6 +132,8 @@ Two version numbers matter:
 
 ### Changed
 
+- The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
+  role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
 - The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
   commands run in between, and the last finished list is shown until the next one is ready.
 - The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a

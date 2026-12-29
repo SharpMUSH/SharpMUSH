@@ -26,13 +26,9 @@ public class GalleryMirrorTests(ServerWebAppFactory factory)
 		return leaf?.Value.ToPlainText() ?? "";
 	}
 
-	private static async Task<string> GodNameAsync(HttpClient http)
-	{
-		var rows = await http.GetFromJsonAsync<List<GalleryNameRow>>("http/characters");
-		return rows!.First(r => r.Objid.StartsWith("#1:", StringComparison.Ordinal)).Name;
-	}
-
-	private sealed record GalleryNameRow(string Name, string Objid);
+	/// <summary>Read from the database: on a game with many characters, <c>http/characters</c> can answer that its list is still being built.</summary>
+	private async Task<string> GodNameAsync() =>
+		(await Database.GetObjectNodeAsync(new DBRef(1))).Expect<SharpPlayer>().Object.Name;
 
 	private static async Task<List<GalleryEntry>> UploadAsync(HttpClient http, string name, string fileName, string? use = null)
 	{
@@ -53,7 +49,7 @@ public class GalleryMirrorTests(ServerWebAppFactory factory)
 		// Spec §2: a hand-set &IMAGE belongs to its setter. A gallery write with nothing in it and nothing
 		// before it has nothing to mirror, so it must not clear what someone typed.
 		var http = factory.CreateHttpClient();
-		var name = await GodNameAsync(http);
+		var name = await GodNameAsync();
 		var url = $"api/profile/{Uri.EscapeDataString(name)}/gallery";
 		var before = await http.GetFromJsonAsync<List<GalleryEntry>>(url) ?? [];
 		if (before.Count > 0) return; // another test's gallery; this case needs an empty one
@@ -80,7 +76,7 @@ public class GalleryMirrorTests(ServerWebAppFactory factory)
 		// PUT used to store each entry as sent, so a client could point a gallery image (and, through the
 		// mirror, IMAGE) at any URL it liked. Only order, captions and flags are the client's to set.
 		var http = factory.CreateHttpClient();
-		var name = await GodNameAsync(http);
+		var name = await GodNameAsync();
 		var url = $"api/profile/{Uri.EscapeDataString(name)}/gallery";
 		var before = await http.GetFromJsonAsync<List<GalleryEntry>>(url) ?? [];
 		try
@@ -109,7 +105,7 @@ public class GalleryMirrorTests(ServerWebAppFactory factory)
 	public async Task UploadsAsBannerAndAvatar_TakeThosePlaces_AndTheBannerIsNotTheAvatar()
 	{
 		var http = factory.CreateHttpClient();
-		var name = await GodNameAsync(http);
+		var name = await GodNameAsync();
 		var url = $"api/profile/{Uri.EscapeDataString(name)}/gallery";
 		var before = await http.GetFromJsonAsync<List<GalleryEntry>>(url) ?? [];
 
@@ -150,7 +146,7 @@ public class GalleryMirrorTests(ServerWebAppFactory factory)
 	public async Task Upload_ForAnUnknownUse_IsRefused()
 	{
 		var http = factory.CreateHttpClient();
-		var name = await GodNameAsync(http);
+		var name = await GodNameAsync();
 		using var content = new MultipartFormDataContent();
 		var bytes = new ByteArrayContent([1]);
 		bytes.Headers.ContentType = new MediaTypeHeaderValue("image/png");
@@ -163,7 +159,7 @@ public class GalleryMirrorTests(ServerWebAppFactory factory)
 	public async Task GalleryWrites_MirrorIconBannerAndCaption_AndClearWhatTheyRemove()
 	{
 		var http = factory.CreateHttpClient();
-		var name = await GodNameAsync(http);
+		var name = await GodNameAsync();
 		var url = $"api/profile/{Uri.EscapeDataString(name)}/gallery";
 		var before = await http.GetFromJsonAsync<List<GalleryEntry>>(url) ?? [];
 
