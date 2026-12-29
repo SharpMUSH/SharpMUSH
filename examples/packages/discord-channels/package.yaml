@@ -137,7 +137,7 @@ objects:
       # channel's lock could not pass anyone before the link was written, so it is checked again.
       DISCORD`CREATED: |-
         think setq(create_branch,DATA`CREATING`[digest(sha1,%1)]); @assert hasattr(me,%q<create_branch>); @include/args me/INC`PLACE=source,firstof(v(%q<create_branch>`SOURCE),channel),place,v(%q<create_branch>); think setqm(link_follow,t(v(%q<create_branch>`LOCKED)),
-        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [rest(%0)],error); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,%q<link_name> goes to its new Discord channel%, [u(me/FUN`DISPLAY`DISCORD,%0)]%, and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)],ok)
+        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [u(me/FUN`REASON,rest(%0))],error); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,%q<link_name> goes to its new Discord channel%, [u(me/FUN`DISPLAY`DISCORD,%0)]%, and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)],ok)
 
       # The Discord channel shows itself only to those who may join, or to every linked member.
       INC`CMD`FOLLOW: |-
@@ -253,6 +253,11 @@ objects:
       # after it is typed, so one from before may still be there.
       FUN`LINK`OURS: |-
         cand(strmatch(discordlink(%0),locked),not(comp(discordlink(%0,lock),LOCK`READ/1)))
+      # %0 why Discord refused, in the capitals of a #-1 error: the same as sentences.
+      FUN`REASON: |-
+        regeditall(lcstr(%0).,v(DATA`PATTERN`SENTENCE),[ucstr($0)],v(DATA`PATTERN`DISCORD),$1Discord)
+      DATA`PATTERN`SENTENCE: "(^|\\. )[a-z]"
+      DATA`PATTERN`DISCORD: "(^| )discord\\b"
       FUN`LINK`NAME: |-
         firstof(u(me/FUN`LINK`THERE,%0),v(DATA`LINK`%0))
       # %0 a player, %1 a Discord channel id: whether they may remove its link. Once the game channel is renamed

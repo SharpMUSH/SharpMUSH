@@ -485,8 +485,8 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains($"The bot is creating a Discord channel for {channel} already.");
 			await SettleAsync();
 			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/create {channel}");
-			await Assert.That(await AsStaff($"@trigger {links}/DISCORD`CREATED=#-1 The category is full.,{channel}"))
-				.Contains($"No Discord channel was made for {channel}. The category is full.");
+			await Assert.That(await AsStaff($"@trigger {links}/DISCORD`CREATED=#-1 DISCORD REFUSED. ASK DISCORD STAFF%, OR TYPE @DISCORD/CATEGORY,{channel}"))
+				.Contains($"No Discord channel was made for {channel}. Discord refused. Ask Discord staff, or type @discord/category.");
 
 			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
 			await God($"&LOG {hook}");
