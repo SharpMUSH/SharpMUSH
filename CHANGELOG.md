@@ -85,6 +85,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `+scene/go` no longer takes a player out of a room set `NO_TEL`, and neither do `+scene/create/copy` and
+  `+scene/start/copy`. Staff and whoever controls the room can still go, as with `@teleport`.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
