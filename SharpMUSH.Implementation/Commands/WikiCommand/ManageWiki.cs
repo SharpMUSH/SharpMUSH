@@ -59,7 +59,8 @@ public static class ManageWiki
 					targetArg.ToPlainText()) is { } refused)
 					return refused;
 				await wikiService.DeleteAsync(page.Id, WikiCommandHelper.EditorDbref(executor));
-				await notifyService.Notify(executor, $"WIKI: Deleted '{page.Title}' and its revision history.", executor);
+				if (!WikiCommandHelper.Quiet(parser))
+					await notifyService.Notify(executor, $"WIKI: Deleted '{page.Title}' and its revision history.", executor);
 				return MarkupText.Plain(page.Slug);
 
 			// Protection is a page requirement of wiki.admin to edit and delete, the shortcut for the

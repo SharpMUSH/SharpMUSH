@@ -30,7 +30,7 @@ public partial class PackageManifestService
 	/// </summary>
 	private static readonly IReadOnlyList<string> ThemeForbiddenKeys =
 	[
-		"configure", "categories", "permissions", "roles", "settings", "wiki", "wiki_collection_name", "plugins", "attributes",
+		"configure", "categories", "permissions", "roles", "settings", "wiki", "wiki_collection_name", "wiki_collection", "plugins", "attributes",
 		"grants", "wiki_properties"
 	];
 

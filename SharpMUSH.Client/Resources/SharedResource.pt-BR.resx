@@ -5825,7 +5825,7 @@
     <value>Alterar</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Todas as permissões listadas para uma ação são exigidas.</value>
+    <value>Quem lê precisa de todas as permissões listadas e de passar por todas as trancas. Escreva uma tranca como o @lock aceita, por exemplo role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Permissões salvas.</value>
@@ -5870,13 +5870,16 @@
     <value>Um dos seus papéis permite Administrador, então você tem todas as permissões.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Adicionar uma permissão…</value>
+    <value>Adicionar uma permissão ou uma tranca…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Nenhuma permissão corresponde.</value>
+    <value>Nenhuma permissão corresponde. Uma tranca tem um sinal como ^, | ou #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Definir uma nova permissão</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Uma tranca: só para quem passa por ela</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Remover {0}</value>

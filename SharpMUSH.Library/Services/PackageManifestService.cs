@@ -4,6 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal.Widgets;
+using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services.Interfaces;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
@@ -25,7 +26,7 @@ public partial class PackageManifestService : IPackageManifestService
 	private static readonly IReadOnlySet<string> KnownManifestKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
 		"format", "package", "title", "version", "authors", "description", "license", "homepage", "keywords",
-		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
+		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_collection", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
 		"attributes", "grants", "wiki_properties", "preferences", "themes", "layout_styles", "sound_packs", "theme_styles", "tile_maps", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles", "map_effects"
@@ -163,6 +164,7 @@ public partial class PackageManifestService : IPackageManifestService
 		}
 
 		var dependencies = ReadRelations(doc, "depends", name, allowSource: true, issues);
+		var wikiCollection = ReadWikiCollection(doc, format, dependencies, issues);
 		var conflicts = ReadRelations(doc, "conflicts", name, allowSource: false, issues);
 		foreach (var conflict in conflicts.Where(c => dependencies.Any(d => d.PackageId == c.PackageId)))
 		{
@@ -277,6 +279,7 @@ public partial class PackageManifestService : IPackageManifestService
 		{
 			Title = title,
 			WikiCollectionName = wikiCollectionName,
+			WikiCollection = wikiCollection,
 			WikiLandingPage = wikiLandingPage,
 			Bridge = bridge,
 			Subcategory = subcategory,
@@ -378,6 +381,39 @@ public partial class PackageManifestService : IPackageManifestService
 
 	/// <summary>The first format that supports an authored public wiki collection label.</summary>
 	public static PackageFormatVersion WikiCollectionNameFormat { get; } = new(1, 13);
+
+	/// <summary>The first format in which <c>wiki_collection:</c> means something; below it the key is ignored.</summary>
+	public static PackageFormatVersion WikiCollectionFormat { get; } = new(1, 36);
+
+	/// <summary>
+	/// Reads <c>wiki_collection:</c> (format 1.36): the package in <c>depends:</c> whose wiki collection lists this
+	/// package's pages. The name and the entrance of a collection belong to the package it is named after.
+	/// </summary>
+	private static string? ReadWikiCollection(Dictionary<string, object?> doc, PackageFormatVersion format,
+		IReadOnlyList<PackageDependencySpec> dependencies, List<PackageManifestIssue> issues)
+	{
+		const string key = "wiki_collection";
+		if (!doc.TryGetValue(key, out var node)) return null;
+		if (IsBefore(format, WikiCollectionFormat))
+		{
+			issues.Add(PackageManifestIssue.Warning(key,
+				$"'{key}' needs format {WikiCollectionFormat} or later and is ignored; set format: {WikiCollectionFormat}."));
+			return null;
+		}
+
+		if (node is not string text || !dependencies.Any(dependency => dependency.PackageId == text))
+		{
+			issues.Add(PackageManifestIssue.Error(key, $"'{key}' must name a package listed in 'depends'."));
+			return null;
+		}
+
+		foreach (var own in new[] { "wiki_collection_name", "wiki_landing_page" }.Where(doc.ContainsKey))
+		{
+			issues.Add(PackageManifestIssue.Error(own, $"The pages are listed in the collection of '{text}', which has its own '{own}'. Remove '{own}' or '{key}'."));
+		}
+
+		return text;
+	}
 
 	private static string? ReadWikiCollectionName(
 		Dictionary<string, object?> doc, PackageFormatVersion format, List<PackageManifestIssue> issues)
@@ -1808,6 +1844,15 @@ public partial class PackageManifestService : IPackageManifestService
 				{
 					CheckRef(token.Ref, path, requiresDbref: false);
 				}
+			}
+		}
+
+		// A lock a page requires names its objects by ref (format 1.36).
+		foreach (var page in wiki)
+		{
+			foreach (var key in page.Requires.All.Where(WikiRequirementEntry.IsLock))
+			{
+				ScanText(key, $"wiki {page.Label}.requires");
 			}
 		}
 

@@ -31,6 +31,7 @@ public class WikiRequirementsController(
 	IWikiAccessService access,
 	IPrerenderCacheService prerenderCache,
 	IWikiNameResolver names,
+	IWikiReaderLocks locks,
 	ILogger<WikiRequirementsController> logger) : WikiControllerBase(wikiService, localization, access, names, logger)
 {
 	[HttpGet("requirements")]
@@ -124,11 +125,29 @@ public class WikiRequirementsController(
 		foreach (var action in Enum.GetValues<WikiAction>().Where(action => action != WikiAction.Create))
 		{
 			var decision = await Access.DecideAsync(reader, page, action);
-			answers.Add(new WikiAccessExplanationDto(action.ToString().ToLowerInvariant(), decision.Allowed, decision.Describe()));
+			answers.Add(new WikiAccessExplanationDto(action.ToString().ToLowerInvariant(), decision.Allowed, (await ShownAsync(decision)).Describe()));
 		}
 
 		return Ok(answers);
 	}
+
+	/// <summary>Each lock in <paramref name="entries"/> as the caller is shown it, or null when there is none to show.</summary>
+	private async Task<IReadOnlyDictionary<string, string>?> LocksShownAsync(IEnumerable<string> entries)
+	{
+		if (CallerDbref is not { Length: > 0 } caller) return null;
+		var shown = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var key in entries.Where(WikiRequirementEntry.IsLock).Distinct(StringComparer.Ordinal))
+		{
+			shown[key] = await locks.DescribeAsync(key, caller, HttpContext.RequestAborted);
+		}
+
+		return shown.Count > 0 ? shown : null;
+	}
+
+	private async Task<WikiDecision> ShownAsync(WikiDecision decision)
+		=> decision.MissingScope is { } missing && WikiRequirementEntry.IsLock(missing) && CallerDbref is { Length: > 0 } caller
+			? decision with { MissingScope = await locks.DescribeAsync(missing, caller, HttpContext.RequestAborted) }
+			: decision;
 
 	/// <summary>A target from the route, or null when the scope is unknown or names no namespace.</summary>
 	private static WikiRuleTarget? ParseTarget(string scope, string key)
@@ -141,7 +160,8 @@ public class WikiRequirementsController(
 		{
 			WikiRuleScope.Namespace => WikiHelpers.ParseNamespace(key) is { } ns ? WikiRuleTarget.ForNamespace(ns) : null,
 			WikiRuleScope.Category => WikiHelpers.CategoryKey(key) is { Length: > 0 } category ? WikiRuleTarget.ForCategory(category) : null,
-			_ => WikiRuleTarget.ForPage(key),
+			// A page id has a slash in it, and routing hands an encoded slash over still encoded.
+			_ => WikiRuleTarget.ForPage(key.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase)),
 		};
 	}
 
@@ -160,6 +180,7 @@ public class WikiRequirementsController(
 		return new WikiRequirementSetDto(
 			target.Scope.ToString().ToLowerInvariant(), target.Key, label, required,
 			set is null ? null : await Names.NameOfAsync(set.UpdatedBy, HttpContext.RequestAborted),
-			set?.UpdatedAt);
+			set?.UpdatedAt)
+		{ LocksShown = await LocksShownAsync(required.Values.SelectMany(entries => entries)) };
 	}
 }

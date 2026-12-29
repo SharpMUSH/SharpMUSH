@@ -1,13 +1,14 @@
 @using SharpMUSH.Library.Authorization
 @using SharpMUSH.Library.DiscriminatedUnions
 @using SharpMUSH.Library.Models
+@using SharpMUSH.Library.Models.Wiki
 @inject WikiService Wiki
 @inject RoleRegistryClient Roles
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SharedResource> Loc
 
 @* One block per namespace, category or page: what it requires for each action, and, for a wiki.admin holder,
-   a form that changes it. Every permission listed for an action is required; the server checks the names. *@
+   a form that changes it. Every permission and lock listed for an action is required; the server checks them. *@
 <section class="wiki-req@(_editing ? " wiki-req--editing" : "")">
     @if (Heading is not null || (Editable && !_editing))
     {
@@ -48,9 +49,9 @@
                         @foreach (var scope in _draft[name])
                         {
                             <span class="wiki-req-chip" title="@DescriptionOf(scope)">
-                                @scope
+                                @Shown(scope)
                                 <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" Class="wiki-req-chip-x"
-                                               aria-label="@string.Format(Loc["WikiRequirementsRemove"], scope)"
+                                               aria-label="@string.Format(Loc["WikiRequirementsRemove"], Shown(scope))"
                                                OnClick="@(() => _draft[name].Remove(scope))" />
                             </span>
                         }
@@ -102,7 +103,7 @@
                 <dd>
                     @foreach (var scope in scopes)
                     {
-                        <Pill Tag="true">@scope</Pill>
+                        <Pill Tag="true">@Shown(scope)</Pill>
                     }
                 </dd>
             }
@@ -196,13 +197,22 @@
         ];
     }
 
-    /// <summary>The permissions matching <paramref name="text"/> by name, scope or description, less those already chosen.</summary>
+    /// <summary>
+    /// <paramref name="text"/> itself when it is a lock, then the permissions matching it by name, scope or description, less
+    /// those already chosen.
+    /// </summary>
     private IEnumerable<PermissionOption> Search(string action, string? text) =>
-        _options.Where(o => !_draft[action].Contains(o.Scope, StringComparer.OrdinalIgnoreCase)
+        (text?.Trim() is { Length: > 0 } typed && WikiRequirementEntry.IsLock(typed)
+            ? [new PermissionOption(typed, typed, Loc["WikiRequirementsLock"])]
+            : Enumerable.Empty<PermissionOption>())
+        .Concat(_options.Where(o => !_draft[action].Contains(o.Scope, StringComparer.OrdinalIgnoreCase)
             && (string.IsNullOrWhiteSpace(text)
                 || o.Scope.Contains(text, StringComparison.OrdinalIgnoreCase)
                 || o.Label.Contains(text, StringComparison.OrdinalIgnoreCase)
-                || o.Description.Contains(text, StringComparison.OrdinalIgnoreCase)));
+                || o.Description.Contains(text, StringComparison.OrdinalIgnoreCase))));
+
+    /// <summary>A lock with the objects it names by name, as the server wrote it; a permission's scope as it is.</summary>
+    private string Shown(string entry) => Set?.LocksShown?.GetValueOrDefault(entry) ?? entry;
 
     private async Task AddAsync(string action, PermissionOption? option)
     {
@@ -214,13 +224,15 @@
     }
 
     private string? DescriptionOf(string scope) =>
-        _options.FirstOrDefault(o => string.Equals(o.Scope, scope, StringComparison.OrdinalIgnoreCase))?.Description;
+        WikiRequirementEntry.IsLock(scope)
+            ? Loc["WikiRequirementsLock"]
+            : _options.FirstOrDefault(o => string.Equals(o.Scope, scope, StringComparison.OrdinalIgnoreCase))?.Description;
 
     private async Task SaveAsync()
     {
         // Only the actions changed here are sent: the server leaves the others alone, so a save does not undo
         // another admin's change to an action this form never touched.
-        var required = Actions.Where(action => !_draft[action].SequenceEqual(_loaded[action], StringComparer.OrdinalIgnoreCase))
+        var required = Actions.Where(action => !_draft[action].SequenceEqual(_loaded[action], StringComparer.Ordinal))
             .ToDictionary(action => action, action => (IReadOnlyList<string>)_draft[action].ToArray());
         if (required.Count == 0)
         {

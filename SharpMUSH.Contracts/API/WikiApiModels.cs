@@ -352,7 +352,7 @@ public record WikiAccessDto(bool Read, bool Edit, bool Delete, bool Manage);
 
 /// <summary>
 /// What a namespace, category or page requires: <paramref name="Required"/> maps an action (<c>read</c>,
-/// <c>create</c>, <c>edit</c>, <c>delete</c>) to the permissions it needs, every one of them.
+/// <c>create</c>, <c>edit</c>, <c>delete</c>) to the permissions and locks it needs, every one of them.
 /// </summary>
 /// <param name="Scope"><c>namespace</c>, <c>category</c> or <c>page</c>.</param>
 /// <param name="Key">The namespace name, the category key, or the page id.</param>
@@ -363,7 +363,11 @@ public record WikiRequirementSetDto(
 	string Label,
 	IReadOnlyDictionary<string, IReadOnlyList<string>> Required,
 	string? UpdatedBy,
-	DateTimeOffset? UpdatedAt);
+	DateTimeOffset? UpdatedAt)
+{
+	/// <summary>Each lock in <see cref="Required"/>, with the objects it names shown by name.</summary>
+	public IReadOnlyDictionary<string, string>? LocksShown { get; init; }
+}
 
 /// <summary>
 /// <c>GET /api/wiki/{slug}/requirements</c>: what the page requires itself and what its namespace and

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Writes the wiki pages of the -help-wiki packages from the +help topics of the packages they belong to. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>SharpMUSH.Tools.HelpWiki</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SharpMUSH.Library\SharpMUSH.Library.csproj" />
+    <ProjectReference Include="..\..\SharpMUSH.Contracts\SharpMUSH.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

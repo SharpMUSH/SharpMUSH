@@ -43,6 +43,7 @@ The optional second argument selects a field:
 * `revision` - the current revision number in the served locale
 * `updated` - the last-edit time as a Unix timestamp (secs)
 * `author` - the dbref of the page's creator
+* `lock` - what the page itself requires of its readers, as one lock key: a permission is `perm^<permission>`. Empty when it requires nothing
 
 ## Locales
 
