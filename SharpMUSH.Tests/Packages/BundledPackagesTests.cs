@@ -30,6 +30,18 @@ public class BundledPackagesTests
 		}
 	}
 
+	/// <summary>An imported game keeps its own Master Room, which is seldom #2: commands left in #2 answer nobody.</summary>
+	[Test]
+	public async Task NoBundledPackage_MovesItsObjectsToAFixedDbref()
+	{
+		foreach (var descriptor in BundledPackages.All)
+		{
+			var moves = System.Text.RegularExpressions.Regex.Matches(
+				BundledPackages.ManifestYaml(descriptor.PackageId), @"@tel\w*(/\w+)*\s+(me|%!|\{\{[^}]+\}\})\s*=\s*#\d+").Select(move => move.Value);
+			await Assert.That(moves).IsEmpty().Because($"{descriptor.PackageId} must use config(master_room)");
+		}
+	}
+
 	/// <summary>
 	/// room-contents is the softcode behind the portal's Play sidebar: it attaches the
 	/// ROOM`CONTENTS handler to the configured event_handler object. Before it was bundled the
