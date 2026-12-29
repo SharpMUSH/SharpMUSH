@@ -39,6 +39,10 @@ Two version numbers matter:
 - Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts and
   wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
   `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
+- `@attribute/objids <attribute>` makes an attribute store object IDs only. Dbrefs are stored as objids, any other word is refused,
+  and an object that is destroyed is removed from every list that holds it, so reading the list only gives objects that
+  exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
+  becomes 6: an older server cannot open a world that this one has opened.
 
 ### Changed
 

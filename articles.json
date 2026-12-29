@@ -485,6 +485,18 @@
         "aliases": []
       },
       {
+        "id": "attribute-objids",
+        "lookup": "@attribute objids",
+        "heading": "Attributes that store object IDs",
+        "aliases": []
+      },
+      {
+        "id": "attribute-objids-existing",
+        "lookup": "@attribute objids existing",
+        "heading": "Existing copies and limits",
+        "aliases": []
+      },
+      {
         "id": "attribute-lock",
         "lookup": "@attribute lock",
         "heading": "Keys in the attribute table",
@@ -506,6 +518,12 @@
         "id": "attribute-packages-index",
         "lookup": "@attribute packages index",
         "heading": "Indexes and watches from packages",
+        "aliases": []
+      },
+      {
+        "id": "attribute-packages-objids",
+        "lookup": "@attribute packages objids",
+        "heading": "Object ID attributes from packages",
         "aliases": []
       }
     ],
