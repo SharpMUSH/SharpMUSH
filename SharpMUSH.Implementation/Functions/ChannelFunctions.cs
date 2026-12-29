@@ -197,7 +197,7 @@ public partial class Functions
 	[SharpFunction(Name = "channels", MinArgs = 0, MaxArgs = 4, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Channels(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
-		if (Configuration.CurrentValue.Compatibility.MuxArguments)
+		if (Compatibility(parser).MuxArguments)
 		{
 			return await MuxChannelsAsync(parser);
 		}

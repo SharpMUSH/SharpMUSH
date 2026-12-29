@@ -102,7 +102,7 @@ public partial class LightningDatabase
 
 	public async Task RemoveInstalledPackageAsync(string packageId)
 	{
-		await Store.WriteAsync(tx =>
+		await WritePackageCodeAsync(tx =>
 		{
 			tx.DeletePrefix(Tables.PkgObj, Keys.Composite(packageId, ""));
 			tx.DeletePrefix(Tables.PkgAttr, Keys.Composite(packageId, ""));
@@ -140,7 +140,7 @@ public partial class LightningDatabase
 			Objid = record.Objid,
 			ObjectType = record.Type
 		};
-		await Store.WriteAsync(tx =>
+		await WritePackageCodeAsync(tx =>
 			tx.PutRecord(Tables.PkgObj, Keys.Composite(record.PackageId, record.Ref), stored));
 	}
 
@@ -157,7 +157,7 @@ public partial class LightningDatabase
 		=> ReadTask(tx => tx.Range(Tables.PkgObj, Keys.Composite(packageId, "")).Count());
 
 	public async Task RemovePackageObjectAsync(string packageId, string @ref)
-		=> await Store.WriteAsync(tx => tx.Delete(Tables.PkgObj, Keys.Composite(packageId, @ref)));
+		=> await WritePackageCodeAsync(tx => tx.Delete(Tables.PkgObj, Keys.Composite(packageId, @ref)));
 
 	#endregion
 
@@ -174,7 +174,7 @@ public partial class LightningDatabase
 			BaselineHash = record.BaselineHash,
 			BaselineVersion = record.BaselineVersion
 		};
-		await Store.WriteAsync(tx =>
+		await WritePackageCodeAsync(tx =>
 			tx.PutRecord(Tables.PkgAttr, Keys.Composite(record.PackageId, record.Objid, record.Attribute), stored));
 	}
 
@@ -205,7 +205,7 @@ public partial class LightningDatabase
 	}
 
 	public async Task RemoveManagedAttributeAsync(string packageId, string objid, string attribute)
-		=> await Store.WriteAsync(tx => tx.Delete(Tables.PkgAttr, Keys.Composite(packageId, objid, attribute)));
+		=> await WritePackageCodeAsync(tx => tx.Delete(Tables.PkgAttr, Keys.Composite(packageId, objid, attribute)));
 
 	#endregion
 

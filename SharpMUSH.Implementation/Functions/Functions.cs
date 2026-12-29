@@ -6,6 +6,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Softcode;
 using SharpMUSH.Messaging.Abstractions;
 
 namespace SharpMUSH.Implementation.Functions;
@@ -183,9 +184,9 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 	}
 
 	/// <summary>
-	/// The compatibility options as the running parser sees them, read on every call so a change
+	/// The compatibility options the running code has (<see cref="SoftcodeRules"/>), read on every call so a change
 	/// made with @config takes effect at once.
 	/// </summary>
 	private static CompatibilityOptions Compatibility(IMUSHCodeParser parser)
-		=> parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Compatibility;
+		=> SoftcodeRules.For(parser);
 }

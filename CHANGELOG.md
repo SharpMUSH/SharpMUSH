@@ -40,12 +40,19 @@ Two version numbers matter:
 
 - The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
   map. It used to stop on the way there when the map's pictures arrived.
+- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
+  one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
+  general sentence.
 - Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
   when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
+- Installed packages work in a game imported from RhostMUSH or TinyMUX. The import turns on options that give functions such
+  as lattr() and edit() the other server's meaning, and packages then showed wrong lists or did nothing. Code that a
+  package installed now always has SharpMUSH's own rules, and may change the game without the SIDEFX flag. The game's own
+  code keeps the imported rules.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.

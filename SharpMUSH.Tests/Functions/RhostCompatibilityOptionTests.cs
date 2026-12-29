@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -150,6 +151,103 @@ public class RhostCompatibilityOptionTests
 			File.Delete(path);
 		}
 	}
+
+	/// <summary>
+	/// A package's code keeps SharpMUSH's rules in a game that has another server's on; the game's own code, and a
+	/// package's attribute with a dialect flag, keep the game's.
+	/// </summary>
+	[Test]
+	[Arguments("lattr(me/TREE`*)", "TREE`LEAF", "TREE`LEAF TREE`LEAF`DEEP")]
+	[Arguments("edit(abcabc,b,X,1)", "aXcaXc", "aXcabc")]
+	[Arguments("trim(xaax,x)", "aa", "xaax")]
+	[Arguments("and(1,abc)", "1", "0")]
+	[Arguments("[wildmatch(b,b)]", "#-1 FUNCTION (WILDMATCH) NOT FOUND", "1")]
+	public async Task PackageCodeKeepsSharpMushsRules(string code, string ours, string theirs)
+	{
+		var thing = await LattrThingAsync();
+		await CommandAsync($"&TREE`LEAF`DEEP {thing}=deep");
+		await CommandAsync($"&CODE {thing}={code}");
+		await CommandAsync($"&OWN {thing}={code}");
+		await CommandAsync($"@set {thing}/OWN=rhost");
+		var registry = WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
+		var package = TestIsolationHelpers.GenerateUniqueName("rules").ToLowerInvariant();
+
+		await Assert.That(await UnderOtherRulesAsync($"u({thing}/CODE)")).IsEqualTo(theirs);
+		await registry.UpsertPackageObjectAsync(new PackageObjectRecord(package, "thing", thing.ToString(), "thing"));
+		try
+		{
+			await Assert.That(await UnderOtherRulesAsync($"u({thing}/CODE)")).IsEqualTo(ours);
+			await Assert.That(await UnderOtherRulesAsync($"u({thing}/OWN)")).IsEqualTo(theirs);
+		}
+		finally
+		{
+			await registry.RemovePackageObjectAsync(package, "thing");
+		}
+
+		await Assert.That(await UnderOtherRulesAsync($"u({thing}/CODE)")).IsEqualTo(theirs);
+	}
+
+	/// <summary>A package can put an attribute on an object it did not create, such as the game's HTTP handler.</summary>
+	[Test]
+	public async Task OnlyTheAttributeAPackagePutThereKeepsSharpMushsRules()
+	{
+		var thing = await CreateThingAsync("Handler");
+		await CommandAsync($"&PLACED {thing}=edit(abcabc,b,X,1)");
+		await CommandAsync($"&GAMES {thing}=edit(abcabc,b,X,1)");
+		var registry = WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
+		var package = TestIsolationHelpers.GenerateUniqueName("placed").ToLowerInvariant();
+		await registry.UpsertManagedAttributeAsync(new ManagedAttributeRecord(package, thing.ToString(), "PLACED", "", "", "1"));
+		try
+		{
+			await Assert.That(await UnderOtherRulesAsync($"[u({thing}/PLACED)]|[u({thing}/GAMES)]")).IsEqualTo("aXcaXc|aXcabc");
+		}
+		finally
+		{
+			await registry.RemoveManagedAttributeAsync(package, thing.ToString(), "PLACED");
+		}
+	}
+
+	/// <summary>
+	/// A package's code changes the game without the SIDEFX flag, and its <c>@function</c> runs as the object that holds
+	/// it, which the game's own do not.
+	/// </summary>
+	[Test]
+	public async Task PackageCodeHasItsSideEffectsAndItsFunctionsRunAsTheirObject()
+	{
+		var thing = await CreateThingAsync("Rules");
+		var function = TestIsolationHelpers.GenerateUniqueName("rulesfn").ToLowerInvariant();
+		await CommandAsync($"&MARK {thing}=attrib_set(%!/MARKED,yes)[get(%!/MARKED)]");
+		await CommandAsync($"&WHO {thing}=%!");
+		await CommandAsync($"@set {thing}=!wizard");
+		await CommandAsync($"@function {function}={thing},WHO");
+		var registry = WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
+		var package = TestIsolationHelpers.GenerateUniqueName("rules").ToLowerInvariant();
+		var marks = $"objeval({thing},u({thing}/MARK))";
+
+		await Assert.That(await UnderOtherRulesAsync(marks)).StartsWith("#-1 FUNCTION DISABLED");
+		await Assert.That(await UnderOtherRulesAsync($"{function}()")).IsEqualTo("#1");
+		await registry.UpsertPackageObjectAsync(new PackageObjectRecord(package, "thing", thing.ToString(), "thing"));
+		try
+		{
+			await Assert.That(await UnderOtherRulesAsync(marks)).IsEqualTo("yes");
+			await Assert.That(await UnderOtherRulesAsync($"{function}()")).IsEqualTo($"#{thing.Number}");
+		}
+		finally
+		{
+			await registry.RemovePackageObjectAsync(package, "thing");
+		}
+	}
+
+	private Task<string> UnderOtherRulesAsync(string code) => EvaluateAsync(code, options => options with
+	{
+		RhostEdit = true,
+		RhostLattr = true,
+		TinyTrimFun = true,
+		MuxLogic = true,
+		SidefxFlag = true,
+		MuxFunctionCaller = true,
+		Dialect = "rhost"
+	});
 
 	private async Task<DBRef> LattrThingAsync()
 	{
