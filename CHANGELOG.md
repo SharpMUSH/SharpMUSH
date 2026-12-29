@@ -11,6 +11,14 @@ Two version numbers matter:
 
 ### Added
 
+- `+event` is the same command as `+scene`, with every switch, and both take a plural: `+events/join` does what
+  `+scene/join` does. A switch that names a thing takes a plural too, such as `+scene/invites` and `+scene/tags`. `+scenes`
+  and `+events` alone still list what is scheduled, and `+scene` says how many scenes are.
+- `+scene/list <name>` and `+scene/old <name>` list one character's scenes, running or finished.
+- `+bbtimeout` takes a time such as `2w` or `30d`, and `-1` for never. `+bboptions <board>/<option>=<value>` sets a board's
+  option, as `+bbconfig` does.
+- `+job/finished`, `/old`, `/pending` and `/list` with a job's number show that job.
+- `+help/delete <topic>=<topic>` deletes a topic when the two names are the same.
 - A lock can decide who sees a linked Discord channel: `@discord/restrict <channel id>=<lock>`, `@discord/link <channel
   id>=<lock>`, or "Who sees it" on the portal's Discord page. Discord members see the channel while one of their
   characters passes the lock, and nothing is posted there until it is hidden from everyone else.
@@ -46,7 +54,8 @@ Two version numbers matter:
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
   with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures. Each
-  group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
+  group is a role and has permissions of its own, so any lock can ask for them. Wizards have every permission of every
+  group. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
 - `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
@@ -132,9 +141,11 @@ Two version numbers matter:
 
 ### Changed
 
-- Wizards can run the packages staff could not without being given a role first: the staff commands of achievements,
+- Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
   bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
   staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.admin`.
+- `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
+  everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
   role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
 - The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
@@ -198,6 +209,8 @@ Two version numbers matter:
   each permission was given by hand. An immortal's staff level on the portal is Wizard.
 - Installing a package that gives a role a permission no longer clears the limits set on that role.
 - `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
+- `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when there may be more
+  than the 50 they count.
 - `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
   after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.

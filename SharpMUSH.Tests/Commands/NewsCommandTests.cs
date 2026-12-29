@@ -101,7 +101,8 @@ public class AhelpCommandTests
 		await Parser.CommandParse(1, ConnectionService, MarkupText.Plain("ahelp staff procedures"));
 
 		await Assert.That(NotifyService.Recorded().Count(executor, msg =>
-				TestHelpers.MessagePlainTextContains(msg, "A game's own staff topic."), sender: executor, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
+				TestHelpers.MessagePlainTextContains(msg, "A game's own staff topic.")
+				&& !TestHelpers.MessagePlainTextContains(msg, "Staff procedures: ..."), sender: executor, type: INotifyService.NotificationType.Announce)).IsEqualTo(1);
 	}
 
 	[Test]

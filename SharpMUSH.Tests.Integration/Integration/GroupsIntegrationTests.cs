@@ -149,6 +149,52 @@ public class GroupsIntegrationTests
 		}
 	}
 
+	/// <summary>A wizard has every permission of every group, in or out of it, and as soon as they are no wizard only a member's.</summary>
+	[Test]
+	public async Task AWizardAlwaysHasEveryPermissionOfEveryGroup()
+	{
+		var groups = new List<string>();
+		try
+		{
+			var early = await Player("GrpWizA", role: "wizard");
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var member = await Player("GrpWizB");
+			var other = await Player("GrpOther");
+			var group = await Group(leader);
+			groups.Add(group);
+			var (invite, moderate, vault) = ($"group.{group}.invite", $"group.{group}.moderate", $"group.{group}.vault");
+			await As(leader, $"+group/addpermission {group}/vault=open the vault");
+			await God($"+group/add {group}/{member.Name}");
+			await As(leader, $"+group/grant {group}/{member.Name}=invite");
+			await Assert.That(await May(early, vault)).IsTrue().Because("they were a wizard before the package was installed");
+			await Assert.That(await Holds(early, $"group-{group}")).IsFalse().Because("a wizard is no member");
+			await Assert.That(await May(member, vault)).IsFalse();
+
+			await God($"@role/assign #{member.DbRef.Number}=wizard");
+			foreach (var permission in new[] { invite, moderate, vault, "softcode.groups.admin" })
+				await Assert.That(await May(member, permission)).IsTrue().Because(permission);
+			await Assert.That(await God($"think testlock(perm^{vault},#{member.DbRef.Number})")).IsEqualTo("1");
+
+			await As(leader, $"+group/revoke {group}/{member.Name}=invite");
+			await As(leader, $"+group/grant {group}/{member.Name}=moderate");
+			await Assert.That(await May(member, invite)).IsTrue().Because("nothing takes a permission from a wizard");
+			await Assert.That(await As(leader, $"+group/revoke {group}/{member.Name}=moderate")).DoesNotContain("cannot");
+			await As(leader, $"+group/grant {group}/{member.Name}=moderate");
+
+			await God($"@role/unassign #{member.DbRef.Number}=wizard");
+			await Assert.That(await May(member, moderate)).IsTrue().Because("it was given to them as a member");
+			foreach (var permission in new[] { invite, vault, "softcode.groups.admin" })
+				await Assert.That(await May(member, permission)).IsFalse().Because(permission);
+			await Assert.That(await May(other, vault)).IsFalse();
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
 	[Test]
 	public async Task PermissionsComeFromTheLeaderAndNotFromARank()
 	{

@@ -1,7 +1,7 @@
 format: "1.28"
 package: timeline
 title: "IC timeline"
-version: 1.4.1
+version: 1.5.0
 authors: [SharpMUSH]
 description: "IC dates on scenes and a timeline for each character: a scene is dated in the game's IC calendar when it starts, +scene/date dates a flashback, and +timeline lists a character's finished scenes in IC order."
 license: MIT
@@ -88,11 +88,11 @@ objects:
       # used as typed and never evaluated.
       CMD`DATE:
         value: |-
-          $(?is)^\+scene/date(?\: +(.*))?$:think u(%!/FUN`COMMAND`PARSE,%1); @include %!/INC`DATE`SCENE; @break strlen(%q<date_typed>)={@include %!/INC`DATE`SET}; @pemit %#=u(%!/FUN`DATE`SHOWN,%q<date_scene>)
+          $(?is)^\+(?\:scene|event)s?/dates?(?\: +(.*))?$:think u(%!/FUN`COMMAND`PARSE,%1); @include %!/INC`DATE`SCENE; @break strlen(%q<date_typed>)={@include %!/INC`DATE`SET}; @pemit %#=u(%!/FUN`DATE`SHOWN,%q<date_scene>)
         flags: [regexp, cmdsyntax]
       CMD`DATE`CLEAR:
         value: |-
-          $(?is)^\+scene/date/clear(?\: +(.*))?$:think setq(date_scene,firstof(trim(%1),scenefocus(%#))); @include %!/INC`DATE`SCENE; @include %!/INC`DATE`OWNER; @include/args %!/INC`DATE`WRITE=scene,%q<date_scene>,secs,; @pemit %#=notice(SCENE,Scene %q<date_scene> has no IC date now. +scene/date %q<date_scene>=<date> gives it one.,ok)
+          $(?is)^\+(?\:scene|event)s?/dates?/clear(?\: +(.*))?$:think setq(date_scene,firstof(trim(%1),scenefocus(%#))); @include %!/INC`DATE`SCENE; @include %!/INC`DATE`OWNER; @include/args %!/INC`DATE`WRITE=scene,%q<date_scene>,secs,; @pemit %#=notice(SCENE,Scene %q<date_scene> has no IC date now. +scene/date %q<date_scene>=<date> gives it one.,ok)
         flags: [regexp, cmdsyntax]
       # %0 what followed +scene/date. Sets date_scene (the id given before = or alone, else the focused scene) and
       # date_typed (the date after =, or the whole text when it is not an id).
