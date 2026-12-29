@@ -53,7 +53,7 @@ public class PackageRhostStaffLevelTests
 
 	/// <summary>
 	/// A package installed before the game had RhostMUSH's levels: what it granted wizards and royalty reaches immortals and
-	/// councilors when the levels are chosen, stays cleared where the game clears it, and goes with the package.
+	/// councilors when the levels are chosen, stays cleared where the game clears it, comes back with a level made anew, and goes with the package.
 	/// </summary>
 	[Test]
 	public async Task ALevelMadeAfterAPackageHasWhatThePackageGrantedTheRoleBehindIt()
@@ -82,6 +82,14 @@ public class PackageRhostStaffLevelTests
 		await roles.UpsertRoleAsync(councilor);
 		await privileges.ReconcilePrivilegesAsync();
 		await Assert.That(await StateAsync(BuiltInRoles.CouncilorSlug)).IsEqualTo(PermissionState.Inherit);
+
+		// Going to SharpMUSH's levels and back makes the levels anew, with the grants.
+		foreach (var level in BuiltInRoles.RhostLevels) await roles.RemoveRoleAsync(level.Slug);
+		await privileges.ReconcilePrivilegesAsync();
+		foreach (var level in BuiltInRoles.RhostLevels) await roles.UpsertRoleAsync(level);
+		await privileges.ReconcilePrivilegesAsync();
+		await Assert.That(await StateAsync(BuiltInRoles.ImmortalSlug)).IsEqualTo(PermissionState.Allow);
+		await Assert.That(await StateAsync(BuiltInRoles.CouncilorSlug)).IsEqualTo(PermissionState.Allow);
 
 		await installer.UninstallAsync("rhost-grant-probe");
 		await Assert.That(await StateAsync(BuiltInRoles.WizardSlug)).IsEqualTo(PermissionState.Inherit);

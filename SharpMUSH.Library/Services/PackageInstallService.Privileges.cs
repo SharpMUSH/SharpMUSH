@@ -124,33 +124,39 @@ public partial class PackageInstallService : IPackagePrivilegeService
 	/// <summary>
 	/// Gives RhostMUSH's staff levels what installed packages granted the system roles behind them
 	/// (<see cref="BuiltInRoles.StaffRoleBehind"/>), for a level the game made after the package was installed. A grant
-	/// the package already made on a level, and the game has since cleared, stays cleared.
+	/// the package already made on a level, and the game has since cleared, stays cleared. A grant on a level the game no
+	/// longer has is forgotten, so the level gets it again when it is made again.
 	/// </summary>
 	private async Task ReconcileLevelGrantsAsync(List<string> notes, CancellationToken cancellationToken)
 	{
-		var levels = (await Roles.GetRolesAsync(cancellationToken))
-			.Select(role => (role.Slug, Behind: BuiltInRoles.StaffRoleBehind(role.Slug)))
-			.Where(level => level.Behind is not null)
-			.ToList();
+		var live = (await Roles.GetRolesAsync(cancellationToken)).Select(role => role.Slug).ToHashSet(StringComparer.Ordinal);
+		var levels = live.Where(slug => BuiltInRoles.StaffRoleBehind(slug) is not null).ToList();
 		foreach (var package in await registry.GetInstalledPackagesAsync())
 		{
-			if (package.Owned is not { } owned
-				|| !levels.Any(level => owned.RoleGrants.Any(grant => grant.Role == level.Behind
-					&& !owned.RoleGrants.Contains(grant with { Role = level.Slug }))))
-			{
-				continue;
-			}
+			if (package.Owned is not { } owned) continue;
 
-			// Only the grants, so nothing else the package declared is planned again.
-			var grants = PackageDeclarations.None with { Grants = owned.RoleGrants };
+			var kept = owned.RoleGrants
+				.Where(grant => live.Contains(grant.Role) || BuiltInRoles.StaffRoleBehind(grant.Role) is null)
+				.ToList();
+			var missing = levels.Any(slug => kept.Any(grant => grant.Role == BuiltInRoles.StaffRoleBehind(slug)
+				&& !kept.Contains(grant with { Role = slug })));
+			if (!missing && kept.Count == owned.RoleGrants.Count) continue;
+
 			await using var writes = await OpenWritesAsync(cancellationToken);
-			if (await declarations.ApplyAsync(writes, package.Id, grants, grants, notes, cancellationToken) is not PackageDeclarations now
-				|| now.RoleGrants.Count == owned.RoleGrants.Count)
+			if (missing)
 			{
-				continue;
+				// Only the grants, so nothing else the package declared is planned again.
+				var grants = PackageDeclarations.None with { Grants = kept };
+				if (await declarations.ApplyAsync(writes, package.Id, grants, grants, notes, cancellationToken) is not PackageDeclarations now)
+				{
+					continue;
+				}
+
+				kept = [.. now.RoleGrants];
 			}
 
-			await writes.UpsertInstalledPackageAsync(package with { Owned = owned with { Grants = now.RoleGrants } });
+			if (kept.SequenceEqual(owned.RoleGrants)) continue;
+			await writes.UpsertInstalledPackageAsync(package with { Owned = owned with { Grants = kept } });
 			writes.Commit();
 		}
 	}
