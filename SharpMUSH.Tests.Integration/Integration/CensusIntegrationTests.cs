@@ -222,6 +222,46 @@ public class CensusIntegrationTests
 	}
 
 	[Test]
+	public async Task ValuesLinkToTheCommandADimensionNames()
+	{
+		try
+		{
+			await InstallAsync();
+			var (manager, viewer, cast, marvel, _) = await CastAsync("Clk");
+			var wizard = await Player("ClkWiz");
+			await God($"@role/assign #{wizard.DbRef.Number}=wizard");
+			await As(manager, "+config census/dimensions/theme/access=everyone");
+			var census = await PackageObject("census");
+			async Task<string> LinkOf(string value)
+				=> (await As(wizard, $"think <[u({census}/FUN`DISPLAY`COMMAND,theme,{value})]>")).Trim();
+
+			// With no link set, a value runs a census of the characters who hold it. A / would split the query.
+			await Assert.That(await LinkOf(marvel)).IsEqualTo($"<+census theme={marvel}>");
+			await Assert.That(await LinkOf("Fate/Stay")).IsEqualTo("<>");
+
+			// The link's command takes the value after a space, or straight after an = or a / it ends in.
+			await As(manager, "+config census/dimensions/theme/link=+theme");
+			await Assert.That(await LinkOf("Fate/Stay")).IsEqualTo("<+theme Fate/Stay>");
+			await As(manager, "+config census/dimensions/theme/link=+look/theme=");
+			await Assert.That(await LinkOf(marvel)).IsEqualTo($"<+look/theme={marvel}>");
+			await Assert.That(await As(wizard, $"think setq(query_groups,gender theme)[decompose(u({census}/FUN`DISPLAY`GROUPVALUE,{marvel},2))]"))
+				.Contains($"cmdlink({marvel},+look/theme={marvel})");
+			await Assert.That(RowOf(await As(viewer, $"+census theme={marvel}/theme"), marvel)).Contains(" 2 ");
+
+			// Another package lists and unlists a value, and forgets the choice.
+			await As(wizard, $"think u({census}/API`LIST,theme,{marvel},0)");
+			var both = $"*{marvel.Split('_')[1]}*";
+			await Assert.That(await As(viewer, $"+census theme={both}")).Contains(cast[2].Name).And.DoesNotContain(cast[0].Name);
+			await As(wizard, $"think u({census}/API`LIST,theme,{marvel},)");
+			await Assert.That(await As(viewer, $"+census theme={both}")).Contains(cast[0].Name);
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task StaffDimensionsScopeAndParts()
 	{
 		try

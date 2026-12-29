@@ -24,6 +24,8 @@ Two version numbers matter:
 - Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts and
   wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
   `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
+- A value on a `+census` screen is a link that lists the characters who hold it. The `link` of a dimension in
+  `+config census/dimensions` names another command for it to run, such as `+theme` for a game that has one.
 
 ### Changed
 

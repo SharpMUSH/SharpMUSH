@@ -51,6 +51,8 @@ theme, gender, role or how long since they were last on, and who they are. Filte
   footer says how many. An exact `=` filter still finds them, and `+census/all` counts everyone.
   `+census/unlisted theme` shows the unlisted values, to staff only or to everyone. A dimension whose `new` is
   `unlisted` leaves each new value out until staff list it. Nothing on the characters changes.
+- **Links.** A value on the screen is a link that lists the characters who hold it. A dimension's `link` names
+  another command for it to run, so with `+theme` there, Marvel runs `+theme Marvel`.
 - **Big games.** The command finds the characters, then counts them in parts of 200 with `@dolist`, as
   `+who` does, each part its own queue entry with its own `function_invocation_limit`. An `=` filter with
   no wildcard on an attribute with an index (`@attribute/index`) starts from the index instead of every
@@ -66,7 +68,7 @@ The `census-config` bridge registers these with [`+config`](../plus-config/) (`+
 | Setting | Type | Default | What it changes |
 |---|---|---|---|
 | `scope` | text | empty | Filters every census starts from, such as `role=approved/offline<90d` |
-| `dimensions` | table | gender, role, offline, created, alts | What `+census` counts by: `label`, `kind`, `path`, `compare`, `access`, `order`, `new`, `unlisted` |
+| `dimensions` | table | gender, role, offline, created, alts | What `+census` counts by: `label`, `kind`, `path`, `compare`, `access`, `order`, `new`, `unlisted`, `link` |
 
 ```
 > +config/add census/dimensions/theme=Theme
@@ -91,12 +93,16 @@ it to the reader, so a field a player hid is not counted for others, and it adds
 ``u({{census/census}}/API`LISTED,<dimension>,<value>)`` returns `1` when `+census` lists the value, and `0` when
 staff unlisted it or it waits for them. The answer is the same for every reader.
 
+``u({{census/census}}/API`LIST,<dimension>,<value>,<1 or 0>)`` lists a value or takes it off the list, as
+`+census/list` and `+census/unlist` do. With nothing after the value, the choice is forgotten and the value follows
+the dimension's `new` again. It checks no permission, so the calling package does.
+
 ## Objects
 
 - **Census**, in the master room, `WIZARD` so its `lsearch()` finds every character and its kinds read
   their attributes, roles and accounts: the command, the settings, the kinds and the screens.
 - **Census Store**, inside it, `NO_COMMAND`: the dimensions, as ``DIM`<NAME>`` with `KIND`, `PATH`,
-  `COMPARE`, `ACCESS`, `ORDER`, `NEW` and `UNLISTED` beneath; ``VALUE`<DIMENSION>`V<hash>``, the values staff
+  `COMPARE`, `ACCESS`, `ORDER`, `NEW`, `UNLISTED` and `LINK` beneath; ``VALUE`<DIMENSION>`V<hash>``, the values staff
   listed or unlisted, with `LISTED`, `BY` and `AT`; and ``RUN`<key>`<n>``, the parts of a census being worked
   out, deleted as it is drawn.
 - **Census Help**, inside it: the `+help census` topics. The `census-help` bridge registers them with the

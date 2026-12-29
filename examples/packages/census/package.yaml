@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.2.0
+version: 1.3.0
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -105,7 +105,7 @@ objects:
       DATA`CONFIG`DIMENSIONS`ENTRY: |-
         label
       DATA`CONFIG`DIMENSIONS`FIELDS: |-
-        label kind path compare access order new unlisted
+        label kind path compare access order new unlisted link
       DATA`CONFIG`DIMENSIONS`KEYPATTERN: |-
         ^[A-Za-z][A-Za-z0-9_]{0,19}$
       DATA`CONFIG`DIMENSIONS`FIELD`LABEL`TYPE: |-
@@ -198,6 +198,18 @@ objects:
         Unlisted seen by
       DATA`CONFIG`DIMENSIONS`FIELD`UNLISTED`DESCRIPTION: |-
         Who sees the values staff unlisted, with +census/unlisted. New values that wait are only for staff.
+      DATA`CONFIG`DIMENSIONS`FIELD`LINK`TYPE: |-
+        text
+      DATA`CONFIG`DIMENSIONS`FIELD`LINK`MAX: |-
+        60
+      DATA`CONFIG`DIMENSIONS`FIELD`LINK`DEFAULT: |-
+
+      DATA`CONFIG`DIMENSIONS`FIELD`LINK`LABEL: |-
+        Values link to
+      DATA`CONFIG`DIMENSIONS`FIELD`LINK`DESCRIPTION: |-
+        The command a click on a value runs, with the value typed after it. Empty lists the characters who hold it.
+      DATA`CONFIG`DIMENSIONS`FIELD`LINK`EXAMPLE: |-
+        +theme
       # %0 a scope as typed: why it cannot be read, or nothing.
       FUN`CONFIG`CHECK`SCOPE: |-
         setqm(census_error,,
@@ -497,6 +509,12 @@ objects:
         value: |-
           localize(not(cand(u(%!/FUN`VALUE`GUARDED,%0),u(%!/FUN`VALUE`HIDDEN,%0,%1))))
         flags: [funsyntax]
+      # %0 a dimension, %1 a value, %2 1 to list it, 0 to unlist it or nothing to forget the choice, so the value
+      # follows the dimension's NEW again: kept as staff's choice, made by %#.
+      API`LIST:
+        value: |-
+          localize(if(hasattr({{store}}/DIM`%0),if(strlen(%2),u(%!/FUN`VALUE`KEEP,%0,%1,t(%2)),null(wipe(u(%!/FUN`VALUE`PATH,%0,%1))))))
+        flags: [funsyntax]
 
       # ---- display ---------------------------------------------------------------------
       # %0 what the parts kept: the screen the query asked for.
@@ -514,7 +532,7 @@ objects:
         if(isnum(%0),if(lt(%0,1),now,trim(etime(%0,3)) ago))
       # %0 a key, %1 a character: their value, as a list shows it.
       FUN`DISPLAY`CELL: |-
-        setq(cell_spec,u(%!/FUN`DIMENSION`SPEC,%0))[setq(cell_value,u(u(%!/FUN`KIND`ITEM,extract(%q<cell_spec>,1,1,%t)),%1,extract(%q<cell_spec>,2,1,%t),%#))][case(last(%q<cell_spec>,%t),DURATION,u(%!/FUN`DISPLAY`AGO,%q<cell_value>),left(squish(edit(%q<cell_value>,%t,%b)),40))]
+        setq(cell_spec,u(%!/FUN`DIMENSION`SPEC,%0))[setq(cell_value,u(u(%!/FUN`KIND`ITEM,extract(%q<cell_spec>,1,1,%t)),%1,extract(%q<cell_spec>,2,1,%t),%#))][case(last(%q<cell_spec>,%t),DURATION,u(%!/FUN`DISPLAY`AGO,%q<cell_value>),u(%!/FUN`DISPLAY`LINK,%0,left(squish(edit(%q<cell_value>,%t,%b)),40)))]
       # The footer's lines about who was counted: the reader's filters, and the scope or /all.
       FUN`DISPLAY`COUNTED: |-
         [if(%q<query_own>,%rFiltered by [u(%!/FUN`DISPLAY`FILTERS)].)][if(strlen(%q<census_scope>),%rCounting only %q<census_scope>.,if(%q<cmd_all>,%rCounting every character.))][if(%q<census_left>,%r[u(%!/FUN`DISPLAY`LEFTOUT)])]
@@ -595,7 +613,14 @@ objects:
         iter(extract(%0,3,1,%t),u(%!/FUN`DISPLAY`GROUPVALUE,%i0,inum(0)),|,%r)%r[extract(%0,2,1,%t)]%r[if(lt(setr(display_share,round(fdiv(mul(extract(%0,2,1,%t),100),%q<display_total>),0)),1),<1,%q<display_share>)]%%
       # %0 a value as counted, %1 its dimension's place: a span's name for a time, (not set) for ~.
       FUN`DISPLAY`GROUPVALUE: |-
-        if(not(comp(%0,~)),tone(muted,\(not set\)),if(strmatch(extract(r(group_spec_%1),3,1,%t),DURATION),extract(v(DATA`SPAN`NAME),inc(%0),1,|),%0))
+        if(not(comp(%0,~)),tone(muted,\(not set\)),if(strmatch(extract(r(group_spec_%1),3,1,%t),DURATION),extract(v(DATA`SPAN`NAME),inc(%0),1,|),u(%!/FUN`DISPLAY`LINK,extract(%q<query_groups>,%1,1),%0)))
+      # %0 a dimension that compares words or numbers, %1 a value as a screen shows it: the value, linked to the command
+      # the dimension names, or to the list of the characters who hold it. A value cut at 40 characters ends in * in
+      # that list, and one with / in it, which splits a query, has none.
+      FUN`DISPLAY`LINK: |-
+        if(strlen(setr(link_command,u(%!/FUN`DISPLAY`COMMAND,%0,%1))),cmdlink(%1,%q<link_command>,%q<link_command>),%1)
+      FUN`DISPLAY`COMMAND: |-
+        cond(not(strlen(%1)),,strlen(setr(link_to,trim(get({{store}}/DIM`%0`LINK)))),%q<link_to>[if(regmatch(%q<link_to>,%[=/%]$),,%b)][decompose(%1)],not(pos(/,%1)),+census %0=[decompose(%1)][if(gte(strlen(%1),40),*)])
 
       # %0 every character's line: the unlisted values the reader may see, those characters hold and those nobody
       # does, with how many characters hold each and what staff chose.
@@ -610,7 +635,7 @@ objects:
         setq(display_rowcount,words(%0,%r))[u(%!/FUN`DISPLAY`PASTEND,%q<display_rowcount>,%q<display_size>)][if(lte(%q<cmd_page>,max(1,ceil(fdiv(%q<display_rowcount>,%q<display_size>)))),box(if(%q<display_rowcount>,ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`OVERVIEW),/delim,%r,/nowrap,2%r3,/grow,1%r%r),tone(strong,u(%!/FUN`DIMENSION`LABEL,%q<display_dim>))%r>[tone(strong,Characters)]%r[tone(strong,Unlisted)],iter(extract(%0,inc(mul(dec(%q<cmd_page>),%q<display_size>)),%q<display_size>,%r),u(%!/FUN`DISPLAY`UNLISTEDCELLS,%i0),%r,%*<|>),%*<|>),tone(muted,if(%q<viewer_staff>,Every value of %q<display_dim> is listed.,No value of %q<display_dim> has been taken off the list.)))[if(%q<display_rowcount>,%r[rule()]%r[tone(muted,%q<display_rowcount> [if(eq(%q<display_rowcount>,1),value,values)][u(%!/FUN`DISPLAY`PAGEOF,%q<display_rowcount>,%q<display_size>)].[if(%q<viewer_staff>,%b+census/list %q<display_dim>=<value> lists one.)][if(gt(%q<display_rowcount>,mul(%q<cmd_page>,%q<display_size>)),%r+census/unlisted/[inc(%q<cmd_page>)] %q<cmd_query> shows the next page.)])])],Census))]
       # %0 a row: the value, how many characters hold it, and when staff unlisted it, or new.
       FUN`DISPLAY`UNLISTEDCELLS: |-
-        last(%0,%t)%r[extract(%0,2,1,%t)]%r[setq(cell_path,u(%!/FUN`VALUE`PATH,%q<display_dim>,last(%0,%t)))][if(strlen(get(%q<cell_path>`LISTED)),timefmt($Y-$m-$d,get(%q<cell_path>`AT)),tone(warning,new))]
+        u(%!/FUN`DISPLAY`LINK,%q<display_dim>,last(%0,%t))%r[extract(%0,2,1,%t)]%r[setq(cell_path,u(%!/FUN`VALUE`PATH,%q<display_dim>,last(%0,%t)))][if(strlen(get(%q<cell_path>`LISTED)),timefmt($Y-$m-$d,get(%q<cell_path>`AT)),tone(warning,new))]
       # %0 a line for each character who holds a value /list or /unlist names: staff's choice kept for each value
       # that is not so already, and what became of it.
       FUN`DISPLAY`CHANGE: |-
@@ -802,6 +827,9 @@ objects:
 
         - `new`: `listed` counts a new value at once. `unlisted` leaves it out until staff run `+census/list`.
         - `unlisted`: whether `everyone` or only `staff` may see the unlisted values with `+census/unlisted`.
+
+        A value on the screen is a link that lists the characters who hold it. `link` names another command for
+        it to run, with the value typed after it: `+theme` makes Marvel run `+theme Marvel`.
 
         Example:
 
