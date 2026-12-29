@@ -22,6 +22,10 @@ public interface IDiscordPoster
 /// Told of each post Discord took, with the id of the message it made: to pair the message with its lines, and delete
 /// the members' messages it stands in for. What it throws is logged; the link goes on.
 /// </param>
+/// <param name="mayPost">
+/// Asked before every post and every retry. On false the waiting lines are dropped: people the lines are not for might
+/// see the channel.
+/// </param>
 public sealed class DiscordLinkSender(
 	IDiscordPoster poster,
 	DiscordOutbox outbox,
@@ -29,7 +33,8 @@ public sealed class DiscordLinkSender(
 	TimeProvider time,
 	ILogger logger,
 	Func<LinkBroken, CancellationToken, Task>? faulted = null,
-	Func<DiscordPost, ulong, CancellationToken, Task>? posted = null)
+	Func<DiscordPost, ulong, CancellationToken, Task>? posted = null,
+	Func<bool>? mayPost = null)
 {
 	private readonly Channel<bool> _wake = Channel.CreateBounded<bool>(
 		new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
@@ -163,6 +168,12 @@ public sealed class DiscordLinkSender(
 	{
 		lock (outbox)
 		{
+			if (mayPost is not null && !mayPost())
+			{
+				outbox.Clear();
+				return null;
+			}
+
 			return outbox.Next(time.GetUtcNow());
 		}
 	}

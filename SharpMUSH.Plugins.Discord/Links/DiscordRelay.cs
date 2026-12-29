@@ -250,8 +250,7 @@ public sealed class DiscordRelay(
 				return;
 			}
 
-			// Anyone on the server might read it: the channel is not hidden from those who do not pass its lock.
-			if (store.Get(channelId) is { Key.Applied: false })
+			if (!MayPost(channelId))
 			{
 				return;
 			}
@@ -266,6 +265,12 @@ public sealed class DiscordRelay(
 			});
 		}
 	}
+
+	/// <summary>
+	/// False while the channel has a lock but is not hidden from those who do not pass it: anyone on the server might
+	/// read what is posted.
+	/// </summary>
+	private bool MayPost(ulong channelId) => store.Get(channelId) is not { Key.Applied: false };
 
 	/// <summary>The member's message a line came in as: <c>discord/&lt;message id&gt;</c>.</summary>
 	private static ulong? CameFrom(string origin)
@@ -353,7 +358,8 @@ public sealed class DiscordRelay(
 		var poster = posters(link);
 		var sender = new DiscordLinkSender(poster, new DiscordOutbox(options, Random.Shared), options, time, logger,
 			(broken, cancellationToken) => FaultedAsync(link.ChannelId, broken, cancellationToken),
-			(post, messageId, cancellationToken) => PostedAsync(link.ChannelId, post, messageId, cancellationToken));
+			(post, messageId, cancellationToken) => PostedAsync(link.ChannelId, post, messageId, cancellationToken),
+			() => MayPost(link.ChannelId));
 		if (link.Fault is { } fault)
 		{
 			sender.Halt(new LinkBroken(fault.Code, fault.Reason));

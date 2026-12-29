@@ -267,6 +267,25 @@ public class DiscordChannelKeysTests
 	}
 
 	[Test]
+	public async Task ALineWaitingToGoOut_IsDropped_WhenTheChannelIsNoLongerHidden()
+	{
+		var harness = new Harness();
+		await harness.LockedAsync("ann");
+		var relay = Relay(harness, out var posted, out _);
+		await relay.StartAsync(default);
+
+		await relay.LineSentAsync(Line("secret"), default);
+		harness.Discord.Refuses = true;
+		await harness.Gate.KeyAsync(Channel, "role^group-army", "#5:5", default);
+		var applied = harness.Key!.Applied;
+
+		await UntilAsync(() => relay.Links().Single().Depth == 0);
+		await relay.StopAsync(default);
+		await Assert.That(applied).IsFalse();
+		await Assert.That(posted).IsEmpty();
+	}
+
+	[Test]
 	public async Task MakingAChannelWithALock_HidesItFromTheStart_AndItCanBeDeletedByName()
 	{
 		var harness = new Harness();
