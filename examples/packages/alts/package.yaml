@@ -41,8 +41,8 @@ objects:
   # - staff with players.view (the permission account() checks), always, every one of them;
   # - anyone else, only when the account made its list public, only those in the same numbered group as the
   #   character asked about, and never a character the account hid. The number is shown to nobody else, since it
-  #   would say there are other groups. Asked
-  #   about a hidden character, or about one whose account keeps its list private (or that is on no account),
+  #   would say there are other groups.
+  #   Asked about a hidden character, or about one whose account keeps its list private (or that is on no account),
   #   the answer is the same sentence, so it says nothing about how many alts there are or whether there are any.
   #
   # Trees: CMD` the hooked command, INC`COMMAND` the shared parse and dispatch, INC`CMD` one routine per switch,
