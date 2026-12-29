@@ -213,6 +213,34 @@ public class ConnectionAnnounceIntegrationTests
 		await Assert.That(messages).Contains($"{playerName} {ErrorMessages.Notifications.GameHasPartiallyDisconnected}");
 	}
 
+	[Test]
+	public async ValueTask Quit_LastConnection_EndsChannelGags()
+	{
+		var testPlayer = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "AnnounceGag");
+		var secondHandle = await AnonymousHandleAsync();
+		await ConnectionService.Bind(secondHandle, testPlayer.DbRef);
+
+		var (name, channel) = await CreateChannelAsync("GagEnds", "Player");
+		await JoinChannelAsync(channel, testPlayer.DbRef);
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain($"@channel/title {name}=The Quiet"));
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain($"@channel/gag {name}"));
+
+		await Parser.CommandParse(testPlayer.Handle, ConnectionService, MarkupText.Plain("QUIT"));
+		await WebAppFactoryArg.QueueBarrierAsync();
+		await Assert.That((await StatusOnAsync(channel, testPlayer.DbRef)).Gagged).IsTrue()
+			.Because("the player is still connected elsewhere");
+
+		await Parser.CommandParse(secondHandle, ConnectionService, MarkupText.Plain("QUIT"));
+		await WebAppFactoryArg.QueueBarrierAsync();
+		var status = await StatusOnAsync(channel, testPlayer.DbRef);
+		await Assert.That(status.Gagged).IsFalse();
+		await Assert.That(status.Title?.ToPlainText()).IsEqualTo("The Quiet");
+	}
+
+	private async ValueTask<SharpChannelStatus> StatusOnAsync(SharpChannel channel, DBRef who)
+		=> (await Mediator.Send(new GetChannelMemberStatusQuery(channel, new DBRef(who.Number)))).Expect<SharpChannelStatus>();
+
 	// --- Portal-class connections: the web portal's background terminal ---------------------------
 
 	/// <summary>A handle on the connect screen that declared itself the portal's background terminal.</summary>
