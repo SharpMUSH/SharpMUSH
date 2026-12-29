@@ -46,6 +46,7 @@ public partial class LightningDatabase
 		PastMaximumAt = package.PastMaximum is { } past ? FormatPackageTimestamp(past.At) : null,
 		Plugins = package.Plugins?.ToArray(),
 		WikiCollectionName = package.WikiCollectionName,
+		WikiCollection = package.WikiCollection,
 		WikiLandingPage = package.WikiLandingPage,
 		Preferences = package.Preferences is { Count: > 0 } preferences ? PreferenceGroupsJson.ToJson(preferences) : null,
 		Commands = package.Commands is { Count: > 0 } commands ? [.. commands] : null,
@@ -72,6 +73,7 @@ public partial class LightningDatabase
 		r.Plugins is { Length: > 0 } ? r.Plugins : null)
 	{
 		WikiCollectionName = r.WikiCollectionName,
+		WikiCollection = r.WikiCollection,
 		WikiLandingPage = r.WikiLandingPage,
 		Preferences = r.Preferences is { Length: > 0 } preferences ? PreferenceGroupsJson.FromJson(preferences) : null,
 		Commands = r.Commands is { Length: > 0 } commands ? commands : null,

@@ -204,6 +204,22 @@ public class GeneralCommandTests
 		await Assert.That(Heard($"6 This is also a test {token}", INotifyService.NotificationType.PrivateEmit)).IsEqualTo(3);
 	}
 
+	/// <summary>
+	/// Braces inside the action keep their list together when no braces go round the whole action, so a
+	/// false <c>@if</c> runs none of it.
+	/// </summary>
+	[Test]
+	public async ValueTask DoList_KeepsBracesInsideItsAction()
+	{
+		var token = Token();
+		await Parser.CommandParse(1, ConnectionService,
+			MarkupText.Plain($"@dolist/inline 0 1=@if ##={{@pemit #1=First ## {token}; @pemit #1=Second ## {token}}}"));
+
+		await Assert.That(Heard($"First 1 {token}", INotifyService.NotificationType.PrivateEmit)).IsEqualTo(1);
+		await Assert.That(Heard($"Second 1 {token}", INotifyService.NotificationType.PrivateEmit)).IsEqualTo(1);
+		await Assert.That(Heard($"Second 0 {token}", INotifyService.NotificationType.PrivateEmit)).IsEqualTo(0);
+	}
+
 	[Test]
 	public async ValueTask DoListComplex2()
 	{

@@ -5825,7 +5825,7 @@
     <value>Endre</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Alle tillatelser som står ved en handling, kreves.</value>
+    <value>En leser må ha alle tillatelsene som er oppført, og bestå alle låsene. Skriv en lås slik @lock tar den, for eksempel role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Tillatelser lagret.</value>
@@ -5870,13 +5870,16 @@
     <value>En av rollene dine tillater Administrator, så du har alle tillatelser.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Legg til en tillatelse…</value>
+    <value>Legg til en tillatelse eller en lås…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Ingen tillatelse passer.</value>
+    <value>Ingen tillatelse passer. En lås har et tegn som ^, | eller #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Definer en ny tillatelse</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>En lås: bare for dem som består den</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Fjern {0}</value>

@@ -122,6 +122,35 @@ public class WikiRequirementsEditorTests : TrackingBunitContext
 		await Assert.That(wiki).DoesNotContain("wiki.read");
 	}
 
+	/// <summary>
+	/// Text with a lock's marks in it is offered as a lock, as typed, and a lock the page has shows the names of the objects in it.
+	/// </summary>
+	[Test]
+	public async Task ALockIsTypedIntoThePicker()
+	{
+		var set = new WikiRequirementSetDto("category", "lore", "lore",
+			new Dictionary<string, IReadOnlyList<string>> { ["read"] = ["@#12:345/staff"] }, null, null)
+		{ LocksShown = new Dictionary<string, string> { ["@#12:345/staff"] = "@Jobs(#12)/staff" } };
+		var cut = Render<WikiRequirementsEditor>(p => p
+			.Add(x => x.Scope, "category").Add(x => x.Key, "lore").Add(x => x.Set, set).Add(x => x.Editable, true));
+		await Assert.That(cut.Find(".wiki-req-list").TextContent).Contains("@Jobs(#12)/staff").And.DoesNotContain("345");
+
+		await cut.Find("button.wiki-req-edit").ClickAsync();
+		var edit = cut.FindComponents<MudAutocomplete<WikiRequirementsEditor.PermissionOption>>()[2].Instance;
+		var offered = (await edit.SearchFunc!(" role^storyteller|flag^wizard ", default)).First();
+		await Assert.That(offered.Scope).IsEqualTo("role^storyteller|flag^wizard");
+		await Assert.That((await edit.SearchFunc!("nothing like this", default)).Any()).IsFalse();
+
+		await cut.InvokeAsync(() => edit.ValueChanged.InvokeAsync(offered));
+		await cut.FindAll("button").Single(b => b.TextContent.Contains("Save")).ClickAsync();
+		cut.WaitForAssertion(() =>
+		{
+			if (Server.Puts.Count != 1) throw new InvalidOperationException("no save yet");
+		}, TimeSpan.FromSeconds(5));
+		await Assert.That(JsonDocument.Parse(Server.Puts[0]).RootElement.GetProperty("required").GetProperty("edit")[0].GetString())
+			.IsEqualTo("role^storyteller|flag^wizard");
+	}
+
 	/// <summary>A chosen permission is removed with a labelled button, so a keyboard can reach it.</summary>
 	[Test]
 	public async Task AChosenPermissionIsRemovedWithItsButton()

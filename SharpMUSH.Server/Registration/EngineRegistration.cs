@@ -407,6 +407,7 @@ internal static class EngineRegistration
 		// Who may read, create, edit and delete which wiki page: the portal, @wiki and the wiki functions all ask here.
 		services.AddSingleton<ICharacterBiographyControl, CharacterBiographyControl>();
 		services.AddSingleton<IWikiReaderRoles, WikiReaderRoles>();
+		services.AddSingleton<IWikiReaderLocks, WikiReaderLocks>();
 		services.AddSingleton<IWikiAccessService, WikiAccessService>();
 		// A page's ::: embed blocks, answered for each reader when it is shown.
 		services.AddSingleton<IWikiEmbedService, WikiEmbedService>();

@@ -39,6 +39,22 @@ The optional `wiki_collection_name` is trimmed and must contain 1–100 characte
 
 Without this key, the collection label is the package ID with hyphens replaced by spaces. An upgrade records the new label; omitting the key on a later upgrade restores that fallback. Rollback restores the label recorded in the selected revision; a revision with no recorded label falls back the same way. A manifest below format 1.13 warns and ignores the key.
 
+## Listing pages in another package's collection
+
+From manifest format 1.36, `wiki_collection` puts a package's pages in the collection of a package it depends on:
+
+```yaml
+format: "1.36"
+package: jobs-help-wiki
+version: 1.0.0
+depends:
+  - package: plus-help-wiki
+    version: ">=1.0"
+wiki_collection: plus-help-wiki
+```
+
+The pages stay owned by the package that ships them: an upgrade or uninstall of `jobs-help-wiki` changes only its own pages. The wiki home and the collection's page list them with the pages of `plus-help-wiki`, under that package's collection name. The named package must be in `depends:`. Its collection has its own name and landing page, so a manifest with `wiki_collection` may not have `wiki_collection_name` or `wiki_landing_page`. A manifest below format 1.36 warns and ignores the key.
+
 ## Declaring a landing page
 
 Manifest format 1.14 declares an explicit collection entrance, separate from the collection label and category pins:

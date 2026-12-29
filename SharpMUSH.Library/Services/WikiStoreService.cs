@@ -171,12 +171,7 @@ public sealed class WikiStoreService(IWikiStore store, WikiMarkdigPipeline rende
 			_ => target.Key,
 		};
 		var normalized = required
-			.Select(pair => (pair.Key, Scopes: (IReadOnlyList<string>)pair.Value
-				.Select(scope => scope.Trim().ToLowerInvariant())
-				.Where(scope => scope.Length > 0)
-				.Distinct(StringComparer.Ordinal)
-				.Order(StringComparer.Ordinal)
-				.ToList()))
+			.Select(pair => (pair.Key, Scopes: WikiRequirementEntry.NormalizeAll(pair.Value)))
 			.Where(pair => pair.Scopes.Count > 0)
 			.ToDictionary(pair => pair.Key, pair => pair.Scopes);
 		var normalizedTarget = target with { Key = key };

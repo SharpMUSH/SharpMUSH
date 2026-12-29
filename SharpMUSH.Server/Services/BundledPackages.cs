@@ -344,6 +344,12 @@ public static class BundledPackages
 		// Available, not installed: the builder's room graph, a UI package (HTML and JavaScript the portal hosts) that a
 		// game turns into a page by creating an application over it.
 		new("builder-graph", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		// Available, not installed: +help topics as wiki pages. plus-help-wiki makes +help read them. Each system's pages are a
+		// package of their own that staff install by hand, so none of these is a bridge that comes with its system.
+		new("plus-help-wiki", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		new("plus-help-wiki-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("jobs-help-wiki", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		new("scene-help-wiki", BundledPackageHandler.None, InstallAtFirstBoot: false),
 	];
 
 	/// <summary>

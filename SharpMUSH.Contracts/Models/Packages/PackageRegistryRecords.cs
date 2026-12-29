@@ -50,6 +50,9 @@ public sealed record InstalledPackageRecord(
 	/// <summary>The authored public label from the last applied manifest, or null for the package-id-derived fallback.</summary>
 	public string? WikiCollectionName { get; init; }
 
+	/// <summary>The package whose wiki collection lists this package's pages, or null when they are a collection of their own.</summary>
+	public string? WikiCollection { get; init; }
+
 	/// <summary>The exact owned wiki entrance captured by the last successful apply, or null for none.</summary>
 	public PackageWikiLandingPageBinding? WikiLandingPage { get; init; }
 

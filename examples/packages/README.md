@@ -81,7 +81,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only, 1.36 a shared wiki collection)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -489,7 +489,7 @@ wiki:
     published: true             # optional — default true; false ships a draft
     requires:                   # optional — what the page itself requires, per action
       view: [coast.gm]          # view | edit | delete
-      edit: [wiki.admin]
+      edit: [wiki.admin]        # a permission, or since format 1.36 a lock: ["@{{jobs/jobs}}/staff"]
     markdown: |                 # ...or inline Markdown; exactly one of file and markdown
       # Smugglers
       The smugglers use the sea caves below the [[Coast Road|main:coast_road]].
@@ -526,6 +526,12 @@ wiki:
   warning when the manifest is read.
 - **`locale`** is the language the pages are written in; a game that reads
   in several languages translates them from it.
+
+- **`wiki_collection`** (format 1.36) is a top-level key naming a package in
+  `depends:`. The pages are then listed on the wiki home in that package's
+  collection, instead of a collection of their own. The other package still owns
+  the collection's name and landing page, so `wiki_collection_name` and
+  `wiki_landing_page` are errors beside it.
 
 A plugin package cannot declare `wiki:`.
 
@@ -1537,7 +1543,7 @@ images:                            # optional: see "Pictures" below
   takes `depends`, `conflicts`, `wiki`, `wiki_properties`, `categories`,
   `permissions`, `roles`, `grants`, `settings` and `pin_order`. `objects:`,
   `application:`, `binaries:`, `themes:`, `commands:`, `attributes:`,
-  `plugins:`, `configure:`, `preferences:`, `wiki_collection_name` and
+  `plugins:`, `configure:`, `preferences:`, `wiki_collection_name`, `wiki_collection` and
   `wiki_landing_page` are refused.
 - **One per game.** A game has at most one wiki package. Planning a second
   one is blocked and names the installed one; uninstall that first to switch.

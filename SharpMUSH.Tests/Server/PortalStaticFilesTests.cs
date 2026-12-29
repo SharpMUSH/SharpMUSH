@@ -202,14 +202,15 @@ public class PortalStaticFilesTests
 	}
 
 	[Test]
-	[Arguments(true)]
-	[Arguments(false)]
-	public async Task TheSpaFallback_ServesIndexHtml_AsNoCache_WithItsEarlyHints(bool withManifest)
+	[Arguments(true, "/some/deep/route")]
+	[Arguments(false, "/some/deep/route")]
+	[Arguments(true, "/wiki/help/jobs.request")]
+	public async Task TheSpaFallback_ServesIndexHtml_AsNoCache_WithItsEarlyHints(bool withManifest, string path)
 	{
 		var (app, client, root) = await StartAsync(withManifest);
 		try
 		{
-			using var response = await GetAsync(client, "/some/deep/route");
+			using var response = await GetAsync(client, path);
 
 			await Assert.That(response.IsSuccessStatusCode).IsTrue();
 			await Assert.That(CacheControl(response)).IsEqualTo(PortalStaticFiles.IndexCacheControl);

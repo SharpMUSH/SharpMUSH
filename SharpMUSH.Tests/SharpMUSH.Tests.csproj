@@ -33,6 +33,7 @@
     <!-- Run the recovery probe as a separate process with its own dependency output. -->
     <ProjectReference Include="../tools/WikiSemantics.NativeProbe/WikiSemantics.NativeProbe.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
     <Compile Include="../tools/ContractAudit/SourceProvenance.cs" Link="Documentation/SourceProvenance.cs" />
+    <Compile Include="../tools/HelpWiki/HelpWikiPages.cs" Link="Packages/HelpWikiPages.cs" />
     <Compile Include="../tools/WikiSemantics.NativeProbe/CategoryCommitStack.cs" Link="Database/Lightning/CategoryCommitStack.cs" />
     <ProjectReference Include="../SharpMUSH.Plugins.Scene/SharpMUSH.Plugins.Scene.csproj" Aliases="ScenePlugin" />
     <ProjectReference Include="../SharpMUSH.Plugins.World/SharpMUSH.Plugins.World.csproj" Aliases="WorldPlugin" />

@@ -9,6 +9,7 @@
     {"id": "permissions", "heading": "Wiki permissions", "lookup": "wiki permissions", "aliases": ["WIKI-PERMISSIONS"]},
     {"id": "combining", "heading": "How requirements combine", "lookup": "wiki requirements combined"},
     {"id": "requirements", "heading": "Wiki requirements", "lookup": "wiki requirements", "aliases": ["@WIKI/REQUIRE", "@WIKI/ACCESS"]},
+    {"id": "locks", "heading": "Wiki locks", "lookup": "wiki locks"},
     {"id": "private-pages", "heading": "Private pages", "lookup": "wiki private pages", "aliases": ["@WIKI/MEMBER", "@WIKI/PRIVATE", "@WIKI/PUBLIC", "WIKI-MEMBERS"]},
     {"id": "listed-pages", "heading": "Listed private pages", "lookup": "wiki listed pages", "since": "1.2.0", "aliases": ["@WIKI/LISTED"]}
   ],
@@ -28,6 +29,7 @@ Deleting needs `wiki.delete` and whatever the page requires to edit and delete i
 - [wiki permissions]: what each wiki permission allows
 - [wiki requirements combined]: how requirements add up
 - [wiki requirements]: setting and checking requirements
+- [wiki locks]: showing pages only to players who pass a lock
 - [wiki private pages]: pages only their members read
 - [wiki listed pages]: private pages whose title everyone sees
 
@@ -58,7 +60,7 @@ The wiki's own permissions:
 
 ## How requirements combine
 
-A page requires everything its namespace, each of its categories and the page itself require, for the action and for reading it; deleting also requires what editing does. Requirements only add: no level lifts what another requires. A player needs every permission listed, and a permission comes from their roles, like any other (see [roles]). `wiki.admin` skips namespace, category and page requirements, though not the four global permissions.
+A page requires everything its namespace, each of its categories and the page itself require, for the action and for reading it; deleting also requires what editing does. Requirements only add: no level lifts what another requires. A player needs every permission listed and has to pass every lock, and a permission comes from their roles, like any other (see [roles]). `wiki.admin` skips namespace, category and page requirements, though not the four global permissions.
 
 Filing a page in a category is an edit under its current categories and under the new ones, so a category that requires `lore.edit` to edit can only gain pages from someone holding it. Creating a page needs what its namespace requires to create it and what the categories it starts in require.
 
@@ -72,7 +74,7 @@ A page can also be private, with members instead of a permission. It is read onl
 - `@wiki/access <target>`
 - `@wiki/access <page>=<player>`
 
-`@wiki/require` replaces what the actions it names require and leaves the rest alone; an action with no permissions after it requires nothing again. The permissions must be built-in or defined with `@permission/define` (see [@permission define]). It needs `wiki.admin`.
+`@wiki/require` replaces what the actions it names require and leaves the rest alone; an action with nothing after it requires nothing again. The permissions must be built-in or defined with `@permission/define` (see [@permission define]). An action can require a lock too: see [wiki locks]. It needs `wiki.admin`.
 
 `@wiki/access <target>` lists what a target requires; for a page, also what it inherits. `@wiki/access <page>=<player>` says, action by action, whether that player may act on the page and which requirement stops them. Asking about anyone but yourself needs `wiki.admin`. A page you may not read answers as one that does not exist.
 
@@ -94,6 +96,30 @@ From softcode, `wikiaccess(<page>, <action>[, <player>])` returns 1 or 0.
 - [WIKIACCESS()]
 - [roles]
 - [@permission]
+:::
+
+## Wiki locks
+
+- `@wiki/require <target>=<action> <lock>[, <action> ...]`
+
+Only players who pass the lock may take the action. The lock is written as `@lock` takes it. Locking `read` hides a page: a player who fails the lock doesn't see it in any list or search, and commands answer as if it did not exist. Locking `read` on a category or a namespace hides every page in it.
+
+A visitor to the web wiki who isn't signed in fails every lock. Someone with `wiki.admin` skips them.
+
+An evaluation lock reads its attribute from the master room. To use a lock that is set on an object, write `@<object>/<lock>`.
+
+```sharp
+> @wiki/require staff_notes=read role^storyteller|flag^wizard
+WIKI: Page 'Staff Notes' now requires:
+    read    role^storyteller|flag^wizard
+```
+
+`wiki(<page>, lock)` returns what a page requires of its readers, as one lock key.
+
+::: seealso
+- [wiki requirements]
+- [@lock]
+- [WIKI()]
 :::
 
 ## Private pages
