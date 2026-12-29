@@ -98,6 +98,8 @@ Two version numbers matter:
 - Below a `mortal_dark` attribute branch, someone who may not read it gets the same refusal for every name. `hasattr()` and
   `default()` used to say which names were there.
 - `+census role=<role>` finds only the roles staff chose to count. It found the holders of any role.
+- `@editor` saves code that has several spaces in a row, such as indented lines. It answered "could not be saved". For the God
+  character (#1), which the editor can never save for, `@editor` says so before it opens, not when the code is saved.
 - `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
@@ -129,6 +131,8 @@ Two version numbers matter:
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
+- `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
+  destroyed while they run.
 
 ## [1.3.1] - 2026-12-28
 
