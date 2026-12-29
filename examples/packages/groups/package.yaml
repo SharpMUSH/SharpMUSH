@@ -822,10 +822,11 @@ objects:
         value: |-
           filterbool(%!/FUN`CHANNEL`NAMES,channels(%!),,,%0)
         flags: [funsyntax]
-      # %0 a channel, %1 a group: 1 when the channel's join lock names the group's role.
+      # %0 a channel, %1 a group: 1 when the channel's join lock names the group's role. One with a ! in it keeps somebody
+      # out, maybe the group, so it does not count.
       FUN`CHANNEL`NAMES:
         value: |-
-          regmatchi(clock(%0/JOIN),role%\^group-%1%(%[^a-z0-9_-%]|$%))
+          regmatchi(clock(%0/JOIN),^%[^!%]*role%\^group-%1%(%[^a-z0-9_!-%]%[^!%]*%)?$)
         flags: [funsyntax]
       FUN`CHANNEL`EXISTS:
         value: |-
@@ -990,10 +991,11 @@ objects:
         value: |-
           @break strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE)); &GROUPS`MEMBER`%<key>`SINCE %<player>=secs(); @include/args/nobreak %!/INC`MEMBER`CLEARWAITING=player,%<player>,key,%<key>; @dolist/inline iter(roles(%<player>,Group access),if(strmatch(%i0,access-%<key>-*),%i0))={@include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,##}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@channel/on ##=%<player>}; @dolist/inline v(SLOT`ON`JOIN)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,name(%<player>) joined [u(%!/FUN`GROUP`NAME,%<key>)].,you,You are in [u(%!/FUN`GROUP`NAME,%<key>)] now%, as [u(%!/FUN`RANK`NAME,%<key>,u(%!/FUN`RANK`NUMBER,%<player>,%<key>))]. +group %<key> shows it.
         flags: [cmdsyntax]
-      # %<player> leaves group %<key> and every group below it. %<how> is left, removed or deleted, and %<reason> why.
+      # %<player> leaves group %<key> and every group below it, the lowest first. %<how> is left, removed or deleted, and
+      # %<reason> why. One they can't leave stops it, since they must stay in the groups above that one: groups_error says so.
       INC`MEMBER`LEAVE:
         value: |-
-          think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if u(%!/FUN`MEMBER`IS,%<player>,##)={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>}}; @if u(%!/FUN`MEMBER`IS,%<player>,%<key>)={think setq(groups_error,name(%<player>) still holds the role group-%<key>. If their account holds it%, @role/unassign/account takes it away.)}
+          think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if cand(not(strlen(%q<groups_error>)),u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>; think setq(groups_error,if(u(%!/FUN`MEMBER`IS,%<player>,##),name(%<player>) still holds the role group-##. If their account holds it%, @role/unassign/account takes it away.))}}
         flags: [cmdsyntax]
       INC`MEMBER`LEAVEONE:
         value: |-
@@ -1021,7 +1023,7 @@ objects:
       # it, and anyone on it who does not pass the lock is taken off.
       INC`CHANNEL`CLAIM:
         value: |-
-          @include/args/nobreak %!/INC`CHANNEL`LOCK=channel,%<channel>,key,%<key>; @dolist/inline u(%!/FUN`MEMBER`LIST,%<key>)={@channel/on %<channel>=##}
+          @include/args/nobreak %!/INC`API`FORGET=lock,clock(%<channel>/JOIN),keep,%<key>; @include/args/nobreak %!/INC`CHANNEL`LOCK=channel,%<channel>,key,%<key>; @dolist/inline u(%!/FUN`MEMBER`LIST,%<key>)={@channel/on %<channel>=##}
         flags: [cmdsyntax]
       INC`CHANNEL`LOCK:
         value: |-
@@ -1093,10 +1095,16 @@ objects:
         value: |-
           @assert u(%!/FUN`ACCESS`HAS,%<entry>,%<step>); @trigger/inline/nobreak/spoof/args [before(%<entry>,~)]`%<step>=place,after(%<entry>,~),player,%<player>,group,%<group>
         flags: [cmdsyntax]
-      # Locks every place of group %<key>, and of the groups below it, afresh, because who runs them has changed.
+      # %0 the text of a lock, %1 a group: 1 when it is a lock this package writes for the group, not one changed by hand.
+      FUN`ACCESS`ISOURS:
+        value: |-
+          regmatchi(%0,^role%\^group-%1%\|perm%\^softcode%\.groups%\.admin%(%\|%(perm%\^group%\.%[a-z0-9%]+%\.subgroups|role%\^access-%1-%[0-9%]+%)%)*$)
+        flags: [funsyntax]
+      # Locks every place of group %<key>, and of the groups below it, afresh, because who runs them has changed. A lock
+      # changed by hand stays as it is.
       INC`GROUP`RELOCK:
         value: |-
-          @dolist/inline iter(%<key> [u(%!/FUN`GROUP`DESCENDANTS,%<key>)],iter(u(%!/FUN`ACCESS`ENTRIES,%i0),%i1~%i0))={@include/args/nobreak %!/INC`ACCESS`RUN=step,RELOCK,entry,after(##,~),group,before(##,~)}
+          @dolist/inline iter(%<key> [u(%!/FUN`GROUP`DESCENDANTS,%<key>)],iter(u(%!/FUN`ACCESS`ENTRIES,%i0),if(u(%!/FUN`ACCESS`ISOURS,u(%!/FUN`ACCESS`ASK,%i0,KEY),%i1),%i1~%i0)))={@include/args/nobreak %!/INC`ACCESS`RUN=step,RELOCK,entry,after(##,~),group,before(##,~)}
         flags: [cmdsyntax]
       # %<player> may no longer be a head of the groups below %<key>: takes them off the places there that they do not pass.
       INC`MEMBER`SWEEP:
@@ -1128,10 +1136,11 @@ objects:
         value: |-
           think setq(access_role,u(%!/FUN`ACCESS`FREE,%<key>,1)); @role/create %q<access_role>=Group access/[u(%!/FUN`ROLE`LABEL,u(%!/FUN`ACCESS`ASK,%<entry>,NAME): [u(%!/FUN`GROUP`NAME,%<key>)],%q<access_role>)]; @trigger/inline/nobreak/spoof/args [before(%<entry>,~)]`LOCK=place,after(%<entry>,~),role,%q<access_role>
         flags: [cmdsyntax]
-      # INC`API`FORGET=lock,<text of a lock>: deletes the access role it names, when a place stops being a group's.
+      # INC`API`FORGET=lock,<text of a lock>[,keep,<group>]: deletes the access role it names, when a place stops being a
+      # group's. The access role of group <group> stays.
       INC`API`FORGET:
         value: |-
-          @assert regmatchi(%<lock>,role%\^%(access-%[a-z0-9%]+-%[0-9%]+%),1:access_found); @role/delete lcstr(%q<access_found>)
+          @assert regmatchi(%<lock>,role%\^%(access-%[a-z0-9%]+-%[0-9%]+%),1:access_found); @break strmatch(%q<access_found>,access-%<keep>-*); @role/delete lcstr(%q<access_found>)
         flags: [cmdsyntax]
       # cmd_right_side names a place of group_key: sets access_entry, access_place (its name) and access_role.
       INC`NEED`PLACE:
@@ -1157,6 +1166,16 @@ objects:
       # ---- events ---------------------------------------------------------------
       # ROLE`ASSIGN and ROLE`UNASSIGN, from the Event Handler, after any change to a character's roles: one made with
       # +group, which has already done all of this, or by hand with @role, a rule or the portal, which has not.
+      # A role given to an account, %<account>, counts for each of its characters.
+      # %0 an account, as account() gives it: its characters.
+      FUN`ACCOUNT`PLAYERS:
+        value: |-
+          filterbool(%!/FUN`ACCOUNT`HAS,lsearch(all,type,player),,,%0)
+        flags: [funsyntax]
+      FUN`ACCOUNT`HAS:
+        value: |-
+          strmatch(account(%0),%1)
+        flags: [funsyntax]
       # %0 a role: the key of the group it belongs to, or nothing.
       FUN`ROLE`GROUP:
         value: |-
@@ -1171,12 +1190,12 @@ objects:
       # its holder is a member, at that rank alone.
       EVENT`ASSIGN:
         value: |-
-          think null(u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),hasrole(%<player>,%<role>)); think setq(role_rank,u(%!/FUN`ROLE`RANK,%<role>)); @include/args/nobreak %!/INC`MEMBER`JOIN=player,%<player>,key,%q<role_group>,rank,firstof(%q<role_rank>,first(u(%!/FUN`RANK`HELD,%<player>,%q<role_group>)))
+          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`ASSIGN=player,##,role,%<role>}}; think null(u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),hasrole(%<player>,%<role>)); think setq(role_rank,u(%!/FUN`ROLE`RANK,%<role>)); @include/args/nobreak %!/INC`MEMBER`JOIN=player,%<player>,key,%q<role_group>,rank,firstof(%q<role_rank>,first(u(%!/FUN`RANK`HELD,%<player>,%q<role_group>)))
         flags: [cmdsyntax]
       # The group's role gone: the rest of leaving. A rank's role gone, and no other held: back to the starting rank.
       EVENT`UNASSIGN:
         value: |-
-          think null(u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>)); @break not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed; @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed}; @break words(u(%!/FUN`RANK`HELD,%<player>,%q<role_group>)); @include/args/nobreak %!/INC`RANK`SET=player,%<player>,key,%q<role_group>,number,u(%!/FUN`RANK`START,%q<role_group>)
+          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think null(u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>)); @break not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed; @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed}; @break words(u(%!/FUN`RANK`HELD,%<player>,%q<role_group>)); @include/args/nobreak %!/INC`RANK`SET=player,%<player>,key,%q<role_group>,number,u(%!/FUN`RANK`START,%q<role_group>)
         flags: [cmdsyntax]
 
       # ---- everyone -------------------------------------------------------------
@@ -1235,9 +1254,11 @@ objects:
         value: |-
           squish(iter(u(%!/FUN`MEMBER`ONLINE,%0),if(u(%!/FUN`POWER`HELD,%i0,%0,invite),%i0)))
         flags: [funsyntax]
+      # Looks only at the groups they applied to, so it finds one that was hidden since.
       INC`CMD`WITHDRAW:
         value: |-
-          @include/args %!/INC`NEED`GROUP=text,firstof(%q<cmd_argument>,first(u(%!/FUN`MEMBER`PENDING,%#,APPLIED))); @assert u(%!/FUN`MEMBER`APPLIED,%#,%q<group_key>)=@pemit %#=notice(GROUPS,You have no application with [u(%!/FUN`GROUP`NAME,%q<group_key>)].,warn); &GROUPS`APPLIED`%q<group_key>`MESSAGE %#; &GROUPS`APPLIED`%q<group_key> %#; @pemit %#=notice(GROUPS,You withdrew your application to [u(%!/FUN`GROUP`NAME,%q<group_key>)].,ok)
+          think setqm(applied_groups,u(%!/FUN`MEMBER`PENDING,%#,APPLIED),
+          applied_text,u(%!/FUN`GROUP`KEYOF,%q<cmd_argument>)); think setq(group_key,first(if(strlen(%q<cmd_argument>),squish(iter(%q<applied_groups>,if(cor(strmatch(%i0,%q<applied_text>),strmatch(u(%!/FUN`GROUP`KEYOF,u(%!/FUN`GROUP`NAME,%i0)),%q<applied_text>),strmatch(u(%!/FUN`GROUP`GET,%i0,ABBREVIATION),%q<applied_text>)),%i0))),%q<applied_groups>))); @assert strlen(%q<group_key>)={@include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @pemit %#=notice(GROUPS,You have no application with [u(%!/FUN`GROUP`NAME,%q<group_key>)].,warn)}; &GROUPS`APPLIED`%q<group_key>`MESSAGE %#; &GROUPS`APPLIED`%q<group_key> %#; @pemit %#=notice(GROUPS,You withdrew your application to [u(%!/FUN`GROUP`NAME,%q<group_key>)].,ok)
         flags: [cmdsyntax]
       # +group/leave <group>: the group is always named, so nobody leaves one by mistake.
       INC`CMD`LEAVE:
@@ -1772,9 +1793,9 @@ objects:
     target: "{{$event_handler}}"
     attributes:
       ROLE`ASSIGN`GROUPS: |-
-        @assert cand(strlen(%<objid>),strmatch(%<role>,group-*)); @trigger/args {{groups}}/EVENT`ASSIGN=player,%<objid>,role,%<role>
+        @assert strmatch(%<role>,group-*); @trigger/args {{groups}}/EVENT`ASSIGN=player,%<objid>,role,%<role>,account,%<account>
       ROLE`UNASSIGN`GROUPS: |-
-        @assert cand(strlen(%<objid>),strmatch(%<role>,group-*)); @trigger/args {{groups}}/EVENT`UNASSIGN=player,%<objid>,role,%<role>
+        @assert strmatch(%<role>,group-*); @trigger/args {{groups}}/EVENT`UNASSIGN=player,%<objid>,role,%<role>,account,%<account>
 
   # The +help topics, on a plain thing: the librarian cannot u() a privileged object's attributes. groups-help registers
   # it. Bodies are evaluated, so brackets, parentheses and percent signs are escaped.

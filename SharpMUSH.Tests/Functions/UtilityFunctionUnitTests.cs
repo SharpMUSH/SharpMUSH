@@ -198,6 +198,9 @@ public class UtilityFunctionUnitTests
 	[Arguments("valid(channel,ValidUnusedChannel)", "1")]
 	[Arguments("valid(channel,Two Words)", "1")]
 	[Arguments("valid(channel,)", "0")]
+	[Arguments("valid(channel,ValidUnusedChannel,)", "1")]
+	[Arguments("valid(channel,ValidUnusedChannel,Public)", "1")]
+	[Arguments("valid(channel,,Public)", "0")]
 	public async Task Valid(string str, string expected)
 	{
 		var result = await Parser.EvaluateAsync(MarkupText.Plain(str));

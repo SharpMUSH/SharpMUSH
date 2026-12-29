@@ -59,7 +59,7 @@ objects:
       # +group/board <group>=<board>. Groups has checked the player and set group_key, cmd_right_side and cmd_has_equals.
       SWITCH`BOARD:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is [if(%q<board_found>,only for,a new board%, only for)] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate power moderate it.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); think setq(board_above,if(%q<board_found>,u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%q<board_object>))); @assert not(strlen(%q<board_above>))=@pemit %#=notice(GROUPS,name(%q<board_object>) is under the board [name(%q<board_above>)]%, which has a read lock of its own%, so members could be kept out. Take that lock off with +bblock first%, or give the group another board.,warn); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is [if(%q<board_found>,only for,a new board%, only for)] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate power moderate it.,ok)
         flags: [cmdsyntax]
       # +group/noboard <group>=<board>: the board and its posts stay, for board admins.
       SWITCH`NOBOARD:
@@ -69,21 +69,27 @@ objects:
       # Locks board %<board> to group %<group>, and keeps whoever +group/allow let in there.
       INC`CLAIM:
         value: |-
-          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators)
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators)
         flags: [cmdsyntax]
       # Locks board %<board> to board admins.
       INC`RELEASE:
         value: |-
           @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,perm^softcode.bboards.admin,post,perm^softcode.bboards.admin,moderate,perm^softcode.bboards.admin
         flags: [cmdsyntax]
-      # %0 a group: the boards whose read lock names its role, so one a board admin locks to the role by hand counts too.
+      # %0 a group: the boards whose read lock names its role, so one a board admin locks to the role by hand counts too. One
+      # with a ! in it keeps somebody out, maybe the group, so it does not count.
       FUN`BOARDS:
         value: |-
           filterbool(%!/FUN`IS`FOR,u({{bboards/bboards}}/FUN`API`BOARDS),,,%0)
         flags: [funsyntax]
       FUN`IS`FOR:
         value: |-
-          regmatchi(lock(%0/bbread),role%\^group-%1%(%[^a-z0-9_-%]|$%))
+          regmatchi(lock(%0/bbread),^%[^!%]*role%\^group-%1%(%[^a-z0-9_!-%]%[^!%]*%)?$)
+        flags: [funsyntax]
+      # %0 a board: 1 when no board above it has a read lock, so its own lock alone says who reads it.
+      FUN`IS`OPENABOVE:
+        value: |-
+          not(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)))
         flags: [funsyntax]
       # The group's boards as places +group/allow lets one player into: see the groups/access slot.
       ACCESS:
@@ -91,7 +97,7 @@ objects:
           A group's boards, for +group/allow.
       ACCESS`PLACES:
         value: |-
-          u(%!/FUN`BOARDS,%0)
+          filterbool(%!/FUN`IS`OPENABOVE,u(%!/FUN`BOARDS,%0))
         flags: [funsyntax]
       ACCESS`NAME:
         value: |-
@@ -111,11 +117,13 @@ objects:
         flags: [funsyntax]
       ACCESS`LOCK:
         value: |-
-          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<place>,read,lock(%<place>/bbread)|role^%<role>,post,if(strmatch(lock(%<place>/bbpost),%*UNLOCKED%*),,lock(%<place>/bbpost)|role^%<role>)
+          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<place>,read,lock(%<place>/bbread)|role^%<role>,post,if(strlen(setr(post_lock,u({{bboards/bboards}}/FUN`API`LOCK,%<place>,post))),%q<post_lock>|role^%<role>)
         flags: [cmdsyntax]
+      # A post lock that differs from the read lock was changed by hand, and stays.
       ACCESS`RELOCK:
         value: |-
-          @include/args/nobreak %!/INC`CLAIM=board,%<place>,group,%<group>
+          think setqm(new_lock,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<place>/bbread)),
+          same_lock,not(comp(lock(%<place>/bbread),lock(%<place>/bbpost)))); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<place>,read,%q<new_lock>,post,if(%q<same_lock>,%q<new_lock>),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators)
         flags: [cmdsyntax]
       # The line on a group's screen: %0 the group.
       CARD`BOARDS:
@@ -157,4 +165,4 @@ objects:
 
         Output: `+group navy` shows the board to its members, and `+bbread 6` reads it.
 
-        A board belongs to a group because its read lock names the group's role, so one locked by hand with `+bblock <board>/read=role^group-navy` works the same way. When a group is deleted, its boards stay for board admins.
+        A board belongs to a group because its read lock names the group's role, so one locked by hand with `+bblock <board>/read=role^group-navy` works the same way. A lock with a `!` in it doesn't count. `+group/allow` can't be used for a board that is under another board with a read lock. When a group is deleted, its boards stay for board admins.

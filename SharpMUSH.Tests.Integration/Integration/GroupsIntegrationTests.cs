@@ -491,6 +491,97 @@ public class GroupsIntegrationTests
 		}
 	}
 
+	[Test]
+	public async Task ARoleHeldThroughAnAccountMakesAMemberAndKeepsThemInTheGroupsAbove()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpALead");
+			var member = await Player("GrpAMember");
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var account = (await accounts.CreateAccountAsync(member.Name, null, "Groups-Test-Password-83!")).Expect<SharpAccount>();
+			await accounts.LinkCharacterAsync(account.Id!, member.DbRef);
+			var group = await Group(leader);
+			groups.Add(group);
+			var crew = $"sub{group}";
+			await As(leader, $"+group/subgroup {group}={crew}");
+			groups.Insert(0, crew);
+			await God($"+group/channel {crew}={channel}");
+
+			await God($"@role/assign/account #{member.DbRef.Number}=group-{crew}");
+			await Assert.That(await OnChannel(member, channel)).IsTrue();
+			await Assert.That(await Holds(member, $"group-{crew}-r4")).IsTrue();
+			await Assert.That(await Holds(member, $"group-{group}")).IsTrue().Because("members of a subgroup are in the group above it");
+
+			await Assert.That(await As(leader, $"+group/remove {group}/{member.Name}")).Contains($"still holds the role group-{crew}");
+			await Assert.That(await Holds(member, $"group-{group}")).IsTrue();
+
+			await God($"@role/unassign/account #{member.DbRef.Number}=group-{crew}");
+			await Assert.That(await OnChannel(member, channel)).IsFalse();
+			await Assert.That(await Holds(member, $"group-{crew}-r4")).IsFalse();
+			await Assert.That(await As(leader, $"+group/remove {group}/{member.Name}")).Contains("You removed");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task APlaceIsTheGroupsOnlyWhenItsLockLetsTheGroupIn()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			var leader = await Player("GrpPLead");
+			var outsider = await Player("GrpPOut");
+			var staff = await Player("GrpPStaff", "groups-admin");
+			await God($"@permission/allow #{staff.DbRef.Number}=softcode.bboards.admin");
+			var group = await Group(leader);
+			var other = await Group(leader);
+			groups.Add(group);
+			groups.Add(other);
+
+			await God($"@channel/add {channel}=player");
+			await God($"@clock/join {channel}=!role^group-{group}");
+			await Assert.That(await As(leader, $"+group/allow {group}/{outsider.Name}={channel}")).Contains("has nothing called");
+
+			await God($"+group/channel {group}={channel}");
+			await As(leader, $"+group/allow {group}/{outsider.Name}={channel}");
+			await Assert.That(await Holds(outsider, $"access-{group}-1")).IsTrue();
+			await God($"+group/channel {other}={channel}");
+			await Assert.That(await God($"think hasrole(me,access-{group}-1,1)")).StartsWith("#-1")
+				.Because("the access goes with the channel when another group gets it");
+
+			await God("+bbnewgroup Crew1");
+			await God($"+group/board {group}=Crew?");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("Crew?").And.DoesNotContain("Crew1");
+			await God("+bbnewgroup Crew1/Orders");
+			await God("+bblock Crew1/read=role^wizard");
+			await Assert.That(await As(staff, $"+group/board {group}=Crew1/Orders")).Contains("read lock of its own");
+
+			await As(leader, $"+group/set {group}/open=yes");
+			await As(outsider, $"+group/apply {group}");
+			await God($"+group/set {group}/hidden=yes");
+			await Assert.That(await As(outsider, $"+group/withdraw {group}")).Contains("You withdrew your application");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards");
+		}
+	}
+
 	private async Task<bool> OnChannel(TestIsolationHelpers.TestPlayer player, string channel)
 		=> await God($"think t(member(cwho({channel},all),#{player.DbRef.Number}))") == "1";
 

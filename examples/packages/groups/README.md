@@ -30,8 +30,8 @@ power a rank has is a permission, so any lock in the game can ask about them.
   power to.
 - `+group/addrank`, `+group/grant` and `+group/set` change ranks, powers and settings.
 - `+group/subgroup` makes a group inside a group.
-- `+group/allow <group>/<player>=<channel>` lets one player onto a group's channel without making them a member. It works for
-  the group's boards and radio frequencies too.
+- `+group/allow <group>/<player>=<channel>` lets one player onto a group's channel without making them a member. With
+  the add-ons, it works for the group's boards and radio frequencies too.
 - Group staff use `+group/create`, `+group/add`, `+group/channel` and `+group/delete` (`+help groups staff`).
 
 ## Categories
