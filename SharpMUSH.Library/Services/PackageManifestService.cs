@@ -4,6 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal.Widgets;
+using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services.Interfaces;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
@@ -1843,6 +1844,15 @@ public partial class PackageManifestService : IPackageManifestService
 				{
 					CheckRef(token.Ref, path, requiresDbref: false);
 				}
+			}
+		}
+
+		// A lock a page requires names its objects by ref (format 1.36).
+		foreach (var page in wiki)
+		{
+			foreach (var key in page.Requires.All.Where(WikiRequirementEntry.IsLock))
+			{
+				ScanText(key, $"wiki {page.Label}.requires");
 			}
 		}
 

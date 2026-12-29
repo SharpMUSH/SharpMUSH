@@ -177,13 +177,15 @@ public class PlusHelpWikiIntegrationTests
 			await Assert.That(await As(staff, $"+help/rename {topic}={topic} two")).Contains("A wiki page keeps its name.");
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("Second version.");
 
-			await Assert.That(await As(staff, $"+help/restrict {topic}=flag^wizard")).Contains("On the wiki a topic asks for a permission");
+			await Assert.That(await As(staff, $"+help/restrict {topic}=flag^")).Contains("That is not a lock: flag^");
 			await Assert.That(await As(staff, $"+help/restrict {topic}=perm^no.such")).Contains("There is no permission called no.such");
 			await Assert.That(await As(staff, $"+help/restrict {topic}=perm^wiki.admin"))
-				.IsEqualTo($"[HELP] Done: game/{topic} is now shown only to players with wiki.admin.");
+				.IsEqualTo($"[HELP] Done: game/{topic} is now shown only to: perm^wiki.admin");
+			await Assert.That(await God($"think wiki({page},lock)")).IsEqualTo("PERM^wiki.admin");
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("No local topic");
 			await Assert.That(await As(staff, $"+help {topic}")).Contains("Second version.");
-			await Assert.That(await As(staff, $"+help/unrestrict {topic}")).Contains("Done:");
+			await Assert.That(await As(staff, $"+help/unrestrict {topic}")).IsEqualTo($"[HELP] Done: game/{topic} has no lock of its own now.");
+			await Assert.That(await As(staff, $"+help/unrestrict {topic}")).Contains("That game topic has no lock of its own.");
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("Second version.");
 
 			await Assert.That(await As(ann, $"+help/delete {topic}")).Contains("Permission denied");
@@ -195,6 +197,86 @@ public class PlusHelpWikiIntegrationTests
 		finally
 		{
 			await God($"@wiki/delete/quiet {page}");
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>Any key @lock takes locks a page, and the pages of the topics below it, for players and for web visitors.</summary>
+	[Test]
+	public async Task ALockCoversTheTopicsBelowIt()
+	{
+		var word = TestIsolationHelpers.GenerateUniqueName("Hw").ToLowerInvariant().Replace("_", "");
+		var (topic, page, below) = ($"{word}", $"help:{word}", $"help:{word}_rules");
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("HwAnn");
+			var bea = await Player("HwBea");
+			var staff = await Player("HwStaff", wizard: true);
+			await As(staff, $"+help/write {topic}=Top text.");
+			await As(staff, $"+help/write {topic} rules=Rules text.");
+
+			await Assert.That(await As(staff, $"+help/restrict {topic}==#{ann.DbRef.Number}|flag^wizard"))
+				.IsEqualTo($"[HELP] Done: game/{topic} is now shown only to: =#{ann.DbRef.Number}|flag^wizard");
+			await Assert.That(await As(ann, $"+help {topic}")).Contains("Top text.").And.Contains("Shown only to:");
+			await Assert.That(await As(ann, $"+help {topic} rules")).Contains("Rules text.");
+			foreach (var hidden in new[] { page, below })
+			{
+				await Assert.That(await As(bea, $"think wiki({hidden})")).StartsWith("#-1");
+				await Assert.That(await As(bea, $"@wiki {hidden}")).DoesNotContain("text.");
+				await Assert.That(await God($"think wikiaccess({hidden},read,#-1)")).IsEqualTo("0").Because("a web visitor passes no lock");
+			}
+
+			await Assert.That(await As(bea, $"+help {topic} rules")).Contains("No local topic");
+			await Assert.That(await As(bea, "+help/list game")).DoesNotContain(topic);
+			await Assert.That(await As(bea, "think wikicategory(plus_help)")).DoesNotContain(page);
+			await Assert.That(await As(bea, "think wikisearch(text)")).DoesNotContain(word);
+
+			// A topic written below a locked one starts with its lock.
+			await As(staff, $"+help/write {topic} new=New text.");
+			await Assert.That(await As(bea, $"+help {topic} new")).Contains("No local topic");
+			await Assert.That(await As(ann, $"+help {topic} new")).Contains("New text.");
+
+			// A lock of its own is asked for as well, and coming off leaves the one above.
+			await As(staff, $"+help/restrict {topic} rules=flag^wizard");
+			await Assert.That(await As(ann, $"+help {topic} rules")).Contains("No local topic");
+			await Assert.That(await As(staff, $"+help/unrestrict {topic} rules")).Contains("A topic above it is still shown only to:");
+			await Assert.That(await As(ann, $"+help {topic} rules")).Contains("Rules text.");
+			await Assert.That(await As(bea, $"+help {topic} rules")).Contains("No local topic");
+
+			// A lock given to a page on the wiki stays when the topic above it changes.
+			await As(staff, $"@wiki/require {below}=read role^wizard");
+			await Assert.That(await As(staff, $"+help/unrestrict {topic}")).Contains($"{below} keeps the lock it was given on the wiki.");
+			await Assert.That(await As(bea, $"+help {topic}")).Contains("Top text.").And.DoesNotContain("Shown only to:");
+			await Assert.That(await As(bea, $"+help {topic} new")).Contains("New text.");
+			await Assert.That(await As(bea, $"+help {topic} rules")).Contains("No local topic");
+		}
+		finally
+		{
+			foreach (var made in new[] { page, below, $"{page}_new" }) await God($"@wiki/delete/quiet {made}");
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>The staff topics of +help itself are pages only staff read.</summary>
+	[Test]
+	public async Task StaffTopicsAreLockedPages()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("HwAnn");
+			var staff = await Player("HwStaff", wizard: true);
+
+			await Assert.That(await As(staff, "+help plus-help/locks")).Contains("@wiki help:plus-help.locks").And.Contains("Shown only to: FLAG^WIZARD|FLAG^ROYALTY");
+			await Assert.That(await As(staff, "@wiki/access help:plus-help.locks")).Contains("FLAG^WIZARD|FLAG^ROYALTY");
+			await Assert.That(await As(ann, "+help plus-help/locks")).Contains("No local topic");
+			await Assert.That(await As(ann, "+help/list plus-help")).DoesNotContain("locks").And.Contains("plus-help/search");
+			await Assert.That(await As(ann, "@wiki help:plus-help.locks")).DoesNotContain("A source declares");
+			await Assert.That(await God("think wikiaccess(help:plus-help.write,read,#-1)")).IsEqualTo("0");
+		}
+		finally
+		{
 			await UninstallAsync();
 		}
 	}

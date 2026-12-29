@@ -6531,7 +6531,7 @@
     <value>Change</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Every permission listed for an action is required.</value>
+    <value>A reader needs every permission listed and has to pass every lock. Type a lock as @lock takes it, such as role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Permissions saved.</value>
@@ -6786,13 +6786,16 @@
     <value>One of your roles allows Administrator, so you hold every permission.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Add a permission…</value>
+    <value>Add a permission or a lock…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>No permission matches.</value>
+    <value>No permission matches. A lock has a mark such as ^, | or # in it.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Define a new permission</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>A lock: only those who pass it</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Remove {0}</value>

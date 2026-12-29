@@ -10,14 +10,14 @@ Staff with `wiki.admin` change a topic by editing its page, in the portal or wit
 
 A package update adds its changes to the edited page. When both changed the same lines, staff choose which to keep.
 
-To hide a topic, require a permission to read its page: `@wiki/require help:jobs.request=read wiki.admin`.
+To hide a topic, lock its page: `@wiki/require help:jobs.request=read role^storyteller|flag^wizard`. The lock is a key as `@lock` takes it.
 
 ## Adding a topic
 
 - `+help/write house rules=<text>` makes the page `Help:House rules`.
 - Or make a page in the Help namespace on the wiki and add the category `plus_help`. `Help:House Rules` is then read with `+help house rules`.
 
-`+help/restrict <topic>=perm^<permission>` lets only players with that permission read it, `+help/unrestrict <topic>` lets everyone read it again, and `+help/delete <topic>` deletes the page. The text of a page is shown as written. Softcode in it does not run.
+`+help/restrict <topic>=<lock>` shows it, and its subtopics, only to those who pass the lock, `+help/unrestrict <topic>` takes that lock off, and `+help/delete <topic>` deletes the page. The text of a page is shown as written. Softcode in it does not run.
 
 ## Settings
 

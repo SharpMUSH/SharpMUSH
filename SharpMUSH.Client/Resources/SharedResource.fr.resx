@@ -5139,7 +5139,7 @@
     <value>Modifier</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Chaque permission indiquée pour une action est exigée.</value>
+    <value>Pour lire, il faut toutes les permissions indiquées et passer tous les verrous. Écrivez un verrou comme @lock l'accepte, par exemple role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Permissions enregistrées.</value>
@@ -5184,13 +5184,16 @@
     <value>L’un de vos rôles autorise Administrateur : vous avez donc toutes les permissions.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Ajouter une permission…</value>
+    <value>Ajouter une permission ou un verrou…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Aucune permission ne correspond.</value>
+    <value>Aucune permission ne correspond. Un verrou contient un signe comme ^, | ou #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Définir une nouvelle permission</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Un verrou : seulement pour qui le passe</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Retirer {0}</value>

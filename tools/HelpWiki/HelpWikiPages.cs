@@ -18,8 +18,8 @@ public sealed record HelpWikiOutput(string Package, IReadOnlyDictionary<string, 
 /// <c>&lt;package&gt;-help-wiki</c> package. The topics are the original; the pages are never edited by hand.
 /// </summary>
 /// <remarks>
-/// A topic gets no page when a page could not stand in for it: its text runs softcode, or its lock is something other
-/// than permissions, which is all a wiki page can ask of a reader.
+/// A topic gets no page when a page could not stand in for it: its text or its lock runs softcode. A page carries the lock
+/// of its topic, of each topic above it and of the whole object.
 /// </remarks>
 public static partial class HelpWikiPages
 {
@@ -47,16 +47,27 @@ public static partial class HelpWikiPages
 		var (source, topicsRef) = Registration(packages, system, manifest);
 		var help = manifest.Objects.Single(entry => entry.Ref == topicsRef).Attributes;
 		var kept = new List<string>();
-		var topics = Topics(help, kept);
+		var topics = Topics(system, help, kept);
 		var category = $"plus_help_{source.Replace('-', '_')}";
 		var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
 		var entries = new StringBuilder();
+
+		var path = Path.Combine(packages, package, "package.yaml");
+		var written = File.ReadAllText(path);
+		var cut = written.IndexOf(Marker, StringComparison.Ordinal);
+		if (cut < 0)
+		{
+			throw new InvalidDataException($"{path} has no line saying where the topics' entries go: {Marker.Trim()}");
+		}
+
+		// A page above the line is written by hand and stands in for the topic's own.
+		var byHand = HandWritten().Matches(written[..cut]).Select(match => match.Groups["page"].Value).ToHashSet(StringComparer.Ordinal);
 
 		entries.Append(Entry($"category:{category}", Title(manifest.Title ?? system), ["plus_help"], $"wiki/{category}.md", []));
 		files[$"wiki/{category}.md"] = (Plain(help["HELP"].Value) ?? manifest.Description).Trim() + "\n";
 		var names = help.Keys.Where(key => key.StartsWith("HELP`", StringComparison.Ordinal))
 			.Select(key => key["HELP`".Length..].Replace('`', ' ').ToLowerInvariant()).ToHashSet();
-		foreach (var topic in topics)
+		foreach (var topic in topics.Where(topic => !byHand.Contains($"help:{source}.{topic.Slug}")))
 		{
 			var file = $"wiki/{topic.Slug}.md";
 			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Name), ["plus_help", category], file, topic.Requires));
@@ -66,14 +77,6 @@ public static partial class HelpWikiPages
 		foreach (var line in kept)
 		{
 			entries.Append("  # Built in only: ").Append(line).Append('\n');
-		}
-
-		var path = Path.Combine(packages, package, "package.yaml");
-		var written = File.ReadAllText(path);
-		var cut = written.IndexOf(Marker, StringComparison.Ordinal);
-		if (cut < 0)
-		{
-			throw new InvalidDataException($"{path} has no line saying where the topics' entries go: {Marker.Trim()}");
 		}
 
 		files["package.yaml"] = written[..cut] + Marker + "\n" + entries;
@@ -146,7 +149,7 @@ public static partial class HelpWikiPages
 		return candidates.First(candidate => candidate.Source == system || File.Exists(help));
 	}
 
-	private static IReadOnlyList<Topic> Topics(IReadOnlyDictionary<string, PackageAttributeSpec> help, List<string> kept)
+	private static IReadOnlyList<Topic> Topics(string system, IReadOnlyDictionary<string, PackageAttributeSpec> help, List<string> kept)
 	{
 		var topics = new List<Topic>();
 		foreach (var (attribute, spec) in help.Where(entry => entry.Key.StartsWith("HELP`", StringComparison.Ordinal) && entry.Value.Value.Trim().Length > 0)
@@ -159,9 +162,9 @@ public static partial class HelpWikiPages
 			{
 				kept.Add($"{name}. A page's name could not be read back as this topic.");
 			}
-			else if (Permissions(help, path) is not { } requires)
+			else if (Locks(system, help, path) is not { } requires)
 			{
-				kept.Add($"{name}. Its lock is not a permission.");
+				kept.Add($"{name}. Its lock runs softcode.");
 			}
 			else if (Plain(spec.Value) is not { } text)
 			{
@@ -180,10 +183,11 @@ public static partial class HelpWikiPages
 	}
 
 	/// <summary>
-	/// The permissions a reader needs for the topic at <paramref name="path"/>: those of its own lock, of each topic above it
-	/// and of the whole object. Null when any of these is another kind of lock.
+	/// What a page requires of the readers of the topic at <paramref name="path"/>: its own lock, that of each topic above it
+	/// and that of the whole object. A <c>{{ref}}</c> to one of the system's objects is written as another package names it.
+	/// Null when any of these runs softcode.
 	/// </summary>
-	private static IReadOnlyList<string>? Permissions(IReadOnlyDictionary<string, PackageAttributeSpec> help, string path)
+	private static IReadOnlyList<string>? Locks(string system, IReadOnlyDictionary<string, PackageAttributeSpec> help, string path)
 	{
 		var segments = path.Split('`');
 		var locks = Enumerable.Range(0, segments.Length + 1)
@@ -192,9 +196,9 @@ public static partial class HelpWikiPages
 			.Select(name => help.TryGetValue(name, out var spec) ? spec.Value.Trim() : "")
 			.Where(key => key.Length > 0)
 			.ToList();
-		return locks.All(key => PermissionLock().IsMatch(key))
-			? [.. locks.SelectMany(key => key.Split('&')).Select(part => part.Trim()["perm^".Length..]).Distinct().Order(StringComparer.Ordinal)]
-			: null;
+		return locks.Any(key => key.Contains('[', StringComparison.Ordinal) || key.Contains('%', StringComparison.Ordinal))
+			? null
+			: WikiRequirementEntry.NormalizeAll(locks.Select(key => OwnRef().Replace(key, $"{{{{{system}/${{ref}}}}}}")));
 	}
 
 	/// <summary>Whether the <c>LOCK</c> root only describes the tree: such a root is flagged <c>no_command</c> and is a sentence.</summary>
@@ -244,19 +248,22 @@ public static partial class HelpWikiPages
 
 	private static string Body(Topic topic, IReadOnlyList<Topic> topics, IReadOnlySet<string> names, string source)
 	{
-		// A [topic] with a page becomes a link to it, and one that is built in only the command that shows it.
+		// A [topic] with a page becomes a link to it. One that is built in only, or that some readers of this page may not
+		// read, becomes the command that shows it.
 		var body = CodeOrLink().Replace(topic.Text, match => match.Groups["name"] switch
 		{
-			{ Success: true } name when Find(name.Value) is { } target => Link(name.Value, target),
+			{ Success: true } name when Find(name.Value) is { } target && Shown(target) => Link(name.Value, target),
 			{ Success: true } name when names.Contains(name.Value.ToLowerInvariant()) => $"`+help {name.Value}`",
 			_ => match.Value
 		}).Trim();
 		// A page names another in its links whoever reads it, so one that asks for more than this page does is left out.
 		var see = topic.See.Select(name => (Name: name, Target: Find(name)))
-			.Where(entry => entry.Target is { } target && target.Requires.All(topic.Requires.Contains))
+			.Where(entry => entry.Target is { } target && Shown(target))
 			.Select(entry => Link(entry.Name, entry.Target!))
 			.ToList();
 		return body + (see.Count == 0 ? "\n" : $"\n\n**See also:** {string.Join(" · ", see)}\n");
+
+		bool Shown(Topic target) => target.Requires.All(topic.Requires.Contains);
 
 		Topic? Find(string name)
 		{
@@ -276,7 +283,7 @@ public static partial class HelpWikiPages
 			.Append("    categories: [").AppendJoin(", ", categories).Append("]\n");
 		if (requires.Count > 0)
 		{
-			entry.Append("    requires:\n      view: [").AppendJoin(", ", requires).Append("]\n");
+			entry.Append("    requires:\n      view: [").AppendJoin(", ", requires.Select(entry => WikiRequirementEntry.IsLock(entry) ? $"\"{entry.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"" : entry)).Append("]\n");
 		}
 
 		return entry.Append("    file: ").Append(file).Append('\n').ToString();
@@ -287,8 +294,11 @@ public static partial class HelpWikiPages
 	[GeneratedRegex(@"\{\{(?:[a-z0-9-]+/)?(?<ref>[A-Za-z0-9_]+)\}\}")]
 	private static partial Regex FirstRef();
 
-	[GeneratedRegex(@"^perm\^[a-z0-9_.-]+(\s*&\s*perm\^[a-z0-9_.-]+)*$")]
-	private static partial Regex PermissionLock();
+	[GeneratedRegex(@"\{\{(?<ref>[A-Za-z0-9_]+)\}\}")]
+	private static partial Regex OwnRef();
+
+	[GeneratedRegex(@"^  - page: ""(?<page>[^""]+)""", RegexOptions.Multiline)]
+	private static partial Regex HandWritten();
 
 	[GeneratedRegex(@"\G\s*[A-Za-z_][A-Za-z0-9_]*\(")]
 	private static partial Regex FunctionCall();

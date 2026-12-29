@@ -246,6 +246,52 @@ public class PackageWikiInstallTests
 		await Assert.That((await Installer.UninstallAsync(id)).Value).IsTypeOf<Success>();
 	}
 
+	/// <summary>A page's lock names the package's own object by ref, and is written with that object's objid.</summary>
+	[Test]
+	public async Task ALockedPageIsWrittenWithItsLock()
+	{
+		var id = FreshId();
+		PackageManifest Locked(string key) => new PackageManifestService().ParseManifest($$$"""
+			format: "1.36"
+			package: {{{id}}}
+			title: Locked
+			version: "1.0.0"
+			objects:
+			  - ref: keeper
+			    type: thing
+			    name: Keeper {{{id}}}
+			    locks:
+			      staff: "flag^wizard"
+			wiki:
+			  - page: main:{{{id}}}_staff
+			    title: Staff notes
+			    requires:
+			      view: ["{{{key}}}"]
+			    markdown: Hidden.
+			""").Expect<ParsedPackageManifest>().Manifest;
+
+		foreach (var bad in new[] { "=Keeper", "flag^" })
+		{
+			await Assert.That((await ApplyAsync(Locked(bad))).Expect<Error<string>>().Value).Contains("is not a lock a package can set");
+		}
+
+		(await ApplyAsync(Locked("@{{keeper}}/staff"))).Expect<PackageApplyResult>();
+		var keeper = (await Registry.GetPackageObjectsAsync(id)).Single().Objid;
+		var page = (await PageAsync($"{id}_staff"))!;
+		await Assert.That(page.MarkdownSource).IsEqualTo("Hidden.");
+		await Assert.That((await Wiki.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))!.For(WikiAction.Read))
+			.IsEquivalentTo(new[] { $"@{keeper}/staff" });
+
+		var access = Services.GetRequiredService<IWikiAccessService>();
+		var visitor = await access.AnonymousAsync();
+		await Assert.That(await access.CanSeeAsync(visitor, page)).IsFalse();
+		await Assert.That(await access.CanSeeAsync(visitor with { Dbref = "#1" }, page)).IsTrue();
+		await Assert.That((await Installer.PlanAsync(Locked("@{{keeper}}/staff"))).Wiki!.Single().Action).IsEqualTo(PackageWikiAction.NoChange);
+
+		await Assert.That((await Installer.UninstallAsync(id)).Value).IsTypeOf<Success>();
+		await Assert.That(await PageAsync($"{id}_staff")).IsNull();
+	}
+
 	[Test]
 	public async Task FileBodiesComeFromThePackagesFiles()
 	{

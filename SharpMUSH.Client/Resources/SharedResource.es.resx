@@ -5825,7 +5825,7 @@
     <value>Cambiar</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Se exigen todos los permisos indicados para una acción.</value>
+    <value>Quien lee necesita todos los permisos indicados y pasar todos los cerrojos. Escribe un cerrojo como lo acepta @lock, por ejemplo role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Permisos guardados.</value>
@@ -5870,13 +5870,16 @@
     <value>Uno de sus roles permite Administrador, así que tiene todos los permisos.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Añadir un permiso…</value>
+    <value>Añadir un permiso o un cerrojo…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Ningún permiso coincide.</value>
+    <value>Ningún permiso coincide. Un cerrojo lleva un signo como ^, | o #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Definir un permiso nuevo</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Un cerrojo: solo para quienes lo pasan</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Quitar {0}</value>

@@ -22,8 +22,15 @@ A system's topic is the page `Help:<system>.<topic>`, with `_` for a space: `+he
 Only pages in `plus_help` are `+help` topics. Adding a page to it needs `wiki.admin`, which the package sets
 once when it is installed. `@wiki/require category plus_help=edit <permission>` changes it.
 
-A player who may not read a page is told there is no such topic. `@wiki/require <page>=read <permission>`
-says who may.
+## Who may read a topic
+
+A topic has the same lock on the wiki as in `+help`: the staff topics of Jobs are pages that only those who
+work jobs can read. Anyone else, and a web visitor who isn't signed in, finds the page in no list or search,
+and `+help` tells them there is no such topic.
+
+`+help/restrict <topic>=<lock>` locks a topic the staff wrote, and its subtopics. `@wiki/require <page>=read <lock>`,
+or the page's permissions in the portal, lock any page. The lock is a key as `@lock` takes it, such as
+`role^storyteller|flag^wizard`. Someone with `wiki.admin` reads every page.
 
 ## Staff commands
 
@@ -33,10 +40,12 @@ says who may.
 | `+help/add <topic>=<text>` | The same as `/write` |
 | `+help/rename <topic>=<new name>` | Rename a topic that has no page. A page keeps its name |
 | `+help/delete <topic>` | Delete the page |
-| `+help/restrict <topic>=perm^<permission>` | Let only players with the permission read it |
-| `+help/unrestrict <topic>` | Take that off again |
+| `+help/restrict <topic>=<lock>` | Show it, and its subtopics, only to those who pass the lock |
+| `+help/unrestrict <topic>` | Take its own lock off. The lock of a topic above it still applies |
 
-They need `wiki.admin`. The text of a page is shown as written: softcode in it does not run.
+They need `wiki.admin`. A new subtopic starts with the locks of the topics above it. A page made on the wiki
+itself starts with none. A subtopic whose lock was changed on the wiki keeps it when the topic above it is
+restricted or unrestricted. The text of a page is shown as written: softcode in it does not run.
 
 ## Settings
 
@@ -83,6 +92,12 @@ wiki:
     title: "Weather"
     categories: [plus_help, plus_help_weather]
     file: wiki/weather.md
+  - page: "help:weather.weather_staff"
+    title: "Weather staff"
+    categories: [plus_help, plus_help_weather]
+    requires:
+      view: ["role^storyteller|flag^wizard"]
+    file: wiki/weather_staff.md
 ```
 
 Every page needs `plus_help`. The word before the dot is the name of the `+help` source, the last part of

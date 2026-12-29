@@ -44,7 +44,7 @@ slots:
       Topics kept as pages outside the sources' objects. %0 says what is asked. on: whether the source %1 is read from
       pages. list: the pages of the sources %1, only those at the path %2 when it is given, each as
       <source>:wiki:HELP`<PATH>, or <source>:locked:HELP`<PATH> when the reader may not read it. text: the Markdown of
-      the record %1. page: the wiki page of the record %1. A page replaces the source's own topic of the same path.
+      the record %1. page: the wiki page of the record %1. lock: what that page requires of a reader, as a lock key. A page replaces the source's own topic of the same path.
       +help/write, /add, /rename, /delete, /restrict and /unrestrict are left to the package that fills this slot while game is read
       from pages.
 
@@ -537,11 +537,11 @@ objects:
       # the lock's, such as Jobs staff; any other key as written.
       FUN`DISPLAY`LOCKKEY:
         value: |-
-          if(strmatch(%0,@?*/?*),[name(before(after(%0,@),/))] [after(%0,/)],%0)
+          if(regmatch(%0,^@\[^&|!\(\)/\]+/\[^&|!\(\)\]+$),[name(before(after(%0,@),/))] [after(%0,/)],%0)
         flags: [funsyntax]
       FUN`DISPLAY`LOCKS:
         value: |-
-          if(words(setr(topic_locks,u(%!/FUN`GET`LOCKNAMES,%0))),%r%r[tone(muted,Shown only to: [iter(%q<topic_locks>,u(%!/FUN`DISPLAY`LOCKKEY,u(extract(%0,2,1,:)/%i0)),%b,%band%b)])])
+          if(u(%!/FUN`IS`PAGERECORD,%0),if(strlen(setr(topic_locks,u(%!/FUN`PAGES,lock,%0))),%r%r[tone(muted,Shown only to: [u(%!/FUN`DISPLAY`LOCKKEY,%q<topic_locks>)])]),if(words(setr(topic_locks,u(%!/FUN`GET`LOCKNAMES,%0))),%r%r[tone(muted,Shown only to: [iter(%q<topic_locks>,u(%!/FUN`DISPLAY`LOCKKEY,u(extract(%0,2,1,:)/%i0)),%b,%band%b)])]))
         flags: [funsyntax]
       # %0 a source — the object carrying its topics, or nothing when that object is gone
       FUN`DISPLAY`SOURCEOBJECT:

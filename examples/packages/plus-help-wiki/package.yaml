@@ -83,6 +83,8 @@ objects:
         Systems whose built-in topics +help shows even when they have wiki pages. game is the game's own topics.
       DATA`CONFIG`BUILTIN`EXAMPLE: |-
         jobs
+      DATA`LOCK: |-
+        The lock +help/restrict last gave each of the game's own pages, by the page's name.
       # %0 the list — which of its words name no +help source, or nothing
       FUN`CONFIG`CHECK`SOURCES:
         value: |-
@@ -100,10 +102,10 @@ objects:
         flags: [no_command]
       # Only the librarian may ask: the answers name pages the reader may not read, and %# is whoever set off the
       # code that asks. %@ is the object that called helppages().
-      # %0 on, list, text or page · %1 and %2 as the plus-help/pages slot describes
+      # %0 on, list, text, page or lock · %1 and %2 as the plus-help/pages slot describes
       FUN`HELPPAGES:
         value: |-
-          if(cand(strmatch(%@,num({{plus-help/librarian}})),member(on list text page,%0)),u(%!/FUN`ASK`[ucstr(%0)],%1,%2),#-1 PERMISSION DENIED)
+          if(cand(strmatch(%@,num({{plus-help/librarian}})),member(on list text page lock,%0)),u(%!/FUN`ASK`[ucstr(%0)],%1,%2),#-1 PERMISSION DENIED)
         flags: [funsyntax]
       # %0 a source — whether +help reads it from the wiki
       FUN`ASK`ON:
@@ -121,6 +123,11 @@ objects:
       FUN`ASK`TEXT:
         value: |-
           if(cand(u(%!/FUN`PAGE`ISTOPIC,setr(ask_page,u(%!/FUN`ASK`PAGE,%0))),wikiaccess(%q<ask_page>,read,%#)),wiki(%q<ask_page>,markdown,get(%#/LOCALE)))
+        flags: [funsyntax]
+      # %0 a record — what its page itself requires of a reader, as a lock key, or nothing
+      FUN`ASK`LOCK:
+        value: |-
+          wiki(u(%!/FUN`ASK`PAGE,%0),lock)
         flags: [funsyntax]
       # %0 a record — the page it stands for
       FUN`ASK`PAGE:
@@ -146,6 +153,32 @@ objects:
           setqm(page_slug,after(%0,:),
           page_source,if(cand(strmatch(%q<page_slug>,?*.?*),member(remove(%q<ask_sources>,game),before(%q<page_slug>,.))),before(%q<page_slug>,.),game),
           page_topic,if(strmatch(%q<page_source>,game),%q<page_slug>,after(%q<page_slug>,.)))[if(member(%q<ask_on>,%q<page_source>),%q<page_source>:[if(wikiaccess(%0,read,%#),wiki,locked)]:HELP`[ucstr(edit(%q<page_topic>,_,`))])]
+        flags: [funsyntax]
+
+      # %0 a page of the game's own — its topic's path below HELP
+      FUN`PAGE`PATH:
+        value: |-
+          ucstr(edit(after(%0,:),_,`))
+        flags: [funsyntax]
+      # %0 a page — it, when it is a topic, and the pages of the topics below it
+      FUN`PAGE`WITHBELOW:
+        value: |-
+          trim(squish(iter(wikicategory(plus_help),if(cor(strmatch(%i0,%0),strmatch(%i0,%0_*)),%i0))))
+        flags: [funsyntax]
+      # %0 a page of the game's own — the locks at and above its topic on the Game Help object, as one lock key
+      FUN`LOCK`KEY:
+        value: |-
+          setq(lock_names,u({{plus-help/librarian}}/FUN`GET`LOCKNAMES,game:[num({{plus-help/game_help}})]:HELP`[u(%!/FUN`PAGE`PATH,%0)]))[iter(%q<lock_names>,if(cand(gt(words(%q<lock_names>),1),strmatch(get({{plus-help/game_help}}/%i0),*|*)),%([get({{plus-help/game_help}}/%i0)]%),get({{plus-help/game_help}}/%i0)),%b,&)]
+        flags: [funsyntax]
+      # %0 a lock key — the permissions it asks for that the game does not have, when it asks for nothing else
+      FUN`LOCK`UNKNOWN:
+        value: |-
+          if(regmatch(edit(%0,%b,),^perm\\^\[^&\]+\(&perm\\^\[^&\]+\)*$),trim(squish(iter(edit(edit(%0,%b,),&,%b),if(strmatch(permission(%#,after(%i0,^)),#-*),after(%i0,^))))))
+        flags: [funsyntax]
+      # What is said of the pages in %q<help_kept>, or nothing
+      FUN`DISPLAY`KEPT:
+        value: |-
+          if(words(%q<help_kept>),%b[itemize(squish(trim(%q<help_kept>)),%b)] [if(eq(words(%q<help_kept>),1),keeps the lock it was,keep the locks they were)] given on the wiki.)
         flags: [funsyntax]
 
       # ---- +help/write, /add, /rename, /delete, /restrict and /unrestrict ------
@@ -177,7 +210,7 @@ objects:
         flags: [cmdsyntax]
       INC`SWITCH`WRITE:
         value: |-
-          think setq(page_before,wiki(%q<help_page>,revision)); @assert cor(strmatch(%q<page_before>,#-*),u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki has a page %q<help_page> that is not a +help file. Choose another name%, or file that page in the category plus_help.,warn; @include/nobreak/args %!/INC`RUN=command,if(strmatch(%q<page_before>,#-*),@wiki/create/quiet Help:[escape(capstr(%q<help_topic>))],@wiki/edit/quiet %q<help_page>)=[escape(%q<help_value>)]; @if cand(strmatch(%q<page_before>,#-*),not(strmatch(wiki(%q<help_page>,revision),#-*)))={@include/nobreak/args %!/INC`RUN=command,@wiki/category/quiet %q<help_page>=plus_help}; @assert cand(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),cor(not(strmatch(wiki(%q<help_page>,revision),%q<page_before>)),not(comp(trim(wiki(%q<help_page>,markdown,-),r),trim(%q<help_value>,r)))))=@include %!/INC`DISPLAY`SAY=The wiki did not save %q<help_page>.,error; @include %!/INC`DISPLAY`SAY=Wrote game/%q<help_topic> on the wiki page %q<help_page>.,ok
+          think setq(page_before,wiki(%q<help_page>,revision)); @assert cor(strmatch(%q<page_before>,#-*),u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki has a page %q<help_page> that is not a +help file. Choose another name%, or file that page in the category plus_help.,warn; @include/nobreak/args %!/INC`RUN=command,if(strmatch(%q<page_before>,#-*),@wiki/create/quiet Help:[escape(capstr(%q<help_topic>))],@wiki/edit/quiet %q<help_page>)=[escape(%q<help_value>)]; @if cand(strmatch(%q<page_before>,#-*),not(strmatch(wiki(%q<help_page>,revision),#-*)))={@include/nobreak/args %!/INC`RUN=command,@wiki/category/quiet %q<help_page>=plus_help; think setq(help_pages,%q<help_page>); @include %!/INC`DO`LOCKPAGES}; @assert cand(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),cor(not(strmatch(wiki(%q<help_page>,revision),%q<page_before>)),not(comp(trim(wiki(%q<help_page>,markdown,-),r),trim(%q<help_value>,r)))))=@include %!/INC`DISPLAY`SAY=The wiki did not save %q<help_page>.,error; @include %!/INC`DISPLAY`SAY=Wrote game/%q<help_topic> on the wiki page %q<help_page>.,ok
         flags: [cmdsyntax]
       INC`SWITCH`ADD:
         value: |-
@@ -193,17 +226,25 @@ objects:
       # it goes with it.
       INC`SWITCH`DELETE:
         value: |-
-          think setq(help_leaf,{{plus-help/game_help}}/HELP`[ucstr(edit(%q<help_topic>,%b,`))]); @assert cor(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),strlen(get(%q<help_leaf>)))=@include %!/INC`DISPLAY`SAY=No game topic by that name.,warn; @if u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@include/nobreak/args %!/INC`RUN=command,@wiki/delete/quiet %q<help_page>}; @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki did not delete %q<help_page>.,error; think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DISPLAY`SAY=Deleted game/%q<help_topic>.,ok
+          think setq(help_leaf,{{plus-help/game_help}}/HELP`[ucstr(edit(%q<help_topic>,%b,`))]); @assert cor(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),strlen(get(%q<help_leaf>)))=@include %!/INC`DISPLAY`SAY=No game topic by that name.,warn; @if u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@include/nobreak/args %!/INC`RUN=command,@wiki/delete/quiet %q<help_page>}; @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki did not delete %q<help_page>.,error; think if(hasattr(%!/DATA`LOCK`[ucstr(after(%q<help_page>,:))]),attrib_set(%!/DATA`LOCK`[ucstr(after(%q<help_page>,:))])); think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DISPLAY`SAY=Deleted game/%q<help_topic>.,ok
         flags: [cmdsyntax]
-      # What a page asks of its readers is permissions, so perm^<permission> is the one lock it can carry. A topic with
-      # no page yet keeps its lock on the Game Help object, which the librarian writes.
+      # A topic's own lock is a LOCK leaf on the Game Help object, as it is without the wiki, and locks the topics below
+      # it too. The wiki tests what a page itself requires, so every page is given the locks at and above its topic.
+      # A topic with no page at or below it is the librarian's.
       INC`SWITCH`RESTRICT:
         value: |-
-          @assert u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`RESTRICT}; @assert regmatch(trim(%q<help_value>),^perm\\^\[a-z0-9_.-\]+$)=@include %!/INC`DISPLAY`SAY=On the wiki a topic asks for a permission: +help/restrict %q<help_topic>=perm^<permission>,warn; think setq(help_scope,after(trim(%q<help_value>),^)); @assert not(strmatch(permission(%#,%q<help_scope>),#-*))=@include %!/INC`DISPLAY`SAY=There is no permission called %q<help_scope>. @permission/list lists them.,warn; @include/nobreak/args %!/INC`RUN=command,@wiki/require/quiet %q<help_page>=read %q<help_scope>; @include %!/INC`DISPLAY`SAY=game/%q<help_topic> is now shown only to players with %q<help_scope>.,ok
+          think setqm(help_pages,u(%!/FUN`PAGE`WITHBELOW,%q<help_page>),help_lock,trim(%q<help_value>)); @assert words(%q<help_pages>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`RESTRICT}; @assert not(strmatch(testlock(%q<help_lock>,%#),#-1*))=@include %!/INC`DISPLAY`SAY=That is not a lock: %q<help_lock>,warn; @assert not(words(setr(help_unknown,u(%!/FUN`LOCK`UNKNOWN,%q<help_lock>))))=@include %!/INC`DISPLAY`SAY=There is no permission called [itemize(%q<help_unknown>,%b,or)]. @permission/list lists them.,warn; think attrib_set({{plus-help/game_help}}/LOCK`[u(%!/FUN`PAGE`PATH,%q<help_page>)],%q<help_lock>); @include %!/INC`DO`LOCKPAGES; @include %!/INC`DISPLAY`SAY=game/%q<help_topic> is now shown only to: %q<help_lock>[u(%!/FUN`DISPLAY`KEPT)],ok
         flags: [cmdsyntax]
       INC`SWITCH`UNRESTRICT:
         value: |-
-          @assert u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`UNRESTRICT}; @include/nobreak/args %!/INC`RUN=command,@wiki/require/quiet %q<help_page>=read; @include %!/INC`DISPLAY`SAY=game/%q<help_topic> asks for no permission of its own now.,ok
+          think setqm(help_pages,u(%!/FUN`PAGE`WITHBELOW,%q<help_page>),help_leaf,{{plus-help/game_help}}/LOCK`[u(%!/FUN`PAGE`PATH,%q<help_page>)]); @assert words(%q<help_pages>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`UNRESTRICT}; @assert cor(strlen(get(%q<help_leaf>)),comp(wiki(%q<help_page>,lock),v(DATA`LOCK`[ucstr(after(%q<help_page>,:))])))=@include %!/INC`DISPLAY`SAY=That game topic has no lock of its own.,warn; think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DO`LOCKPAGES; think setq(help_lock,u(%!/FUN`LOCK`KEY,%q<help_page>)); @include %!/INC`DISPLAY`SAY=game/%q<help_topic> has no lock of its own now.[if(strlen(%q<help_lock>),%bA topic above it is still shown only to: %q<help_lock>)][u(%!/FUN`DISPLAY`KEPT)],ok
+        flags: [cmdsyntax]
+      # Gives each page of %q<help_pages> the locks at and above its topic. A page below %q<help_page> whose lock was
+      # changed on the wiki since keeps it, and is named in %q<help_kept>. This object sets them, so a lock is read as
+      # testlock() read it above.
+      INC`DO`LOCKPAGES:
+        value: |-
+          think setq(help_kept,); @dolist/inline %q<help_pages>={@if cand(not(strmatch(##,%q<help_page>)),comp(wiki(##,lock),v(DATA`LOCK`[ucstr(after(##,:))])))={think setq(help_kept,%q<help_kept> ##)},{@wiki/require/quiet ##=read [u(%!/FUN`LOCK`KEY,##)]; think attrib_set(%!/DATA`LOCK`[ucstr(after(##,:))],wiki(##,lock))}}
         flags: [cmdsyntax]
 
       STARTUP: |-
@@ -227,6 +268,13 @@ wiki:
     title: "+help on the wiki"
     categories: [plus_help, plus_help_plus_help]
     file: pages/wiki.md
+  # Written by hand, since a page on the wiki is written differently.
+  - page: "help:plus-help.write"
+    title: "Write"
+    categories: [plus_help, plus_help_plus_help]
+    requires:
+      view: ["flag^wizard|flag^royalty"]
+    file: pages/write.md
   # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
   - page: "category:plus_help_plus_help"
     title: "+help"
@@ -236,6 +284,12 @@ wiki:
     title: "Help"
     categories: [plus_help, plus_help_plus_help]
     file: wiki/help.md
+  - page: "help:plus-help.locks"
+    title: "Locks"
+    categories: [plus_help, plus_help_plus_help]
+    requires:
+      view: ["flag^wizard|flag^royalty"]
+    file: wiki/locks.md
   - page: "help:plus-help.search"
     title: "Search"
     categories: [plus_help, plus_help_plus_help]
@@ -245,5 +299,3 @@ wiki:
     categories: [plus_help, plus_help_plus_help]
     file: wiki/sources.md
   # Built in only: index. Its text runs softcode.
-  # Built in only: locks. Its lock is not a permission.
-  # Built in only: write. Its lock is not a permission.

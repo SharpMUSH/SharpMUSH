@@ -485,7 +485,7 @@ wiki:
     published: true             # optional — default true; false ships a draft
     requires:                   # optional — what the page itself requires, per action
       view: [coast.gm]          # view | edit | delete
-      edit: [wiki.admin]
+      edit: [wiki.admin]        # a permission, or since format 1.36 a lock: ["@{{jobs/jobs}}/staff"]
     markdown: |                 # ...or inline Markdown; exactly one of file and markdown
       # Smugglers
       The smugglers use the sea caves below the [[Coast Road|main:coast_road]].

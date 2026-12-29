@@ -14,7 +14,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Implementation.Commands.WikiCommand;
 
 /// <summary>
-/// <c>@wiki/require &lt;target&gt;=&lt;action&gt; &lt;permission&gt;…[, …]</c> and <c>@wiki/access &lt;target&gt;[=&lt;player&gt;]</c>:
+/// <c>@wiki/require &lt;target&gt;=&lt;action&gt; &lt;permission or lock&gt;…[, …]</c> and <c>@wiki/access &lt;target&gt;[=&lt;player&gt;]</c>:
 /// what a namespace, category or page requires, and what a player may do with a page
 /// (<see cref="IWikiAccessService"/>).
 /// </summary>
@@ -27,7 +27,7 @@ public static class AccessWiki
 
 	private sealed record PageTarget(WikiRuleTarget Rule, string Label, WikiPage Page) : Target(Rule, Label);
 
-	/// <summary><c>@wiki/require &lt;target&gt;=&lt;action&gt; [&lt;permission&gt; …][, …]</c>.</summary>
+	/// <summary><c>@wiki/require &lt;target&gt;=&lt;action&gt; [&lt;permission&gt; … or &lt;lock&gt;][, …]</c>.</summary>
 	public static async ValueTask<MString> Require(
 		IMUSHCodeParser parser,
 		IMediator mediator,
@@ -53,8 +53,8 @@ public static class AccessWiki
 		if (ParseChanges(valueArg?.ToPlainText() ?? string.Empty) is not { } changes)
 		{
 			await notifyService.Notify(executor,
-				"WIKI: Say what each action requires: @wiki/require <target>=<action> <permission> ...[, <action> ...]. "
-				+ "Actions are read, create, edit and delete; an action with no permissions requires nothing.", executor);
+				"WIKI: Say what each action requires: @wiki/require <target>=<action> <permission> ... or <lock>[, <action> ...]. "
+				+ "Actions are read, create, edit and delete; an action with nothing after it requires nothing.", executor);
 			return MarkupText.Plain(ErrorMessages.Returns.BadArgumentsToWikiCommand);
 		}
 
@@ -66,7 +66,7 @@ public static class AccessWiki
 				if (!WikiCommandHelper.Quiet(parser))
 				{
 					var output = ServerLayout.Build(
-						ServerLayout.Section(MarkupText.Plain($"{target.Label} now requires"), Describe(requirements.For(target.Rule))), 78, parser.HouseLook());
+						ServerLayout.Section(MarkupText.Plain($"{target.Label} now requires"), await DescribeAsync(parser, executor, requirements.For(target.Rule))), 78, parser.HouseLook());
 					await notifyService.Notify(executor, output, executor);
 				}
 
@@ -114,7 +114,7 @@ public static class AccessWiki
 
 		if (playerText.Length == 0)
 		{
-			List<Block> parts = [Describe(requirements.For(target.Rule))];
+			List<Block> parts = [await DescribeAsync(parser, executor, requirements.For(target.Rule))];
 			if (target is PageTarget page)
 			{
 				var inherited = new[] { WikiRuleTarget.ForNamespace(page.Page.Namespace) }
@@ -124,7 +124,7 @@ public static class AccessWiki
 				foreach (var set in inherited)
 				{
 					parts.Add(new Rule(MarkupText.Plain($"From {set.Target}")) { TitleAlignment = Alignment.Left });
-					parts.Add(Describe(set));
+					parts.Add(await DescribeAsync(parser, executor, set));
 				}
 			}
 
@@ -154,7 +154,10 @@ public static class AccessWiki
 			foreach (var action in Enum.GetValues<WikiAction>().Where(a => a != WikiAction.Create))
 			{
 				var decision = await access.DecideAsync(reader, page.Page, action);
-				decisions.Add((action.ToString(), MarkupText.Plain(decision.Describe())));
+				var why = decision.MissingScope is { } missing
+					? decision with { MissingScope = await ShownAsync(parser, executor, missing) }
+					: decision;
+				decisions.Add((action.ToString(), MarkupText.Plain(why.Describe())));
 			}
 
 			List<Block> parts = [ServerLayout.KeyValues(decisions)];
@@ -199,30 +202,56 @@ public static class AccessWiki
 	}
 
 	/// <summary>
-	/// <c>edit lore.edit wiki.edit, read</c> → edit needs both, read needs nothing; null when a clause does not
-	/// start with an action.
+	/// <c>edit lore.edit wiki.edit, read</c> → edit needs both, read needs nothing; null when it does not start with an
+	/// action. A lock, which may have spaces and commas in it, runs to the next comma with an action after it, or to the end.
 	/// </summary>
 	private static Dictionary<WikiAction, IReadOnlyList<string>>? ParseChanges(string text)
 	{
 		var changes = new Dictionary<WikiAction, IReadOnlyList<string>>();
-		foreach (var clause in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		WikiAction? last = null;
+		foreach (var clause in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
 		{
-			var words = clause.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-			if (!Enum.TryParse<WikiAction>(words[0], ignoreCase: true, out var action) || int.TryParse(words[0], out _))
+			var trimmed = clause.Trim();
+			if (trimmed.Length == 0) continue;
+			var space = trimmed.IndexOf(' ');
+			var head = space > 0 ? trimmed[..space] : trimmed;
+			var rest = space > 0 ? trimmed[(space + 1)..].Trim() : string.Empty;
+			if (Enum.TryParse<WikiAction>(head, ignoreCase: true, out var action) && !int.TryParse(head, out _))
+			{
+				changes[action] = WikiRequirementEntry.IsLock(rest) ? [rest] : rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+				last = action;
+			}
+			else if (last is { } before && changes[before] is [var key] && WikiRequirementEntry.IsLock(key))
+			{
+				changes[before] = [$"{key},{clause}"];
+			}
+			else
+			{
 				return null;
-			changes[action] = words[1..];
+			}
 		}
 
 		return changes.Count > 0 ? changes : null;
 	}
 
+	/// <summary>An entry as <paramref name="viewer"/> is shown it: a permission's name, or a lock with its objects by name.</summary>
+	private static async ValueTask<string> ShownAsync(IMUSHCodeParser parser, AnySharpObject viewer, string entry)
+		=> WikiRequirementEntry.IsLock(entry)
+			? await parser.ServiceProvider.GetRequiredService<IWikiReaderLocks>().DescribeAsync(entry, viewer.Object().DBRef.ToString())
+			: entry;
+
 	/// <summary>Each action a set requires something for, with what it requires.</summary>
-	private static Block Describe(WikiRequirementSet? set)
+	private static async ValueTask<Block> DescribeAsync(IMUSHCodeParser parser, AnySharpObject viewer, WikiRequirementSet? set)
 	{
-		var required = Enum.GetValues<WikiAction>()
-			.Where(action => set?.For(action).Count > 0)
-			.Select(action => (action.ToString(), MarkupText.Plain(string.Join(" ", set!.For(action)))))
-			.ToList();
+		var required = new List<(string Label, MString Value)>();
+		foreach (var action in Enum.GetValues<WikiAction>().Where(action => set?.For(action).Count > 0))
+		{
+			var shown = new List<string>();
+			foreach (var entry in set!.For(action)) shown.Add(await ShownAsync(parser, viewer, entry));
+			// A lock may have spaces in it, so one is set apart from the entries beside it.
+			required.Add((action.ToString(), MarkupText.Plain(string.Join(set.For(action).Any(WikiRequirementEntry.IsLock) ? ", " : " ", shown))));
+		}
+
 		// A private page says so; who is in it is @wiki/member's to show, to its members.
 		if (set is { IsPrivate: true })
 			required.Add(("members", MarkupText.Plain(set.IsListed

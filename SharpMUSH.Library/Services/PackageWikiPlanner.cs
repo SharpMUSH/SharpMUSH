@@ -123,7 +123,7 @@ public static class PackageWikiPlanner
 			return Blocked(page, live, $"The {otherPackage} package owns this page; uninstall that package first, or link to a page of your own.", summary);
 		}
 
-		if (page.Requires.All.Where(scope => !PortalPermission.IsKnown(scope) && !inputs.CustomPermissions.Contains(scope)).ToList()
+		if (page.Requires.All.Where(scope => !WikiRequirementEntry.IsLock(scope) && !PortalPermission.IsKnown(scope) && !inputs.CustomPermissions.Contains(scope)).ToList()
 			is { Count: > 0 } unknown)
 		{
 			return Blocked(page, live, $"It requires {string.Join(", ", unknown)}, which the game does not have and the package does not declare.", summary);

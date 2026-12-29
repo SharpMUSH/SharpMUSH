@@ -222,6 +222,10 @@ content pack. The reference is `examples/packages/README.md`. The decisions:
   `PackageWikiBodies`, strict UTF-8, at most 1 MB each. The plan carries the text, so review and
   apply see the same pages. The bundled catalogue's file source (`BundledPackages.Files`) reads only
   the files a bundled UI package embeds (`builder-graph`); no bundled package ships wiki pages.
+- **Locks (format 1.36).** An entry of `requires:` is a permission or a lock key as `@lock` takes it
+  (`WikiRequirementEntry`). A lock names each object by `{{ref}}`; the plan refuses one that names an object
+  any other way, and the apply refuses one whose ref names nothing. The page is given its requirements before
+  its body.
 - **Links are full.** `PackageWikiLinks` walks each body with the wiki's own Markdig pipeline
   (`WikiLinkInline.Target`) and requires every `[[Target]]` / `[[Display|Target]]` to be
   `Namespace:slug`: a bare or title-cased target is an error naming the file and the link. A
