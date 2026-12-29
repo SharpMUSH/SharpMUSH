@@ -205,6 +205,9 @@ internal sealed class AttributeWriter(
 				case string stored when !stored.Equals(plain, StringComparison.Ordinal):
 					value = MarkupText.Plain(stored);
 					break;
+				// The store writes each dbref as an objid, which is longer.
+				case string when restriction.ObjidList && !write.IsCopy && ObjidList.StoredLength(plain) > limits.MaxAttributeValueLength:
+					return new Error<string>(ErrorMessages.Returns.AttrValueTooLong);
 			}
 		}
 

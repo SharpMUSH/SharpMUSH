@@ -8,22 +8,37 @@ using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Handlers.Database;
 
-public class RetireObjectCommandHandler(IRecoverListStore database, IUserDefinedFunctionService? functions = null)
+public class RetireObjectCommandHandler(IObjidListStore database, IMediator mediator, IUserDefinedFunctionService? functions = null)
 	: ICommandHandler<RetireObjectCommand, bool>
 {
 	public async ValueTask<bool> Handle(RetireObjectCommand request, CancellationToken cancellationToken)
 	{
-		var retired = await database.RetireObjectAsync(request.Target, request.DestroyedBy, cancellationToken);
-		if (retired) functions?.InvalidateLocalDefinitions(request.Target);
-		return retired;
+		if (await database.RetireObjectFromListsAsync(request.Target, request.DestroyedBy, cancellationToken) is not ObjidListChanges lists)
+		{
+			return false;
+		}
+
+		functions?.InvalidateLocalDefinitions(request.Target);
+		await mediator.AfterAsync(lists);
+		return true;
 	}
 }
 
-public class RestoreRecoverEntryCommandHandler(IRecoverListStore database)
+public class RestoreRecoverEntryCommandHandler(IObjidListStore database, IMediator mediator)
 	: ICommandHandler<RestoreRecoverEntryCommand, Result<DBRef>>
 {
 	public async ValueTask<Result<DBRef>> Handle(RestoreRecoverEntryCommand request, CancellationToken cancellationToken)
-		=> await database.RestoreRecoverEntryAsync(request.Restore, cancellationToken);
+		=> await database.RestoreObjectWithListsAsync(request.Restore, cancellationToken) switch
+		{
+			RestoredObject restored => await RestoredAsync(restored),
+			Error<string> error => error
+		};
+
+	private async ValueTask<Result<DBRef>> RestoredAsync(RestoredObject restored)
+	{
+		await mediator.AfterAsync(restored.Lists);
+		return restored.Objid;
+	}
 }
 
 public class PurgeRecoverEntryCommandHandler(IRecoverListStore database) : ICommandHandler<PurgeRecoverEntryCommand, bool>

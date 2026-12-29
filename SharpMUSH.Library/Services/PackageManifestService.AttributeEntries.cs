@@ -18,9 +18,12 @@ public partial class PackageManifestService
 	/// <summary>The first format in which an entry's <c>watch:</c> means something; below it the key is ignored.</summary>
 	public static PackageFormatVersion AttributeWatchFormat { get; } = new(1, 9);
 
+	/// <summary>The first format in which an entry's <c>objids:</c> means something; below it the key is ignored.</summary>
+	public static PackageFormatVersion AttributeObjidsFormat { get; } = new(1, 35);
+
 	private static readonly IReadOnlySet<string> KnownAttributeEntryKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"flags", "limit", "enum", "delimiter", "retroactive", "index", "watch"
+		"flags", "limit", "enum", "delimiter", "retroactive", "index", "watch", "objids"
 	};
 
 	/// <summary>
@@ -254,7 +257,41 @@ public partial class PackageManifestService
 		}
 
 		var watch = ReadAttributeWatch(name, entry, path, format, issues, ref ok);
-		return ok ? new PackageAttributeEntrySpec(name, flags, limit, choices, delimiter, retroactive, index, watch) : null;
+		var objids = ReadAttributeObjids(entry, path, format, issues, ref ok);
+		if (objids && choices is not null)
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.objids", "An attribute that stores object IDs only cannot have an enum."));
+			ok = false;
+		}
+
+		return ok
+			? new PackageAttributeEntrySpec(name, flags, limit, choices, delimiter, retroactive, index, watch) { Objids = objids }
+			: null;
+	}
+
+	/// <summary>An entry's <c>objids:</c>, as <c>@attribute/objids</c> sets it: true or false.</summary>
+	private static bool ReadAttributeObjids(Dictionary<string, object?> entry, string path, PackageFormatVersion format,
+		List<PackageManifestIssue> issues, ref bool ok)
+	{
+		if (entry.GetValueOrDefault("objids") is not { } node)
+		{
+			return false;
+		}
+
+		if (format.Major == AttributeObjidsFormat.Major && format.Minor < AttributeObjidsFormat.Minor)
+		{
+			issues.Add(PackageManifestIssue.Warning($"{path}.objids",
+				$"'objids' needs format {AttributeObjidsFormat} or later and is ignored; set format: {AttributeObjidsFormat}."));
+			return false;
+		}
+
+		if (!bool.TryParse(node.ToString(), out var objids))
+		{
+			issues.Add(PackageManifestIssue.Error($"{path}.objids", "objids is true or false."));
+			ok = false;
+		}
+
+		return objids;
 	}
 
 	/// <summary>

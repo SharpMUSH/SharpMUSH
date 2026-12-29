@@ -52,6 +52,16 @@
       "lookup": "@attribute watch gauge"
     },
     {
+      "id": "attribute-objids",
+      "heading": "Attributes that store object IDs",
+      "lookup": "@attribute objids"
+    },
+    {
+      "id": "attribute-objids-existing",
+      "heading": "Existing copies and limits",
+      "lookup": "@attribute objids existing"
+    },
+    {
       "id": "attribute-lock",
       "heading": "Keys in the attribute table",
       "lookup": "@attribute lock"
@@ -70,6 +80,11 @@
       "id": "attribute-packages-index",
       "heading": "Indexes and watches from packages",
       "lookup": "@attribute packages index"
+    },
+    {
+      "id": "attribute-packages-objids",
+      "heading": "Object ID attributes from packages",
+      "lookup": "@attribute packages objids"
     }
   ],
   "redirects": {
@@ -203,6 +218,37 @@ Output: after the last line your client is sent Char.Vitals {"hp":25,"maxhp":40}
 
 Both attributes run the same handler, so it reads both values again rather than using `%<new>`, and each message carries the whole gauge. It is sent to the player whose attribute changed, and oob() sends nothing to a connection that did not agree to GMCP. If the attribute is on a thing rather than a player, nobody is connected as it and nothing is sent.
 
+## Attributes that store object IDs
+
+`@attribute/objids <attrib>`<br>
+`@attribute/objids <attrib>=off`
+
+`@attribute/objids` makes every copy of the standard attribute `<attrib>` store object IDs and nothing else. An object ID, or objid, is a dbref with the object's creation time, such as `#12:1735430400000`.
+
+- A value is a list of dbrefs or objids separated by spaces. Dbrefs are stored as objids, and an object that does not exist is left out. The order and any repeats are kept.
+- A value with any other word in it is refused, and the attribute keeps the value it had.
+- When an object is destroyed, its objid is removed from every list that holds it. get(), v() and every other read therefore give only objects that exist. An object that is marked for destruction still exists until it is purged.
+
+`@attribute/objids <attrib>=off` stops this. The values stay as they are.
+
+Example:
+```sharp
+> @attribute/access FRIENDS=none
+> @attribute/objids FRIENDS
+> &FRIENDS me=#12 #34
+> think v(FRIENDS)
+> &FRIENDS me=#12 Bob
+```
+Output: the `think` shows "#12:1735430400000 #34:1735430500000". The last line is refused, because Bob is not an object ID. Once #12 is destroyed, `v(FRIENDS)` gives "#34:1735430500000".
+
+## Existing copies and limits
+
+`@attribute/objids <attrib>` also converts the copies already on objects. If any of them holds a word that is not a dbref or an objid, nothing is changed, and the command lists the objects and the words to correct.
+
+If the attribute is also watched (see [@attribute watch]), the handlers run when a destroyed object is removed from a list, with #1 as the one who made the change. An object brought back with `@recover` is not put back in the lists it was in.
+
+An objid takes about 20 characters, so an attribute value of 64 KiB holds about 3,100 of them. The attribute cannot also have an `@attribute/enum`. Its name must already be a standard attribute: add it with `@attribute/access` first. `@attribute <attrib>` shows that it stores object IDs only, and `@attribute/decompile` writes the `@attribute/objids` line that sets it again. Only those with the config.admin permission can turn it on or off.
+
 ## Keys in the attribute table
 
 `@attribute/lock/read <attrib>[=<key>]`<br>
@@ -254,6 +300,19 @@ attributes:
     watch: true
 ```
 Output: once the package is installed, ``@attribute HP`` shows ``Watch: WATCH`HP WATCH`HP`*``, and the package's ``WATCH`HP`<name>`` attribute on the event handler runs whenever an HP changes.
+
+## Object ID attributes from packages
+
+From format 1.35 an entry can also carry `objids: true`, as `@attribute/objids` would set it. An older manifest's `objids:` is ignored. The install is blocked while the game's own entry does not store object IDs only, or while a copy already on an object holds another word. The review screen says which.
+
+Example, in a package's manifest:
+```yaml
+format: 1.35
+attributes:
+  FRIENDS:
+    objids: true
+```
+Output: once the package is installed, `@attribute FRIENDS` shows "Stores object IDs only."
 
 ::: seealso
 - [events]

@@ -58,6 +58,7 @@ public partial class LightningDatabase
 		CoreMigration.FormatOnly(5, IdSetMigrationId),
 		CoreMigration.FormatOnly(5, RoleLimitMigrationId),
 		CoreMigration.InOneWriteJob(5, TileSetMigrationId, (_, tx) => RemoveTileSetDocument(tx)),
+		CoreMigration.FormatOnly(6, ObjidListMigrationId),
 	];
 
 	/// <summary>The world format this server writes and the newest it opens: the last core migration's.</summary>
@@ -299,7 +300,7 @@ public partial class LightningDatabase
 
 		foreach (var (name, defaultFlags) in AttributeEntrySeed.Entries)
 		{
-			// An index, a watch and the keys are staff's (@attribute/index, /watch, /lock), not the seed's: dropping an index
+			// An index, a watch, the keys and object IDs only are staff's (@attribute/index, /watch, /lock, /objids), not the seed's: dropping an index
 			// here would leave its rows unmaintained, and a watch or a key would be lost at the next restart.
 			var stored = ReadAttributeEntryRecord(tx, name);
 			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), new AttributeEntryRecord
@@ -309,7 +310,8 @@ public partial class LightningDatabase
 				Index = stored?.Index,
 				Watch = stored is null && AttributeEntrySeed.Watched.Contains(name) ? AttributeWatch.DefaultPattern(name) : stored?.Watch,
 				ReadLock = stored?.ReadLock,
-				WriteLock = stored?.WriteLock
+				WriteLock = stored?.WriteLock,
+				ObjidList = stored?.ObjidList ?? false
 			});
 		}
 	}

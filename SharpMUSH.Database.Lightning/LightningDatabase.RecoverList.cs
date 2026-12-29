@@ -25,19 +25,16 @@ public partial class LightningDatabase
 	private const int RecoverListPage = 256;
 
 	public async ValueTask<bool> RetireObjectAsync(DBRef dbref, DBRef? destroyedBy, CancellationToken cancellationToken = default)
-		=> await WriteCredentialsAsync(tx =>
-		{
-			var n = (long)dbref.Number;
-			if (ReadObject(tx, n) is not { } found
-				|| (dbref.CreationMilliseconds is { } created && found.Record.CreationTime != created))
-			{
-				return false;
-			}
+		=> await RetireObjectFromListsAsync(dbref, destroyedBy, cancellationToken) is ObjidListChanges;
 
+	public ValueTask<Found<ObjidListChanges>> RetireObjectFromListsAsync(DBRef dbref, DBRef? destroyedBy,
+		CancellationToken cancellationToken = default)
+		=> FreeObjectAsync(dbref, (tx, n, record) =>
+		{
 			var key = Keys.Dbref(n);
 			var entry = new RecoverRecord
 			{
-				Object = found.Record,
+				Object = record,
 				Owner = EdgeObjid(tx, Tables.Owner.Forward, n),
 				Location = EdgeObjid(tx, Tables.Location.Forward, n),
 				Home = EdgeObjid(tx, Tables.Home.Forward, n),
@@ -56,12 +53,12 @@ public partial class LightningDatabase
 				Bytes = ContentBytes(tx, n)
 			};
 
-			TearDownObject(tx, n, found.Record, keepContent: true);
+			var lists = TearDownObject(tx, n, record, keepContent: true);
 			tx.PutRecord(Tables.Recover, key, entry);
 
-			_logger.LogInformation("Moved object #{DbRef} ({Name}) to the recover list", n, found.Record.Name);
-			return true;
-		}, cancellationToken, character: dbref);
+			_logger.LogInformation("Moved object #{DbRef} ({Name}) to the recover list", n, record.Name);
+			return lists;
+		}, cancellationToken);
 
 	public ValueTask<Found<RecoverEntry>> GetRecoverEntryAsync(int number, CancellationToken cancellationToken = default)
 		=> ReadValueTask<Found<RecoverEntry>>(tx => ReadRecover(tx, number) is { } record
@@ -96,7 +93,15 @@ public partial class LightningDatabase
 
 	public async ValueTask<Result<DBRef>> RestoreRecoverEntryAsync(RecoverRestore restore,
 		CancellationToken cancellationToken = default)
-		=> await WriteCredentialsAsync<Result<DBRef>>(tx =>
+		=> await RestoreObjectWithListsAsync(restore, cancellationToken) switch
+		{
+			RestoredObject restored => restored.Objid,
+			Error<string> error => error
+		};
+
+	public async ValueTask<Result<RestoredObject>> RestoreObjectWithListsAsync(RecoverRestore restore,
+		CancellationToken cancellationToken = default)
+		=> await WriteCredentialsAsync<Result<RestoredObject>>(tx =>
 		{
 			var n = (long)restore.Objid.Number;
 			var key = Keys.Dbref(n);
@@ -154,7 +159,8 @@ public partial class LightningDatabase
 
 			tx.Delete(Tables.Recover, key);
 			_logger.LogInformation("Recovered object #{DbRef} ({Name}) from the recover list", n, record.Name);
-			return new DBRef((int)n, record.CreationTime);
+			var objid = new DBRef((int)n, record.CreationTime);
+			return new RestoredObject(objid, new ObjidListChanges(ConvertRecoveredLists(tx, n)));
 		}, cancellationToken, character: restore.Objid);
 
 	public async ValueTask<bool> PurgeRecoverEntryAsync(DBRef objid, bool evenIfKept, CancellationToken cancellationToken = default)

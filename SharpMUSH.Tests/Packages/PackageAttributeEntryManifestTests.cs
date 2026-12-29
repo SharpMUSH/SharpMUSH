@@ -352,6 +352,55 @@ public class PackageAttributeEntryManifestTests
 		await Assert.That(parsed.Warnings.Select(w => w.Path)).Contains("attributes.HP.watch");
 	}
 
+	[Test]
+	public async Task ObjidsIsTrueOrFalseFromFormat135AndExcludesAnEnum()
+	{
+		await Assert.That(Entries("""
+			title: Jobs
+			attributes:
+			  FRIENDS:
+			    objids: true
+			""", "1.35").Single().Objids).IsTrue();
+
+		var older = Parse("""
+			title: Jobs
+			attributes:
+			  FRIENDS:
+			    objids: true
+			""", "1.34").Expect<ParsedPackageManifest>();
+		await Assert.That(older.Manifest.Declared.AttributeEntries.Single().Objids).IsFalse();
+		await Assert.That(older.Warnings.Select(w => w.Path)).Contains("attributes.FRIENDS.objids");
+
+		var errors = Errors(Parse("""
+			title: Jobs
+			attributes:
+			  FRIENDS:
+			    objids: sometimes
+			  FOES:
+			    objids: true
+			    enum: [a, b]
+			""", "1.35"));
+		await Assert.That(errors.Select(e => e.Path)).IsEquivalentTo(["attributes.FRIENDS.objids", "attributes.FOES.objids"]);
+	}
+
+	[Test]
+	public async Task ObjidsReadsBackFromAWrittenManifest()
+	{
+		var manifest = Parse("""
+			title: Jobs
+			attributes:
+			  FRIENDS:
+			    objids: true
+			  HP:
+			    flags: [wizard]
+			""", "1.35").Expect<ParsedPackageManifest>().Manifest;
+
+		var read = _service.ParseManifest(PackageManifestWriter.Write(manifest)).Expect<ParsedPackageManifest>().Manifest;
+
+		await Assert.That(read.Declared.AttributeEntries.ToDictionary(e => e.Name, e => e.Objids))
+			.IsEquivalentTo(new Dictionary<string, bool> { ["FRIENDS"] = true, ["HP"] = false });
+	}
+
 	/// <summary>The reader knows the attribute flags a new world is seeded with, less <c>branch</c> and the God-only <c>wizard_dark</c>.</summary>
 	[Test]
 	public async Task TheKnownFlagsAreTheSeededOnes()

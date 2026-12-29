@@ -292,7 +292,7 @@ public partial class LightningDatabase
 	{
 		var replacement = NewAttributeEntryRecord(name, defaultFlags, limit, enumValues, enumDelimiter);
 
-		// The flags, limit and enum are replaced; an index, a watch or a key on the entry is not one of them and carries over.
+		// The flags, limit and enum are replaced; an index, a watch, a key or object IDs only is not one of them and carries over.
 		var record = await Store.WriteAsync(tx =>
 		{
 			var stored = ReadAttributeEntryRecord(tx, name);
@@ -301,7 +301,8 @@ public partial class LightningDatabase
 				Index = stored?.Index,
 				Watch = stored?.Watch,
 				ReadLock = stored?.ReadLock,
-				WriteLock = stored?.WriteLock
+				WriteLock = stored?.WriteLock,
+				ObjidList = stored?.ObjidList ?? false
 			};
 			tx.PutRecord(Tables.AttrEntry, Keys.Upper(name), written);
 			return written;
@@ -340,13 +341,19 @@ public partial class LightningDatabase
 			return MapEntry(updated);
 		}, cancellationToken);
 
-	/// <summary>Deletes the entry, and with it any index on it; the copies on objects stay.</summary>
+	/// <summary>Deletes the entry, and with it any index on it and its object ID lists' rows; the copies on objects stay.</summary>
 	public async ValueTask<bool> DeleteAttributeEntryAsync(string name, CancellationToken cancellationToken = default)
 		=> await Store.WriteAsync(tx =>
 		{
-			if (ReadAttributeEntryRecord(tx, name) is { Index: not null })
+			var record = ReadAttributeEntryRecord(tx, name);
+			if (record is { Index: not null })
 			{
 				DropIndexRows(tx, name);
+			}
+
+			if (record is { ObjidList: true })
+			{
+				DropObjidListRows(tx, name.ToUpperInvariant());
 			}
 
 			return tx.Delete(Tables.AttrEntry, Keys.Upper(name));
@@ -500,6 +507,7 @@ public partial class LightningDatabase
 	/// The write's own flags land on its leaf alongside the entry's defaults. When the leaf's entry has an index,
 	/// the leaf's index entries follow its value in the same transaction (<see cref="IndexCopy"/>); the entry
 	/// is read here for its default flags anyway, so an attribute without an index costs nothing more.
+	/// An attribute that stores object IDs only takes its value from <see cref="ListWrittenValue"/>.
 	/// Answers the leaf's change when its full name is one of <paramref name="watched"/>.
 	/// <paramref name="modifies"/> is whether the write counts as modifying the object (<see cref="StampModified"/>):
 	/// as <c>atr_add</c>, the leaf or a node it created that is not <c>nodump</c>.
@@ -562,17 +570,19 @@ public partial class LightningDatabase
 			// A node that already exists keeps its value unless it is the leaf being set.
 			if (isLeaf)
 			{
+				var source = entry is { ObjidList: true } ? ListWrittenValue(tx, key, write.Source) : write.Source;
 				if (watched.Contains(longName))
 				{
 					var previous = existing is null ? MarkupText.Empty : ReadPreviousValue(tx, key);
-					outcome = new WatchedAttributesChanged([new WatchedAttributeChange(longName, previous, write.Source)]);
+					outcome = new WatchedAttributesChanged([new WatchedAttributeChange(longName, previous, source)]);
 				}
 
-				tx.Put(Tables.AttrVal, key, EncodeValue(tx, AttributeValues, write.Value));
+				tx.Put(Tables.AttrVal, key, EncodeValue(tx, AttributeValues,
+					ReferenceEquals(source, write.Source) ? write.Value : AttributeValueJson(source)));
 				// An account's holder is never a search result, so its attributes are left out of every index.
 				if (entry?.Index is { } index && n >= AccountHolders.Ceiling)
 				{
-					IndexCopy(tx, n, longName, index, objectType, flags, write.Source.ToPlainText());
+					IndexCopy(tx, n, longName, index, objectType, flags, source.ToPlainText());
 				}
 			}
 			else if (existing is null)
@@ -696,6 +706,11 @@ public partial class LightningDatabase
 
 			// Emptied or gone, the copy has no index entry either way.
 			UnindexCopy(tx, n, longName);
+			if (ReadAttributeEntryRecord(tx, longName) is { ObjidList: true })
+			{
+				UnlistCopy(tx, key);
+			}
+
 			if (HasChildren(tx, n, longName))
 			{
 				tx.Put(Tables.AttrVal, key, empty);
@@ -757,6 +772,7 @@ public partial class LightningDatabase
 
 			UnindexCopy(tx, n, longName);
 			UnindexCopies(tx, n, descendants);
+			UnlistCopies(tx, n, longName);
 			var removed = (tx.Delete(Tables.AttrMeta, key) ? 1 : 0) + tx.DeletePrefix(Tables.AttrMeta, descendants);
 			tx.Delete(Tables.AttrVal, key);
 			tx.DeletePrefix(Tables.AttrVal, descendants);
@@ -1421,7 +1437,8 @@ public partial class LightningDatabase
 		Index = record.Index is { } index ? MapIndex(index) : null,
 		Watch = string.IsNullOrEmpty(record.Watch) ? null : record.Watch,
 		ReadLock = string.IsNullOrEmpty(record.ReadLock) ? null : record.ReadLock,
-		WriteLock = string.IsNullOrEmpty(record.WriteLock) ? null : record.WriteLock
+		WriteLock = string.IsNullOrEmpty(record.WriteLock) ? null : record.WriteLock,
+		ObjidList = record.ObjidList
 	};
 
 	/// <summary>A space delimiter is the default and is not written, so older rows and new ones read alike.</summary>
