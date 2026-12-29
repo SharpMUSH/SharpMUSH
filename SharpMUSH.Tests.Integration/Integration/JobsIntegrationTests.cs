@@ -994,6 +994,8 @@ public class JobsIntegrationTests
 		await Assert.That(await As(staff, "+jobs/new")).Contains("Stuck door").And.Contains("Dark lamp");
 		await Assert.That(await As(player, "+job/new Lamp=It is out.")).Contains("+job/create <bucket>/<title>=<text>");
 		await Assert.That(await As(player, "+job/create Nowhere/Lamp=It is out.")).Contains("There is no bucket called Nowhere.");
+		await Assert.That(await As(player, "+job/create Staff/Lamp=It is out.")).Contains("There is no bucket called Staff.")
+			.Because("a hidden bucket does not show that it exists");
 
 		await As(staff, "+bucket/lock Bugs/file=role^approved");
 		await Assert.That(await As(player, "+job/create Bugs/Lamp=It is out.")).Contains("Permission denied. Filing in Bugs needs the approved role.");
