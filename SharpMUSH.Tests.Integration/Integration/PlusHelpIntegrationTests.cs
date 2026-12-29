@@ -680,7 +680,8 @@ public class PlusHelpIntegrationTests
 		var stored = (await God1($"think [get({await ObjectAsync("game_help")}/HELP`0)]")).Message.ToPlainText()?.Trim() ?? "";
 		await Assert.That(stored).IsEqualTo("0");
 
-		await RunAs(await StaffAsync(), "+help/delete 0");
+		await Assert.That(Joined(await RunAs(await StaffAsync(), "+help/delete 0=1"))).Contains("The two names differ, so nothing was deleted.");
+		await Assert.That(Joined(await RunAs(await StaffAsync(), "+help/delete 0=0"))).Contains("Deleted game/0.");
 	}
 
 	/// <summary>

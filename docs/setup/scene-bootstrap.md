@@ -94,7 +94,7 @@ line no verb matches answers with the switch's usage line instead of `Huh?`.
 |---|---|
 | `+scene` · `/list` | list active scenes |
 | `+scene <id or title>` · `+event <id>` | scene details card; a title, or its start, finds the scene too |
-| `+scene/old` &nbsp;·&nbsp; `+scene/mine` | finished &nbsp;·&nbsp; your scenes |
+| `+scene/old` &nbsp;·&nbsp; `+scene/mine` &nbsp;·&nbsp; `+scene/list <name>` | finished &nbsp;·&nbsp; your scenes &nbsp;·&nbsp; one character's |
 | `+scene/create <title>[=<pitch>]` | create + focus (active by default) |
 | `+scene/start [<id>]` · `/pause [<id>][=<when>]` · `/finish` | lifecycle; a paused scene leaves the live list for the schedule until started again; a finished or cancelled scene stays that way |
 | `+scene/join <id>` · `/leave` | membership + focus |

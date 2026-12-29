@@ -11,6 +11,14 @@ Two version numbers matter:
 
 ### Added
 
+- `+event` is the same command as `+scene`, with every switch, and both take a plural: `+events/join` does what
+  `+scene/join` does. A switch that names a thing takes a plural too, such as `+scene/invites` and `+scene/tags`. `+scenes`
+  and `+events` alone still list what is scheduled, and `+scene` says how many scenes are.
+- `+scene/list <name>` and `+scene/old <name>` list one character's scenes, running or finished.
+- `+bbtimeout` takes a time such as `2w` or `30d`, and `-1` for never. `+bboptions <board>/<option>=<value>` sets a board's
+  option, as `+bbconfig` does.
+- `+job/finished`, `/old`, `/pending` and `/list` with a job's number show that job.
+- `+help/delete <topic>=<topic>` deletes a topic when the two names are the same.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
   every player without one of their own.

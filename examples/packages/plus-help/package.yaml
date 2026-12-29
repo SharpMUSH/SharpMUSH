@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.11.0
+version: 1.11.1
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -733,10 +733,10 @@ objects:
         value: |-
           @include %!/INC`IS`STAFF; @assert cand(strlen(trim(before(%q<cmd_rest>,=))),strlen(trim(after(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(before(%q<cmd_rest>,=))); think setq(rename_from,after(%q<topic_attribute>,`)); @assert strlen(get(%q<topic_object>/HELP`%q<rename_from>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(after(%q<cmd_rest>,=))); think setq(rename_to,after(%q<topic_attribute>,`)); @assert not(strlen(get(%q<topic_object>/HELP`%q<rename_to>)))=@include %!/INC`DISPLAY`WARN=There is a game topic by that name already.; @assert not(cand(strlen(get(%q<topic_object>/LOCK`%q<rename_to>)),words(lattr(%q<topic_object>/HELP`%q<rename_to>`**))))=@include %!/INC`DISPLAY`WARN=That name has a lock that its subtopics use. +help/unrestrict takes the lock off.; @dolist/inline HELP SEE LOCK={think if(strlen(get(%q<topic_object>/##`%q<rename_from>)),attrib_set(%q<topic_object>/##`%q<rename_to>,get(%q<topic_object>/##`%q<rename_from>)),if(hasattr(%q<topic_object>/##`%q<rename_to>),attrib_set(%q<topic_object>/##`%q<rename_to>)))[if(cand(hasattr(%q<topic_object>/##`%q<rename_from>),not(cand(strmatch(##,LOCK),words(lattr(%q<topic_object>/HELP`%q<rename_from>`**))))),attrib_set(%q<topic_object>/##`%q<rename_from>))]}; @pemit %#=notice(HELP,game/[lcstr(edit(%q<rename_from>,`,%b))] is now game/[lcstr(edit(%q<rename_to>,`,%b))].,ok)
         flags: [cmdsyntax]
-      # %q<cmd_rest> — <topic>.
+      # %q<cmd_rest> — <topic>, or <topic>=<topic> to be sure: two different names delete nothing.
       INC`SWITCH`DELETE:
         value: |-
-          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(%q<cmd_rest>))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
+          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN=The two names differ%, so nothing was deleted.; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
         flags: [cmdsyntax]
       # A game topic's lock is a LOCK leaf on Game Help at the topic's path, as a package declares
       # one. The key is tried on the writer first, so one that does not parse is refused rather than
