@@ -78,7 +78,7 @@ objects:
       DATA`CONFIG`BUILTIN`CHECK: |-
         FUN`CONFIG`CHECK`SOURCES
       DATA`CONFIG`BUILTIN`LABEL: |-
-        Systems without wiki pages
+        Built-in topics only
       DATA`CONFIG`BUILTIN`DESCRIPTION: |-
         Systems whose built-in topics +help shows even when they have wiki pages. game is the game's own topics.
       DATA`CONFIG`BUILTIN`EXAMPLE: |-
