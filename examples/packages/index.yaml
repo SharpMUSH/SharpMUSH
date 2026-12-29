@@ -572,7 +572,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.0.0
+    version: 1.1.0
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -589,6 +589,11 @@ packages:
     package: groups-bboards
     version: 1.0.0
     description: +group/board gives a group bulletin boards only its members can read (requires groups and bboards)
+  - path: groups-profile/
+    name: "Groups: Characters page"
+    package: groups-profile
+    version: 1.0.0
+    description: Shows the portal's Characters page by group, once staff turn it on (requires groups and profile-handler)
   - path: roster/
     name: Roster
     package: roster
