@@ -44,7 +44,11 @@ The reply opens with a header line, `WIKI: Category 'Rules'` followed by a dash 
 
 ## Category pages
 
-Each category has a page of its own, `Category:Lore`, in the category namespace. Filing a page in a category that has no page yet makes one, titled with the name exactly as you typed it, so `Places of Note` keeps its capitals (when you may create pages there; a name typed in lower case, like `lore`, makes none). Writing more on that page is optional: whatever it says is shown above the list of the category's members. A category page that is itself in the Setting category is a subcategory of Setting. `[[Category:Lore]]` in a page's text is an ordinary link to that page.
+Each category has a page of its own, `Category:Lore`, in the category namespace. Filing a page in a category that has no page yet makes one, titled with the name exactly as you typed it, so `Places of Note` keeps its capitals (when you may create pages there; a name typed in lower case, like `lore`, makes none). Writing more on that page is optional: whatever it says is shown above the list of the category's members. A category page that is itself in the Setting category is a subcategory of Setting.
+
+On the portal, a category's page lists its subcategories first, each with the first line of its own page and the number of pages you can read in it. A subcategory whose pages are all closed to you is left out. The pages that are in none of the subcategories follow. When none of those has a picture, they are listed one to a line with the start of their text. "All pages in one list" shows every page in the category. A package's collection that opens on a category shows the same list.
+
+`[[Category:Lore]]` in a page's text is an ordinary link to that page.
 
 A translation is in the same categories as its page; only a category's name is translated. The name shown is the title of the category's page, so giving `Category:Lore` a French translation in the portal shows French readers its French title wherever the category appears. A category with no page is shown by its key, with a capital first letter.
 
