@@ -158,7 +158,7 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 							statusCode: StatusCodes.Status503ServiceUnavailable);
 					default:
 						context.Response.Headers.CacheControl = "no-store";
-						return Results.NotFound("That file is no longer on Discord.");
+						return Results.Text("That file is no longer on Discord.", statusCode: StatusCodes.Status404NotFound);
 				}
 			}).AllowAnonymous();
 

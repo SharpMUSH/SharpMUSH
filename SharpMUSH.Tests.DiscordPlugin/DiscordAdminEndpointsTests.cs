@@ -126,6 +126,7 @@ public class DiscordAdminEndpointsTests
 
 		using var changed = await _client.GetAsync(address.Replace("/778/", "/779/"));
 		await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+		await Assert.That(await changed.Content.ReadAsStringAsync()).IsEqualTo("That file is no longer on Discord.");
 	}
 
 	[Test]
