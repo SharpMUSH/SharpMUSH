@@ -2216,16 +2216,21 @@ objects:
       # The command a page stands for, shown under its title so players learn the telnet form.
       WEB`ELEMENT`COMMAND: |-
         `+bbread[if(strlen(%0),%b%0)]`
-      # Board or post %0's place, as links: All boards / 5 Public / 3 Staff Announcements.
+      # The name of the category board %0 is in, or nothing.
+      WEB`ELEMENT`CATEGORY: |-
+        setqm(category_level,u({{bboards}}/FUN`STORE`PARENT,%0),
+        category_of_board,u({{bboards}}/FUN`STORE`CATEGORYOF,%q<category_level>,%0))[if(not(strmatch(%q<category_of_board>,-)),u({{bboards}}/FUN`STORE`CATEGORYNAME,%q<category_level>,%q<category_of_board>))]
+      # Board or post %0's place, as links, with the category a board is in before it: All boards / Staff / 5 Public /
+      # 3 Announcements.
       WEB`ELEMENT`CRUMBS: |-
-        setq(crumb_ancestors,revwords(u({{bboards}}/FUN`STORE`ANCESTRY,if(u({{bboards}}/FUN`IS`POST,%0),u({{bboards}}/FUN`STORE`PARENT,%0),%0))))\[All boards\]\(/apps/boards\)[iter(%q<crumb_ancestors>,%b/ \[[last(u({{bboards}}/FUN`PATH`OFBOARD,%i0),/)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\),%b,)]
+        setq(crumb_ancestors,revwords(u({{bboards}}/FUN`STORE`ANCESTRY,if(u({{bboards}}/FUN`IS`POST,%0),u({{bboards}}/FUN`STORE`PARENT,%0),%0))))\[All boards\]\(/apps/boards\)[iter(%q<crumb_ancestors>,setq(crumb_category,u({{bboards}}/WEB`ELEMENT`CATEGORY,%i0))%b/ [if(strlen(%q<crumb_category>),%q<crumb_category>%b/%b)]\[[last(u({{bboards}}/FUN`PATH`OFBOARD,%i0),/)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\),%b,)]
       # Links to pages 1 to %1 of address %0, page %2 shown, as Markdown: Older and Newer at the ends.
       WEB`ELEMENT`PAGES: |-
         if(gt(%1,1),if(gt(%2,1),\[Newer\]\(%0?page=[dec(%2)]\)%b·%b)Page %2 of %1[if(lt(%2,%1),%b·%b\[Older\]\(%0?page=[inc(%2)]\))])
       # The page %<viewer> asked for at address %<at>: page %<page>, %<edit> 1 to edit, and %<board> the
       # board a new post goes on.
       WEB`SCHEMA: |-
-        setq(reader_zone,u({{bboards}}/FUN`READING`ZONE,%<viewer>))[cond(not(strlen(%<viewer>)),u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Boards,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,Sign in with a character to read the boards.))),not(strlen(%<at>)),u({{bboards}}/WEB`SCHEMA`INDEX,%<viewer>),strmatch(%<at>,unread),u({{bboards}}/WEB`SCHEMA`UNREAD,%<viewer>),strmatch(%<at>,new),u({{bboards}}/WEB`SCHEMA`NEW,%<viewer>,%<board>),u({{bboards}}/WEB`SCHEMA`PATH,%<viewer>,%<at>,%<page>,%<edit>))]
+        setq(reader_zone,u({{bboards}}/FUN`READING`ZONE,%<viewer>))[cond(not(strlen(%<viewer>)),u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Boards,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,Sign in with a character to read the boards.))),not(strlen(%<at>)),u({{bboards}}/WEB`SCHEMA`INDEX,%<viewer>),strmatch(%<at>,unread),u({{bboards}}/WEB`SCHEMA`UNREAD,%<viewer>),strmatch(%<at>,new),u({{bboards}}/WEB`SCHEMA`NEW,%<viewer>,%<board>),strmatch(first(%<at>,/),categories),u({{bboards}}/WEB`SCHEMA`CATEGORIES,%<viewer>,rest(%<at>,/)),u({{bboards}}/WEB`SCHEMA`PATH,%<viewer>,%<at>,%<page>,%<edit>))]
       WEB`SCHEMA`PATH: |-
         u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[cond(strlen(%q<path_error>),u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Boards,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,%q<path_error>))),strmatch(%q<path_kind>,board),u({{bboards}}/WEB`SCHEMA`BOARD,%0,%q<path_current>,%q<path_label>,%2),strmatch(%q<path_kind>,post),if(%3,u({{bboards}}/WEB`SCHEMA`EDIT,%0,%q<path_post>,%q<path_label>,),u({{bboards}}/WEB`SCHEMA`THREAD,%0,%q<path_post>,%q<path_label>,%2)),if(%3,u({{bboards}}/WEB`SCHEMA`EDIT,%0,%q<path_post>,u({{bboards}}/WEB`ADDRESS`POSTPATH,%q<path_label>),%q<path_comment_key>),u({{bboards}}/WEB`SCHEMA`CONVERSATION,%0,%q<path_post>,u({{bboards}}/WEB`ADDRESS`POSTPATH,%q<path_label>),%q<path_comment_key>)))]
       # The post's number path in comment path %0: all but its last number.
@@ -2234,7 +2239,7 @@ objects:
       # Leaves the data for the page %<viewer> asked for in %q<out>, then marks what it shows read, as
       # +bbread would.
       WEB`DATA: |-
-        think setq(reader_zone,u({{bboards}}/FUN`READING`ZONE,%<viewer>))[setq(out,u({{bboards}}/WEB`DATA`JSON,%<viewer>,%q<form.at>,%q<form.page>))];@assert cand(strlen(%<viewer>),strlen(%q<form.at>),not(match(new unread,%q<form.at>)));think setqm(viewer_objid,%<viewer>,
+        think setq(reader_zone,u({{bboards}}/FUN`READING`ZONE,%<viewer>))[setq(out,u({{bboards}}/WEB`DATA`JSON,%<viewer>,%q<form.at>,%q<form.page>))];@assert cand(strlen(%<viewer>),strlen(%q<form.at>),not(match(new unread categories,first(%q<form.at>,/))));think setqm(viewer_objid,%<viewer>,
         reader_holder,u({{bboards}}/FUN`READING`HOLDER,%<viewer>),
         reader_self,u({{bboards}}/FUN`READER`SELF,%<viewer>),
         message_target,%!)[u({{bboards}}/FUN`PATH`RESOLVE,%q<form.at>,%<viewer>)];@assert not(strlen(%q<path_error>));@include/nobreak {{bboards}}/INC`DO`FIRSTUSE;@include {{bboards}}/WEB`READ`%q<path_kind>
@@ -2248,7 +2253,7 @@ objects:
         @include/nobreak {{bboards}}/INC`DO`READCONVERSATION;@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,%q<path_comment_key>
       # Viewer %0, address %1, page %2.
       WEB`DATA`JSON: |-
-        cond(not(strlen(%0)),json(object,fields,u({{bboards}}/WEB`JSON`EMPTY)),not(strlen(%1)),u({{bboards}}/WEB`DATA`INDEX,%0),strmatch(%1,unread),u({{bboards}}/WEB`DATA`UNREAD,%0),strmatch(%1,new),json(object,fields,u({{bboards}}/WEB`JSON`EMPTY)),u({{bboards}}/WEB`DATA`PATH,%0,%1,%2))
+        cond(not(strlen(%0)),json(object,fields,u({{bboards}}/WEB`JSON`EMPTY)),not(strlen(%1)),u({{bboards}}/WEB`DATA`INDEX,%0),strmatch(%1,unread),u({{bboards}}/WEB`DATA`UNREAD,%0),strmatch(%1,new),json(object,fields,u({{bboards}}/WEB`JSON`EMPTY)),strmatch(first(%1,/),categories),u({{bboards}}/WEB`DATA`CATEGORIES,%0),u({{bboards}}/WEB`DATA`PATH,%0,%1,%2))
       WEB`DATA`PATH: |-
         u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[cond(strlen(%q<path_error>),json(object,fields,u({{bboards}}/WEB`JSON`EMPTY)),strmatch(%q<path_kind>,board),u({{bboards}}/WEB`DATA`BOARD,%0,%q<path_current>,%q<path_label>,%2),strmatch(%q<path_kind>,post),u({{bboards}}/WEB`DATA`THREAD,%0,%q<path_post>,%q<path_label>,%2),u({{bboards}}/WEB`DATA`CONVERSATION,%0,%q<path_post>,u({{bboards}}/WEB`ADDRESS`POSTPATH,%q<path_label>),%q<path_comment_key>))]
       # The board table's columns.
@@ -2454,7 +2459,7 @@ objects:
       WEB`SCHEMA`NEW`BOARD: |-
         setqm(new_board_default,if(strlen(%1),u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[if(cand(not(strlen(%q<path_error>)),strmatch(%q<path_kind>,board)),%q<path_current>)]),
         new_board_list,u({{bboards}}/WEB`LIST`POSTABLEBOARDS,%0),
-        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))]),%b,%r)))
+        new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))][if(strlen(setr(option_category,u({{bboards}}/WEB`ELEMENT`CATEGORY,first(%i0,~)))),%b%([%q<option_category>]%))]),%b,%r)))
       DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS: |-
         {"kind":"field","key":"board","label":"Board","type":"select","options":null,"default":"","validation":{"required":true}}
       # The new-post form's fields for viewer %0. Reads %q<new_board_options> and %q<new_board_default>; sets
@@ -2467,6 +2472,42 @@ objects:
       # Every board viewer %0 may post on, in number order, as FUN`STORE`CHILDREN tokens, which end in the number path.
       WEB`LIST`POSTABLEBOARDS: |-
         squish(iter(u({{bboards}}/FUN`STORE`DESCENDANTS,{{store}},%0,1,,0),if(u({{bboards}}/FUN`PERMISSION`CAN,first(%i0,~),post,%0),%i0)))
+      # Every category, as <key>~<level>: the top's, then those of each board that has some.
+      WEB`LIST`CATEGORIES: |-
+        squish(iter({{store}} [iter(u({{bboards}}/FUN`API`BOARDS),if(words(get(%i0/CATS)),%i0))],iter(get(%i0/CATS),%i0~%i1)))
+      # The one of those whose key is %0, or nothing.
+      WEB`LIST`CATEGORY: |-
+        first(squish(iter(u({{bboards}}/WEB`LIST`CATEGORIES),if(not(comp(first(%i0,~),%0)),%i0))))
+      # Category %0 (<key>~<level>) as a path: its name, after the number path of the board it is on.
+      WEB`ADDRESS`CATEGORY: |-
+        setq(category_level,last(%0,~))[if(not(u({{bboards}}/FUN`IS`TOP,%q<category_level>)),u({{bboards}}/FUN`PATH`OFBOARD,%q<category_level>)/)][get(%q<category_level>/CAT`[first(%0,~)])]
+      # The category locks page for viewer %0: every category, or the form for the one with key %1. Board admins only.
+      WEB`SCHEMA`CATEGORIES: |-
+        cond(not(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0)),u({{bboards}}/WEB`SCHEMA`CATEGORIES`REFUSED,Only board admins can see this page.),not(strlen(%1)),u({{bboards}}/WEB`SCHEMA`CATEGORIES`LIST),strlen(setr(web_category,u({{bboards}}/WEB`LIST`CATEGORY,%1))),u({{bboards}}/WEB`SCHEMA`CATEGORIES`FORM,%q<web_category>),u({{bboards}}/WEB`SCHEMA`CATEGORIES`REFUSED,That category is gone.))
+      WEB`SCHEMA`CATEGORIES`REFUSED: |-
+        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,%0)))
+      WEB`TABLE`CATEGORIES: |-
+        lit({"kind":"table","rows_field":"categories","columns":[{"key":"name","label":"Category","link":"/apps/boards/categories/{key}"},{"key":"boards","label":"Boards"},{"key":"read","label":"Read"},{"key":"post","label":"Post"},{"key":"comment","label":"Comment"},{"key":"moderate","label":"Moderate"}],"empty":"There are no categories. +bbcategory/create <name> makes one."})
+      WEB`SCHEMA`CATEGORIES`LIST: |-
+        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,A category's locks count for its boards that set none of their own. Open a category to change them.))%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,u({{bboards}}/WEB`TABLE`CATEGORIES))])
+      DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM: |-
+        {"kind":"field","key":"","label":"","type":"text","default":""}
+      DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM`2: |-
+        {"op":"categorylocks","category":""}
+      # The locks of category %0 (<key>~<level>), one field each, and its boards.
+      WEB`SCHEMA`CATEGORIES`FORM: |-
+        setqm(category_place,last(%0,~)/CAT`[first(%0,~)],
+        category_path,u({{bboards}}/WEB`ADDRESS`CATEGORY,%0),
+        category_boards,squish(iter(u({{bboards}}/FUN`STORE`BOARDS,last(%0,~)),if(strmatch(get(%i0/CATEGORY),first(%0,~)),%i0))),
+        category_fields,iter(read post comment moderate,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM),/key,lock_%i0,/label,[capstr(%i0)] lock,/default,get(%q<category_place>`BB%i0)),%b,%r))[u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Category locks: [get(%q<category_place>)],u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,\[All categories\]\(/apps/boards/categories\)%b·%b`+bbcategory/info %q<category_path>`)%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,These count for the category's boards that set no lock of their own. Write a lock as `@lock` takes it%, such as `role^approved`. Leave a field empty for no lock.)])%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,%q<category_fields>%r[u({{bboards}}/WEB`ELEMENT`BUTTON,Save,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM`2),/category,first(%0,~)),primary)])]%r[u({{bboards}}/WEB`ELEMENT`SECTION,Boards,3,u({{bboards}}/WEB`ELEMENT`MARKDOWN,if(words(%q<category_boards>),iter(%q<category_boards>,- \[[u({{bboards}}/FUN`PATH`OFBOARD,%i0)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\)[u({{bboards}}/FUN`DISPLAY`OWNLOCKS,%i0)],%b,%r),No boards are in this category.)))],u({{bboards}}/WEB`ELEMENT`ACTIONS))]
+      DATA`TEMPLATE`WEB`DATA`CATEGORIES: |-
+        {"key":"","name":"","boards":0,"read":"","post":"","comment":"","moderate":""}
+      # The rows of the category locks page, for board admin %0.
+      WEB`DATA`CATEGORIES: |-
+        json(object,fields,if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),json(object,categories,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/WEB`LIST`CATEGORIES),u({{bboards}}/WEB`TABLE`CATEGORYROW,%i0),%b,%r)))),u({{bboards}}/WEB`JSON`EMPTY)))
+      # Category %0 (<key>~<level>) as a row.
+      WEB`TABLE`CATEGORYROW: |-
+        setq(category_place,last(%0,~)/CAT`[first(%0,~)])[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`DATA`CATEGORIES),/key,first(%0,~),/name,u({{bboards}}/WEB`ADDRESS`CATEGORY,%0),/boards,words(squish(iter(u({{bboards}}/FUN`STORE`BOARDS,last(%0,~)),if(strmatch(get(%i0/CATEGORY),first(%0,~)),%i0)))),/read,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,read),/post,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,post),/comment,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,comment),/moderate,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,moderate))]
       # Post %1 (number path %2), or its comment %3, for its author or a moderator %0 to edit.
       # SharpMUSH text someone else wrote is not copied into the form: saving it would run their code as
       # the moderator, so the moderator writes the replacement (as +bbedit/all asks in telnet).
@@ -2505,7 +2546,7 @@ objects:
         reader_holder,u({{bboards}}/FUN`READING`HOLDER,%<viewer>),
         reader_self,u({{bboards}}/FUN`READER`SELF,%<viewer>),
         reader_zone,u({{bboards}}/FUN`READING`ZONE,%<viewer>),
-        message_target,%!);@assert strlen(%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,Sign in with a character first.));@assert match(post comment reply edit editpage remove follow unfollow pin unpin pinorder close open catchup leave join newpost,%q<web_operation>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,There is no [firstof(%q<web_operation>,such)] action.));think setqm(web_post_key,u({{bboards}}/WEB`REQUEST`FIELD,post,%<body>),
+        message_target,%!);@assert strlen(%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,Sign in with a character first.));@assert match(post comment reply edit editpage remove follow unfollow pin unpin pinorder close open catchup leave join newpost categorylocks,%q<web_operation>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,There is no [firstof(%q<web_operation>,such)] action.));think setqm(web_post_key,u({{bboards}}/WEB`REQUEST`FIELD,post,%<body>),
         web_comment_key,u({{bboards}}/WEB`REQUEST`FIELD,comment,%<body>),
         web_board_key,u({{bboards}}/WEB`REQUEST`FIELD,board,%<body>),
         web_text,u({{bboards}}/WEB`REQUEST`FIELD,text,%<body>),
@@ -2586,6 +2627,17 @@ objects:
         @include {{bboards}}/WEB`ACT`BOARDONLY
       WEB`ACT`NEWPOST: |-
         @include {{bboards}}/WEB`NEED`BOARD;@assert u({{bboards}}/FUN`PERMISSION`CAN,%q<web_board_key>,post,%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,u({{bboards}}/FUN`PERMISSION`WHY,%q<web_board_key>,post,%<viewer>)));think setq(out,u({{bboards}}/WEB`RESULT`GOTO,,/apps/boards/new?board=%q<web_board_path>))
+      # Saves the category locks form: each lock that changed, through +bbcategory/lock. A field that was not posted keeps
+      # its lock. Stops at the first lock that is no good, and says so on its field.
+      WEB`ACT`CATEGORYLOCKS: |-
+        @assert u({{bboards}}/FUN`PERMISSION`ISADMIN,%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,Only board admins may do that.));think setq(web_category,u({{bboards}}/WEB`LIST`CATEGORY,u({{bboards}}/WEB`REQUEST`FIELD,category,%<body>)));@assert strlen(%q<web_category>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,That category is gone.));think setqm(web_category_path,u({{bboards}}/WEB`ADDRESS`CATEGORY,%q<web_category>),
+        web_locks_saved,,
+        web_lock_failed,0);@dolist/inline read post comment moderate={@include/nobreak/args {{bboards}}/WEB`ACT`CATEGORYLOCK=kind,##};@assert not(%q<web_lock_failed>);think setqm(said,if(words(%q<web_locks_saved>),Category %q<web_category_path>: [itemize(%q<web_locks_saved>)] [if(eq(words(%q<web_locks_saved>),1),lock,locks)] saved.,Nothing changed.),
+        web_view_path,categories/[first(%q<web_category>,~)],
+        out,u({{bboards}}/WEB`RESULT`DONE,%<viewer>))
+      # Saves the %<kind> lock of category %q<web_category> when it differs. Adds to %q<web_locks_saved>, or sets %q<web_lock_failed>.
+      WEB`ACT`CATEGORYLOCK: |-
+        @assert cand(not(%q<web_lock_failed>),json_query(%<body>,exists,lock_%<kind>));think setq(web_lock,trim(u({{bboards}}/WEB`REQUEST`FIELD,lock_%<kind>,%<body>)));@assert comp(%q<web_lock>,get(last(%q<web_category>,~)/CAT`[first(%q<web_category>,~)]`BB%<kind>));@include/args {{bboards}}/WEB`COMMAND`RUN=word,category,switches,/lock,argument,%q<web_category_path>/%<kind>=%q<web_lock>;think setq(web_lock_failed,u({{bboards}}/WEB`RESULT`FAILED,lock_%<kind>));@assert not(%q<web_lock_failed>);think setq(web_locks_saved,trim(%q<web_locks_saved> %<kind>))
       # The viewer's unread count for the portal ({"count":n}): what the sidebar's What's new shows, beside the Boards
       # entry and on the browser tab.
       WEB`UNREAD: |-
@@ -2593,9 +2645,9 @@ objects:
       WEB`NAV: |-
         json(object,groups,if(strlen(%0),u({{bboards}}/WEB`JSON`ARRAY,u({{bboards}}/WEB`NAV`MAIN,%0)%r[u({{bboards}}/WEB`NAV`BOARDS,%0)]),json_array()))
       DATA`TEMPLATE`WEB`NAV`MAIN: |-
-        {"label":"","items":[null,null,null]}
+        {"label":"","items":null}
       WEB`NAV`MAIN: |-
-        setq(nav_new_count,ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`NAV`MAIN),/items/0,u({{bboards}}/WEB`NAV`LINK,What's new,/apps/boards/unread,mark_email_unread,%q<nav_new_count>),/items/1,u({{bboards}}/WEB`NAV`LINK,All boards,/apps/boards,forum,),/items/2,u({{bboards}}/WEB`NAV`LINK,New post,/apps/boards/new,add,))]
+        setq(nav_new_count,ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`NAV`MAIN),/items,u({{bboards}}/WEB`JSON`ARRAY,u({{bboards}}/WEB`NAV`LINK,What's new,/apps/boards/unread,mark_email_unread,%q<nav_new_count>)%r[u({{bboards}}/WEB`NAV`LINK,All boards,/apps/boards,forum,)]%r[u({{bboards}}/WEB`NAV`LINK,New post,/apps/boards/new,add,)][if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),%r[u({{bboards}}/WEB`NAV`LINK,Category locks,/apps/boards/categories,lock,)])]))]
       # The top-level boards viewer %0 follows, one group per category.
       WEB`NAV`BOARDS: |-
         setqm(nav_visible_boards,u({{bboards}}/FUN`STORE`VISIBLEBOARDS,{{store}},%0,0),
@@ -3037,6 +3089,8 @@ objects:
         For example, `+bblock 5/post=role^approved` lets only approved players post on board 5. An empty lock clears it: `+bblock 5/post=`.
 
         A category can have the same four locks, set with `+bbcategory/lock <name>/<read, post, comment or moderate>=<lock>`. `+bbcategory/lock Official/post=role^staff` sets who may post on every board in Official.
+
+        On the web portal, Category locks in the sidebar of the Boards page lists every category with its locks. Open one to change them.
 
         A board with no lock of a kind takes it from its category, and then from the board it is in and that board's category. A board that sets its own lock uses that one instead of the category's.
 

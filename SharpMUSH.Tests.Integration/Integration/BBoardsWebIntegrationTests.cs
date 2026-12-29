@@ -74,6 +74,75 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(refused.ToString()).Contains(reason);
 	}
 
+	/// <summary>
+	/// The portal follows a category's locks as the commands do, names the category on a board's page and in the
+	/// board list of a new post, and lets board admins, and nobody else, change those locks on a page of their own.
+	/// </summary>
+	[Test]
+	public async Task ThePortalShowsAndChangesACategorysLocks()
+	{
+		var admin = await Player("BbwCatA", "bboard-admin");
+		var mira = await Player("BbwCatM");
+		var board = await Board(admin, "BbwCat");
+		var category = TestIsolationHelpers.GenerateUniqueName("BbwHead");
+		await As(admin, $"+bbcategory/create {category}");
+		await As(admin, $"+bbcategory {board}={category}");
+		var (path, key) = await BoardRow(mira, board);
+
+		await Assert.That(Elements(await Http("GET", $"/boards/schema?at={path}", "", mira)).Select(e => Field(e, "value")))
+			.Contains(v => v.Contains($" / {category} / [{path} {board}](/apps/boards/{path})"));
+		var options = Elements(await Http("GET", "/boards/schema?at=new", "", mira)).Single(e => Field(e, "key") == "board").GetProperty("options");
+		await Assert.That(options.EnumerateArray().Select(o => Field(o, "label"))).Contains($"{path} {board} ({category})");
+
+		static string[] Links(JsonElement nav) => nav.GetProperty("groups").EnumerateArray()
+			.SelectMany(g => g.GetProperty("items").EnumerateArray()).Select(i => Field(i, "path")).ToArray();
+		await Assert.That(Links(await Http("GET", "/boards/nav", "", admin))).Contains("/apps/boards/categories");
+		await Assert.That(Links(await Http("GET", "/boards/nav", "", mira))).DoesNotContain("/apps/boards/categories");
+
+		JsonElement Row(JsonElement data) => Rows(data, "categories").Single(r => Field(r, "name") == category);
+		var row = Row(await Http("GET", "/boards/data?at=categories", "", admin));
+		await Assert.That(Field(row, "boards")).IsEqualTo("1");
+		await Assert.That(Field(row, "post")).IsEqualTo("(not set)");
+		var categoryKey = Field(row, "key");
+		var page = $"categories/{categoryKey}";
+		await Assert.That((await Http("GET", "/boards/data?at=categories", "", mira)).ToString()).DoesNotContain(category);
+		await Assert.That((await Http("GET", $"/boards/schema?at={page}", "", mira)).ToString())
+			.Contains("Only board admins can see this page.").And.DoesNotContain(category);
+		var refused = await Act(mira, new { op = "categorylocks", category = categoryKey, lock_post = "#true" });
+		await Assert.That(refused.ToString()).Contains("Only board admins may do that.");
+
+		var bad = await Act(admin, new { op = "categorylocks", category = categoryKey, lock_post = "role^^&" });
+		await Assert.That(bad.GetProperty("errors").GetProperty("lock_post").GetString()).Contains("didn't take");
+		var saved = await Act(admin, new
+		{
+			op = "categorylocks",
+			category = categoryKey,
+			lock_read = "",
+			lock_post = "role^approved",
+			lock_comment = "role^approved",
+			lock_moderate = ""
+		});
+		await Assert.That(saved.GetProperty("ok").GetBoolean()).IsTrue().Because(saved.ToString());
+		await Assert.That(saved.GetProperty("message").GetString()).IsEqualTo($"Category {category}: post and comment locks saved.");
+		var form = Elements(saved.GetProperty("schema"));
+		await Assert.That(Field(form.Single(e => Field(e, "key") == "lock_post"), "default")).IsEqualTo("ROLE^approved");
+		await Assert.That(form.Select(e => Field(e, "value"))).Contains($"- [{path} {board}](/apps/boards/{path})");
+		await Assert.That(await As(mira, $"+bbpost {board}/Nope=No.")).Contains("needs the approved role.");
+		await Assert.That(Elements(await Http("GET", $"/boards/schema?at={path}", "", mira)).Select(e => Field(e, "value")))
+			.Contains($"Permission denied. Posting on {path} {board} needs the approved role.");
+
+		var cleared = await Act(admin, new { op = "categorylocks", category = categoryKey, lock_post = "" });
+		await Assert.That(cleared.GetProperty("message").GetString()).IsEqualTo($"Category {category}: post lock saved.");
+		row = Row(await Http("GET", "/boards/data?at=categories", "", admin));
+		await Assert.That(Field(row, "post")).IsEqualTo("(not set)");
+		await Assert.That(Field(row, "comment")).IsEqualTo("ROLE^approved").Because("a lock that is not posted stays");
+
+		await Act(admin, new { op = "categorylocks", category = categoryKey, lock_read = "role^approved" });
+		await Assert.That(Rows(await Http("GET", "/boards/data?at=", "", mira), "boards").Select(r => Field(r, "name"))).DoesNotContain(board);
+		await Assert.That((await Act(mira, new { op = "post", board = key, title = "Nope", text = "No.", format = "md" })).GetProperty("ok").GetBoolean()).IsFalse();
+		await Assert.That((await Http("GET", $"/boards/schema?at={path}", "", mira)).ToString()).DoesNotContain(board);
+	}
+
 	[Test]
 	public async Task ThePortalPostsCommentsAndRepliesAndReadsThemBackAsConversations()
 	{

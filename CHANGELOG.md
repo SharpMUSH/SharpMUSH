@@ -28,7 +28,9 @@ Two version numbers matter:
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
   heading of their own.
 - A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
-  for its boards that set none. `+bbcategory/info` shows them.
+  for its boards that set none. `+bbcategory/info` shows them. In the portal, board admins set them
+  on the Category locks page.
+- In the portal, a board's page and the board list of a new post name the category a board is in.
 - `+bbread` starts a table for each category of boards, with the category's name at its head.
 - The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
 - Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
@@ -52,6 +54,8 @@ Two version numbers matter:
 
 - The portal's page for a new bulletin board post opens on games with dozens of boards. It ran into the limit on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
+- In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
+  lost when the error line went away and the button moved.
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
 - The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
   map. It used to stop on the way there when the map's pictures arrived.
