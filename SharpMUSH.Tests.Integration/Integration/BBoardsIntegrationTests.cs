@@ -447,8 +447,9 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(await As(mira, $"+bbpost {renamed}/Nope=No.")).DoesNotContain("Posted");
 		await Assert.That(await As(mira, $"+bbunlock {renamed}/PostLock")).DoesNotContain("cleared");
 		await Assert.That(await As(admin, $"+bbunlock {renamed}/PostLock")).Contains("post lock cleared");
-		await Post(mira, renamed, "Yes", "Allowed now.");
-		await Assert.That(await As(admin, $"+bblock {renamed}/AdminLock=#{mira.DbRef.Number}")).Contains("moderate lock set.");
+		await Assert.That(await As(mira, $"+bbposts {renamed}/Yes=Allowed now.")).Contains("Posted");
+		await Assert.That(await As(admin, $"+bbpins {renamed}")).DoesNotContain("There is no +bb");
+		await Assert.That(await As(admin, $"+bblocks {renamed}/AdminLock=#{mira.DbRef.Number}")).Contains("moderate lock set.");
 		await Assert.That(await As(admin, $"+bblock {renamed}=#true")).Contains("read lock set.");
 		await Assert.That(await As(admin, $"+bbunlock {renamed}")).Contains("read lock cleared");
 

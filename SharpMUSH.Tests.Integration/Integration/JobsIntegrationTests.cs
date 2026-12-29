@@ -403,7 +403,7 @@ public class JobsIntegrationTests
 		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains($"{player.Name} works the jobs in Building now.");
 		await Assert.That(string.Join("\n", Notifications.For(player.DbRef).Skip(before))).Contains("You work the jobs in Building now.");
 		await Assert.That(await God($"think hasrole(#{player.DbRef.Number},job-admin-building)")).IsEqualTo("1");
-		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains($"{player.Name} works Building already.");
+		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains($"{player.Name} holds the role job-admin-building already.");
 		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains($"{player.Name} no longer works the jobs in Building.");
 		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains("doesn't hold the role job-admin-building.");
 
@@ -415,6 +415,8 @@ public class JobsIntegrationTests
 		await God($"@role/unassign/account *{player.Name}=job-admin-building");
 		await Assert.That(await As(staff, $"+bucket/revoke Building={player.Name}")).Contains("doesn't hold the role job-admin-building.");
 
+		await As(staff, $"+bucket/lock Building/AdminLock==#{staff.DbRef.Number}");
+		await Assert.That(await As(staff, $"+bucket/grant Building={player.Name}")).Contains("but the work lock of Building still keeps them out.");
 		await Assert.That(await As(staff, "+bucket/lock Building/PostLock=#false")).Contains("Building file lock: #FALSE");
 		await Assert.That(await As(player, "+request Building/Shed=Please.")).Contains("Permission denied.");
 		await Assert.That(await As(staff, "+bucket/unlock Building/PostLock")).Contains("Building file lock:");

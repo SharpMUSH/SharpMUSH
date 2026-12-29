@@ -171,6 +171,27 @@ commands:
   - name: "+bbunlock"
     object: bboards
     attribute: CMD`BB
+  - name: "+bbs"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbposts"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbcomments"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bboption"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbcategories"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bblocks"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbpins"
+    object: bboards
+    attribute: CMD`BB
   - name: "+bbpin"
     object: bboards
     attribute: CMD`BB
@@ -426,6 +447,20 @@ objects:
         NEWGROUP
       DATA`ROUTE`CLEARGROUP: |-
         CLEARGROUP
+      DATA`ROUTE`S: |-
+        READ
+      DATA`ROUTE`POSTS: |-
+        POST
+      DATA`ROUTE`COMMENTS: |-
+        COMMENT
+      DATA`ROUTE`OPTION: |-
+        OPTIONS
+      DATA`ROUTE`CATEGORIES: |-
+        CATEGORY
+      DATA`ROUTE`LOCKS: |-
+        LOCK
+      DATA`ROUTE`PINS: |-
+        PIN
       DATA`ROUTE`CREATE: |-
         NEWGROUP
       DATA`ROUTE`DELETE: |-
@@ -530,16 +565,13 @@ objects:
         value: |-
           $(?is)^\+bb([a-z]*)(/\S*)?(?\: +(.*))?$:think setq(cmd_typed,1)[u({{bboards}}/FUN`COMMAND`PARSE,%1,%2,%3)];@assert strlen(%q<cmd_route>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no +bb[lcstr(%1)] command.[u({{bboards}}/FUN`HINT,COMMANDS)]);@include/nobreak {{bboards}}/INC`DO`FIRSTUSE;@include {{bboards}}/INC`CMD`%q<cmd_route>
         flags: [REGEXP]
-      # The routine of +bb%0, which may be typed with or without an s at its end (+bbpins, +bbs). Nothing when there is none.
-      FUN`COMMAND`ROUTE: |-
-        if(match(|s,%0,|),READ,firstof(get(%!/DATA`ROUTE`%0),if(strmatch(%0,*s),get(%!/DATA`ROUTE`[left(%0,dec(strlen(%0)))]),get(%!/DATA`ROUTE`%0s))))
       # %0 word, %1 switches, %2 argument, all raw. Sets %q<cmd_word> the word, %q<cmd_route>, %q<cmd_switch_list> every
       # switch but a page, %q<page_number> a last switch of digits (+bbread/2 5/3), %q<cmd_format_switch> md or mush when
       # a format switch was given, %q<cmd_switch> the first other switch, %q<cmd_argument>, %q<cmd_has_equals> (1 when there was an
       # =), %q<cmd_left_side> and %q<cmd_right_side> around the first =, and %q<viewer_objid> the actor's objid.
       FUN`COMMAND`PARSE: |-
         setqm(cmd_word,lcstr(%0),
-        cmd_route,u(%!/FUN`COMMAND`ROUTE,%q<cmd_word>),
+        cmd_route,if(strlen(%q<cmd_word>),get(%!/DATA`ROUTE`%q<cmd_word>),READ),
         cmd_switch_list,lcstr(trim(edit(%1,/,%b))),
         page_number,if(isint(last(%q<cmd_switch_list>)),last(%q<cmd_switch_list>)))[if(strlen(%q<page_number>),setq(cmd_switch_list,ldelete(%q<cmd_switch_list>,words(%q<cmd_switch_list>))))][setqm(cmd_format_switch,cond(member(%q<cmd_switch_list>,mush),mush,member(%q<cmd_switch_list>,md),md,member(%q<cmd_switch_list>,markdown),md,),
         cmd_switch,first(squish(iter(%q<cmd_switch_list>,if(member(md markdown mush,%i0),,%i0)))),
