@@ -2661,6 +2661,45 @@
   <data name="AttributeCommandDecompileWatchFormat" xml:space="preserve">
     <value>@attribute/watch {0}={1}</value>
   </data>
+  <data name="AttributeCommandObjidsSetFormat" xml:space="preserve">
+    <value>{0} stores object IDs only. Existing copies: {1}. Changed: {2}.</value>
+  </data>
+  <data name="AttributeCommandObjidsUnchangedFormat" xml:space="preserve">
+    <value>{0} already stores object IDs only.</value>
+  </data>
+  <data name="AttributeCommandObjidsRemovedFormat" xml:space="preserve">
+    <value>{0} no longer stores object IDs only. Its values stay as they are.</value>
+  </data>
+  <data name="AttributeCommandObjidsNoneFormat" xml:space="preserve">
+    <value>{0} does not store object IDs only.</value>
+  </data>
+  <data name="AttributeCommandObjidsConflictsFormat" xml:space="preserve">
+    <value>Nothing was changed. {1} of the existing copies of {0} hold a word that is not an object ID:</value>
+  </data>
+  <data name="AttributeCommandObjidsConflictFormat" xml:space="preserve">
+    <value>  {0}: {1}</value>
+  </data>
+  <data name="AttributeCommandObjidsMoreConflictsFormat" xml:space="preserve">
+    <value>  And {0} more.</value>
+  </data>
+  <data name="AttributeCommandObjidsHasEnumFormat" xml:space="preserve">
+    <value>{0} has an enum. Take it off with @attribute/enum {0}= before making it store object IDs only.</value>
+  </data>
+  <data name="AttributeCommandEnumOnObjidsFormat" xml:space="preserve">
+    <value>{0} stores object IDs only. Turn that off with @attribute/objids {0}=off before giving it an enum.</value>
+  </data>
+  <data name="AttributeCommandObjidsUsageFormat" xml:space="preserve">
+    <value>Use @attribute/objids {0} to store object IDs only, or @attribute/objids {0}=off to stop.</value>
+  </data>
+  <data name="AttributeCommandObjidsDescribe" xml:space="preserve">
+    <value>  Stores object IDs only.</value>
+  </data>
+  <data name="AttributeCommandDecompileObjidsFormat" xml:space="preserve">
+    <value>@attribute/objids {0}</value>
+  </data>
+  <data name="AttributeValueNotObjidFormat" xml:space="preserve">
+    <value>{0} stores object IDs only, and "{1}" is not one. Give dbrefs or objids separated by spaces, such as #12 #34.</value>
+  </data>
 
   <!-- @stats command -->
   <data name="LogWipeUnsupportedFormat" xml:space="preserve">

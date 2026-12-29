@@ -1847,7 +1847,7 @@ public partial class Commands : ICommandRestrictionApplier
 		=> flag.Name.Equals("branch", StringComparison.OrdinalIgnoreCase);
 
 	[SharpCommand(Name = "@ATTRIBUTE",
-		Switches = ["ACCESS", "DELETE", "RENAME", "RETROACTIVE", "LIMIT", "ENUM", "DECOMPILE", "INDEX", "WATCH", "LOCK", "READ", "WRITE"],
+		Switches = ["ACCESS", "DELETE", "RENAME", "RETROACTIVE", "LIMIT", "ENUM", "DECOMPILE", "INDEX", "WATCH", "OBJIDS", "LOCK", "READ", "WRITE"],
 		Behavior = CB.Default | CB.EqSplit, MinArgs = 0, MaxArgs = 2, ParameterNames = ["attribute", "options..."])]
 	public async ValueTask<Option<CallState>> Attribute(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -1888,6 +1888,7 @@ public partial class Commands : ICommandRestrictionApplier
 			"INDEX" => await IndexAttributeEntryAsync(executor, attrName, args.GetValueOrDefault("1")?.Message.ToPlainText() ?? string.Empty),
 			// No '=' at all takes the default pattern; an empty one turns watching off.
 			"WATCH" => await WatchAttributeEntryAsync(executor, attrName, args.GetValueOrDefault("1")?.Message.ToPlainText()),
+			"OBJIDS" => await SetAttributeObjidsAsync(executor, attrName, args.GetValueOrDefault("1")?.Message.ToPlainText().Trim() ?? string.Empty),
 			"LOCK" => await LockAttributeEntryAsync(executor, attrName, switches.Contains("WRITE") ? AttributeLockKind.Write
 				: switches.Contains("READ") ? AttributeLockKind.Read : null, args.GetValueOrDefault("1")?.Message.ToPlainText()),
 			// Penn's cmds.c tries /limit before /enum.
@@ -1918,7 +1919,7 @@ public partial class Commands : ICommandRestrictionApplier
 		=> await Mediator.Send(new GetAttributeEntryQuery(typed.Trim().TrimStart('@').ToUpperInvariant())) is not null;
 
 	/// <summary>The <c>@attribute</c> switches that change the table, in the order they are tried; each is Wizard.</summary>
-	private static readonly string[] AttributeActionSwitches = ["ACCESS", "DELETE", "RENAME", "INDEX", "WATCH", "LOCK", "LIMIT", "ENUM"];
+	private static readonly string[] AttributeActionSwitches = ["ACCESS", "DELETE", "RENAME", "INDEX", "WATCH", "OBJIDS", "LOCK", "LIMIT", "ENUM"];
 
 	/// <summary>
 	/// <c>@attribute/lock/read</c> and <c>/write &lt;attrib&gt;[=&lt;key&gt;]</c>: the key every copy of the attribute carries,
@@ -2034,6 +2035,11 @@ public partial class Commands : ICommandRestrictionApplier
 		if (entry.Watch is { } watch)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandDecompileWatchFormat), executor, entry.Name, watch);
+		}
+
+		if (entry.ObjidList)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandDecompileObjidsFormat), executor, entry.Name);
 		}
 
 		foreach (var (label, key) in new[] { ("read", entry.ReadLock), ("write", entry.WriteLock) })
@@ -2200,6 +2206,70 @@ public partial class Commands : ICommandRestrictionApplier
 		};
 	}
 
+	/// <summary>
+	/// <c>@attribute/objids &lt;attr&gt;</c>: every copy of the attribute stores the objids of objects that exist and nothing
+	/// else, and destroying an object takes its objid out of them (<see cref="IObjidListStore"/>). <c>=off</c> stops it.
+	/// The attribute must already be in the table, and have no enum.
+	/// </summary>
+	private async ValueTask<Option<CallState>> SetAttributeObjidsAsync(AnySharpObject executor, string target, string option)
+	{
+		var name = target.Trim().TrimStart('@').ToUpperInvariant();
+		if (await Mediator.Send(new GetAttributeEntryQuery(name)) is not SharpAttributeEntry entry)
+		{
+			return await ReportWatchGoneAsync(executor);
+		}
+
+		var off = option.Equals("off", StringComparison.OrdinalIgnoreCase);
+		if (option.Length > 0 && !off)
+		{
+			return await RefuseObjidsAsync(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsUsageFormat), entry.Name);
+		}
+
+		if (entry.ObjidList != off)
+		{
+			return await ReportWatchAsync(executor, off
+				? nameof(ErrorMessages.Notifications.AttributeCommandObjidsNoneFormat)
+				: nameof(ErrorMessages.Notifications.AttributeCommandObjidsUnchangedFormat), entry.Name);
+		}
+
+		if (!off && entry.Enum is { Length: > 0 })
+		{
+			return await RefuseObjidsAsync(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsHasEnumFormat), entry.Name);
+		}
+
+		return await Mediator.Send(new SetAttributeObjidsCommand(entry.Name, !off)) switch
+		{
+			ObjidListSet when off => await ReportWatchAsync(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsRemovedFormat), entry.Name),
+			ObjidListSet set => await ReportWatchAsync(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsSetFormat),
+				entry.Name, set.Copies, set.Changed),
+			ObjidListConflicts conflicts => await RefuseObjidConflictsAsync(executor, entry.Name, conflicts),
+			_ => await ReportWatchGoneAsync(executor)
+		};
+	}
+
+	private async ValueTask<Option<CallState>> RefuseObjidsAsync(AnySharpObject executor, string key, string name)
+	{
+		await NotifyService.NotifyLocalized(executor, key, executor, name);
+		return new CallState(ErrorMessages.Returns.InvalidArguments);
+	}
+
+	/// <summary>Names the copies that hold a word which is not an object ID, each with the word.</summary>
+	private async ValueTask<Option<CallState>> RefuseObjidConflictsAsync(AnySharpObject executor, string name, ObjidListConflicts conflicts)
+	{
+		await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsConflictsFormat), executor, name, conflicts.Total);
+		foreach (var copy in conflicts.Copies)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsConflictFormat), executor, $"#{copy.Holder.Number}", copy.Word);
+		}
+
+		if (conflicts.Total > conflicts.Copies.Count)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsMoreConflictsFormat), executor, conflicts.Total - conflicts.Copies.Count);
+		}
+
+		return new CallState(ErrorMessages.Returns.InvalidArguments);
+	}
+
 	private async ValueTask<Option<CallState>> ReportWatchAsync(AnySharpObject executor, string key, params object[] args)
 	{
 		await NotifyService.NotifyLocalized(executor, key, executor, args);
@@ -2304,6 +2374,12 @@ public partial class Commands : ICommandRestrictionApplier
 			return new CallState(ErrorMessages.Returns.NoNewNameSpecified);
 		}
 
+		if (await Mediator.Send(new GetAttributeEntryQuery(attrName.ToUpper())) is { ObjidList: true }
+			&& await Mediator.Send(new FindObjidListConflictsQuery(newName.ToUpper())) is { Total: > 0 } conflicts)
+		{
+			return await RefuseObjidConflictsAsync(executor, newName.ToUpperInvariant(), conflicts);
+		}
+
 		if (await Mediator.Send(new RenameAttributeEntryCommand(attrName.ToUpper(), newName.ToUpper())) == null)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandNotFoundInTableFormat), executor, attrName);
@@ -2362,6 +2438,11 @@ public partial class Commands : ICommandRestrictionApplier
 		if (attrEntry.Watch is { } watch)
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandWatchDescribeFormat), executor, watch);
+		}
+
+		if (attrEntry.ObjidList)
+		{
+			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandObjidsDescribe), executor);
 		}
 
 		// A key names roles and objects: only staff who may set it see it.
@@ -2450,6 +2531,11 @@ public partial class Commands : ICommandRestrictionApplier
 		{
 			await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.AttributeCommandNotInTableUseAccess), executor);
 			return new CallState(ErrorMessages.Returns.NotFound);
+		}
+
+		if (choices is not null && entry.ObjidList)
+		{
+			return await RefuseObjidsAsync(executor, nameof(ErrorMessages.Notifications.AttributeCommandEnumOnObjidsFormat), entry.Name);
 		}
 
 		var wasRestricted = !string.IsNullOrEmpty(entry.Limit) || entry.Enum is { Length: > 0 };

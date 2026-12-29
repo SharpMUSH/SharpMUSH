@@ -198,5 +198,32 @@ public static partial class ErrorMessages
 		public const string AttributeCommandWatchDescribeFormat = "  Watch: {0}";
 		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
 		public const string AttributeCommandDecompileWatchFormat = "@attribute/watch {0}={1}";
+
+		// @attribute/objids: an attribute that stores object IDs only.
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsSetFormat = "{0} stores object IDs only. Existing copies: {1}. Changed: {2}.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsUnchangedFormat = "{0} already stores object IDs only.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsRemovedFormat = "{0} no longer stores object IDs only. Its values stay as they are.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsNoneFormat = "{0} does not store object IDs only.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsConflictsFormat = "Nothing was changed. {1} of the existing copies of {0} hold a word that is not an object ID:";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsConflictFormat = "  {0}: {1}";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsMoreConflictsFormat = "  And {0} more.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsHasEnumFormat = "{0} has an enum. Take it off with @attribute/enum {0}= before making it store object IDs only.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandEnumOnObjidsFormat = "{0} stores object IDs only. Turn that off with @attribute/objids {0}=off before giving it an enum.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandObjidsUsageFormat = "Use @attribute/objids {0} to store object IDs only, or @attribute/objids {0}=off to stop.";
+		public const string AttributeCommandObjidsDescribe = "  Stores object IDs only.";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeCommandDecompileObjidsFormat = "@attribute/objids {0}";
+		[StringSyntax(StringSyntaxAttribute.CompositeFormat)]
+		public const string AttributeValueNotObjidFormat = "{0} stores object IDs only, and \"{1}\" is not one. Give dbrefs or objids separated by spaces, such as #12 #34.";
 	}
 }

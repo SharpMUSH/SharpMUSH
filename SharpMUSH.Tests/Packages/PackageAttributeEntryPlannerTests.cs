@@ -34,11 +34,65 @@ public class PackageAttributeEntryPlannerTests
 	{
 		Name = spec.Name, DefaultFlags = [.. spec.Flags], Limit = spec.Limit, Enum = spec.Enum?.ToArray(), EnumDelimiter = spec.EnumDelimiter,
 		Index = spec.Index is { } index ? new AttributeIndexDefinition(index, true, 0) : null,
-		Watch = spec.Watch
+		Watch = spec.Watch,
+		ObjidList = spec.Objids
 	};
 
 	private static PackageDeclarationChange ChangeOf(PackageDeclarationPlan plan, string name)
 		=> plan.Changes.Single(c => c.Kind == PackageDeclarationKind.Attribute && c.Name == name);
+
+	private static readonly PackageAttributeEntrySpec Friends = new("FRIENDS", []) { Objids = true };
+
+	private static PackageDeclarationLiveState LiveWithConflict(params SharpAttributeEntry[] table) => Live(table) with
+	{
+		ObjidConflicts = new Dictionary<string, ObjidListConflicts>
+		{
+			["FRIENDS"] = new([new ObjidListConflict(new DBRef(5, 100), "Bob")], 1)
+		}
+	};
+
+	[Test]
+	public async Task AnObjectIdEntryIsCreatedAndSaysSo()
+	{
+		var plan = PackageDeclarationPlanner.Plan(Declared(Friends), null, Live(), 5);
+
+		await Assert.That(plan.IsBlocked).IsFalse();
+		await Assert.That(ChangeOf(plan, "FRIENDS").Detail!).Contains("Stores object IDs only.");
+		await Assert.That(plan.AttributeEntryWrites.Single().Entry.Objids).IsTrue();
+	}
+
+	[Test]
+	public async Task CopiesThatHoldSomethingElseBlockAnObjectIdEntry()
+	{
+		var plan = PackageDeclarationPlanner.Plan(Declared(Friends), null, LiveWithConflict(), 5);
+
+		await Assert.That(plan.IsBlocked).IsTrue();
+		await Assert.That(ChangeOf(plan, "FRIENDS").Detail!).Contains("1 existing copy holds something else, such as \"Bob\" on #5.");
+	}
+
+	[Test]
+	public async Task TheGamesEntryMustStoreObjectIdsOnlyToo()
+	{
+		var theirs = Entry(Friends with { Objids = false });
+		await Assert.That(ChangeOf(PackageDeclarationPlanner.Plan(Declared(Friends), null, Live([theirs]), 5), "FRIENDS").Detail!)
+			.Contains("@attribute/objids FRIENDS");
+		await Assert.That(ChangeOf(PackageDeclarationPlanner.Plan(Declared(Friends), null, Live([Entry(Friends)]), 5), "FRIENDS").Action)
+			.IsEqualTo(PackageDeclarationAction.Existing);
+	}
+
+	[Test]
+	public async Task AnUpgradeCanStartStoringObjectIdsOnlyUnlessStaffGaveTheEntryAnEnum()
+	{
+		var before = Friends with { Objids = false };
+		var owned = Declared(before);
+
+		var plan = PackageDeclarationPlanner.Plan(Declared(Friends), owned, Live([Entry(before)]), 5);
+		await Assert.That(ChangeOf(plan, "FRIENDS").Detail!).Contains("It stores object IDs only from now on.");
+
+		var refused = PackageDeclarationPlanner.Plan(Declared(Friends), owned, Live([Entry(before with { Enum = ["a"] })]), 5);
+		await Assert.That(refused.IsBlocked).IsTrue();
+		await Assert.That(ChangeOf(refused, "FRIENDS").Detail!).Contains("has an enum");
+	}
 
 	[Test]
 	public async Task AFreshInstallCreatesAndOwnsTheEntry()

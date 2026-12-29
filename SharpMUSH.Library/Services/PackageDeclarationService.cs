@@ -150,7 +150,10 @@ public sealed class PackageDeclarationService(
 			await IndexCopiesAsync(declared.AttributeEntries, cancellationToken),
 			declared.WikiFactProperties.Count > 0 || owned?.WikiFactProperties.Count > 0
 				? (await mediator.Send(new GetWikiFactSchemaQuery(), cancellationToken)).Properties
-				: []);
+				: [])
+		{
+			ObjidConflicts = await ObjidConflictsAsync(declared.AttributeEntries, cancellationToken)
+		};
 		return PackageDeclarationPlanner.Plan(declared, owned, live, _clock.GetUtcNow().ToUnixTimeMilliseconds());
 	}
 
@@ -178,6 +181,7 @@ public sealed class PackageDeclarationService(
 			writes.Track($"attribute entry {entry.Name}", () => RestoreAttributeEntryAsync(entry.Name, previous));
 			await PutIndexAsync(entry.Name, previous?.Index?.Options, entry.Index, cancellationToken);
 			await PutWatchAsync(entry.Name, previous?.Watch, entry.Watch, cancellationToken);
+			await PutObjidsAsync(entry.Name, previous?.ObjidList ?? false, entry.Objids, cancellationToken);
 		}
 
 		foreach (var name in plan.AttributeEntryRemovals)
@@ -287,6 +291,21 @@ public sealed class PackageDeclarationService(
 		await mediator.Send(new CreateAttributeEntryCommand(previous.Name, previous.DefaultFlags, previous.Limit, previous.Enum, previous.EnumDelimiter));
 		await PutIndexAsync(previous.Name, now?.Index?.Options, previous.Index?.Options, CancellationToken.None);
 		await PutWatchAsync(previous.Name, now?.Watch, previous.Watch, CancellationToken.None);
+		await PutObjidsAsync(previous.Name, now?.ObjidList ?? false, previous.ObjidList, CancellationToken.None);
+	}
+
+	/// <summary>
+	/// Makes an entry store object IDs only (<c>@attribute/objids</c>), or stops it. A copy that got another word since the
+	/// plan was made fails the apply.
+	/// </summary>
+	private async Task PutObjidsAsync(string name, bool had, bool wanted, CancellationToken cancellationToken)
+	{
+		if (had != wanted
+			&& await mediator.Send(new SetAttributeObjidsCommand(name, wanted), cancellationToken) is ObjidListConflicts conflicts)
+		{
+			throw new InvalidOperationException(
+				$"{name} cannot store object IDs only: #{conflicts.Copies[0].Holder.Number} holds \"{conflicts.Copies[0].Word}\".");
+		}
 	}
 
 	/// <summary>Moves an entry's <c>@attribute/watch</c> pattern from <paramref name="had"/> to <paramref name="wanted"/>.</summary>
@@ -336,6 +355,18 @@ public sealed class PackageDeclarationService(
 		}
 
 		return counts;
+	}
+
+	private async Task<IReadOnlyDictionary<string, ObjidListConflicts>> ObjidConflictsAsync(
+		IReadOnlyList<PackageAttributeEntrySpec> entries, CancellationToken cancellationToken)
+	{
+		var conflicts = new Dictionary<string, ObjidListConflicts>(StringComparer.Ordinal);
+		foreach (var entry in entries.Where(entry => entry.Objids))
+		{
+			conflicts[entry.Name] = await mediator.Send(new FindObjidListConflictsQuery(entry.Name), cancellationToken);
+		}
+
+		return conflicts;
 	}
 
 	/// <summary>The flags, lowercase, of every copy of each named attribute on an object: one pass over the world, or none for no names.</summary>

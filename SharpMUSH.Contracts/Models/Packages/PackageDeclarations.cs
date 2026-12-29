@@ -168,12 +168,17 @@ public sealed record PackageAttributeEntrySpec(
 	AttributeIndexOptions? Index = null,
 	string? Watch = null)
 {
+	/// <summary>
+	/// Whether the attribute stores object IDs only, as <c>@attribute/objids</c> makes it (<c>objids:</c>, format 1.35).
+	/// </summary>
+	public bool Objids { get; init; }
+
 	/// <summary>Whether <paramref name="other"/> holds the same values, the lists compared by content.</summary>
 	public bool SameAs(PackageAttributeEntrySpec other)
 		=> Name == other.Name && Flags.SequenceEqual(other.Flags) && Limit == other.Limit
 			&& (Enum ?? []).SequenceEqual(other.Enum ?? []) && (Enum is null) == (other.Enum is null)
 			&& EnumDelimiter == other.EnumDelimiter && Retroactive == other.Retroactive && Index == other.Index
-			&& Watch == other.Watch;
+			&& Watch == other.Watch && Objids == other.Objids;
 }
 
 /// <summary>What happens to one declared item in a plan.</summary>

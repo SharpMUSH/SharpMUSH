@@ -308,7 +308,7 @@ public static class PackageManifestWriter
 		foreach (var entry in entries)
 		{
 			yaml.Append("  ").Append(Scalar(entry.Name)).Append(':');
-			if (entry.Flags.Count == 0 && entry.Limit is null && entry.Enum is null && !entry.Retroactive && entry.Index is null && entry.Watch is null)
+			if (entry.Flags.Count == 0 && entry.Limit is null && entry.Enum is null && !entry.Retroactive && entry.Index is null && entry.Watch is null && !entry.Objids)
 			{
 				yaml.AppendLine(" {}");
 				continue;
@@ -350,6 +350,11 @@ public static class PackageManifestWriter
 			{
 				// The default pattern reads back from true; any other is quoted, for its backticks and wildcards.
 				yaml.Append("    watch: ").AppendLine(watch == AttributeWatch.DefaultPattern(entry.Name) ? "true" : Quoted(watch));
+			}
+
+			if (entry.Objids)
+			{
+				yaml.AppendLine("    objids: true");
 			}
 		}
 	}

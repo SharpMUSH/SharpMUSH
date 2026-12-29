@@ -62,6 +62,9 @@ public sealed record AttributeEntryRecord
 
 	/// <summary>The write key every copy of this attribute carries (<c>@attribute/lock/write</c>), or null.</summary>
 	public string? WriteLock { get; init; }
+
+	/// <summary>Whether the attribute stores object IDs only (<c>@attribute/objids</c>).</summary>
+	public bool ObjidList { get; init; }
 }
 
 /// <summary>Mirrors <c>SharpMUSH.Library.Models.AttributeIndexDefinition</c>.</summary>

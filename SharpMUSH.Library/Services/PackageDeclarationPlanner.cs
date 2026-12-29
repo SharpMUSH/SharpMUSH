@@ -34,7 +34,13 @@ public sealed record PackageDeclarationLiveState(
 	IReadOnlySet<string>? AttributeFlags = null,
 	IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<string>>>? AttributeCopies = null,
 	IReadOnlyDictionary<string, long>? IndexCopies = null,
-	IReadOnlyList<PropertyDefinition>? WikiProperties = null);
+	IReadOnlyList<PropertyDefinition>? WikiProperties = null)
+{
+	/// <summary>
+	/// For each declared entry that stores object IDs only, the copies already on objects that hold something else.
+	/// </summary>
+	public IReadOnlyDictionary<string, ObjidListConflicts>? ObjidConflicts { get; init; }
+}
 
 /// <summary>An attribute entry an apply writes, and whether its default flags then go to every existing copy.</summary>
 public sealed record PackageAttributeEntryWrite(PackageAttributeEntrySpec Entry, bool Retroactive);

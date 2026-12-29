@@ -22,10 +22,15 @@ public static class AttributeValueRestriction
 	/// The limit regexp is caseless, as Penn compiles it with <c>PCRE2_CASELESS</c>, and one that does not
 	/// compile limits nothing, as in Penn. An enum match is caseless too: an exact choice wins, otherwise
 	/// the first choice <paramref name="value"/> begins. An empty value, or one holding the delimiter, names
-	/// no choice.
+	/// no choice. An attribute that stores object IDs only (<c>@attribute/objids</c>) refuses a value holding any word that
+	/// is not a dbref or an objid; the store turns the dbrefs into objids and leaves out objects that do not exist.
 	/// </remarks>
 	public static Result<string> Check(SharpAttributeEntry entry, string value)
 	{
+		if (entry.ObjidList && ObjidList.FirstOtherWord(value) is { } word)
+			return new Error<string>(string.Format(ErrorMessages.Notifications.AttributeValueNotObjidFormat, entry.Name,
+				word.Length > ShownWordLength ? word[..ShownWordLength] + "..." : word));
+
 		if (!string.IsNullOrEmpty(entry.Limit) && !MatchesLimit(entry.Limit, value))
 			return new Error<string>(ErrorMessages.Notifications.AttributeValueFailsLimit);
 
@@ -42,6 +47,9 @@ public static class AttributeValueRestriction
 			: new Error<string>(string.Format(ErrorMessages.Notifications.AttributeValueNotInEnumFormat,
 				entry.Name, string.Join(entry.EnumDelimiter, choices)));
 	}
+
+	/// <summary>How much of a refused word the message repeats.</summary>
+	private const int ShownWordLength = 40;
 
 	private static bool MatchesLimit(string limit, string value)
 	{
