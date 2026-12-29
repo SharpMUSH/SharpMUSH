@@ -150,6 +150,7 @@ public class ConnectionAnnounceService(
 			if (remainingConnections == 0)
 			{
 				await PublishOnlineChangedAsync(player, online: false);
+				await UngagChannelsAsync(player);
 			}
 
 			await QueueHookAsync(player, player, "ADISCONNECT", remainingConnections.ToString());
@@ -196,6 +197,23 @@ public class ConnectionAnnounceService(
 			// resolving the player's zone/master room) shouldn't skip whatever the caller runs
 			// after this, most concretely the room-contents refresh other players depend on.
 			logger.LogError(ex, "Error announcing disconnect for player {Player}", player.Object().DBRef);
+		}
+	}
+
+	/// <summary>
+	/// Ends every <c>@channel/gag</c> of a player whose last connection closed, as PennMUSH's
+	/// <c>chat_player_announce</c> does.
+	/// </summary>
+	private async ValueTask UngagChannelsAsync(AnySharpObject player)
+	{
+		var channels = await mediator.CreateStream(new GetOnChannelQuery(player)).ToArrayAsync();
+		foreach (var channel in channels)
+		{
+			var membership = await mediator.Send(new GetChannelMemberStatusQuery(channel, new DBRef(player.Object().DBRef.Number)));
+			if (membership is SharpChannelStatus { Gagged: true } status)
+			{
+				await mediator.Send(new UpdateChannelUserStatusCommand(channel, player, status with { Gagged = false }));
+			}
 		}
 	}
 
