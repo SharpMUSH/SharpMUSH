@@ -124,6 +124,15 @@ public class CensusIntegrationTests
 			await As(manager, "+config census/dimensions/theme/access=everyone");
 			await Assert.That(RowOf(await As(viewer, "+census"), "theme")).Contains("Theme");
 
+			// An attribute kept from players is counted for wizards, who may read it, and for nobody else.
+			var attribute = (await As(manager, "+config census/dimensions/theme/path")).Split().First(word => word.Contains("CENSUS_")).Trim('.', '\'');
+			await God($"@set #{cast[2].DbRef.Number}/{attribute}=mortal_dark");
+			await Assert.That(await As(viewer, $"+census theme={wars}")).DoesNotContain(cast[2].Name);
+			await God($"@set #{viewer.DbRef.Number}=WIZARD");
+			await Assert.That(await As(viewer, $"+census theme={wars}")).Contains(cast[2].Name);
+			await God($"@set #{viewer.DbRef.Number}=!WIZARD");
+			await God($"@set #{cast[2].DbRef.Number}/{attribute}=!mortal_dark");
+
 			// Filters alone list who matches, without case, with a column per dimension filtered by.
 			var screen = await As(viewer, $"+census theme={marvel}");
 			await Assert.That(RowOf(screen, cast[0].Name)).Contains(marvel);

@@ -153,7 +153,7 @@ Setup can give a game RhostMUSH's staff levels in place of `helper` and `moderat
 | 16 | architect | what builder allows, plus `control.all`, `protect.role`, `control.role.architect` |
 | 13 | guildmaster | what player allows, plus `players.view`, `queue.inspect` |
 
-RhostMUSH's royalty is the `wizard` role. As in RhostMUSH, each level controls what is held below it: an architect controls players and their things, a councilor architects too. Immortal, councilor and architect are guarded (see [roles guards]), which keeps each below the levels above it, and a wizard controls a councilor or an architect but not an immortal. The setup step removes the roles of the set not chosen, except any role someone holds.
+RhostMUSH's royalty is the `wizard` role. What a package gives wizards it also gives immortals; what it gives royalty, councilors; and what it gives builders, architects. As in RhostMUSH, each level controls what is held below it: an architect controls players and their things, a councilor architects too. Immortal, councilor and architect are guarded (see [roles guards]), which keeps each below the levels above it, and a wizard controls a councilor or an architect but not an immortal. The setup step removes the roles of the set not chosen, except any role someone holds.
 
 ## RhostMUSH's totems
 

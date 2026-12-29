@@ -132,6 +132,9 @@ Two version numbers matter:
 
 ### Changed
 
+- Wizards can run the packages staff could not without being given a role first: the staff commands of achievements,
+  bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
+  staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.admin`.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
   role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
 - The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
@@ -190,6 +193,11 @@ Two version numbers matter:
 
 ### Fixed
 
+- On a game with RhostMUSH's staff levels, immortals, councilors and architects have the permissions a package gives
+  wizards, royalty and builders. Before, an immortal could not work jobs, review applications or pose in a scene unless
+  each permission was given by hand. An immortal's staff level on the portal is Wizard.
+- Installing a package that gives a role a permission no longer clears the limits set on that role.
+- `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
 - `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
   after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.

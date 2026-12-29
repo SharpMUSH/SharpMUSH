@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.16.0
+version: 1.17.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -20,8 +20,8 @@ depends:
       path: examples/packages/http-handler/
       branch: main
 
-# Two permissions. Who may read, post, comment on or moderate one board is that board's lock, so a
-# moderator for one board is a role in its moderate lock, not a permission per board.
+# Two permissions. Wizards have the first, which covers the second. Who may read, post, comment on or moderate one
+# board is that board's lock, so a moderator for one board is a role in its moderate lock, not a permission per board.
 categories:
   roles:
     - name: BBoards
@@ -49,6 +49,8 @@ roles:
     priority: 11
     permissions:
       softcode.bboards.moderate: allow
+grants:
+  wizard: [softcode.bboards.admin]
 
 # Every character's BBOARD tree holds where they are reading, their draft and what they chose: only wizards write it, anyone reads it, and
 # it is never a command. A game that already has a BBOARD entry keeps its own.
@@ -3175,7 +3177,7 @@ objects:
       HELP`BBOARDS`ADMIN: |-
         ## Running the boards
 
-        These need the BBoard Admin role.
+        Wizards use these, and so does anyone with the BBoard Admin role.
 
         - `+bbnewgroup <name>`: make a board at the top. `+bbnewgroup <board>/<name>` makes one inside another. `+bbcreate` is the same command.
         - `+bbcleargroup <board>`: remove an empty board. `+bbcleargroup/confirm <board>`, or `+bbdelete <board>=<its name>`, removes it with its posts.

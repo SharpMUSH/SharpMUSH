@@ -24,6 +24,7 @@ public partial class PackageInstallService : IPackagePrivilegeService
 	{
 		var notes = new List<string>();
 		await ReconcileManagerAsync(notes, cancellationToken);
+		await ReconcileLevelGrantsAsync(notes, cancellationToken);
 		var stale = new List<(ManagedStructureRecord Record, PackageStructureBaseline Baseline, PackagePrivilege Privilege)>();
 		foreach (var package in await registry.GetInstalledPackagesAsync())
 		{
@@ -116,6 +117,40 @@ public partial class PackageInstallService : IPackagePrivilegeService
 		await using var writes = await OpenWritesAsync(cancellationToken);
 		if (await ReconcileAdminObjectsAsync(writes, "Package Manager", manager, set, known, notes, cancellationToken))
 		{
+			writes.Commit();
+		}
+	}
+
+	/// <summary>
+	/// Gives RhostMUSH's staff levels what installed packages granted the system roles behind them
+	/// (<see cref="BuiltInRoles.StaffRoleBehind"/>), for a level the game made after the package was installed. A grant
+	/// the package already made on a level, and the game has since cleared, stays cleared.
+	/// </summary>
+	private async Task ReconcileLevelGrantsAsync(List<string> notes, CancellationToken cancellationToken)
+	{
+		var levels = (await Roles.GetRolesAsync(cancellationToken))
+			.Select(role => (role.Slug, Behind: BuiltInRoles.StaffRoleBehind(role.Slug)))
+			.Where(level => level.Behind is not null)
+			.ToList();
+		foreach (var package in await registry.GetInstalledPackagesAsync())
+		{
+			if (package.Owned is not { } owned
+				|| !levels.Any(level => owned.RoleGrants.Any(grant => grant.Role == level.Behind
+					&& !owned.RoleGrants.Contains(grant with { Role = level.Slug }))))
+			{
+				continue;
+			}
+
+			// Only the grants, so nothing else the package declared is planned again.
+			var grants = PackageDeclarations.None with { Grants = owned.RoleGrants };
+			await using var writes = await OpenWritesAsync(cancellationToken);
+			if (await declarations.ApplyAsync(writes, package.Id, grants, grants, notes, cancellationToken) is not PackageDeclarations now
+				|| now.RoleGrants.Count == owned.RoleGrants.Count)
+			{
+				continue;
+			}
+
+			await writes.UpsertInstalledPackageAsync(package with { Owned = owned with { Grants = now.RoleGrants } });
 			writes.Commit();
 		}
 	}

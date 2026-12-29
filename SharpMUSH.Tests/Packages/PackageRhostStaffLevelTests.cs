@@ -3,6 +3,7 @@ using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -19,6 +20,7 @@ public class RhostStaffGameServerFactory : ServerWebAppFactory
 /// On a game with RhostMUSH's staff levels an admin package's objects are Immortals, and a Wizard may not change an
 /// Immortal. The Package Manager writes their locks, so it has to be one too.
 /// </summary>
+[NotInParallel(nameof(PackageRhostStaffLevelTests))]
 public class PackageRhostStaffLevelTests
 {
 	[ClassDataSource<RhostStaffGameServerFactory>(Shared = SharedType.PerClass)]
@@ -49,12 +51,70 @@ public class PackageRhostStaffLevelTests
 		(await installer.ApplyAsync(Manifest("1.1.0", "PERM^config.admin"), Request)).Expect<PackageApplyResult>();
 	}
 
+	/// <summary>
+	/// A package installed before the game had RhostMUSH's levels: what it granted wizards and royalty reaches immortals and
+	/// councilors when the levels are chosen, stays cleared where the game clears it, and goes with the package.
+	/// </summary>
+	[Test]
+	public async Task ALevelMadeAfterAPackageHasWhatThePackageGrantedTheRoleBehindIt()
+	{
+		const string permission = "rhostgrant.run";
+		var services = Factory.Services;
+		var roles = services.GetRequiredService<IRoleRegistryService>();
+		var installer = services.GetRequiredService<IPackageInstallService>();
+		var privileges = services.GetRequiredService<IPackagePrivilegeService>();
+		async Task<PermissionState> StateAsync(string slug) => await roles.GetRoleAsync(slug) is SharpRole role
+			? role.Permissions.GetValueOrDefault(permission, PermissionState.Inherit)
+			: PermissionState.Inherit;
+
+		foreach (var level in BuiltInRoles.RhostLevels) await roles.RemoveRoleAsync(level.Slug);
+		(await installer.ApplyAsync(Grants, Request)).Expect<PackageApplyResult>();
+		await Assert.That(await StateAsync(BuiltInRoles.WizardSlug)).IsEqualTo(PermissionState.Allow);
+
+		foreach (var level in BuiltInRoles.RhostLevels) await roles.UpsertRoleAsync(level);
+		await privileges.ReconcilePrivilegesAsync();
+		await Assert.That(await StateAsync(BuiltInRoles.ImmortalSlug)).IsEqualTo(PermissionState.Allow);
+		await Assert.That(await StateAsync(BuiltInRoles.CouncilorSlug)).IsEqualTo(PermissionState.Allow);
+		await Assert.That(await StateAsync(BuiltInRoles.ArchitectSlug)).IsEqualTo(PermissionState.Inherit);
+
+		var councilor = (await roles.GetRoleAsync(BuiltInRoles.CouncilorSlug)).Expect<SharpRole>();
+		councilor.Permissions.Remove(permission);
+		await roles.UpsertRoleAsync(councilor);
+		await privileges.ReconcilePrivilegesAsync();
+		await Assert.That(await StateAsync(BuiltInRoles.CouncilorSlug)).IsEqualTo(PermissionState.Inherit);
+
+		await installer.UninstallAsync("rhost-grant-probe");
+		await Assert.That(await StateAsync(BuiltInRoles.WizardSlug)).IsEqualTo(PermissionState.Inherit);
+		await Assert.That(await StateAsync(BuiltInRoles.ImmortalSlug)).IsEqualTo(PermissionState.Inherit);
+		await Assert.That((await roles.GetCustomPermissionsAsync()).Any(p => p.Scope == permission)).IsFalse();
+	}
+
 	private static readonly PackageApplyRequest Request = new(
 		new PackageApplySource("https://github.com/SharpMUSH/SharpMUSH-Packages", "rhost-staff-probe/", "commit-1", "main"),
 		new Dictionary<string, string>(), []);
 
-	private static PackageManifest Manifest(string version, string key) =>
-		new PackageManifestService().ParseManifest($"""
+	private static PackageManifest Grants => Parse("""
+			format: "1.25"
+			package: rhost-grant-probe
+			title: Grant probe
+			version: "1.0.0"
+			categories:
+			  permissions:
+			    - name: Grant probe
+			      description: A probe's permission.
+			permissions:
+			  - name: rhostgrant.run
+			    category: Grant probe
+			grants:
+			  wizard: [rhostgrant.run]
+			  royalty: [rhostgrant.run]
+			objects:
+			  - ref: core
+			    type: thing
+			    name: Grant Probe
+			""");
+
+	private static PackageManifest Manifest(string version, string key) => Parse($"""
 			format: "1.25"
 			package: rhost-staff-probe
 			title: Staff level probe
@@ -68,7 +128,10 @@ public class PackageRhostStaffLevelTests
 			      staff: "{key}"
 			    attributes:
 			      NOTE: "probe"
-			""") switch
+			""");
+
+	private static PackageManifest Parse(string yaml) =>
+		new PackageManifestService().ParseManifest(yaml) switch
 		{
 			ParsedPackageManifest parsed => parsed.Manifest,
 			PackageManifestFailure failure => throw new InvalidOperationException(string.Join("; ", failure.Issues))
