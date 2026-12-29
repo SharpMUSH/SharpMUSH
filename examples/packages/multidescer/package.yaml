@@ -1245,15 +1245,19 @@ objects:
         value: |-
           not(comp(u(%!/FUN`SLOT`PARAGRAPH,%0),%1))
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`SLOT`CHOICE: |-
+        {"kind":"field","key":"","label":"","type":"select","help":"","options":[]}
       # A select of the player's slots, keyed %0, labelled %1 with help %2, leaving out slot %3.
       WEB`SLOT`CHOICE:
         value: |-
-          json(object,kind,json(string,field),key,json(string,%0),label,json(string,%1),type,json(string,select),help,json(string,%2),options,u(%!/WEB`ARRAY,iter(remove(u(%!/FUN`SLOT`NAMES),%3),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SLOT`CHOICE),/key,%0,/label,%1,/help,%2,/options,u(%!/WEB`ARRAY,iter(remove(u(%!/FUN`SLOT`NAMES),%3),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r)))
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`SLOT`HIDESFIELD: |-
+        {"kind":"field","key":"slot_hides","label":"Hides","type":"multiselect","help":"While you wear a piece here, your pieces in these slots drop out of your description.","options":[]}
       # The slots slot %0 may hide: every other one.
       WEB`SLOT`HIDESFIELD:
         value: |-
-          json(object,kind,json(string,field),key,json(string,slot_hides),label,json(string,Hides),type,json(string,multiselect),help,json(string,While you wear a piece here%, your pieces in these slots drop out of your description.),options,u(%!/WEB`ARRAY,iter(remove(u(%!/FUN`SLOT`NAMES),%0),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SLOT`HIDESFIELD),/options,u(%!/WEB`ARRAY,iter(remove(u(%!/FUN`SLOT`NAMES),%0),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r)))
         flags: [funsyntax]
       WEB`DATA`MAIN:
         value: |-
@@ -1276,13 +1280,15 @@ objects:
           list_covered,u(%!/FUN`WORN`COVERED,u(%!/FUN`WORN)))[json(object,fields,json(object,pieces,u(%!/WEB`VALUE,u(%!/WEB`CHIPS,u(%!/FUN`ENTRY`PIECES,OUTFIT`%0),1)),noisy,u(%!/WEB`VALUE,json(boolean,false)),name,u(%!/WEB`VALUE,json(string,u(%!/FUN`ENTRY`NAME,OUTFIT`%0))),short,u(%!/WEB`VALUE,json(string,u(%!/FUN`SHORT`OF,OUTFIT`%0)))))]
         flags: [funsyntax]
 
+      DATA`TEMPLATE`WEB`GUIDE: |-
+        {"kind":"form","schema_version":1,"title":"How pieces and slots work","pages":[],"actions":{}}
       # ---- portal: the guide ------------------------------------------------------------
       # /apps/descs/guide, for anyone: four steps on pieces, slots, hiding and limits, and wearing and outfits. The
       # example pieces are those in DATA`WEB`GUIDE`EXAMPLE whose slots the game has, and the slots are the game's own,
       # so what it shows is what this game does.
       WEB`SCHEMA`GUIDE:
         value: |-
-          [u(%!/WEB`GUIDE`SETUP)][json(object,kind,json(string,form),schema_version,1,title,json(string,How pieces and slots work),pages,u(%!/WEB`ARRAY,u(%!/WEB`GUIDE`PIECES)%r[u(%!/WEB`GUIDE`SLOTS)]%r[u(%!/WEB`GUIDE`HIDING)]%r[u(%!/WEB`GUIDE`WEARING)]),actions,json(object))]
+          [u(%!/WEB`GUIDE`SETUP)][json_fill(v(DATA`TEMPLATE`WEB`GUIDE),/pages,u(%!/WEB`ARRAY,u(%!/WEB`GUIDE`PIECES)%r[u(%!/WEB`GUIDE`SLOTS)]%r[u(%!/WEB`GUIDE`HIDING)]%r[u(%!/WEB`GUIDE`WEARING)]))]
         flags: [funsyntax]
       WEB`DATA`GUIDE:
         value: |-
@@ -1338,9 +1344,11 @@ objects:
         value: |-
           json(object,key,json(string,%0),title,json(string,%1),order,%2,sections,u(%!/WEB`ARRAY,u(%!/WEB`SECTION,%3,1,%4)))
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`MD: |-
+        {"kind":"markdown","value":""}
       WEB`MD:
         value: |-
-          json(object,kind,json(string,markdown),value,json(string,%0))
+          json_fill(v(DATA`TEMPLATE`WEB`MD),/value,%0)
         flags: [funsyntax]
       WEB`GUIDE`PIECES:
         value: |-
@@ -1412,16 +1420,20 @@ objects:
       DATA`WEB`EL`GUIDEDONE: |-
         {"kind":"markdown","value":"[Go to your descriptions](/apps/descs)"}
 
+      DATA`TEMPLATE`WEB`DOCUMENT: |-
+        {"kind":"form","schema_version":1,"title":"","pages":[{"key":"main","title":"","order":1,"sections":[]}],"actions":{}}
       # ---- portal: pieces of a page ---------------------------------------------------------
       # A document: title %0, sections %1 (%r-separated).
       WEB`DOCUMENT:
         value: |-
-          json(object,kind,json(string,form),schema_version,1,title,json(string,%0),pages,json_array(json(object,key,json(string,main),title,json(string,%0),order,1,sections,u(%!/WEB`ARRAY,%1)),%r),actions,v(DATA`WEB`ACTIONS))
+          json_fill(v(DATA`TEMPLATE`WEB`DOCUMENT),/title,%0,/pages/0/title,%0,/pages/0/sections,u(%!/WEB`ARRAY,%1),/actions,v(DATA`WEB`ACTIONS))
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`SECTION: |-
+        {"name":"","order":0,"columns":1,"elements":[]}
       # A section: name %0, order %1, elements %2 (%r-separated), in %3 columns.
       WEB`SECTION:
         value: |-
-          json(object,name,json(string,%0),order,%1,columns,firstof(%3,1),elements,u(%!/WEB`ARRAY,%2))
+          json_fill(v(DATA`TEMPLATE`WEB`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,u(%!/WEB`ARRAY,%2))
         flags: [funsyntax]
       # The JSON values in %0, one per line, as an array.
       WEB`ARRAY:
@@ -1433,10 +1445,12 @@ objects:
         value: |-
           json(object,value,%0,visible,json(boolean,true))
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`PREVIEW: |-
+        {"kind":"markdown","format":"mstring","value":null}
       # Text %0 with its colour, as the terminal draws it, or %1 in grey when %0 is empty.
       WEB`PREVIEW:
         value: |-
-          json(object,kind,json(string,markdown),format,json(string,mstring),value,json(markupstring,if(strlen(%0),%0,tone(muted,%1))))
+          json_fill(v(DATA`TEMPLATE`WEB`PREVIEW),/value,json(markupstring,if(strlen(%0),%0,tone(muted,%1))))
         flags: [funsyntax]
       # Pieces %0 put together and evaluated as the player, as look would show them. objevals() evaluates what its
       # argument gives, so the register holding the code is evaluated as the player. objevals() runs as the caller
@@ -1445,16 +1459,20 @@ objects:
         value: |-
           if(controls(%!,%q<md_who>),[setq(page_code,u(%!/FUN`ASSEMBLE,%0))][objevals(%q<md_who>,%q<page_code>)],iter(%0,u(%!/FUN`PIECE`TEXT,%i0),%b,%r%r))
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`BUTTON: |-
+        {"kind":"button","label":"","action":"act","values":{"op":"","target":""},"color":"","variant":"","confirm":""}
       # A button for the page's piece or outfit (%q<page_target>): label %0, op %1, colour %2, %3 a question asked first.
       WEB`BUTTON:
         value: |-
-          json(object,kind,json(string,button),label,json(string,%0),action,json(string,act),values,json(object,op,json(string,%1),target,json(string,%q<page_target>)),color,json(string,firstof(%2,secondary)),variant,json(string,if(strmatch(%2,primary),filled,outlined)),confirm,json(string,%3))
+          json_fill(v(DATA`TEMPLATE`WEB`BUTTON),/label,%0,/values/op,%1,/values/target,%q<page_target>,/color,firstof(%2,secondary),/variant,if(strmatch(%2,primary),filled,outlined),/confirm,%3)
         flags: [funsyntax]
+      DATA`TEMPLATE`WEB`SLOT`FIELD: |-
+        {"kind":"field","key":"","label":"Slot","type":"select","help":"The part of you the piece is about. Worn pieces are joined in slot order, whole description first.","options":[]}
       # The slot select, keyed %0: whole first, then the game's slots in order, each with what it hides and how many
       # it holds.
       WEB`SLOT`FIELD:
         value: |-
-          json(object,kind,json(string,field),key,json(string,%0),label,json(string,Slot),type,json(string,select),help,json(string,The part of you the piece is about. Worn pieces are joined in slot order%, whole description first.),options,u(%!/WEB`ARRAY,iter(whole [remove(u(%!/FUN`SLOT`NAMES),whole)],json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`OPTION,%i0))),%b,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SLOT`FIELD),/key,%0,/options,u(%!/WEB`ARRAY,iter(whole [remove(u(%!/FUN`SLOT`NAMES),whole)],json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`OPTION,%i0))),%b,%r)))
         flags: [funsyntax]
       # %0 a slot: its name as the page shows it.
       WEB`SLOT`LABEL:
