@@ -69,6 +69,9 @@
 	color: var(--text-dim);
 	font-size: var(--text-sm);
 	line-height: 1.45;
+}
+
+.char-card-text.short {
 	display: -webkit-box;
 	overflow: hidden;
 	-webkit-box-orient: vertical;

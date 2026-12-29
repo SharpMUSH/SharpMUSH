@@ -11,6 +11,7 @@ using NSubstitute;
 using SharpMUSH.Client.Pages;
 using SharpMUSH.Client.Resources;
 using SharpMUSH.Client.Services;
+using SharpMUSH.Library.API;
 using SharpMUSH.Tests.BUnit.Resources;
 
 namespace SharpMUSH.Tests.BUnit.Pages;
@@ -18,6 +19,8 @@ namespace SharpMUSH.Tests.BUnit.Pages;
 /// <summary>A game of three characters with a theme view and a group view; each route can be made to fail.</summary>
 internal sealed class CharacterViewsHandler : HttpMessageHandler
 {
+	public List<string> Asked { get; } = [];
+
 	public Dictionary<string, string?> Answers { get; } = new()
 	{
 		["/http/characters"] = """[{"name":"Ann","objid":"#1:1","created":1},{"name":"Bea","objid":"#2:2","created":2},{"name":"Cal","objid":"#3:3","created":3}]""",
@@ -27,13 +30,16 @@ internal sealed class CharacterViewsHandler : HttpMessageHandler
 		["/http/characters/view?key=group"] = """[{"key":"navy","label":"The Navy","heading":"Orders","text":"Ships.","members":[["#2:2","Captain"],["#3:3","Crew"]]},{"key":"house","label":"The House","heading":"Houses","members":null}]""",
 	};
 
-	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-		Task.FromResult(Answers.GetValueOrDefault(request.RequestUri!.PathAndQuery) switch
+	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+	{
+		Asked.Add(request.RequestUri!.AbsolutePath);
+		return Task.FromResult(Answers.GetValueOrDefault(request.RequestUri.PathAndQuery) switch
 		{
 			{ } body => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") },
 			null when Answers.ContainsKey(request.RequestUri.PathAndQuery) => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
 			null => new HttpResponseMessage(HttpStatusCode.NotFound),
 		});
+	}
 }
 
 /// <summary>The Characters page with the views packages offer: cards, chosen cards, orders, and what it says when one fails.</summary>
@@ -121,6 +127,17 @@ public class CharactersPageTests : TrackingBunitContext
 		cut.WaitForState(() => cut.FindAll(".char-pill").Count == 1);
 		await Assert.That(Texts(cut, ".char-about")).IsEqualTo("Lamps, dusk to dawn.");
 		await Assert.That(cut.Find(".char-wiki").GetAttribute("href")).IsEqualTo("/wiki/main/orders#the-watch");
+	}
+
+	[TUnit.Core.Test]
+	public async Task ManyPagesAreAskedForInBatches()
+	{
+		var cards = Enumerable.Range(1, WikiOpeningsRequest.MaxPages + 1).Select(n => $$"""{"key":"g{{n}}","label":"G{{n}}","page":"P{{n}}","members":[["#1:1",""]]}""");
+		_game.Answers["/http/characters/view?key=group"] = $"[{string.Join(',', cards)}]";
+		_game.Answers["/api/wiki/openings"] = """{"P1":{"title":"P1","href":"/wiki/main/p1","opening":"One."}}""";
+		var cut = Open("/characters?by=group");
+		await Assert.That(cut.FindAll(".char-card-page").Count).IsEqualTo(1);
+		await Assert.That(_game.Asked.Count(path => path == "/api/wiki/openings")).IsEqualTo(2);
 	}
 
 	[TUnit.Core.Test]

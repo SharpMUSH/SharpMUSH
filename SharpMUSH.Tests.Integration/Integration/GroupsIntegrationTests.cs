@@ -339,6 +339,9 @@ public class GroupsIntegrationTests
 			await God($"@wiki/member {page}=#{leader.DbRef.Number}/lead");
 			await Assert.That(await As(leader, $"+group {group}")).Contains("Never leave a lamp dark.");
 			await Assert.That(await As(outsider, $"+group {group}")).Contains("No description.").And.DoesNotContain("Annals");
+			await God($"+group/add {group}={outsider.Name}");
+			await Assert.That(await As(outsider, $"+group/settings {group}")).DoesNotContain("Annals");
+			await Assert.That(await As(leader, $"+group/settings {group}")).Contains("Annals");
 
 			await Assert.That(await As(leader, $"+group/set {group}/wiki=")).Contains("wiki is not set now");
 		}
@@ -386,12 +389,34 @@ public class GroupsIntegrationTests
 			}
 			await As(leader, $"+group/set {group}/description=We keep every lamp.");
 
+			// Text kept on the group before its page is not lost to a refused clear.
+			await God($"&GROUP`{group.ToUpperInvariant()}`DESC [get({await GroupsObjectAsync()}/PM`REFS`STORE)]=Kept.");
+			await As(leader, $"+group/set {group}/description=");
+			await SetDescriptionsAsync("group");
+			await Assert.That(await As(newcomer, $"+group {group}")).Contains("Kept.");
+			await SetDescriptionsAsync("wiki");
+
 			// A hidden group's page is its members' alone, until the group is shown again.
 			await God($"+group/set {group}/hidden=yes");
 			await Assert.That(await As(newcomer, $"@wiki {group}")).DoesNotContain("every lamp");
 			await Assert.That(await As(leader, $"+group {group}")).Contains("We keep every lamp.");
 			await God($"+group/set {group}/hidden=no");
 			await Assert.That(await As(newcomer, $"@wiki {group}")).Contains("every lamp");
+
+			// Hiding a group, or making its page, lets nobody read the page once they are neither staff nor members.
+			var staff = await Player("GrpDStaff", "groups-admin");
+			await As(staff, $"+group/set {group}/hidden=yes");
+			await Assert.That(await As(staff, $"@wiki {group}")).DoesNotContain("every lamp");
+			await Assert.That(await As(leader, $"@wiki {group}")).Contains("every lamp");
+			var maker = await Player("GrpDMaker", "approved");
+			var secret = await Group(maker);
+			groups.Add(secret);
+			await God($"+group/set {secret}/hidden=yes");
+			await As(maker, $"+group/set {secret}/description=Tell nobody.");
+			await Assert.That(await As(newcomer, $"@wiki {secret}")).DoesNotContain("Tell nobody.");
+			await Assert.That(await As(maker, $"@wiki {secret}")).Contains("Tell nobody.");
+			await God($"@role/unassign *{maker.Name}=group-{secret}");
+			await Assert.That(await As(maker, $"@wiki {secret}")).DoesNotContain("Tell nobody.");
 
 			// Someone who can't make wiki pages has it kept on the group.
 			var second = await Group(newcomer);

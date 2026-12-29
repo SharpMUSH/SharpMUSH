@@ -301,7 +301,11 @@ public record ExistsRequest(string[] Refs);
 /// Asks for the opening paragraph of several pages in the language <paramref name="Lang"/>. Pages are named as wiki links
 /// name them: <c>Title</c>, <c>Namespace:Title</c>, and <c>#Heading</c> after either for one section.
 /// </summary>
-public record WikiOpeningsRequest(string[] Pages, string? Lang = null);
+public record WikiOpeningsRequest(string[] Pages, string? Lang = null)
+{
+	/// <summary>The most pages one request is answered for; the rest are left out.</summary>
+	public const int MaxPages = 200;
+}
 
 /// <summary>
 /// A page the reader may read, or the section of it that was asked for. <paramref name="Opening"/> is the plain text of its

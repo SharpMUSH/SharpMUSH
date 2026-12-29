@@ -51,12 +51,16 @@ public class CharacterViewsService(IHttpClientFactory httpClientFactory, ILogger
 		var pages = cards.Select(c => c.Page).OfType<string>().Where(p => p.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
 		if (pages.Length == 0) return cards;
 
-		var answer = await httpClientFactory.CreateClient("api").PostApiAsync<WikiOpeningsRequest, Dictionary<string, WikiOpeningDto>>(
-			"api/wiki/openings", new WikiOpeningsRequest(pages, CultureInfo.CurrentUICulture.Name), "empty response");
-		if (answer is not Dictionary<string, WikiOpeningDto> openings)
+		var client = httpClientFactory.CreateClient("api");
+		var openings = new Dictionary<string, WikiOpeningDto>(StringComparer.Ordinal);
+		foreach (var batch in pages.Chunk(WikiOpeningsRequest.MaxPages))
 		{
-			if (answer is ApiFailure failure) logger.LogWarning("Failed to read the cards' wiki pages. {Reason}", failure.Message);
-			return cards;
+			var answer = await client.PostApiAsync<WikiOpeningsRequest, Dictionary<string, WikiOpeningDto>>(
+				"api/wiki/openings", new WikiOpeningsRequest(batch, CultureInfo.CurrentUICulture.Name), "empty response");
+			if (answer is Dictionary<string, WikiOpeningDto> found)
+				foreach (var (page, opening) in found) openings[page] = opening;
+			else if (answer is ApiFailure failure)
+				logger.LogWarning("Failed to read the cards' wiki pages. {Reason}", failure.Message);
 		}
 		return cards.Select(c => c.Page is { } page && openings.TryGetValue(page, out var opening)
 			? c with { PageHref = opening.Href, Text = string.IsNullOrWhiteSpace(c.Text) ? opening.Opening : c.Text }

@@ -1726,7 +1726,8 @@ objects:
       # on the group. Says what went wrong in setting_error, and where it went in setting_place.
       INC`PAGE`DESCRIBE:
         value: |-
-          think setq(page_name,u(%!/FUN`GROUP`GET,%q<group_key>,WIKI)); @break not(strlen(%q<setting_value>))={&GROUP`%q<group_key>`DESC {{store}}; @if strlen(%q<page_name>)={think setq(setting_error,The description is on the wiki page '%q<page_name>'. Change it there%, or unlink the page: +group/set %q<group_key>/wiki=)}}; think setq(page_text,regeditall(stripansi(%q<setting_value>),v(DATA`PATTERN`LINEBREAK),%\%r)); @break strlen(%q<page_name>)={@include/nobreak %!/INC`PAGE`EDIT}; @break not(permission(%#,wiki.create))={&GROUP`%q<group_key>`DESC {{store}}=%q<setting_value>; think setq(setting_place,%bon the group%, because you can't make wiki pages)}; @include/nobreak %!/INC`PAGE`CREATE
+          think setqm(page_name,u(%!/FUN`GROUP`GET,%q<group_key>,WIKI),
+          page_label,if(strlen(u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)),the wiki page '%q<page_name>',a wiki page you can't read)); @break not(strlen(%q<setting_value>))={@if strlen(%q<page_name>)={think setq(setting_error,The description is on %q<page_label>. Change it there%, or unlink the page: +group/set %q<group_key>/wiki=)},{&GROUP`%q<group_key>`DESC {{store}}}}; think setq(page_text,regeditall(stripansi(%q<setting_value>),v(DATA`PATTERN`LINEBREAK),%\%r)); @break strlen(%q<page_name>)={@include/nobreak %!/INC`PAGE`EDIT}; @break not(permission(%#,wiki.create))={&GROUP`%q<group_key>`DESC {{store}}=%q<setting_value>; think setq(setting_place,%bon the group%, because you can't make wiki pages)}; @include/nobreak %!/INC`PAGE`CREATE
         flags: [cmdsyntax]
       # A new page, named after the group. Only those with the manage permission in the group edit it.
       INC`PAGE`CREATE:
@@ -1736,18 +1737,20 @@ objects:
       # The page the group has. One section of a page is changed on the wiki.
       INC`PAGE`EDIT:
         value: |-
-          @break strlen(after(%q<page_name>,#))={think setq(setting_error,The description is one section of the wiki page '[before(%q<page_name>,#)]'. Change it on the wiki.)}; @assert strmatch(wikiaccess(%q<page_name>,edit,%#),1)={think setq(setting_error,Permission denied. The description is on the wiki page '%q<page_name>'%, and you can't edit that page.)}; think setq(page_before,wiki(%q<page_name>,revision)); @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/edit [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),%q<page_before>)={think setq(setting_error,Nothing was saved. The page may say that already.)}; &GROUP`%q<group_key>`DESC {{store}}; think setq(setting_place,%bon the wiki page '%q<page_name>')
+          @break strlen(after(%q<page_name>,#))={think setq(setting_error,The description is one section%, %q<page_label>. Change it on the wiki.)}; @assert strmatch(wikiaccess(%q<page_name>,edit,%#),1)={think setq(setting_error,Permission denied. The description is on %q<page_label>%, and you can't edit that page.)}; think setq(page_before,wiki(%q<page_name>,revision)); @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/edit [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),%q<page_before>)={think setq(setting_error,Nothing was saved. The page may say that already.)}; &GROUP`%q<group_key>`DESC {{store}}; think setq(setting_place,%bon the wiki page '%q<page_name>')
         flags: [cmdsyntax]
       # %<command> a wiki command, already escaped, run as the player. God, who can't be forced and may do anything, has it run here.
       INC`PAGE`RUN:
         value: |-
           @force/inline if(controls(%!,%#),%#,%!)={%<command>}
         flags: [cmdsyntax]
-      # %<key> a group: a page made for it is private to the members while the group is hidden, and public again after.
+      # %<key> a group: a page made for it is private to the members while the group is hidden, and public again after. A
+      # private page always has one character as its lead: the owner of this package, so that nobody reads it for having
+      # made it or hidden the group.
       INC`PAGE`HIDE:
         value: |-
           think setqm(hide_page,u(%!/FUN`GROUP`GET,%<key>,OWNPAGE),
-          hide_now,u(%!/FUN`GROUP`ISHIDDEN,%<key>)); @assert cand(strlen(%q<hide_page>),neq(%q<hide_now>,t(u(%!/FUN`GROUP`GET,%<key>,PAGEHIDDEN)))); @break %q<hide_now>={@wiki/member/quiet %q<hide_page>=%:/lead; @wiki/member/quiet %q<hide_page>=role:group-%<key>/contributor; &GROUP`%<key>`PAGEHIDDEN {{store}}=1}; @wiki/public/quiet %q<hide_page>; &GROUP`%<key>`PAGEHIDDEN {{store}}
+          hide_now,u(%!/FUN`GROUP`ISHIDDEN,%<key>)); @assert cand(strlen(%q<hide_page>),neq(%q<hide_now>,t(u(%!/FUN`GROUP`GET,%<key>,PAGEHIDDEN)))); @break %q<hide_now>={@wiki/member/quiet %q<hide_page>=[objid(owner(%!))]/lead; @wiki/member/quiet %q<hide_page>=role:group-%<key>/contributor; @if not(strmatch(%:,objid(owner(%!))))={@wiki/member/quiet %q<hide_page>=%:}; &GROUP`%<key>`PAGEHIDDEN {{store}}=1}; @wiki/public/quiet %q<hide_page>; &GROUP`%<key>`PAGEHIDDEN {{store}}
         flags: [cmdsyntax]
       # +group/subgroup <group>=<name>: a group inside this one, led by whoever makes it when they are a member.
       INC`CMD`SUBGROUP:
@@ -2058,7 +2061,7 @@ objects:
       # %0 a group, %1 a setting: its value in words.
       FUN`DISPLAY`SETTING:
         value: |-
-          setq(show_value,u(%!/FUN`GROUP`GET,%0,v(DATA`SETTING`%1`LEAF)))[switch(v(DATA`SETTING`%1),name,u(%!/FUN`GROUP`NAME,%0),yesno,if(%q<show_value>,yes,no),rank,u(%!/FUN`RANK`START,%0) [u(%!/FUN`RANK`NAME,%0,u(%!/FUN`RANK`START,%0))],group,if(strlen(%q<show_value>),u(%!/FUN`GROUP`NAME,%q<show_value>)),%q<show_value>)]
+          setq(show_value,u(%!/FUN`GROUP`GET,%0,v(DATA`SETTING`%1`LEAF)))[switch(v(DATA`SETTING`%1),name,u(%!/FUN`GROUP`NAME,%0),yesno,if(%q<show_value>,yes,no),rank,u(%!/FUN`RANK`START,%0) [u(%!/FUN`RANK`NAME,%0,u(%!/FUN`RANK`START,%0))],group,if(strlen(%q<show_value>),u(%!/FUN`GROUP`NAME,%q<show_value>)),page,u(%!/FUN`GROUP`PAGE,%0,%#),%q<show_value>)]
         flags: [funsyntax]
       # %0 a player: the +group/mine screen.
       FUN`DISPLAY`MINE:

@@ -129,10 +129,13 @@ public class WikiListedPagesControllerTests
 		var (wiki, listed, _) = await SeedAsync();
 		var open = (await wiki.CreateAsync("The Navy", "![Flag](/flag.png)\n\n# The Navy\n\nShips, **sails** and [[the sea|Sea]].\n\nMore.\n\n## Ranks {#Ladder}\n\nFive of them.", "#1")).Expect<WikiPage>();
 		(await wiki.SetMetadataAsync(open.Id, [], published: true)).Expect<WikiPage>();
-		var request = new WikiOpeningsRequest(["The Navy", "The Navy#Ranks", "The Navy#Nothing", listed.Title, "No Such Page"]);
+		var numbered = (await wiki.CreateAsync("The Navy#Seven", "Seven ships.", "#1")).Expect<WikiPage>();
+		(await wiki.SetMetadataAsync(numbered.Id, [], published: true)).Expect<WikiPage>();
+		var request = new WikiOpeningsRequest(["The Navy", "The Navy#Seven", "The Navy#Ranks", "The Navy#Nothing", listed.Title, "No Such Page"]);
 
 		var answers = (IReadOnlyDictionary<string, WikiOpeningDto>)((OkObjectResult)await As(wiki, Outsider).Browse.Openings(request)).Value!;
-		await Assert.That(answers.Keys).IsEquivalentTo(["The Navy", "The Navy#Ranks"]);
+		await Assert.That(answers.Keys).IsEquivalentTo(["The Navy", "The Navy#Seven", "The Navy#Ranks"]);
+		await Assert.That(answers["The Navy#Seven"]).IsEqualTo(new WikiOpeningDto("The Navy#Seven", $"/wiki/main/{Uri.EscapeDataString(numbered.Slug)}", "Seven ships."));
 		await Assert.That(answers["The Navy"].Opening).IsEqualTo("Ships, sails and the sea.");
 		await Assert.That(answers["The Navy"].Href).IsEqualTo($"/wiki/main/{open.Slug}");
 		await Assert.That(answers["The Navy#Ranks"]).IsEqualTo(new WikiOpeningDto("Ranks", $"/wiki/main/{open.Slug}#Ladder", "Five of them."));

@@ -324,13 +324,18 @@ public class WikiBrowseController(
 	[AllowAnonymous]
 	public async Task<IActionResult> Openings([FromBody] WikiOpeningsRequest request)
 	{
-		const int maxPages = 200;
 		var includeDrafts = await IncludeDraftsAsync();
 		var openings = new Dictionary<string, WikiOpeningDto>(StringComparer.Ordinal);
-		foreach (var name in (request.Pages ?? []).OfType<string>().Distinct(StringComparer.Ordinal).Take(maxPages))
+		foreach (var name in (request.Pages ?? []).OfType<string>().Distinct(StringComparer.Ordinal).Take(WikiOpeningsRequest.MaxPages))
 		{
 			var (target, heading) = WikiHelpers.SplitHeading(name);
 			var (ns, slug) = WikiHelpers.ResolveTitle(target);
+			// A page whose own title holds a # is that page before it is a section of another.
+			if (heading is not null)
+			{
+				var (wholeNs, wholeSlug) = WikiHelpers.ResolveTitle(name);
+				if (await Wiki.GetBySlugAsync(wholeSlug, wholeNs) is WikiPage) (ns, slug, heading) = (wholeNs, wholeSlug, null);
+			}
 			if (await Wiki.GetBySlugAsync(slug, ns) is not WikiPage page || !await CanSeeAsync(page)) continue;
 
 			var localized = await Localization.LocalizeAsync(page, request.Lang, includeDrafts);
