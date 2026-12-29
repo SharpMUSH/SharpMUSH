@@ -143,7 +143,7 @@ Two version numbers matter:
 
 - Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
   bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
-  staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.admin`.
+  staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.manage`.
 - `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
   everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
