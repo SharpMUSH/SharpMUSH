@@ -75,6 +75,7 @@ public static class AttributeEntrySeed
 		("FORWARDLIST", ["no_command","no_inherit","prefixmatch"]),
 		("GIVE", ["no_command","prefixmatch"]),
 		("HAVEN", ["no_command","prefixmatch"]),
+		("HEARFORMAT", ["no_command","prefixmatch"]),
 		// A room's own time of day, HH:MM (timeofday()). Visual, so anyone may read a room's.
 		("ICTIME", ["no_command","visual"]),
 		("IDESCFORMAT", ["no_command","prefixmatch"]),
