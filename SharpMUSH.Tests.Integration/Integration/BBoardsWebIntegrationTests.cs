@@ -186,6 +186,8 @@ public partial class BBoardsIntegrationTests
 
 		var category = TestIsolationHelpers.GenerateUniqueName("BbwCost");
 		await As(admin, $"+bbcategory/create {category}");
+		// With no board the viewer may post on, the new-post page is a refusal instead of the form.
+		await Board(admin, "BbwCost");
 		var before = await Calls();
 		const int added = 6;
 		for (var i = 0; i < added; i++)
