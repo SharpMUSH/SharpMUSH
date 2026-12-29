@@ -183,6 +183,19 @@ objects:
       DATA`CONFIG`LEADER-CHANNELS`EXAMPLE: |-
         yes
 
+      DATA`CONFIG`SHOW-SECOND: |-
+        0
+      DATA`CONFIG`SHOW-SECOND`TYPE: |-
+        boolean
+      DATA`CONFIG`SHOW-SECOND`DEFAULT: |-
+        0
+      DATA`CONFIG`SHOW-SECOND`LABEL: |-
+        Show who is second
+      DATA`CONFIG`SHOW-SECOND`DESCRIPTION: |-
+        Whether the lists of groups and subgroups have a column with who is at rank 2.
+      DATA`CONFIG`SHOW-SECOND`EXAMPLE: |-
+        yes
+
       DATA`CONFIG`CATEGORIES`TYPE: |-
         list
       DATA`CONFIG`CATEGORIES`DELIMITER: |-
@@ -1634,14 +1647,14 @@ objects:
         flags: [funsyntax]
       # %0 a heading, %1 groups in listing order, %2 the viewer: the heading over a tree of the groups. Every line is a
       # row of its own with the same widths on the right, and the name takes the width that is left, so the columns line
-      # up however deep a group is. A narrow screen leaves out the second column of names. Staff see a
+      # up however deep a group is. Who is second shows if +config groups/show-second is on and the screen is wide enough. Staff see a
       # group's key as well when its name no longer gives it.
       FUN`DISPLAY`TREE:
         value: |-
           setqm(tree_groups,%1,
           tree_staff,permission(%2,softcode.groups.admin),
-          tree_wide,gte(width(%2),60),
-          tree_people,if(%q<tree_wide>,max(10,min(18,div(width(%2),6))),10))[u(%!/FUN`DISPLAY`TREEROW,tone(strong,%0),tone(muted,Leader),tone(muted,Second),tone(muted,Online))]%r[ltree(,iter(squish(iter(%1,if(not(member(%1,u(%!/FUN`GROUP`GET,%i0,PARENT))),%i0))),graph_fold(%!/FUN`DISPLAY`TREELINKS,%i0,%!/FUN`DISPLAY`TREENODE,,,,%*<^>,%2),,%*<^>),%*<^>)]
+          tree_second,cand(v(DATA`CONFIG`SHOW-SECOND),gte(width(%2),60)),
+          tree_people,if(gte(width(%2),60),max(10,min(18,div(width(%2),6))),10))[u(%!/FUN`DISPLAY`TREEROW,tone(strong,%0),tone(muted,Leader),tone(muted,Second),tone(muted,Online))]%r[ltree(,iter(squish(iter(%1,if(not(member(%1,u(%!/FUN`GROUP`GET,%i0,PARENT))),%i0))),graph_fold(%!/FUN`DISPLAY`TREELINKS,%i0,%!/FUN`DISPLAY`TREENODE,,,,%*<^>,%2),,%*<^>),%*<^>)]
         flags: [funsyntax]
       # %0 a group: those of tree_groups directly in it.
       FUN`DISPLAY`TREELINKS:
@@ -1662,7 +1675,7 @@ objects:
       # One line: %0 the name, %1 the leaders, %2 the seconds, %3 how many are online.
       FUN`DISPLAY`TREEROW:
         value: |-
-          setq(tree_cells,item(%0,auto,10,1)%*<^>[item(%1,%q<tree_people>)][if(%q<tree_wide>,%*<^>[item(%2,%q<tree_people>)])]%*<^>[item(%3,>7)])[lflex(,%q<tree_cells>,%*<^>)]
+          setq(tree_cells,item(%0,auto,10,1)%*<^>[item(%1,%q<tree_people>)][if(%q<tree_second>,%*<^>[item(%2,%q<tree_people>)])]%*<^>[item(%3,>7)])[lflex(,%q<tree_cells>,%*<^>)]
         flags: [funsyntax]
       # %0 a group, %1 the viewer: the marks after its name: the viewer's rank in it, or that they are one of its
       # heads, that it takes applications, and that it is hidden.
@@ -1822,7 +1835,7 @@ objects:
       HELP`GROUPS: |-
         A **group** is a guild, faction, crew, club or any other body of characters. Its members hold **ranks**, each rank has **powers**, such as inviting players, and a group may have chat channels only its members can join. A group inside another is a **subgroup**.
 
-        - `+group` lists the groups by category, with subgroups under the group they are in. It shows who leads each one, who is second, and how many members are online out of all of them. Your own rank follows a group you are in, and `open` one that takes applications.
+        - `+group` lists the groups by category, with subgroups under the group they are in. It shows who leads each one, and how many members are online out of all of them. Your own rank follows a group you are in, and `open` one that takes applications.
         - `+group <group>` shows one: what it is, its members and your rank in it.
         - `+group/members \[<group>\]` lists its members with their titles.
         - `+group/mine` lists your groups, your invitations and your applications.
@@ -2033,6 +2046,7 @@ objects:
         - `player-groups`: how many groups one player may start with `+group/create`. 0 by default, so only staff start groups. A player can delete a group they started while they are at rank 1 in it.
         - `max-subgroups`: how many subgroups one group may have. 10.
         - `leader-channels`: `yes` lets members with the `manage` power make channels for their group. `no` by default.
+        - `show-second`: `yes` adds a column to the lists of groups and subgroups with who is at rank 2. `no` by default. Screens narrower than 60 characters leave it out.
         - `categories`: the categories a group can be given, with `|` between them, in the order `+group` lists them. Empty by default: a group then takes any category, and they are listed alphabetically.
 
         ## Example

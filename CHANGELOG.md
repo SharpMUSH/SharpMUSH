@@ -33,6 +33,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start

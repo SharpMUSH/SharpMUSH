@@ -1279,7 +1279,7 @@ objects:
         setqm(board_store_list,u(%!/FUN`STORE`BOARDS,%0),
         board_table_count,words(%3),
         board_table_new_total,0,
-        board_table_parts,if(words(get(%0/CATS)),unique(iter(%3,u(%!/FUN`STORE`CATEGORYOF,%0,%i0))),all))[iter(%q<board_table_parts>,u(%!/FUN`DISPLAY`BOARDTABLE`PART,%0,%1,%2,%3,%i0),,%r%r)]
+        board_table_parts,if(words(get(%0/CATS)),unique(iter(%3,u(%!/FUN`STORE`CATEGORYOF,%0,%i0))),all))[iter(%q<board_table_parts>,u(%!/FUN`DISPLAY`BOARDTABLE`PART,%0,%1,%2,%3,%i0),,%r)]
       # The boards of category %4, or all of them when %4 is all, as a table: %0 to %3 as above.
       FUN`DISPLAY`BOARDTABLE`PART: |-
         setqm(table_column_1,#,

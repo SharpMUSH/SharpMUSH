@@ -354,6 +354,36 @@ public class GroupsIntegrationTests
 		return "(not listed)";
 	}
 
+	[Test]
+	public async Task WhoIsSecondIsAColumnOnlyWhenTheSettingIsOn()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			groups.Add(await Group(leader));
+
+			await Assert.That(await As(leader, "+group")).Contains("Leader").And.DoesNotContain("Second");
+
+			await SetShowSecondAsync("1");
+			await Assert.That(await As(leader, "+group")).Contains("Leader").And.Contains("Second");
+			await SetShowSecondAsync("0");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	/// <summary>Sets what <c>+config groups/show-second</c> does, without the config package.</summary>
+	private async Task SetShowSecondAsync(string value)
+	{
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("groups");
+		await God($"&DATA`CONFIG`SHOW-SECOND {objects.Single(o => o.Ref == "groups").Objid}={value}");
+	}
+
 	/// <summary>Deletes the groups made here, subgroups first: their roles and permissions are the game's, so an
 	/// uninstall leaves them.</summary>
 	private async Task DeleteAsync(IEnumerable<string> groups)
