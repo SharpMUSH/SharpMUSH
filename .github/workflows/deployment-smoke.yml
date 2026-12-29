@@ -64,7 +64,7 @@ jobs:
           set -euo pipefail
           docker network create arm64
           docker volume create arm64-render
-          docker run -d --name nats --network arm64 nats:2.10-alpine -js
+          docker run -d --name nats --network arm64 nats:2.14-alpine -js
           docker run -d --name renderer -v arm64-render:/run/sharpmush arm64/renderer
           docker run -d --name server --network arm64 -p 8080:8080 \
             -e NATS_URL=nats://nats:4222 -e ASPNETCORE_URLS=http://+:8080 arm64/server

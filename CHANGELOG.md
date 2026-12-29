@@ -99,6 +99,9 @@ Two version numbers matter:
   `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a bucket's locks
   (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and `+bucket/revoke` give and take a bucket's role,
   `+bucket/describe` sets its description, `+bucket/unlock` clears a lock, and `+job/due` reads `8d 5h`.
+- `+jobs`, `+job` and `+buckets` can be clicked in clients that draw links. A job's number reads it, a bucket's name lists
+  its jobs, and a job's title has a menu: staff find Claim, Watch, Put on hold, Reopen and the like there, whichever the
+  job can take at that moment. Staff tick a checklist step by clicking its box.
 - `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes the
   name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
 - Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
@@ -170,6 +173,8 @@ Two version numbers matter:
   wrote as "house rules" is "house/rules". `+help/rename house/rules=house rules` changes it.
 - `/wiki/<namespace>/<category>/<page>`, an old address of a wiki page, no longer leads to it. It is the address of a
   subpage.
+- `+job/create <bucket>/<title>=<text>` files a job for anyone who may file in that bucket, as `+request` does. Before, only
+  staff who work the bucket could. `+job/new` with a bucket, title and text does the same (`jobs` 1.25.0).
 - Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
   line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
   links, which lines held before, stop working after a day; lines already in recall keep those.
@@ -238,6 +243,10 @@ Two version numbers matter:
 
 - `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
   whose middle level has no topic of its own.
+- The game takes input again by itself after its machine loses power or is stopped without a shutdown. NATS could come
+  back having lost its place, and then nobody could connect or send a command although the website worked. The shipped
+  setups now run NATS 2.14 and save its state to the disk every second. An existing game gets both when it takes the new
+  Compose file and `nats.conf` and recreates its `nats` container.
 - On a game with many jobs, the Jobs package goes on checking for overdue jobs and removing old closed ones after a restart.
   The first check could run out of processor time, and then no other followed.
 - A linked picture in a line sent to Discord, such as one repeated from another Discord channel, goes out as its address.

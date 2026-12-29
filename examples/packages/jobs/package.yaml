@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.24.4
+version: 1.26.1
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -548,7 +548,7 @@ objects:
       # a number and lists otherwise, and so do the switches that list; /all with a number reads a job with its log, and /audit without one
       # lists the approvals waiting to be checked. /bucket moves a job when given one and lists a bucket otherwise.
       FUN`COMMAND`ROUTE: |-
-        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(member(all list pending old finished,%0),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
+        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(member(all list pending old finished,%0),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,new),%q<cmd_has_equals>),create,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
       # The INC`BUCKET` routine that +bucket/%0 runs.
       FUN`BUCKET`ROUTE: |-
         switch(%0,,if(strlen(%q<cmd_argument>),info,list),option,set,options,set,unlock,lock,%0)
@@ -833,9 +833,11 @@ objects:
       # The first scene step of job %0 that is not done, or nothing.
       FUN`STEP`SCENE`OPEN: |-
         first(squish(iter(u({{jobs}}/FUN`STEP`LIST,%0),if(cand(u({{jobs}}/FUN`STEP`ISSCENE,%0,%i0),not(get(%0/JOB`CHECK`%i0`DONE))),%i0))))
-      # Job %0's checklist for %1, a step a line: [x] done, with who did it and when, or [ ] to do.
+      # Job %0's checklist for %1, a step a line: [x] done, with who did it and when, or [ ] to do. %2 is 1
+      # for someone who may tick them: the box is then a link that ticks its step, or unticks it.
       FUN`CHECKLIST`SHOW: |-
-        iter(u({{jobs}}/FUN`STEP`LIST,%0),%i0. [if(setr(step_done_at,get(%0/JOB`CHECK`%i0`DONE)),chr(91)x[chr(93)],chr(91)%b[chr(93)])] [u({{jobs}}/FUN`STEP`TEXT,%0,%i0)][if(%q<step_done_at>,%b[chr(183)] [u({{jobs}}/FUN`PERSON`NAME,get(%0/JOB`CHECK`%i0`BY),%0,%1)]\, [u({{jobs}}/FUN`TIME`DATE,%q<step_done_at>)][if(strlen(get(%0/JOB`CHECK`%i0`SCENE)),%b[chr(183)] scene [get(%0/JOB`CHECK`%i0`SCENE)])],if(u({{jobs}}/FUN`STEP`ISSCENE,%0,%i0),%b[chr(183)] +job/scene [get(%0/JOB`NUM)]=<scene>))],%b,%r)
+        iter(u({{jobs}}/FUN`STEP`LIST,%0),%i0. [setqm(step_done_at,get(%0/JOB`CHECK`%i0`DONE),
+        step_box,chr(91)[if(%q<step_done_at>,x,%b)][chr(93)])][if(%2,cmdlink(%q<step_box>,+job/[if(%q<step_done_at>,uncheck,check)] [get(%0/JOB`NUM)]=%i0),%q<step_box>)] [u({{jobs}}/FUN`STEP`TEXT,%0,%i0)][if(%q<step_done_at>,%b[chr(183)] [u({{jobs}}/FUN`PERSON`NAME,get(%0/JOB`CHECK`%i0`BY),%0,%1)]\, [u({{jobs}}/FUN`TIME`DATE,%q<step_done_at>)][if(strlen(get(%0/JOB`CHECK`%i0`SCENE)),%b[chr(183)] scene [get(%0/JOB`CHECK`%i0`SCENE)])],if(u({{jobs}}/FUN`STEP`ISSCENE,%0,%i0),%b[chr(183)] +job/scene [get(%0/JOB`NUM)]=<scene>))],%b,%r)
       # A bucket's checklist (%0, as stored) as one line, for +bucket.
       FUN`CHECKLIST`LINE: |-
         if(strlen(%0),itemize(iter(%0,if(strmatch(trim(%i0),scene:*),trim(after(%i0,:)) [chr(40)]a scene log[chr(41)],trim(%i0)),|,|),|),None)
@@ -856,7 +858,7 @@ objects:
       FUN`FIELD`KEYS: |-
         squish(iter(get({{jobs}}/DATA`FIELDS`[if(%2,STAFF,PLAYER)]),if(strlen(u({{jobs}}/FUN`FIELD`%i0,%0,%1,%2)),%i0)))
       FUN`FIELD`BUCKET: |-
-        name(get(%0/JOB`BUCKET))
+        u({{jobs}}/FUN`LINK`BUCKET,get(%0/JOB`BUCKET),%1)
       FUN`FIELD`STATUS: |-
         u({{jobs}}/FUN`STATE`TEXT,%0,%2)[if(cand(%2,u({{jobs}}/FUN`IS`OVERDUE,%0)),%b[tone(error,Overdue)])]
       # The line staff set with +job/status for the player to read.
@@ -949,11 +951,35 @@ objects:
         get(%0/JOB`NUM)
       DATA`TEMPLATE`DISPLAY`JOBS: |-
         {"rule":"","delim":"","nowrap":"","min":"","priority":"","grow":""}
-      # Jobs %0 for person %1, a column at a time. A * before the number marks something unread. Cells are
+      # ---- clicking ---------------------------------------------------------------
+      # Everything a click runs is a whole command, that the reader may use on what the line shows. What
+      # needs words of theirs (a reply, a reason for closing) is not offered. The first choice of a menu
+      # only reads, since some clients run it on a plain click.
+      # Command %0 as a link that runs it.
+      FUN`LINK: |-
+        cmdlink(%0,%0)
+      # %0 as the menu of job %1 for person %2: read it, and for the people who work its bucket what it
+      # can take now.
+      FUN`LINK`JOB: |-
+        setqm(menu_number,get(%1/JOB`NUM),
+        menu_staff,u({{jobs}}/FUN`CAN`WORK,get(%1/JOB`BUCKET),%2),
+        menu_state,get(%1/JOB`STATE),
+        menu_key,u({{jobs}}/FUN`PERSON`KEY,%2),
+        menu_open,cand(%q<menu_staff>,not(strmatch(%q<menu_state>,closed))),
+        menu_handles,hasattr(%1,JOB`HANDLER`%q<menu_key>),
+        menu_watches,hasattr(%1,JOB`WATCHER`%q<menu_key>))[cmdmenu(%0,+job %q<menu_number>,Read,if(cand(%q<menu_open>,not(%q<menu_handles>)),+job/claim %q<menu_number>),Claim,if(cand(%q<menu_staff>,%q<menu_handles>),+job/unclaim %q<menu_number>),Unclaim,if(cand(%q<menu_staff>,not(%q<menu_watches>)),+job/watch %q<menu_number>),Watch,if(cand(%q<menu_staff>,%q<menu_watches>),+job/unwatch %q<menu_number>),Unwatch,if(cand(%q<menu_open>,not(strmatch(%q<menu_state>,held))),+job/hold %q<menu_number>),Put on hold,if(cand(%q<menu_open>,strmatch(%q<menu_state>,held)),+job/state %q<menu_number>=staff),Take off hold,if(cand(%q<menu_staff>,strmatch(get(%1/JOB`AUDIT`STATE),pending)),+job/audit %q<menu_number>),Keep the approval,if(cand(%q<menu_staff>,strmatch(%q<menu_state>,closed)),+job/reopen %q<menu_number>),Reopen,if(%q<menu_staff>,+job/act %q<menu_number>),Show the log)]
+      # The name of bucket %0 as a link to its open jobs, for person %1; plain when they can't list it.
+      FUN`LINK`BUCKET: |-
+        if(cor(not(get(%0/HIDDEN)),u({{jobs}}/FUN`CAN`WORK,%0,%1)),cmdlink(name(%0),+jobs [name(%0)]),name(%0))
+      # The name of bucket %0 as a menu: what it is, and its jobs.
+      FUN`MENU`BUCKET: |-
+        cmdmenu(name(%0),+bucket [name(%0)],About it,+jobs [name(%0)],Open jobs,+job/old [name(%0)],Closed jobs)
+      # Jobs %0 for person %1, a column at a time. The number reads a job, its title is FUN`LINK`JOB's menu
+      # and its bucket lists that bucket. A * before the number marks something unread. Cells are
       # joined with %r and split on a newline, so a title holding a | stays one cell; the title wraps and
       # every other column is shown whole or, on a narrow screen, left out (Bucket and Updated first).
       FUN`DISPLAY`JOBS: |-
-        datacolumns(json_fill(get({{jobs}}/DATA`TEMPLATE`DISPLAY`JOBS),/delim,%r,/nowrap,1%r2%r4%r5,/min,%r%r12,/priority,1%r2%r1%r1%r2,/grow,%r%r1),>[tone(strong,#)]%r[iter(%0,if(u({{jobs}}/FUN`IS`UNREAD,%i0,%1),tone(info,*))[get(%i0/JOB`NUM)],,%r)],tone(strong,Bucket)%r[iter(%0,name(get(%i0/JOB`BUCKET)),,%r)],tone(strong,Title)%r[iter(%0,edit(get(%i0/JOB`TITLE),%r,%b),,%r)],tone(strong,Status)%r[iter(%0,if(cand(setr(row_staff,u({{jobs}}/FUN`CAN`WORK,get(%i0/JOB`BUCKET),%1)),u({{jobs}}/FUN`IS`OVERDUE,%i0)),tone(error,Overdue),u({{jobs}}/FUN`STATE`TEXT,%i0,%q<row_staff>)),,%r)],tone(strong,Updated)%r[iter(%0,u({{jobs}}/FUN`TIME`DATE,get(%i0/[if(u({{jobs}}/FUN`CAN`WORK,get(%i0/JOB`BUCKET),%1),JOB`UPDATED`AT,JOB`PUBLIC`AT)])),,%r)])
+        datacolumns(json_fill(get({{jobs}}/DATA`TEMPLATE`DISPLAY`JOBS),/delim,%r,/nowrap,1%r2%r4%r5,/min,%r%r12,/priority,1%r2%r1%r1%r2,/grow,%r%r1),>[tone(strong,#)]%r[iter(%0,if(u({{jobs}}/FUN`IS`UNREAD,%i0,%1),tone(info,*))[cmdlink(get(%i0/JOB`NUM),+job [get(%i0/JOB`NUM)])],,%r)],tone(strong,Bucket)%r[iter(%0,u({{jobs}}/FUN`LINK`BUCKET,get(%i0/JOB`BUCKET),%1),,%r)],tone(strong,Title)%r[iter(%0,u({{jobs}}/FUN`LINK`JOB,edit(get(%i0/JOB`TITLE),%r,%b),%i0,%1),,%r)],tone(strong,Status)%r[iter(%0,if(cand(setr(row_staff,u({{jobs}}/FUN`CAN`WORK,get(%i0/JOB`BUCKET),%1)),u({{jobs}}/FUN`IS`OVERDUE,%i0)),tone(error,Overdue),u({{jobs}}/FUN`STATE`TEXT,%i0,%q<row_staff>)),,%r)],tone(strong,Updated)%r[iter(%0,u({{jobs}}/FUN`TIME`DATE,get(%i0/[if(u({{jobs}}/FUN`CAN`WORK,get(%i0/JOB`BUCKET),%1),JOB`UPDATED`AT,JOB`PUBLIC`AT)])),,%r)])
       DATA`TEMPLATE`DISPLAY`FRAME: |-
         {"side":"","corner":"","teel":"","teer":"","pad":0}
       # Every screen is a box() with no sides, corners or tees, as +help's and +wiki's are: a titled line
@@ -1012,12 +1038,12 @@ objects:
         rule(u({{jobs}}/FUN`PERSON`NAME,get(%<job>/JOB`ENTRY`%<entry>`BY),%<job>,%<viewer>)[switch(get(%<job>/JOB`ENTRY`%<entry>`KIND),note,%b[badge(staff only,warn)],action,%b[badge(log,muted)],)] [chr(183)] [u({{jobs}}/FUN`TIME`WHEN,get(%<job>/JOB`ENTRY`%<entry>`AT))][if(%<number>,%b[chr(183)] #%<number>)])%r[u({{jobs}}/FUN`MESSAGE`BODY,%<job>,%<entry>,%<width>)]
       # %<job> for %<viewer> whose screen is %<width> wide. %<mode>: empty, all (with the log), act (the log
       # only) or last:<n>. A box: the fields, then each message under a rule naming who wrote it. Messages render at
-      # the full width, since the box has no sides. Staff also see Due and Watchers; fields() takes its
+      # the full width, since the box has no sides. The title is a menu for staff only: a player could just read it again. Staff also see Due and Watchers; fields() takes its
       # pairs as arguments, so the two readers get two calls (FUN`DISPLAY`FIELDS).
       FUN`DISPLAY`JOB: |-
         setqm(show_staff,u({{jobs}}/FUN`CAN`WORK,get(%<job>/JOB`BUCKET),%<viewer>),
         numbered_entries,u({{jobs}}/FUN`ENTRY`NUMBERED,%<job>,%q<show_staff>),
-        shown_entries,squish(iter(lnum(1,firstof(get(%<job>/JOB`ENTRIES),0)),if(uargs({{jobs}}/FUN`ENTRY`VISIBLE,job,%<job>,entry,%i0,staff,%q<show_staff>,mode,%<mode>),%i0))))[if(strmatch(%<mode>,last:*),setq(shown_entries,revwords(extract(revwords(%q<shown_entries>),1,after(%<mode>,:)))))][box(u({{jobs}}/FUN`DISPLAY`FIELDS,%<job>,%<viewer>,%q<show_staff>)[if(words(u({{jobs}}/FUN`STEP`LIST,%<job>)),%r[rule(Checklist)]%r[u({{jobs}}/FUN`CHECKLIST`SHOW,%<job>,%<viewer>)][if(cand(%q<show_staff>,not(strmatch(get(%<job>/JOB`STATE),closed))),%r+job/check [get(%<job>/JOB`NUM)]=<step> ticks a step and +job/uncheck [get(%<job>/JOB`NUM)]=<step> unticks it.)])][iter(%q<shown_entries>,%r[uargs({{jobs}}/FUN`DISPLAY`ENTRY,job,%<job>,entry,%i0,viewer,%<viewer>,width,max(10,%<width>),number,member(%q<numbered_entries>,%i0))],%b,)]%r[rule()]%r+job/reply [get(%<job>/JOB`NUM)]=<text> answers,Job [get(%<job>/JOB`NUM)]: [get(%<job>/JOB`TITLE)],,u({{jobs}}/FUN`DISPLAY`FRAME))]
+        shown_entries,squish(iter(lnum(1,firstof(get(%<job>/JOB`ENTRIES),0)),if(uargs({{jobs}}/FUN`ENTRY`VISIBLE,job,%<job>,entry,%i0,staff,%q<show_staff>,mode,%<mode>),%i0))))[if(strmatch(%<mode>,last:*),setq(shown_entries,revwords(extract(revwords(%q<shown_entries>),1,after(%<mode>,:)))))][box(u({{jobs}}/FUN`DISPLAY`FIELDS,%<job>,%<viewer>,%q<show_staff>)[if(words(u({{jobs}}/FUN`STEP`LIST,%<job>)),%r[rule(Checklist)]%r[u({{jobs}}/FUN`CHECKLIST`SHOW,%<job>,%<viewer>,cand(%q<show_staff>,not(strmatch(get(%<job>/JOB`STATE),closed))))][if(cand(%q<show_staff>,not(strmatch(get(%<job>/JOB`STATE),closed))),%r+job/check [get(%<job>/JOB`NUM)]=<step> ticks a step and +job/uncheck [get(%<job>/JOB`NUM)]=<step> unticks it.)])][iter(%q<shown_entries>,%r[uargs({{jobs}}/FUN`DISPLAY`ENTRY,job,%<job>,entry,%i0,viewer,%<viewer>,width,max(10,%<width>),number,member(%q<numbered_entries>,%i0))],%b,)]%r[rule()]%r+job/reply [get(%<job>/JOB`NUM)]=<text> answers,Job [get(%<job>/JOB`NUM)]: [if(%q<show_staff>,u({{jobs}}/FUN`LINK`JOB,get(%<job>/JOB`TITLE),%<job>,%<viewer>),get(%<job>/JOB`TITLE))],,u({{jobs}}/FUN`DISPLAY`FRAME))]
       # Job %0's fields for person %1; %2 is 1 for someone who works its bucket. The keys come from
       # FUN`FIELD`KEYS, so lfields() takes the labels and values as two lists.
       FUN`DISPLAY`FIELDS: |-
@@ -1039,17 +1065,17 @@ objects:
         think setq(handler_list,iter(edit(%q<cmd_right_side>,chr(44),%b),if(strmatch(%i0,+*),if(valid(rolename,lcstr(rest(%i0,+))),role:[lcstr(rest(%i0,+))],#-1),firstof(u({{jobs}}/FUN`PERSON`FIND,%i0,%#),#-1)))); @assert not(member(%q<handler_list>,#-1))=@pemit %#=notice(JOBS,Name players by name and roles as +<role>.,warn)
       # A closed job: staff are pointed at /reopen, and its filer or a helper at a reply while one still opens it.
       INC`NEED`OPEN: |-
-        @assert not(strmatch(get(%q<job_object>/JOB`STATE),closed))=@pemit %#=notice(JOBS,Job %q<job_number> is closed.[switch(1,%q<actor_is_staff>,%b+job/reopen %q<job_number> opens it again.,u({{jobs}}/FUN`CAN`REOPEN,%q<job_object>),%b+job/reply %q<job_number>=<text> opens it again.,)],warn)
+        @assert not(strmatch(get(%q<job_object>/JOB`STATE),closed))=@pemit %#=notice(JOBS,Job %q<job_number> is closed.[switch(1,%q<actor_is_staff>,%b[u({{jobs}}/FUN`LINK,+job/reopen %q<job_number>)] opens it again.,u({{jobs}}/FUN`CAN`REOPEN,%q<job_object>),%b+job/reply %q<job_number>=<text> opens it again.,)],warn)
       INC`NEED`TEXT: |-
         @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(JOBS,Give the text after an =\, as in +job/%q<cmd_switch> %q<job_number>=<text>.,warn)
       # <job>/<message>: message %q<entry_shown> as +job numbers it for this reader, stored as entry %q<entry_stored>, as well as the job.
       INC`NEED`ENTRY: |-
         @assert cand(strmatch(%q<cmd_left_side>,*/*),isint(trim(after(%q<cmd_left_side>,/))))=@pemit %#=notice(JOBS,u({{jobs}}/FUN`COMMAND`USAGE),warn); think setqm(entry_shown,trim(after(%q<cmd_left_side>,/)),
-        cmd_left_side,trim(before(%q<cmd_left_side>,/))); @include {{jobs}}/INC`NEED`JOB; @assert strlen(setr(entry_stored,u({{jobs}}/FUN`ENTRY`REAL,%q<job_object>,%q<entry_shown>,%q<actor_is_staff>)))=@pemit %#=notice(JOBS,Job %q<job_number> has no message %q<entry_shown>. +job %q<job_number> numbers them.,warn)
+        cmd_left_side,trim(before(%q<cmd_left_side>,/))); @include {{jobs}}/INC`NEED`JOB; @assert strlen(setr(entry_stored,u({{jobs}}/FUN`ENTRY`REAL,%q<job_object>,%q<entry_shown>,%q<actor_is_staff>)))=@pemit %#=notice(JOBS,Job %q<job_number> has no message %q<entry_shown>. [u({{jobs}}/FUN`LINK,+job %q<job_number>)] numbers them.,warn)
 
       # <#>=<step>: a step of the job's checklist that shows, as %q<step_number>.
       INC`NEED`STEP: |-
-        @assert cand(%q<cmd_has_equals>,isint(trim(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,u({{jobs}}/FUN`COMMAND`USAGE),warn); @assert member(u({{jobs}}/FUN`STEP`LIST,%q<job_object>),setr(step_number,trim(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,Job %q<job_number> has no step %q<step_number>. +job %q<job_number> lists them.,warn)
+        @assert cand(%q<cmd_has_equals>,isint(trim(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,u({{jobs}}/FUN`COMMAND`USAGE),warn); @assert member(u({{jobs}}/FUN`STEP`LIST,%q<job_object>),setr(step_number,trim(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,Job %q<job_number> has no step %q<step_number>. [u({{jobs}}/FUN`LINK,+job %q<job_number>)] lists them.,warn)
       # Why scene %0 can't be attached by %1 (%2 1 for staff) to job %3, or nothing. The scene must be one %1
       # can see, and someone not staff must have been in it.
       FUN`ERROR`SCENE: |-
@@ -1058,9 +1084,9 @@ objects:
       # ---- +job lists ------------------------------------------------------------
       # +jobs: what needs staff in the buckets you work, and your own open jobs. +jobs <bucket> (and +jobs/list <bucket>): one bucket.
       INC`JOB`LIST: |-
-        @break strlen(%q<cmd_argument>)=@include {{jobs}}/INC`SHOW`BUCKET; @include/args {{jobs}}/INC`SHOW`LIST=select,DEFAULT,selarg,,title,Jobs,footer,+job <#> reads one [chr(183)] [if(u({{jobs}}/FUN`IS`STAFF,%#),+jobs/all lists every open job,+job/old lists your closed ones)]
+        @break strlen(%q<cmd_argument>)=@include {{jobs}}/INC`SHOW`BUCKET; @include/args {{jobs}}/INC`SHOW`LIST=select,DEFAULT,selarg,,title,Jobs,footer,+job <#> reads one [chr(183)] [if(u({{jobs}}/FUN`IS`STAFF,%#),[u({{jobs}}/FUN`LINK,+jobs/all)] lists every open job,[u({{jobs}}/FUN`LINK,+job/old)] lists your closed ones)]
       INC`SHOW`BUCKET: |-
-        @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`SEEN,%q<cmd_argument>,%#)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>. +buckets lists them.,warn); @include/args {{jobs}}/INC`SHOW`LIST=select,BUCKET,selarg,%q<bucket_object>,title,Open jobs in [name(%q<bucket_object>)],footer,+job/old [name(%q<bucket_object>)] lists its closed jobs
+        @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`SEEN,%q<cmd_argument>,%#)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>. [u({{jobs}}/FUN`LINK,+buckets)] lists them.,warn); @include/args {{jobs}}/INC`SHOW`LIST=select,BUCKET,selarg,%q<bucket_object>,title,Open jobs in [name(%q<bucket_object>)],footer,[u({{jobs}}/FUN`LINK,+job/old [name(%q<bucket_object>)])] lists its closed jobs
       INC`JOB`ALL: |-
         @include/args {{jobs}}/INC`SHOW`LIST=select,OPEN,selarg,,title,All open jobs,footer,
       INC`JOB`MINE: |-
@@ -1077,7 +1103,7 @@ objects:
       INC`JOB`AUDITS: |-
         @include/args {{jobs}}/INC`SHOW`LIST=select,AUDIT,selarg,,title,Approvals to check,footer,+job/audit <#> keeps one [chr(183)] +job/revert <#>=<why> undoes it
       INC`JOB`SCAN: |-
-        @include/args {{jobs}}/INC`SHOW`LIST=select,UNREAD,selarg,,title,Jobs with something new,footer,+job/next reads the first
+        @include/args {{jobs}}/INC`SHOW`LIST=select,UNREAD,selarg,,title,Jobs with something new,footer,[u({{jobs}}/FUN`LINK,+job/next)] reads the first
       INC`JOB`SEARCH: |-
         @assert strlen(%q<cmd_argument>)=@pemit %#=notice(JOBS,Search for what? +jobs/search <text>,warn); @include/args {{jobs}}/INC`SHOW`LIST=select,SEARCH,selarg,%q<cmd_argument>,title,Jobs mentioning %q<cmd_argument>,footer,
       INC`JOB`WHO: |-
@@ -1089,7 +1115,7 @@ objects:
         think setq(bucket_object,if(strlen(%q<cmd_argument>),u({{jobs}}/FUN`BUCKET`SEEN,%q<cmd_argument>,%#))); @assert cor(not(strlen(%q<cmd_argument>)),strlen(%q<bucket_object>))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @include/args {{jobs}}/INC`SHOW`PAGE=title,Closed jobs[if(strlen(%q<bucket_object>),%bin [name(%q<bucket_object>)])],footer,+job <#> reads one,jobs,u({{jobs}}/FUN`SORT`NEWEST,u({{jobs}}/FUN`SELECT`JOBS,%#,OLD,%q<bucket_object>))
       # /archive: nothing to do, since closed jobs leave the queue by themselves.
       INC`JOB`ARCHIVE: |-
-        @pemit %#=notice(JOBS,Closed jobs leave the queue by themselves. +job/old lists them.)
+        @pemit %#=notice(JOBS,Closed jobs leave the queue by themselves. [u({{jobs}}/FUN`LINK,+job/old)] lists them.)
       INC`JOB`NEXT: |-
         @assert words(setr(unread_jobs,u({{jobs}}/FUN`SORT`QUEUE,u({{jobs}}/FUN`SELECT`JOBS,%#,UNREAD))))=@pemit %#=notice(JOBS,Nothing is unread.); think setqm(cmd_left_side,get(first(%q<unread_jobs>)/JOB`NUM),
         cmd_switch,); @include {{jobs}}/INC`JOB`VIEW
@@ -1127,7 +1153,7 @@ objects:
       INC`JOB`REOPEN: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strmatch(get(%q<job_object>/JOB`STATE),closed)=@pemit %#=notice(JOBS,Job %q<job_number> is open.,warn); @include/nobreak/args {{jobs}}/INC`DO`REOPEN=byfiler,0; @pemit %#=notice(JOBS,Job %q<job_number> is open again and waiting on staff.,ok)
       INC`JOB`STATE: |-
-        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert match(staff player held,setr(state_to,lcstr(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,+job/state %q<job_number>=staff\, player or held.,warn); @include/nobreak/args {{jobs}}/INC`DO`TURN=to,%q<state_to>; @pemit %#=notice(JOBS,Job %q<job_number> is [u({{jobs}}/FUN`STATE`NAME,%q<state_to>)].,ok)
+        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert match(staff player held,setr(state_to,lcstr(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,+job/state %q<job_number>=staff\, player or held.,warn); @include/nobreak/args {{jobs}}/INC`DO`TURN=to,%q<state_to>; @pemit %#=notice(JOBS,Job %q<job_number> [if(not(strmatch(%q<state_to>,staff)),is%b)][u({{jobs}}/FUN`STATE`NAME,%q<state_to>)].,ok)
       INC`JOB`HOLD: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @include/nobreak/args {{jobs}}/INC`DO`TURN=to,held; @pemit %#=notice(JOBS,Job %q<job_number> is on hold.,ok)
       INC`JOB`CLAIM: |-
@@ -1183,9 +1209,9 @@ objects:
       # /format <#>/<entry>=markdown|softcode: how one message shows. The text is untouched.
       INC`JOB`FORMAT: |-
         @include {{jobs}}/INC`NEED`ENTRY; @assert cor(%q<actor_is_staff>,strmatch(get(%q<job_object>/JOB`ENTRY`%q<entry_stored>`BY),%q<actor>))=@pemit %#=notice(JOBS,Only its author or staff can change how a message shows.,error); @assert match(markdown softcode,setr(text_format,lcstr(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,+job/format %q<job_number>/%q<entry_shown>=markdown or softcode,warn); @include/args {{jobs}}/INC`DO`FORMAT=entry,%q<entry_stored>,format,%q<text_format>; @pemit %#=notice(JOBS,Message %q<entry_shown> on job %q<job_number> shows as %q<text_format>.,ok)
-      # /create <bucket>/<title>=<text>: staff open a job of their own.
+      # /create <bucket>/<title>=<text>, or /new with an =: files a job in that bucket, as +request does.
       INC`JOB`CREATE: |-
-        @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_left_side>,*/*))=@pemit %#=notice(JOBS,+job/create <bucket>/<title>=<text>,warn); @assert strlen(setr(file_bucket,u({{jobs}}/FUN`BUCKET`FIND,before(%q<cmd_left_side>,/))))=@pemit %#=notice(JOBS,There is no bucket called [before(%q<cmd_left_side>,/)].,warn); @assert u({{jobs}}/FUN`CAN`WORK,%q<file_bucket>,%#)=@pemit %#=notice(JOBS,Only staff who work the [name(%q<file_bucket>)] bucket can open a job in it.,error); @include/args {{jobs}}/INC`FILE`CHECKED=bucket,%q<file_bucket>,title,trim(after(%q<cmd_left_side>,/)),text,%q<cmd_right_side>
+        @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_left_side>,*/*))=@pemit %#=notice(JOBS,+job/create <bucket>/<title>=<text>,warn); @assert strlen(setr(file_bucket,u({{jobs}}/FUN`BUCKET`SEEN,before(%q<cmd_left_side>,/),%#)))=@pemit %#=notice(JOBS,There is no bucket called [before(%q<cmd_left_side>,/)].,warn); @include/args {{jobs}}/INC`FILE`CHECKED=bucket,%q<file_bucket>,title,trim(after(%q<cmd_left_side>,/)),text,%q<cmd_right_side>
       # /query <player>/<title>=<text>: staff ask a player something. The job is the player's, waiting on them.
       INC`JOB`QUERY: |-
         @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_left_side>,*/*))=@pemit %#=notice(JOBS,+job/query <player>/<title>=<text>,warn); @include {{jobs}}/INC`JOB`QUERY`CHECK; @include/args {{jobs}}/INC`DO`FILE=filer,objid(%q<target_player>),author,%q<actor>,priority,,bucket,%q<file_bucket>,title,%q<job_title>,text,%q<cmd_right_side>,format,%q<text_format>,how,query; @include/args {{jobs}}/INC`DO`CLAIM=handler,%q<actor>,add,1; @include/nobreak/args {{jobs}}/INC`DO`TURN=to,player; @pemit %#=notice(JOBS,Opened job %q<job_number> for [name(%q<target_player>)]: %q<job_title>,ok)
@@ -1195,7 +1221,7 @@ objects:
         @assert strlen(setr(target_player,u({{jobs}}/FUN`PERSON`FIND,before(%q<cmd_left_side>,/),%#)))=@pemit %#=notice(JOBS,I don't know a player called [before(%q<cmd_left_side>,/)].,warn); @assert strlen(setr(file_bucket,u({{jobs}}/FUN`BUCKET`FIND,get({{jobs}}/DATA`CONFIG`DEFAULT-BUCKET))))=@pemit %#=notice(JOBS,There is no [get({{jobs}}/DATA`CONFIG`DEFAULT-BUCKET)] bucket.,warn); @assert u({{jobs}}/FUN`CAN`WORK,%q<file_bucket>,%#)=@pemit %#=notice(JOBS,Only staff who work the [name(%q<file_bucket>)] bucket can open a job for a player.,error); @assert cand(strlen(setr(job_title,trim(after(%q<cmd_left_side>,/)))),strlen(%q<cmd_right_side>))=@pemit %#=notice(JOBS,+job/query <player>/<title>=<text>,warn)
       # Each person turns job @mail on or off. Staff /mail reaches them either way.
       INC`JOB`OPTIONS: |-
-        @break not(strlen(%q<cmd_argument>))=@pemit %#=notice(JOBS,Job mail is [setr(mail_option,firstof(get({{store}}/OPT`MAIL`%q<actor_key>),on))]. +job/options mail=[if(strmatch(%q<mail_option>,off),on starts,off stops)] it.); @assert cand(strmatch(%q<cmd_left_side>,mail),match(on off,lcstr(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,+job/options mail=on or mail=off,warn); &OPT`MAIL`%q<actor_key> {{store}}=if(strmatch(%q<cmd_right_side>,off),off); @pemit %#=notice(JOBS,Job mail is [lcstr(%q<cmd_right_side>)].,ok)
+        @break not(strlen(%q<cmd_argument>))=@pemit %#=notice(JOBS,Job mail is [setr(mail_option,firstof(get({{store}}/OPT`MAIL`%q<actor_key>),on))]. [setq(mail_other,if(strmatch(%q<mail_option>,off),on,off))][u({{jobs}}/FUN`LINK,+job/options mail=%q<mail_other>)] [if(strmatch(%q<mail_other>,on),starts,stops)] it.); @assert cand(strmatch(%q<cmd_left_side>,mail),match(on off,lcstr(%q<cmd_right_side>)))=@pemit %#=notice(JOBS,+job/options mail=on or mail=off,warn); &OPT`MAIL`%q<actor_key> {{store}}=if(strmatch(%q<cmd_right_side>,off),off); @pemit %#=notice(JOBS,Job mail is [lcstr(%q<cmd_right_side>)].,ok)
       # /status <#>=<text>: a line the player reads on the job, saying where it stands. Empty clears it.
       INC`JOB`STATUS: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @include {{jobs}}/INC`NEED`OPEN; @assert %q<cmd_has_equals>=@pemit %#=notice(JOBS,u({{jobs}}/FUN`COMMAND`USAGE),warn); @assert lte(strlen(%q<cmd_right_side>),120)=@pemit %#=notice(JOBS,Keep the update to 120 characters.,warn); @include/nobreak/args {{jobs}}/INC`DO`STATUS=text,%q<cmd_right_side>; @pemit %#=notice(JOBS,if(strlen(%q<cmd_right_side>),The player reads on job %q<job_number>: %q<cmd_right_side>,Job %q<job_number> has no update now.),ok)
@@ -1211,7 +1237,7 @@ objects:
         @include {{jobs}}/INC`NEED`JOB; @assert u({{jobs}}/FUN`HAS`SCENES)=@pemit %#=notice(JOBS,This game keeps no scene logs.,warn); @assert cor(%q<actor_is_staff>,u({{jobs}}/FUN`IS`PARTY,%q<job_object>,%#))=@pemit %#=notice(JOBS,Only staff or whoever filed job %q<job_number> can attach a scene to it.,error); @include {{jobs}}/INC`NEED`OPEN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(JOBS,u({{jobs}}/FUN`COMMAND`USAGE),warn); @assert not(strlen(setr(error_text,u({{jobs}}/FUN`ERROR`SCENE,%q<cmd_right_side>,%#,%q<actor_is_staff>,%q<job_object>))))=@pemit %#=notice(JOBS,%q<error_text>,warn); @include/nobreak/args {{jobs}}/INC`DO`SCENE=scene,trim(%q<cmd_right_side>); @pemit %#=notice(JOBS,The log of scene [trim(%q<cmd_right_side>)] is on job %q<job_number> now.[if(strlen(%q<scene_step>),%bStep %q<scene_step> is done.)],ok)
       # /audit <#>: staff have looked over an approval made at once, and it stands.
       INC`JOB`AUDIT: |-
-        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strmatch(get(%q<job_object>/JOB`AUDIT`STATE),pending)=@pemit %#=notice(JOBS,Job %q<job_number> is not an approval waiting to be checked. +jobs/audit lists those.,warn); @include {{jobs}}/INC`DO`AUDIT`PASS; @pemit %#=notice(JOBS,Job %q<job_number> is checked: its approval stands.,ok)
+        @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert strmatch(get(%q<job_object>/JOB`AUDIT`STATE),pending)=@pemit %#=notice(JOBS,Job %q<job_number> is not an approval waiting to be checked. [u({{jobs}}/FUN`LINK,+jobs/audit)] lists those.,warn); @include {{jobs}}/INC`DO`AUDIT`PASS; @pemit %#=notice(JOBS,Job %q<job_number> is checked: its approval stands.,ok)
       # /revert <#>[=<why>]: undo an approval made at once. The bucket's ON`REVERT does the undoing.
       INC`JOB`REVERT: |-
         @include {{jobs}}/INC`NEED`JOB; @include {{jobs}}/INC`NEED`STAFF; @assert match(pending passed,get(%q<job_object>/JOB`AUDIT`STATE))=@pemit %#=notice(JOBS,Only an approval made at once can be reverted\, and job %q<job_number> is not one[if(strmatch(get(%q<job_object>/JOB`AUDIT`STATE),reverted),%bany more)].,warn); @assert strmatch(get(%q<job_object>/JOB`STATE),closed)=@pemit %#=notice(JOBS,Job %q<job_number> was opened again. Close it as denied instead.,warn); @include/args {{jobs}}/INC`DO`REVERT=text,%q<cmd_right_side>,format,%q<text_format>; @pemit %#=notice(JOBS,Job %q<job_number> is reverted. [name(%q<job_bucket>)] runs its ON`REVERT to undo the approval.,ok)
@@ -1220,7 +1246,7 @@ objects:
       # %<bucket> (an objid, or empty when there is none), %<title> and %<text>, from +request, +bug and
       # friends, and /create; the /softcode switch is %q<text_format>, as FUN`COMMAND`PARSE left it.
       INC`FILE`CHECKED: |-
-        @assert strlen(%<bucket>)=@pemit %#=notice(JOBS,There is no such bucket. +buckets lists them.,warn); @assert cor(not(get(%<bucket>/HIDDEN)),u({{jobs}}/FUN`CAN`WORK,%<bucket>,%#))=@pemit %#=notice(JOBS,There is no such bucket. +buckets lists them.,warn); @assert u({{jobs}}/FUN`CAN`FILE,%<bucket>,%#)=@pemit %#=notice(JOBS,u({{jobs}}/FUN`WHY`FILE,%<bucket>,%#),error); @assert u({{jobs}}/FUN`BUCKET`TAKING,%<bucket>)=@pemit %#=notice(JOBS,name(%<bucket>) is not taking new jobs. +buckets lists the buckets.,warn); @assert strmatch(json_query(setr(form_check,appfields(get({{jobs}}/FORM),json_fill(get({{jobs}}/DATA`TEMPLATE`INC`FILE`CHECKED),/bucket,%<bucket>,/title,%<title>,/text,%<text>))),get,ok),true)=@pemit %#=notice(JOBS,json_query(%q<form_check>,get,errors),warn); @include/args {{jobs}}/INC`DO`FILE=filer,%q<actor>,author,,priority,,bucket,%<bucket>,title,%<title>,text,%<text>,format,%q<text_format>,how,command; @pemit %#=notice(JOBS,Filed job %q<job_number> in [name(%<bucket>)]: %<title>.[if(strmatch(get(%q<job_object>/JOB`AUDIT`STATE),pending),%bIt is approved at once\, and staff look it over later.,if(strlen(setr(file_expect,u({{jobs}}/FUN`WAIT`SENTENCE,%<bucket>))),%b%q<file_expect>))] +job %q<job_number> shows it.,ok)
+        @assert strlen(%<bucket>)=@pemit %#=notice(JOBS,There is no such bucket. [u({{jobs}}/FUN`LINK,+buckets)] lists them.,warn); @assert cor(not(get(%<bucket>/HIDDEN)),u({{jobs}}/FUN`CAN`WORK,%<bucket>,%#))=@pemit %#=notice(JOBS,There is no such bucket. [u({{jobs}}/FUN`LINK,+buckets)] lists them.,warn); @assert u({{jobs}}/FUN`CAN`FILE,%<bucket>,%#)=@pemit %#=notice(JOBS,u({{jobs}}/FUN`WHY`FILE,%<bucket>,%#),error); @assert u({{jobs}}/FUN`BUCKET`TAKING,%<bucket>)=@pemit %#=notice(JOBS,name(%<bucket>) is not taking new jobs. [u({{jobs}}/FUN`LINK,+buckets)] lists the buckets.,warn); @assert strmatch(json_query(setr(form_check,appfields(get({{jobs}}/FORM),json_fill(get({{jobs}}/DATA`TEMPLATE`INC`FILE`CHECKED),/bucket,%<bucket>,/title,%<title>,/text,%<text>))),get,ok),true)=@pemit %#=notice(JOBS,json_query(%q<form_check>,get,errors),warn); @include/args {{jobs}}/INC`DO`FILE=filer,%q<actor>,author,,priority,,bucket,%<bucket>,title,%<title>,text,%<text>,format,%q<text_format>,how,command; @pemit %#=notice(JOBS,Filed [cmdlink(job %q<job_number>,+job %q<job_number>)] in [name(%<bucket>)]: %<title>.[if(strmatch(get(%q<job_object>/JOB`AUDIT`STATE),pending),%bIt is approved at once\, and staff look it over later.,if(strlen(setr(file_expect,u({{jobs}}/FUN`WAIT`SENTENCE,%<bucket>))),%b%q<file_expect>))] +job %q<job_number> shows it.,ok)
 
       # ---- writes, shared with the portal routes and the API -------------------
       # Each takes what it writes as named arguments (@include/args): text with commas in it arrives
@@ -1331,11 +1357,11 @@ objects:
         &JOB`ENTRY`%<entry>`FORMAT %q<job_object>=if(strmatch(%<format>,softcode),softcode)
       # The line staff see: job %0, actor %1, verb %2.
       FUN`MESSAGE`STAFF: |-
-        notice(JOBS,uargs({{jobs}}/FUN`PERSON`NAMEAS,person,%1,job,%0,staff,1,self,0) %2 job [get(%0/JOB`NUM)] [chr(40)][name(get(%0/JOB`BUCKET))][chr(41)]: [get(%0/JOB`TITLE)])
+        notice(JOBS,uargs({{jobs}}/FUN`PERSON`NAMEAS,person,%1,job,%0,staff,1,self,0) %2 [cmdlink(job [get(%0/JOB`NUM)],+job [get(%0/JOB`NUM)])] [chr(40)][name(get(%0/JOB`BUCKET))][chr(41)]: [get(%0/JOB`TITLE)])
       # The line the filer and helpers see: %<job>, %<actor>, %<verb>, told to %<to>. Only the filer hears
       # "your job".
       FUN`MESSAGE`PLAYER: |-
-        notice(JOBS,uargs({{jobs}}/FUN`PERSON`NAMEAS,person,%<actor>,job,%<job>,staff,0,self,0) %<verb> [if(strmatch(%<to>,get(%<job>/JOB`FILED`BY)),your%b)]job [get(%<job>/JOB`NUM)]: [get(%<job>/JOB`TITLE)]. +job [get(%<job>/JOB`NUM)] shows it.)
+        notice(JOBS,uargs({{jobs}}/FUN`PERSON`NAMEAS,person,%<actor>,job,%<job>,staff,0,self,0) %<verb> [if(strmatch(%<to>,get(%<job>/JOB`FILED`BY)),your%b)]job [get(%<job>/JOB`NUM)]: [get(%<job>/JOB`TITLE)]. [u({{jobs}}/FUN`LINK,+job [get(%<job>/JOB`NUM)])] shows it.)
       # Tells staff (%<staffmsg>: handlers, watchers, and everyone connected who works the bucket) and the
       # filer and helpers (FUN`MESSAGE`PLAYER with %<verb>, when the change is theirs to see), never %<actor>. Mails
       # the filer %<mailtext> with the public ones (%<mail>) unless they turned job mail off and this is not
@@ -1349,13 +1375,13 @@ objects:
       # ---- buckets --------------------------------------------------------------
       # Buckets %0 as person %1 sees them; a * marks one they work.
       FUN`DISPLAY`BUCKETS: |-
-        datacolumns(json_fill(get({{jobs}}/DATA`TEMPLATE`DISPLAY`JOBS),/delim,%r,/nowrap,1%r2%r3,/min,%r%r%r12,/priority,1%r1%r2%r1,/grow,%r%r%r1),tone(strong,Bucket)%r[iter(%0,name(%i0)[if(u({{jobs}}/FUN`CAN`WORK,%i0,%1),*)][if(not(u({{jobs}}/FUN`BUCKET`TAKING,%i0)),%b[chr(40)]disabled[chr(41)])],,%r)],>[tone(strong,Open)]%r[iter(%0,words(u({{jobs}}/FUN`SELECT`JOBS,%1,BUCKET,%i0)),,%r)],tone(strong,First answer)%r[iter(%0,firstof(u({{jobs}}/FUN`WAIT`SHORT,%i0),-),,%r)],tone(strong,What it is for)%r[iter(%0,edit(get(%i0/DESCRIPTION),%r,%b),,%r)])
+        datacolumns(json_fill(get({{jobs}}/DATA`TEMPLATE`DISPLAY`JOBS),/delim,%r,/nowrap,1%r2%r3,/min,%r%r%r12,/priority,1%r1%r2%r1,/grow,%r%r%r1),tone(strong,Bucket)%r[iter(%0,u({{jobs}}/FUN`MENU`BUCKET,%i0)[if(u({{jobs}}/FUN`CAN`WORK,%i0,%1),*)][if(not(u({{jobs}}/FUN`BUCKET`TAKING,%i0)),%b[chr(40)]disabled[chr(41)])],,%r)],>[tone(strong,Open)]%r[iter(%0,if(setr(bucket_open,words(u({{jobs}}/FUN`SELECT`JOBS,%1,BUCKET,%i0))),cmdlink(%q<bucket_open>,+jobs [name(%i0)]),0),,%r)],tone(strong,First answer)%r[iter(%0,firstof(u({{jobs}}/FUN`WAIT`SHORT,%i0),-),,%r)],tone(strong,What it is for)%r[iter(%0,edit(get(%i0/DESCRIPTION),%r,%b),,%r)])
       INC`BUCKET`LIST: |-
         @pemit %#=box(u({{jobs}}/FUN`DISPLAY`BUCKETS,u({{jobs}}/FUN`BUCKETS`SEEN,%#),%#)%r[rule()]%r[if(u({{jobs}}/FUN`IS`STAFF,%#),* you work it [chr(183)]%b)]+request [chr(91)]<bucket>/[chr(93)]<title>=<text>,Job buckets,,u({{jobs}}/FUN`DISPLAY`FRAME))
       # One bucket. Its permission, role, locks and hooks are for the people who work it; everyone else
       # sees what it is for and how it treats a job.
       INC`BUCKET`INFO: |-
-        @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`SEEN,%q<cmd_argument>,%#)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @pemit %#=box(if(cor(u({{jobs}}/FUN`IS`ADMIN,%#),u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%#)),u({{jobs}}/FUN`BUCKET`FIELDS`STAFF,%q<bucket_object>)%r[rule()]%r+bucket/set [name(%q<bucket_object>)]/<setting>=<value>,u({{jobs}}/FUN`BUCKET`FIELDS,%q<bucket_object>)%r[rule()]%r+request [name(%q<bucket_object>)]/<title>=<text>),Bucket: [name(%q<bucket_object>)],,u({{jobs}}/FUN`DISPLAY`FRAME))
+        @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`SEEN,%q<cmd_argument>,%#)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @pemit %#=box(if(cor(u({{jobs}}/FUN`IS`ADMIN,%#),u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%#)),u({{jobs}}/FUN`BUCKET`FIELDS`STAFF,%q<bucket_object>)%r[rule()]%r+bucket/set [name(%q<bucket_object>)]/<setting>=<value>,u({{jobs}}/FUN`BUCKET`FIELDS,%q<bucket_object>)%r[rule()]%r+request [name(%q<bucket_object>)]/<title>=<text>),Bucket: [u({{jobs}}/FUN`MENU`BUCKET,%q<bucket_object>)],,u({{jobs}}/FUN`DISPLAY`FRAME))
       # Bucket %0's settings as anyone who can see it reads them.
       FUN`BUCKET`FIELDS: |-
         fields(,About,get(%0/DESCRIPTION),Turnaround,firstof(get(%0/TURNAROUND),0) days,First answer,u({{jobs}}/FUN`WAIT`MEASURED,%0,ANSWER),Closed in,u({{jobs}}/FUN`WAIT`MEASURED,%0,CLOSE),Reopen,firstof(get(%0/REOPEN),0) days,Anonymous,firstof(get(%0/ANONYMOUS),none),Approve at once,if(get(%0/AUDIT),yes,no),Checklist,u({{jobs}}/FUN`CHECKLIST`LINE,get(%0/CHECKLIST)),Taking jobs,if(u({{jobs}}/FUN`BUCKET`TAKING,%0),yes,no))
@@ -1390,7 +1416,7 @@ objects:
         @assert cand(strlen(%q<cmd_left_side>),%q<cmd_has_equals>)=@pemit %#=notice(JOBS,+bucket/describe <bucket>=<text>,warn); think setq(cmd_left_side,%q<cmd_left_side>/description); @include {{jobs}}/INC`BUCKET`SET
       # +bucket/grant and /revoke <bucket>=<player>: gives or takes the role job-admin-<slug>.
       INC`BUCKET`GRANT: |-
-        @include {{jobs}}/INC`NEED`BUCKETROLE; @assert not(hasrole(%q<target_player>,%q<bucket_role>))=@pemit %#=notice(JOBS,name(%q<target_player>) holds the role %q<bucket_role> already.,warn); @role/assign %q<target_player>=%q<bucket_role>; @assert hasrole(%q<target_player>,%q<bucket_role>)=@pemit %#=notice(JOBS,The role %q<bucket_role> could not be given to [name(%q<target_player>)].,error); @assert u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%q<target_player>)=@pemit %#=notice(JOBS,name(%q<target_player>) holds %q<bucket_role> now\, but the work lock of [name(%q<bucket_object>)] still keeps them out.,warn); @pemit %#=notice(JOBS,name(%q<target_player>) works the jobs in [name(%q<bucket_object>)] now.,ok); @break strmatch(%q<target_player>,%q<actor>); @pemit %q<target_player>=notice(JOBS,You work the jobs in [name(%q<bucket_object>)] now. +jobs [name(%q<bucket_object>)] lists them.,ok)
+        @include {{jobs}}/INC`NEED`BUCKETROLE; @assert not(hasrole(%q<target_player>,%q<bucket_role>))=@pemit %#=notice(JOBS,name(%q<target_player>) holds the role %q<bucket_role> already.,warn); @role/assign %q<target_player>=%q<bucket_role>; @assert hasrole(%q<target_player>,%q<bucket_role>)=@pemit %#=notice(JOBS,The role %q<bucket_role> could not be given to [name(%q<target_player>)].,error); @assert u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%q<target_player>)=@pemit %#=notice(JOBS,name(%q<target_player>) holds %q<bucket_role> now\, but the work lock of [name(%q<bucket_object>)] still keeps them out.,warn); @pemit %#=notice(JOBS,name(%q<target_player>) works the jobs in [name(%q<bucket_object>)] now.,ok); @break strmatch(%q<target_player>,%q<actor>); @pemit %q<target_player>=notice(JOBS,You work the jobs in [name(%q<bucket_object>)] now. [u({{jobs}}/FUN`LINK,+jobs [name(%q<bucket_object>)])] lists them.,ok)
       INC`BUCKET`REVOKE: |-
         @include {{jobs}}/INC`NEED`BUCKETROLE; @assert hasrole(%q<target_player>,%q<bucket_role>)=@pemit %#=notice(JOBS,name(%q<target_player>) doesn't hold the role %q<bucket_role>.,warn); @role/unassign %q<target_player>=%q<bucket_role>; @assert not(hasrole(%q<target_player>,%q<bucket_role>))=@pemit %#=notice(JOBS,name(%q<target_player>) holds %q<bucket_role> through their account. @role/unassign/account *[name(%q<target_player>)]=%q<bucket_role> takes it away.,warn); @pemit %#=notice(JOBS,if(u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%q<target_player>),name(%q<target_player>) no longer holds %q<bucket_role>\, but another role still lets them work [name(%q<bucket_object>)].,name(%q<target_player>) no longer works the jobs in [name(%q<bucket_object>)].),ok); @break strmatch(%q<target_player>,%q<actor>); @break u({{jobs}}/FUN`CAN`WORK,%q<bucket_object>,%q<target_player>); @pemit %q<target_player>=notice(JOBS,You no longer work the jobs in [name(%q<bucket_object>)].,ok)
       # For /grant and /revoke: a Job Admin, a bucket and a player. Sets %q<bucket_object>, %q<bucket_role> and
@@ -1401,7 +1427,7 @@ objects:
         @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_left_side>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_left_side>.,warn); think setq(bucket_name,trim(%q<cmd_right_side>)); @assert not(strlen(setr(error_text,u({{jobs}}/FUN`ERROR`NAME,%q<bucket_name>,%q<bucket_object>))))=@pemit %#=notice(JOBS,%q<error_text>,warn); @include/args {{jobs}}/INC`DO`BUCKET`RENAME=name,%q<bucket_name>; @pemit %#=notice(JOBS,The bucket is called %q<bucket_name> now. Its permission and role keep their names.,ok)
       # +bucket/disable <bucket>: nothing new is filed in it or moved into it. Its jobs stay and are worked as before.
       INC`BUCKET`DISABLE: |-
-        @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_argument>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @assert not(strlen(setr(error_text,u({{jobs}}/FUN`ERROR`DISABLE,%q<bucket_object>))))=@pemit %#=notice(JOBS,%q<error_text>,warn); @include/args {{jobs}}/INC`DO`BUCKET`STATE=disabled,1; @pemit %#=notice(JOBS,name(%q<bucket_object>) takes no new jobs now. Its jobs stay there and are worked as before. +bucket/enable [name(%q<bucket_object>)] takes them again.,ok)
+        @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_argument>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @assert not(strlen(setr(error_text,u({{jobs}}/FUN`ERROR`DISABLE,%q<bucket_object>))))=@pemit %#=notice(JOBS,%q<error_text>,warn); @include/args {{jobs}}/INC`DO`BUCKET`STATE=disabled,1; @pemit %#=notice(JOBS,name(%q<bucket_object>) takes no new jobs now. Its jobs stay there and are worked as before. [u({{jobs}}/FUN`LINK,+bucket/enable [name(%q<bucket_object>)])] takes them again.,ok)
       INC`BUCKET`ENABLE: |-
         @include {{jobs}}/INC`NEED`ADMIN; @assert strlen(setr(bucket_object,u({{jobs}}/FUN`BUCKET`FIND,%q<cmd_argument>)))=@pemit %#=notice(JOBS,There is no bucket called %q<cmd_argument>.,warn); @assert not(u({{jobs}}/FUN`BUCKET`TAKING,%q<bucket_object>))=@pemit %#=notice(JOBS,name(%q<bucket_object>) takes new jobs already.,warn); @assert not(strlen(get(%q<bucket_object>/DELETING`TO)))=@pemit %#=notice(JOBS,name(%q<bucket_object>) is being deleted.,warn); @include/args {{jobs}}/INC`DO`BUCKET`STATE=disabled,0; @pemit %#=notice(JOBS,name(%q<bucket_object>) takes new jobs again.,ok)
       # +bucket/delete <bucket>[=<bucket>]: a bucket that still has jobs, open or closed, is deleted only
@@ -1469,7 +1495,7 @@ objects:
       # Job %<job> has just gone past its due date: marks it, runs its bucket's ON`OVERDUE, and tells its
       # handlers who are players.
       INC`TICK`OVERDUE: |-
-        &JOB`OVERDUE`FIRED %<job>=secs(); @trigger/args get(%<job>/JOB`BUCKET)/ON`OVERDUE=0,get(%<job>/JOB`NUM),2,get(%<job>/JOB`DUE),job,get(%<job>/JOB`NUM),due,get(%<job>/JOB`DUE); think setq(tick_handlers,squish(iter(u({{jobs}}/FUN`HANDLER`LIST,%<job>,HANDLER),if(strmatch(%i0,role:*),,%i0)))); @break not(words(%q<tick_handlers>)); @pemit/list %q<tick_handlers>=notice(JOBS,Job [get(%<job>/JOB`NUM)] is overdue: [get(%<job>/JOB`TITLE)],warn)
+        &JOB`OVERDUE`FIRED %<job>=secs(); @trigger/args get(%<job>/JOB`BUCKET)/ON`OVERDUE=0,get(%<job>/JOB`NUM),2,get(%<job>/JOB`DUE),job,get(%<job>/JOB`NUM),due,get(%<job>/JOB`DUE); think setq(tick_handlers,squish(iter(u({{jobs}}/FUN`HANDLER`LIST,%<job>,HANDLER),if(strmatch(%i0,role:*),,%i0)))); @break not(words(%q<tick_handlers>)); @pemit/list %q<tick_handlers>=notice(JOBS,[cmdlink(Job [get(%<job>/JOB`NUM)],+job [get(%<job>/JOB`NUM)])] is overdue: [get(%<job>/JOB`TITLE)],warn)
       # A report of a profile gallery image, handed on by the event handler's GALLERY`REPORT`JOBS: files a job
       # as the reporter in the bucket +config jobs/gallery-bucket names. The reason is the reporter's own text and
       # arrives as data, never evaluated.
@@ -1481,7 +1507,7 @@ objects:
         think setqm(login_queue,words(u({{jobs}}/FUN`SELECT`JOBS,%<player>,QUEUE)),
         login_overdue,words(u({{jobs}}/FUN`SELECT`JOBS,%<player>,OVERDUE)),
         login_to_check,words(u({{jobs}}/FUN`SELECT`JOBS,%<player>,AUDIT)),
-        login_unread,words(u({{jobs}}/FUN`SELECT`JOBS,%<player>,UNREAD))); @assert cor(%q<login_queue>,%q<login_to_check>,%q<login_unread>); @pemit %<player>=notice(JOBS,itemize(squish(if(%q<login_queue>,%q<login_queue> need staff[if(%q<login_overdue>,%b[chr(40)]%q<login_overdue> overdue[chr(41)])])|[if(%q<login_to_check>,%q<login_to_check> to check)]|[if(%q<login_unread>,%q<login_unread> with something new)],|),|). +jobs lists them.)
+        login_unread,words(u({{jobs}}/FUN`SELECT`JOBS,%<player>,UNREAD))); @assert cor(%q<login_queue>,%q<login_to_check>,%q<login_unread>); @pemit %<player>=notice(JOBS,itemize(squish(if(%q<login_queue>,%q<login_queue> need staff[if(%q<login_overdue>,%b[chr(40)]%q<login_overdue> overdue[chr(41)])])|[if(%q<login_to_check>,%q<login_to_check> to check)]|[if(%q<login_unread>,%q<login_unread> with something new)],|),|). [u({{jobs}}/FUN`LINK,+jobs)] lists them.)
       # Whether calling object %1 may read job %0 through job(), jobs() and jobentries(): someone who may
       # see it, a see_all holder, or a bucket's own hook.
       FUN`CALLER`OK: |-
@@ -2568,7 +2594,7 @@ objects:
         - `+request/draft review` checks the request. Then `back` returns to editing, `file` files it, and `cancel` throws it away.
           A draft belongs to the connection that started it. It lasts 30 minutes after you last use it, and ends when you log out, disconnect or the game restarts.
         - `+request <title>=<text>`: files in the Requests bucket.
-        - `+request <bucket>/<title>=<text>`: files in a bucket by its full name, such as `+request Applications/Ready for review=...`. The part before the `/` is a bucket only when it is a bucket's whole name, so `+request Help w/ exits=...` is just a title.
+        - `+request <bucket>/<title>=<text>`: files in a bucket by its full name, such as `+request Applications/Ready for review=...`. `+job/create` and `+job/new` do the same. The part before the `/` is a bucket only when it is a bucket's whole name, so `+request Help w/ exits=...` is just a title.
         - `+bug`, `+typo`, `+pitch` and `+apply <title>=<text>` file in Bugs, Building, Plots and Applications.
         - `+buckets` lists the buckets you can file in.
 
@@ -2659,7 +2685,7 @@ objects:
         | `/merge <from>=<into>` | fold one job into another |
         | `/edit <#>/<entry>=<old>/<new>` | fix your own message |
         | `/format <#>/<entry>=markdown/softcode` | how a message shows |
-        | `/create <bucket>/<title>=<text>` | staff open a job |
+        | `/create`, `/new <bucket>/<title>=<text>` | file a job in a bucket, as `+request` does |
         | `/query <player>/<title>=<text>` | ask a player something |
         | `/options mail=on/off` | job mail |
 
