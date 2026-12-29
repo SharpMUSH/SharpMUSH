@@ -56,6 +56,8 @@ public class SoftcodeEditorPackageTests
 		{
 			await CommandSavesWithItsSyntaxFlag(editor);
 			await FunctionSavesWithItsSyntaxFlag(editor);
+			await SeveralLinesSaveAsTyped(editor);
+			await OpeningAsGodIsRefused();
 			await BlankAndDottedLinesAreCodeAndQuitKeepsUnsavedWork(editor);
 			await UndoSwapsWithTheDraftBeforeTheLastLine(editor);
 			await FailedSaveAndQuitKeepsTheEditorOpen(editor);
@@ -105,6 +107,65 @@ public class SoftcodeEditorPackageTests
 			await Assert.That(saved?.Value.ToPlainText()).IsEqualTo("add(1,2)");
 			await Assert.That(Flags(saved)).Contains("funsyntax").And.DoesNotContain("cmdsyntax");
 		});
+
+	/// <summary>Every draft is stored as typed, and an attribute opened again and saved keeps its text.</summary>
+	private async Task SeveralLinesSaveAsTyped(DBRef editor)
+		=> await Edit("SoftcodeSeveralLinesEditor", async player =>
+		{
+			string[][] drafts =
+			[
+				["Hail", "there"],
+				["  if(%0,", "    add(%0,  1),", "    [name(%#)])"],
+				["", "a \\, b", "", "%b;c {d;e}", ""],
+				["ends in spaces  ", "%q<draft>  $x ^y"],
+			];
+			using var _ = Assert.Multiple();
+			foreach (var (index, lines) in drafts.Index())
+			{
+				var attribute = $"EDITLINES{index}";
+				var expected = string.Join('\n', lines);
+				await Open(player, $"@editor me/{attribute}=function");
+				foreach (var line in lines)
+					await Send(player, line);
+				await Assert.That(await Draft(editor, player)).IsEqualTo(expected);
+
+				await Send(player, ".sq");
+				await AssertSaved(player, attribute, expected);
+
+				await Open(player, $"@editor me/{attribute}");
+				await Assert.That(await Draft(editor, player)).IsEqualTo(expected);
+				await Send(player, "last");
+				await Send(player, ".sq");
+				await AssertSaved(player, attribute, $"{expected}\nlast");
+			}
+		});
+
+	/// <summary>Nobody can force God, so the editor could never save God's draft and says so before opening.</summary>
+	private async Task OpeningAsGodIsRefused()
+	{
+		var god = await TestIsolationHelpers.ConnectTestHandleAsync(Connections, new DBRef(1));
+		try
+		{
+			await Parser.CommandParse(god, Connections, MarkupText.Plain("@editor me/EDITGOD=function"));
+
+			await Assert.That(Sessions.GetCapturing(god)).IsNull();
+			await Assert.That(Factory.Notifications.ForHandle(god))
+				.Contains(line => line.Contains("The editor cannot save code as"));
+		}
+		finally
+		{
+			await Connections.Disconnect(god);
+		}
+	}
+
+	private async Task AssertSaved(TestIsolationHelpers.TestPlayer player, string attribute, string expected)
+	{
+		await Assert.That((await Attribute(player.DbRef, attribute))?.Value.ToPlainText()).IsEqualTo(expected);
+		var closed = Sessions.GetCapturing(player.Handle) is null;
+		await Assert.That(closed).IsTrue().Because($".sq saves {attribute} and closes the editor");
+		if (!closed)
+			await Send(player, ".q!");
+	}
 
 	private async Task BlankAndDottedLinesAreCodeAndQuitKeepsUnsavedWork(DBRef editor)
 		=> await Edit("SoftcodeBlankLineEditor", async player =>

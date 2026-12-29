@@ -15,14 +15,16 @@ namespace SharpMUSH.Implementation.Commands;
 
 public partial class Commands
 {
-	[SharpCommand(Name = "@JOB", Switches = ["CREATE", "LIST", "ALL", "DISABLE", "ENABLE", "DELETE", "SCHEDULE"],
+	[SharpCommand(Name = "@JOB", Output = CommandOutput.Value, Switches = ["CREATE", "LIST", "ALL", "DISABLE", "ENABLE", "DELETE", "SCHEDULE"],
 		Behavior = CB.Default | CB.EqSplit | CB.Switches | CB.NoGagged, MinArgs = 0, MaxArgs = 2,
 		ParameterNames = ["target/attribute or job-id", "schedule|timezone|description"])]
 	public async ValueTask<Option<CallState>> RecurringJob(IMUSHCodeParser parser, SharpCommandAttribute command)
 	{
 		var ct = ExecutionBudget.CurrentToken;
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		MString output = MarkupText.Empty;
+		MString output;
+		// What %> holds: the ids a job function would return, or nothing for a change to a job.
+		var value = "";
 		try
 		{
 			var actor = await parser.ServiceProvider.GetRequiredService<IAdministrativeCapabilityService>().GetGameActorAsync(executor.Object().DBRef, ct)
@@ -37,6 +39,7 @@ public partial class Commands
 			{
 				var jobs = await service.ListAsync(actor, switches.Contains("ALL"), ct);
 				output = jobs.Length == 0 ? MarkupText.Plain("No recurring jobs.") : RecurringJobListing(jobs);
+				value = string.Join(' ', jobs.Select(job => job.Id));
 			}
 			else if (operation[0] == "CREATE")
 			{
@@ -48,6 +51,7 @@ public partial class Commands
 					return new CallState(ErrorMessages.Returns.NoMatch);
 				var job = await service.CreateAsync(actor, new(found.Object().DBRef.ToString(), target[1].Trim(), schedule[0].Trim(), schedule[1].Trim(), schedule.Length == 3 ? schedule[2].Trim() : ""), ct);
 				output = MarkupText.Plain("Created recurring job " + job.Id);
+				value = job.Id;
 			}
 			else
 			{
@@ -67,9 +71,13 @@ public partial class Commands
 				}
 			}
 		}
-		catch (RecurringJobException ex) { output = MarkupText.Plain("#-1 " + ex.Message); }
+		catch (RecurringJobException ex)
+		{
+			value = "#-1 " + ex.Message;
+			output = MarkupText.Plain(value);
+		}
 		await NotifyService.Notify(executor, output);
-		return new CallState(output);
+		return new CallState(value);
 	}
 
 	/// <summary>

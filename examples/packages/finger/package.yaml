@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger
 title: "Finger profiles"
-version: 1.10.1
+version: 1.11.0
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT
@@ -21,6 +21,20 @@ permissions:
   - name: softcode.finger.edit
     category: Finger
     description: Set anyone's +finger fields, and the fields only staff set.
+
+# Whether a player hears who reads their profile. +finger/notify and the portal's Game preferences page both set
+# it. It does nothing until staff turn finger/notify on.
+preferences:
+  notices:
+    scope: character
+    label: Finger profiles
+    description: Notices about your +finger and +oocfinger. They come only on a game whose staff allow them.
+    keys:
+      read:
+        type: boolean
+        default: "off"
+        label: Tell me who reads my profile
+        description: A line in the game when someone you can see online reads your +finger or +oocfinger, unless they use /silent.
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
 # object, so what a player types is evaluated as that player, as a built-in command's is. The server adds them
@@ -251,6 +265,18 @@ objects:
         Longest value
       DATA`CONFIG`LENGTH`EXAMPLE: |-
         2000
+      DATA`CONFIG`NOTIFY: |-
+        0
+      DATA`CONFIG`NOTIFY`TYPE: |-
+        boolean
+      DATA`CONFIG`NOTIFY`DEFAULT: |-
+        0
+      DATA`CONFIG`NOTIFY`DESCRIPTION: |-
+        Whether players may be told who reads their profile. Each player then chooses with +finger/notify, off until they turn it on.
+      DATA`CONFIG`NOTIFY`LABEL: |-
+        Reading notices
+      DATA`CONFIG`NOTIFY`EXAMPLE: |-
+        yes
       # The fields, a +config table: entries on this object under FIELD`, each holding its label, with VIEW and
       # ORDER beneath.
       DATA`CONFIG`FIELDS`TYPE: |-
@@ -320,6 +346,14 @@ objects:
         CMD`HIDE
       DATA`ROUTE`UNHIDE: |-
         CMD`UNHIDE
+      DATA`ROUTE`SILENT: |-
+        CMD`SILENT
+      DATA`ROUTE`QUIET: |-
+        CMD`SILENT
+      DATA`ROUTE`LIST: |-
+        CMD`FIELDS
+      DATA`ROUTE`NOTIFY: |-
+        CMD`NOTIFY
 
       # ---- commands -------------------------------------------------------------
       # Each command word: %1 the switches and %2 what follows, exactly as typed.
@@ -354,9 +388,16 @@ objects:
           cmd_has_equals,strmatch(%3,*=*),
           cmd_left_side,trim(before(%3,=)),
           cmd_right_side,trim(after(%3,=)),
-          cmd_route,get(%!/DATA`ROUTE`[if(strlen(%q<cmd_switch>),ucstr(%q<cmd_switch>),if(strlen(%q<cmd_argument>),ARG,BARE))]),
+          cmd_route,if(strlen(%q<cmd_switch>),u(%!/FUN`COMMAND`SWITCH,%q<cmd_switch>),get(%!/DATA`ROUTE`[if(strlen(%q<cmd_argument>),ARG,BARE)])),
+          cmd_switch,if(cand(strlen(%q<cmd_switch>),strlen(%q<cmd_route>)),lcstr(last(%q<cmd_route>,`)),%q<cmd_switch>),
           viewer_objid,objid(%#),
           viewer_is_editor,permission(%#,softcode.finger.edit))
+        flags: [funsyntax]
+      # %0 a switch as typed: the routine it runs, named in full or by the start of its name while that can mean only
+      # one. Empty when it names none.
+      FUN`COMMAND`SWITCH:
+        value: |-
+          if(regmatch(%0,^%[a-z%]+$),firstof(get(%!/DATA`ROUTE`%0),if(eq(words(setr(switch_hits,setunion(iter(lattr(%!/DATA`ROUTE`%0*),get(%!/%i0)),))),1),%q<switch_hits>)))
         flags: [funsyntax]
 
       # ---- the field list -------------------------------------------------------
@@ -500,7 +541,28 @@ objects:
       # +finger [<player>], +oocfinger [<player>]
       INC`CMD`SHOW:
         value: |-
-          think setq(card_target,if(strlen(%q<cmd_argument>),u(%!/FUN`FIND`PLAYER,%q<cmd_argument>),%q<viewer_objid>)); @assert strlen(%q<card_target>)=@pemit %#=notice(FINGER,There is no player called '%q<cmd_argument>'.,warn); think u(%!/FUN`CARD`PREPARE,%q<card_target>,%#,%q<cmd_view>); @assert words(%q<card_rows>)=@pemit %#=notice(FINGER,name(%q<card_target>) has nothing on their +%q<cmd_word>. [u(%!/FUN`CARD`OTHER)] shows the rest.); @pemit %#=u(%!/FUN`CARD`DRAW)
+          think setq(card_target,if(strlen(%q<cmd_argument>),u(%!/FUN`FIND`PLAYER,%q<cmd_argument>),%q<viewer_objid>)); @assert strlen(%q<card_target>)=@pemit %#=notice(FINGER,There is no player called '%q<cmd_argument>'.,warn); think u(%!/FUN`CARD`PREPARE,%q<card_target>,%#,%q<cmd_view>); @assert words(%q<card_rows>)=@pemit %#=notice(FINGER,name(%q<card_target>) has nothing on their +%q<cmd_word>. [u(%!/FUN`CARD`OTHER)] shows the rest.); @pemit %#=u(%!/FUN`CARD`DRAW); @include %!/INC`DO`NOTICE
+        flags: [cmdsyntax]
+      # +finger/silent [<player>]: the profile, with no notice to its player.
+      INC`CMD`SILENT:
+        value: |-
+          @include %!/INC`CMD`SHOW
+        flags: [cmdsyntax]
+      # Tells %q<card_target> who read their profile: when staff and the player both want it, the reader is someone
+      # else, did not use /silent, and is a player %q<card_target> can see online, so nobody hidden is given away.
+      INC`DO`NOTICE:
+        value: |-
+          @if cand(not(strmatch(%q<cmd_switch>,silent)),comp(%q<card_target>,%q<viewer_objid>),t(get(%!/DATA`CONFIG`NOTIFY)),u(%!/FUN`NOTICE`WANTED,%q<card_target>),member(lwho(%q<card_target>),num(%#)))={@pemit %q<card_target>=notice(FINGER,name(%#) is reading your +%q<cmd_word>.)}
+        flags: [cmdsyntax]
+      # %0 a player: 1 when they asked to be told who reads their profile.
+      FUN`NOTICE`WANTED:
+        value: |-
+          t(get(%0/PREF`FINGER`NOTICES`READ))
+        flags: [funsyntax]
+      # +finger/notify [on|off]
+      INC`CMD`NOTIFY:
+        value: |-
+          @assert t(get(%!/DATA`CONFIG`NOTIFY))=@pemit %#=notice(FINGER,This game does not tell players who reads their profile.,warn); @break not(strlen(%q<cmd_argument>))=@pemit %#=notice(FINGER,if(u(%!/FUN`NOTICE`WANTED,%#),You are told who reads your profile. +%q<cmd_word>/notify off stops it.,You are not told who reads your profile. +%q<cmd_word>/notify on starts it.)); @assert match(on off,%q<cmd_argument>)=@pemit %#=notice(FINGER,Use +%q<cmd_word>/notify on or +%q<cmd_word>/notify off.,warn); &PREF`FINGER`NOTICES`READ %#=strmatch(%q<cmd_argument>,on); @set %#/PREF`FINGER`NOTICES`READ=no_command; @pemit %#=notice(FINGER,if(strmatch(%q<cmd_argument>,on),You will be told when someone you can see online reads your profile. They can use /silent to read it without a notice.,You will not be told who reads your profile.),ok)
         flags: [cmdsyntax]
       # %0 the player, %1 the reader, %2 the view. Sets card_target, card_viewer, card_view, card_full (the
       # reader is the player or staff, and sees every field, set or not), card_rows (the fields to show) and
@@ -647,6 +709,7 @@ objects:
         - `+finger` and `+oocfinger` show your own.
         - `+finger <name>` and `+oocfinger <name>` show someone else's. `me`, a `#dbref` and `*name` work too.
         - `+finger/fields` lists every field, which command shows it, and whether you have set it.
+        - The start of a switch is enough while only one begins that way: `+finger/f` is `+finger/fields`.
 
         A field nobody has filled in is left out, except on your own, where it shows as `-`.
 
@@ -663,6 +726,16 @@ objects:
         - `+finger/unhide <field>` shows it to everyone again.
 
         A field you hide stays hidden when you change it. It is the attribute's `visual` flag, so `` @set me/PROFILE`AGE=!visual `` hides it too.
+
+        `+help finger notify` is about being told who reads yours.
+      HELP`FINGER`NOTIFY: |-
+        On a game whose staff allow it, you can be told when someone reads your `+finger` or `+oocfinger`.
+
+        - `+finger/notify on` turns it on for this character, and `+finger/notify off` turns it off. It starts off.
+        - `+finger/notify` says which it is now.
+        - `+finger/silent <name>` reads a profile without telling its player.
+
+        Someone you cannot see online, such as hidden staff, is never named. Reading a profile on the portal sends no notice.
       LOCK`FINGER`STAFF: |-
         perm^softcode.finger.edit
       HELP`FINGER`STAFF: |-
@@ -708,4 +781,5 @@ objects:
         - `locked`: field keys only staff set. None by default; `+config/add finger/locked=occupation` adds one.
         - `columns`: how many columns the other fields are dealt into, 1 to 4. 2 by default.
         - `length`: the longest value, in characters. 1000 by default.
+        - `notify`: whether players may be told who reads their profile. Off by default. `+config finger/notify=yes` allows it, and each player then turns it on with `+finger/notify on`.
         - `fields`: the fields, a table, above.

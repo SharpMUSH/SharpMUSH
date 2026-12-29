@@ -813,6 +813,45 @@ public class SceneVerbRulesIntegrationTests
 		await Assert.That(await Eval($"u({await LoggerAsync()}/FUN`GO`MAY,{id},#1)")).IsEqualTo("1");
 	}
 
+	/// <summary>
+	/// +scene/go does not take a player out of a NO_TEL room, nor out of something inside one. Whoever controls the room
+	/// and staff, who may teleport out of it, still go.
+	/// </summary>
+	[Test]
+	public async Task GoingDoesNotLeaveANoTelRoom()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (owner, ownerHandle) = await CreatePlayerAsync($"GoHeldOwner{Tag}");
+		var (held, heldHandle) = await CreatePlayerAsync($"GoHeld{Tag}");
+		var (royal, royalHandle) = await CreatePlayerAsync($"GoRoyal{Tag}");
+		await God1($"@role/assign {Num(royal)}=royalty");
+		var sceneRoom = await Eval($"loc({Num(owner)})");
+		var id = await CreateSceneAsync(ownerHandle, $"Outside {Tag}");
+		var cell = (await God1($"@dig {TestIsolationHelpers.GenerateUniqueName("GoCell")}")).Message.ToPlainText().Trim().Split(':')[0];
+		var box = await Eval($"num(create({TestIsolationHelpers.GenerateUniqueName("GoBox")}))");
+		await God1($"@set {cell}=NO_TEL");
+		await God1($"@set {box}=ENTER_OK");
+		await God1($"@tel {box}={cell}");
+		await God1($"@tel {Num(held)}={cell}");
+		await God1($"@tel {Num(royal)}={cell}");
+
+		const string refusal = "Permission denied. You can't teleport out of this room, so you can't travel to a scene from here.";
+		await Assert.That(await RunAs(heldHandle, $"+scene/go {id}")).Contains(refusal);
+		await Assert.That(await Eval($"loc({Num(held)})")).IsEqualTo(cell);
+
+		await God1($"@tel {Num(held)}={box}");
+		await Assert.That(await RunAs(heldHandle, $"+scene/go {id}")).Contains(refusal);
+		await Assert.That(await Eval($"loc({Num(held)})")).IsEqualTo(box);
+
+		await Assert.That(await RunAs(royalHandle, $"+scene/go {id}")).Contains($"You go to scene {id}");
+		await Assert.That(await Eval($"loc({Num(royal)})")).IsEqualTo(sceneRoom);
+
+		await God1($"@chown {cell}={Num(held)}");
+		await God1($"@set {cell}=NO_TEL");
+		await Assert.That(await RunAs(heldHandle, $"+scene/go {id}")).Contains($"You go to scene {id}");
+		await Assert.That(await Eval($"loc({Num(held)})")).IsEqualTo(sceneRoom);
+	}
+
 	private async Task<string> LoggerAsync()
 	{
 		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();

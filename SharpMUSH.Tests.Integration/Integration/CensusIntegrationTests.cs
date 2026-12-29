@@ -222,6 +222,43 @@ public class CensusIntegrationTests
 	}
 
 	[Test]
+	public async Task PlayersFindOnlyTheRolesStaffChoseToCount()
+	{
+		var role = $"c{Guid.NewGuid().ToString("N")[..10]}";
+		try
+		{
+			await InstallAsync();
+			var holder = await Player("CenHold");
+			var viewer = await Player("CenLook");
+			await God($"@role/create {role}=Staff");
+			await God($"@role/priority {role}=2");
+			await God($"@role/assign #{holder.DbRef.Number}={role}");
+			await Assert.That(await As(viewer, $"+census role={role}")).DoesNotContain(holder.Name);
+			await Assert.That(await As(viewer, "+census role")).DoesNotContain(role);
+			var staff = await Player("CenStaff");
+			await God($"@set #{staff.DbRef.Number}=ROYALTY");
+			await Assert.That(await As(staff, $"+census role={role}")).Contains(holder.Name);
+
+			// The scope is staff's, so it reads every role whoever asks.
+			await God($"+config census/scope=role={role}");
+			await Assert.That(await As(viewer, "+census role=")).Contains(holder.Name).And.DoesNotContain(viewer.Name);
+			await God($"+config census/scope=role!={role}");
+			await Assert.That(await As(viewer, "+census role=")).DoesNotContain(holder.Name);
+			await God("+config census/scope=");
+
+			await God($"+config census/dimensions/role/path={role}");
+			await Assert.That(await As(viewer, $"+census role={role}")).Contains(holder.Name);
+			await Assert.That(await As(viewer, "+census role")).Contains(role);
+		}
+		finally
+		{
+			await God("+config census/scope=");
+			await God($"@role/delete {role}");
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task StaffDimensionsScopeAndParts()
 	{
 		try

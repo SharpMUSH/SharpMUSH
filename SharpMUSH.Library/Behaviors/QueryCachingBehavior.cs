@@ -22,6 +22,7 @@ public class QueryCachingBehavior<TRequest, TResponse>(IFusionCache cache, Objec
 		CancellationToken cancellationToken
 	)
 	{
+		MemoContents.Record(message, versions);
 		if (Shaped)
 		{
 			return HandleShapedAsync(message, next, cancellationToken);
@@ -65,10 +66,11 @@ public class QueryCachingBehavior<TRequest, TResponse>(IFusionCache cache, Objec
 		{
 			// Move the version on both sides so ObjectRelationMemo cannot retain an answer from
 			// this stale fill. Only its original reader may keep the snapshot it actually read;
-			// joining callers read the handler once directly, without another cache retry loop.
-			versions.Bump(number);
+			// joining callers read the handler once directly, without another cache retry loop. The write
+			// that made the fill stale moved the rest of the version if it changed the object itself.
+			versions.BumpPartly(number);
 			await cache.RemoveAsync(message.CacheKey, token: CancellationToken.None);
-			versions.Bump(number);
+			versions.BumpPartly(number);
 			if (!ReferenceEquals(stored, produced)) return await next(message, cancellationToken);
 		}
 
@@ -88,6 +90,7 @@ public class QueryCachingBehavior<TRequest, TResponse>(IFusionCache cache, Objec
 				return produced = new CachedValue<TResponse>(result, epoch, ctx.Tags ?? []);
 			}, options: CacheEntryProfiles.For(message.Profile),
 			tags: message.CacheTags.Length > 0 ? message.CacheTags : null, token: cancellationToken);
+		MemoContents.Record(stored.Tags, versions);
 		if (!stored.IsCurrent(versions))
 		{
 			await cache.RemoveAsync(message.CacheKey, token: CancellationToken.None);

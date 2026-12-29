@@ -16,9 +16,11 @@ namespace SharpMUSH.Library.Commands.Database;
 /// <see cref="Notifications.AttributeChangedNotification"/>, naming <c>Enactor</c> (null: God) as its cause.
 /// </remarks>
 public record SetAttributeCommand(DBRef DBRef, string[] Attribute, MString Value, SharpPlayer Owner, DBRef? Enactor = null, StoredMarkup? StoredValue = null)
-	: ICommand<bool>, ICacheInvalidating
+	: ICommand<bool>, IPartialObjectWrite
 {
 	public string[] CacheKeys => Definitions.CacheKeys.AttributeEditTouches(DBRef, Attribute);
+
+	public bool ChangesObject(int number) => Definitions.CacheKeys.WritesAliases(Attribute);
 
 	public string[] CacheTags => Definitions.CacheKeys.AttributeWriteTags(DBRef, Attribute);
 }

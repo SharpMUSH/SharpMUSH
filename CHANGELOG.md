@@ -25,6 +25,17 @@ Two version numbers matter:
 - `+group/discord <group>=new` gives a group's channel a Discord channel that only the group's members see. The
   `groups-discord` package is bundled and not installed by default.
 - A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
+- `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
+  the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
+  every player without one of their own.
+- `+color`, for the colours a player sees names in: choose a colour for one person, for your own name, for whoever is
+  speaking, for everyone else, and for quoted words, in what people around you say, pose and emit. Colours are picked by
+  name, such as `green` or `primary`, and are drawn from your own theme. They change your screen only, and every
+  character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
+  The `colors` package is bundled and not installed by default.
+- A package can name the Ancestor Player as `{{$ancestor_player}}`.
+- `renderplayers()` can also look for names kept in an attribute of each player, such as nicknames, with the option
+  `names=<attribute>`.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
@@ -32,12 +43,24 @@ Two version numbers matter:
   group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
+- `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
+  room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
+  since. `+pot/brief` leaves the summaries out.
+- `+summary` is part of the Scene System now, and `+pot` shows its line beside your name until your next pose or the end
+  of the scene. It is never in the scene's log. Its length limit is `+config scene/summary-length`, and its slot is
+  `scene/summary`. The separate `summary` package is no longer bundled. If your game has it, uninstall `summary-help`
+  and `summary-config`, then `summary`; until then its own `+summary` answers, and `+pot` does not show the line.
+- `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
+  lists the scenes you and that character were both in.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
   `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
   approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
+- Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
+  player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
+  without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
 - The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
@@ -50,6 +73,12 @@ Two version numbers matter:
 - The portal's Characters page can show characters by group: a card for each group, with its logo and description, opens
   its members by rank. Install the `groups-profile` package and set `+config groups/page=yes`. It is off until then.
   Hidden groups and private member lists stay hidden from those who can't see them with `+group`.
+- A group's description is kept on a wiki page: `+group/set <group>/description=<text>` makes a page named after the
+  group, or writes to the page it has, and `+group/set <group>/wiki=<page>`, or `<page>#<heading>`, links one that exists.
+  `+group <group>` shows the page, and the group's card on the Characters page shows its opening paragraph; both link to
+  it. Only those who can read the page on the wiki see either. `+config groups/descriptions=group` keeps descriptions on
+  the group instead.
+- `wikiaccess(<page>, <action>, #-1)` answers for a visitor to the web wiki who isn't signed in.
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`
   1.5.0, which its README describes.
 - The Characters page sorts by name, newest or who is online when a package has added a way to arrange it.
@@ -60,14 +89,39 @@ Two version numbers matter:
   and an object that is destroyed is removed from every list that holds it, so reading the list only gives objects that
   exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
   becomes 6: an older server cannot open a world that this one has opened.
+- `+watch/accadd` has every character on your account watch someone. The person watched sees only the name of the
+  character who added them.
+- `+watch/optout` stops anyone watching you: they can't add you, hear when you connect or leave, or see when you were last
+  on. `+watch/accoptout` does it for your whole account. Staff can turn on `+config watch/optin` so that nobody can be
+  watched until they opt in.
+- `+watch/alts <name>` watches someone and the alts on their public `+alts` list. The `watch-alts` package adds it where
+  `watch` and `alts` are both installed.
+- `+alts/group` splits your characters into numbered groups. Someone who asks about one of them sees only the others in
+  the same group, and isn't told there are more.
+- `json_get(<json>, <pointer>, <register>, ...)` reads several values from one piece of JSON and puts each in a register. See
+  `help json_get()`.
+- `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
+- In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
 
 ### Changed
 
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite]` or its player
+  limit.
+- `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
+  roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
+  an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.
+- The portal's character list answers in less than half the time once its rows are kept: about 205 ms for 2,000
+  characters, from about 490 ms (`profile-handler` 1.5.3).
 - `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
   as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
+- Which roles a character holds is no longer public. `roles()`, `hasrole()`, `permission()`, `isapproved()` and `@role/player` answer
+  only about yourself, what you control and, for staff, everyone. An object may ask what its owner may, so staff's globals and
+  doors work as before. An object that belongs to a player gets `#-1 PERMISSION DENIED` about anyone else. `testlock()`, `elock()`
+  and `lockfilter()` refuse `role^` and `perm^` keys in the same way. A lock with such a key still works for whoever tries it.
+  See `help roles seeing`.
 - One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
   already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
@@ -96,11 +150,28 @@ Two version numbers matter:
 - Maps with tile pictures take less graphics memory: in a test, a map of 12,000 places took 36 MB instead of 100 as a flat map,
   and 71 MB instead of 146 in 3D. A tile set of smooth, full-colour pictures saves about a quarter. Zoomed in, a map also appears
   sooner on a slow connection, because less of the land out of view is loaded.
+- The bulletin boards, jobs, descriptions, relationships and notifications packages keep the fixed JSON of their portal
+  pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
+- `json_array()` leaves out empty items, so an empty list gives `[]` with any separator. With a separator other than a space, an
+  empty list used to be an error.
 
 ### Fixed
 
+- `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
+  after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
+- A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH
+  and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a player's private
+  attributes say.
+- Below a `mortal_dark` attribute branch, someone who may not read it gets the same refusal for every name. `hasattr()` and
+  `default()` used to say which names were there.
+- `+census role=<role>` finds only the roles staff chose to count. It found the holders of any role.
+- `@editor` saves code that has several spaces in a row, such as indented lines. It answered "could not be saved". For the God
+  character (#1), which the editor can never save for, `@editor` says so before it opens, not when the code is saved.
+- `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
+- `+scene/go` no longer takes a player out of a room set `NO_TEL`, and neither do `+scene/create/copy` and
+  `+scene/start/copy`. Staff and whoever controls the room can still go, as with `@teleport`.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
   lost when the error line went away and the button moved.
@@ -129,6 +200,8 @@ Two version numbers matter:
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
+- `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
+  destroyed while they run.
 
 ## [1.3.1] - 2026-12-28
 

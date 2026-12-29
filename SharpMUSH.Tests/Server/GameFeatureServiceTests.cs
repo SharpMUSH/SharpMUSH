@@ -137,13 +137,13 @@ public class GameFeatureServiceTests
 	[Test]
 	public async Task ABridgeLeftOut_IsTurnedOff_UnlessItsHalfGoesToo()
 	{
-		var game = new Game("plus-help", "plus-config", "summary", "summary-help", "jobs", "jobs-help");
+		var game = new Game("plus-help", "plus-config", "finger", "finger-help", "jobs", "jobs-help");
 
-		await game.Features().ApplyPackagesAsync(["plus-help", "plus-config", "summary"], CancellationToken.None);
+		await game.Features().ApplyPackagesAsync(["plus-help", "plus-config", "finger"], CancellationToken.None);
 
 		var declined = (await game.ServerData.GetExpandedServerDataAsync<DeclinedBundledPackages>())?.PackageIds ?? [];
-		await Assert.That(declined).Contains("summary-help");
-		await Assert.That(declined).Contains("summary-config");
+		await Assert.That(declined).Contains("finger-help");
+		await Assert.That(declined).Contains("finger-config");
 		await Assert.That(declined).DoesNotContain("jobs-help").Because("jobs went, and jobs-help with it");
 		await Assert.That(game.Installed).DoesNotContain("jobs-help");
 	}

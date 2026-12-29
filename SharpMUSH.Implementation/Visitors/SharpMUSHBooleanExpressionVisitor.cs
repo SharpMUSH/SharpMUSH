@@ -1,4 +1,5 @@
 using Mediator;
+using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -258,13 +259,15 @@ public class SharpMUSHBooleanExpressionVisitor(
 	public override LockPredicate VisitBitRoleExpr(SharpMUSHBoolExpParser.BitRoleExprContext context)
 	{
 		var role = LockLiteralText.Read(context.literal()).Trim();
-		return async (_, unlockerObj) => (await unlockerObj.GrantsAsync(ExecutionBudget.CurrentToken)).HoldsRole(role);
+		return async (_, unlockerObj) => await LockQuestion.MayReadGrantsAsync(unlockerObj)
+			&& (await unlockerObj.GrantsAsync(ExecutionBudget.CurrentToken)).HoldsRole(role);
 	}
 
 	public override LockPredicate VisitBitPermExpr(SharpMUSHBoolExpParser.BitPermExprContext context)
 	{
 		var scope = LockLiteralText.Read(context.literal()).Trim().ToLowerInvariant();
-		return async (_, unlockerObj) => (await unlockerObj.GrantsAsync(ExecutionBudget.CurrentToken)).Has(scope);
+		return async (_, unlockerObj) => await LockQuestion.MayReadGrantsAsync(unlockerObj)
+			&& (await unlockerObj.GrantsAsync(ExecutionBudget.CurrentToken)).Has(scope);
 	}
 
 	public override LockPredicate VisitBitTypeExpr(SharpMUSHBoolExpParser.BitTypeExprContext context)
@@ -414,10 +417,12 @@ public class SharpMUSHBooleanExpressionVisitor(
 		var attrName = LockLiteralText.ReadAttributeName(context.@string());
 		var expectedValue = LockLiteralText.Read(context.literal());
 
-		return async (_, unlockerObj) =>
+		// PennMUSH's OP_TATR: Can_Read_Attr(target, player, a). The locked object reads the attribute, so a lock tells its
+		// author nothing they could not read.
+		return async (gatedObj, unlockerObj) =>
 		{
-			var attrResult = await Read(() => services.GetAttributeAsync(unlockerObj, unlockerObj, attrName,
-				IAttributeService.AttributeMode.Execute, true));
+			var attrResult = await Read(() => services.GetAttributeAsync(gatedObj, unlockerObj, attrName,
+				IAttributeService.AttributeMode.Read, true));
 
 			if (attrResult is not SharpAttribute[] { Length: > 0 } attributes)
 				return false;

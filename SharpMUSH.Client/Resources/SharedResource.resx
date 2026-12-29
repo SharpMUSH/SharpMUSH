@@ -18778,6 +18778,9 @@
     <value>{shown} of {count, plural, one {# character} other {# characters}}</value>
     <comment>ICU MessageFormat. Named args: shown, count.</comment>
   </data>
+  <data name="NavCharWikiPage" xml:space="preserve">
+    <value>Wiki page</value>
+  </data>
   <data name="NavCharMembersPrivate" xml:space="preserve">
     <value>Who is in it is private.</value>
   </data>

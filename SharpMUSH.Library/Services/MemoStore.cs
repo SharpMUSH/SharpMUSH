@@ -118,5 +118,5 @@ public sealed class MemoStore(IOptionsWrapper<SharpMUSHOptions> options, TimePro
 	/// </summary>
 	private static long SizeOf(string key, MemoEntry entry)
 		=> 128 + 2L * key.Length + 2L * entry.Value.Text.Length + 64L * (entry.Value.Runs.IsDefaultOrEmpty ? 0 : entry.Value.Runs.Length)
-			+ 16L * entry.Reads.Count;
+			+ 16L * entry.Reads.Count + (long)ContentVersion.Size * entry.Contents.Count;
 }

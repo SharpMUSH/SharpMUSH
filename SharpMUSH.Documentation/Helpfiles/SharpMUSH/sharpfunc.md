@@ -1863,6 +1863,8 @@ You say, "Ack Moo"
 
   You must be able to examine the lock, which means either that you must control `<object>`, it must be @set VISUAL, or the `<locktype>` lock must be @lset VISUAL.
 
+  If the lock has a `role^` or `perm^` key, you must also be allowed to see the roles of `<victim>` (see [roles seeing]). If you may not, elock() returns `#-1 PERMISSION DENIED`.
+
   Examples:
 ```sharp
 @lock/drop Dancing Slippers=#0
@@ -2628,6 +2630,8 @@ think hasflag(me, wizard)
 
   With `<at least>` true, it returns 1 if `<object>` holds `<role>` or any role of a higher priority. `<role>` may then also be a staff role the game does not have (`helper`, `moderator`, `guildmaster`, `architect`, `councilor` or `immortal`), at its built-in priority; any other unknown role is `#-1 NO SUCH ROLE`.
 
+  You may ask only about an object whose roles you may see: yourself, and what you control. Staff may ask about anyone, and an object may ask about whoever its owner may. Otherwise the answer is `#-1 PERMISSION DENIED`. See [roles seeing].
+
   Examples:
 ```sharp
 think hasrole(*Ariel, moderator)
@@ -2857,6 +2861,8 @@ You say, "a-b-c"
 `isapproved(<object>)`
 
   Returns 1 if `<object>` is royalty or above, or holds the `approved` role (on itself or through its account), and 0 otherwise. A guest is never approved, whatever else is set on it.
+
+  You may ask only about an object whose roles you may see: yourself, and what you control. Staff may ask about anyone, and an object may ask about whoever its owner may. Otherwise the answer is `#-1 PERMISSION DENIED`. See [roles seeing].
 
   `approved` is the engine's general "this character has cleared whatever bar this game sets for full participation" role. The engine ships the role and this predicate and deliberately ships no policy for what earns it; a game decides that and assigns the role however it likes, with `@role/assign <player>=approved`.
 
@@ -4712,6 +4718,8 @@ think pack(-629126998)
 
   Returns 1 if `<object>` holds `<permission>`, and 0 if not. The answer is the same one the game and the web portal use when that object tries the action, so softcode can check ahead of time instead of keeping its own list of staff. `<permission>` may be built in or one the game defined with `@permission/define`, such as `scene.close`. Any other name returns `#-1 NO SUCH PERMISSION`; @permission lists them all.
 
+  You may ask only about an object whose roles you may see: yourself, and what you control. Staff may ask about anyone, and an object may ask about whoever its owner may. Otherwise the answer is `#-1 PERMISSION DENIED`. See [roles seeing].
+
   Example:
 ```sharp
 think permission(me, wiki.delete)
@@ -5347,7 +5355,9 @@ You say, "-   foo-"
 
   Returns the short names of the roles `<object>` holds, its own and its account's, highest priority first, with `everyone` last. With `<category>`, only the roles in that category.
 
-  A player holding `game.hide.roles` hides its roles from players ranked below it, and they get only `everyone`; hasrole() still answers them. See [roles].
+  You may ask only about an object whose roles you may see: yourself, and what you control. Staff may ask about anyone, and an object may ask about whoever its owner may. Otherwise the answer is `#-1 PERMISSION DENIED`. See [roles seeing].
+
+  A player holding `game.hide.roles` hides its roles from staff ranked below it, and they get only `everyone`; hasrole() still answers them. See [roles hidden].
 
   Example:
 ```sharp
@@ -6628,8 +6638,8 @@ a          b          areallylon d
 |                   |                   |                   |                   |
 |-------------------|-------------------|-------------------|-------------------|
 | [ISJSON()]        | [JSON()]          | [JSON_ARRAY()]    | [JSON_FILL()]     |
-| [JSON_GROUP_BY()] | [JSON_MAP()]      | [JSON_MOD()]      | [JSON_QUERY()]    |
-| [JSON_WALK()]     | [APPFIELDS()]     |                   |                   |
+| [JSON_GET()]      | [JSON_GROUP_BY()] | [JSON_MAP()]      | [JSON_MERGE()]    |
+| [JSON_MOD()]      | [JSON_QUERY()]    | [JSON_WALK()]     | [APPFIELDS()]     |
 
   For JSON graphs, see [graph functions json graphs]: [JSON_GRAPH_REACH()], [JSON_GRAPH_PATH()], [JSON_GRAPH_FOLD()], [JSON_GRAPH_COMPONENTS()], [GRAPH_JSON()] and [JSON_TREE_GRAPH()].
 
@@ -6708,6 +6718,8 @@ think isjson("quoted")
   testlock() returns 1 if the `<victim>` would pass the lock defined in `<key>` as run by the caller, and 0 if it would fail.
 
   testlock() evaluates the lock from the caller's perspective.
+
+  A `role^` or `perm^` key needs a `<victim>` whose roles you may see (see [roles seeing]). For anyone else testlock() returns `#-1 PERMISSION DENIED`.
 
   Example:
 ```sharp

@@ -303,6 +303,142 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
+	public async Task AGroupsWikiPageShowsToThoseWhoCanReadIt()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpWLead");
+			var outsider = await Player("GrpWOut");
+			var group = await Group(leader);
+			groups.Add(group);
+			await SetDescriptionsAsync("group");
+			var page = $"{group} Annals";
+			await God($"@wiki/create {page}=Lamps and harbours.%r%r## Oaths%r%rNever leave a lamp dark.");
+
+			await Assert.That(await As(leader, $"+group/set {group}/wiki=No Such Page")).Contains("There is no wiki page 'No Such Page'");
+			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}#Debts")).Contains("has no heading 'Debts'");
+			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}")).Contains($"wiki is {page} now");
+
+			// No description of its own: the page is shown first, and the screen links to it.
+			var shown = await As(outsider, $"+group {group}");
+			await Assert.That(shown).Contains("Lamps and harbours.").And.Contains("Never leave a lamp dark.")
+				.And.Contains("Described on its wiki page.").And.Contains("Wiki page");
+
+			await As(leader, $"+group/set {group}/wiki={page}#Oaths");
+			await Assert.That(await As(outsider, $"+group {group}")).Contains("Never leave a lamp dark.").And.DoesNotContain("Lamps and harbours.");
+
+			// Its own description comes first, with the link kept.
+			await As(leader, $"+group/set {group}/description=We keep the lamps.");
+			await Assert.That(await As(outsider, $"+group {group}")).Contains("We keep the lamps.").And.Contains($"{page}#Oaths")
+				.And.DoesNotContain("Never leave a lamp dark.");
+			await As(leader, $"+group/set {group}/description=");
+
+			// A page the reader may not read adds nothing, not even its title.
+			await God($"@wiki/member {page}=#{leader.DbRef.Number}/lead");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("Never leave a lamp dark.");
+			await Assert.That(await As(outsider, $"+group {group}")).Contains("No description.").And.DoesNotContain("Annals");
+			await God($"+group/add {group}={outsider.Name}");
+			await Assert.That(await As(outsider, $"+group/settings {group}")).DoesNotContain("Annals");
+			await Assert.That(await As(leader, $"+group/settings {group}")).Contains("Annals");
+
+			await Assert.That(await As(leader, $"+group/set {group}/wiki=")).Contains("wiki is not set now");
+		}
+		finally
+		{
+			await SetDescriptionsAsync("wiki");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	private async Task SetDescriptionsAsync(string value) => await God($"&DATA`CONFIG`DESCRIPTIONS {await GroupsObjectAsync()}={value}");
+
+	[Test]
+	public async Task ADescriptionIsKeptOnTheGroupsWikiPage()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpDLead", "approved");
+			var writer = await Player("GrpDWriter", "approved");
+			var newcomer = await Player("GrpDNew");
+			var group = await Group(leader);
+			groups.Add(group);
+
+			await Assert.That(await As(leader, $"+group/set {group}/description=We keep the lamps.%rAll of them."))
+				.Contains($"is saved on the wiki page '{group}'");
+			await Assert.That(await As(newcomer, $"@wiki/view/md {group}")).Contains("We keep the lamps.\\");
+			await Assert.That(await As(newcomer, $"+group {group}")).Contains("We keep the lamps.").And.Contains("Described on its wiki page.");
+
+			// The manage permission in the group is what the page asks of its editors.
+			await As(writer, $"@wiki/edit {group}=Vandals.");
+			await Assert.That(await As(writer, $"@wiki/view/md {group}")).Contains("We keep the lamps.").And.DoesNotContain("Vandals.");
+			await Assert.That(await As(leader, $"+group/set {group}/description=We keep every lamp.")).Contains("is saved on the wiki page");
+			await Assert.That(await As(writer, $"@wiki/view/md {group}")).Contains("We keep every lamp.").And.DoesNotContain("All of them");
+			await Assert.That(await As(leader, $"+group/set {group}/description=")).Contains($"The description is on the wiki page '{group}'");
+
+			// Text that looks like softcode is kept as typed, whoever writes it.
+			foreach (var typed in new[] { "One, two; {three} [add(1,1)] %# = 50% \\ (four)", "Five; six, [add(2,2)] {seven} %# = 60% \\ (eight)" })
+			{
+				var written = $"+group/set {group}/description={typed.Replace("\\", "\\\\").Replace("%", "\\%").Replace("[", "\\[").Replace("]", "\\]").Replace("{", "\\{").Replace("}", "\\}").Replace(";", "\\;")}";
+				_ = typed.StartsWith("One") ? await As(leader, written) : await God(written);
+				await Assert.That(await As(newcomer, $"@wiki/view/md {group}")).Contains(typed);
+			}
+			await As(leader, $"+group/set {group}/description=We keep every lamp.");
+
+			// Text kept on the group before its page is not lost to a refused clear.
+			await God($"&GROUP`{group.ToUpperInvariant()}`DESC [get({await GroupsObjectAsync()}/PM`REFS`STORE)]=Kept.");
+			await As(leader, $"+group/set {group}/description=");
+			await SetDescriptionsAsync("group");
+			await Assert.That(await As(newcomer, $"+group {group}")).Contains("Kept.");
+			await SetDescriptionsAsync("wiki");
+
+			// A hidden group's page is its members' alone, until the group is shown again.
+			await God($"+group/set {group}/hidden=yes");
+			await Assert.That(await As(newcomer, $"@wiki {group}")).DoesNotContain("every lamp");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("We keep every lamp.");
+			await God($"+group/set {group}/hidden=no");
+			await Assert.That(await As(newcomer, $"@wiki {group}")).Contains("every lamp");
+
+			// Hiding a group, or making its page, lets nobody read the page once they are neither staff nor members.
+			var staff = await Player("GrpDStaff", "groups-admin");
+			await As(staff, $"+group/set {group}/hidden=yes");
+			await Assert.That(await As(staff, $"@wiki {group}")).DoesNotContain("every lamp");
+			await Assert.That(await As(leader, $"@wiki {group}")).Contains("every lamp");
+			var maker = await Player("GrpDMaker", "approved");
+			var secret = await Group(maker);
+			groups.Add(secret);
+			await God($"+group/set {secret}/hidden=yes");
+			await As(maker, $"+group/set {secret}/description=Tell nobody.");
+			await Assert.That(await As(newcomer, $"@wiki {secret}")).DoesNotContain("Tell nobody.");
+			await Assert.That(await As(maker, $"@wiki {secret}")).Contains("Tell nobody.");
+			await God($"@role/unassign *{maker.Name}=group-{secret}");
+			await Assert.That(await As(maker, $"@wiki {secret}")).DoesNotContain("Tell nobody.");
+
+			// Someone who can't make wiki pages has it kept on the group.
+			var second = await Group(newcomer);
+			groups.Add(second);
+			await Assert.That(await As(newcomer, $"+group/set {second}/description=New here.")).Contains("is saved on the group, because you can't make wiki pages");
+			await Assert.That(await As(writer, $"+group {second}")).Contains("New here.").And.DoesNotContain("Wiki page");
+
+			// A page that has the name already is not touched.
+			var third = await Group(leader);
+			groups.Add(third);
+			await God($"@wiki/create {third}=Something else.");
+			await Assert.That(await As(leader, $"+group/set {third}/description=Ours.")).Contains($"There is a wiki page called '{third}' already");
+			await Assert.That(await As(writer, $"@wiki/view/md {third}")).Contains("Something else.");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
 	public async Task ASubgroupsMembersAreInTheGroupAboveIt()
 	{
 		var groups = new List<string>();
@@ -927,6 +1063,69 @@ public class GroupsIntegrationTests
 			await God($"@channel/delete {channel}");
 			await DeleteAsync(groups);
 			await UninstallAsync("groups", "bboards");
+		}
+	}
+
+	/// <summary>
+	/// Nobody outside a hidden group finds out who is in it from its role, its permissions, a lock or what +group keeps on its
+	/// members, while the group's channels, boards and guests work.
+	/// </summary>
+	[Test]
+	public async Task AnOutsiderCannotFindOutWhoIsInAHiddenGroup()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		var board = $"Orders {Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			await ApplyAsync("census");
+			var leader = await Player("GrpHLead");
+			var member = await Player("GrpHMember");
+			var guest = await Player("GrpHGuest");
+			var outsider = await Player("GrpHOut");
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/set {group}/hidden=yes");
+			await God($"+group/add {group}/{member.Name}");
+			await God($"@channel/add {channel}=player");
+			await God($"+group/channel {group}={channel}");
+			await Assert.That(await God($"think clock({channel}/JOIN)")).Contains($"ROLE^group-{group}").IgnoringCase();
+			await God($"+group/board {group}={board}");
+			await Assert.That(await As(leader, $"+group/allow {group}/{guest.Name}={channel}")).Contains($"may use {channel} now");
+			var who = $"#{member.DbRef.Number}";
+
+			foreach (var question in new[]
+				{
+					$"hasrole({who},group-{group})", $"roles({who})", $"roles(#{guest.DbRef.Number},Group access)", $"permission({who},group.{group}.invite)",
+					$"testlock(role^group-{group},{who})", $"testlock(perm^group.{group}.invite,{who})"
+				})
+				await Assert.That(await As(outsider, $"think {question}")).StartsWith("#-1 PERMISSION DENIED").Because(question);
+			await Assert.That(await As(outsider, $"think testlock(GROUPS`MEMBER`{group}`RANK:4,{who})")).IsEqualTo("0");
+			await Assert.That(await As(outsider, $"think hasattr({who},GROUPS`MEMBER`{group})"))
+				.IsEqualTo(await As(outsider, $"think hasattr({who},GROUPS`MEMBER`NOSUCHGROUP)"));
+			foreach (var command in new[] { $"examine {who}", $"@role/player {who}", "+group", $"+group {group}", $"+census role=group-{group}" })
+				await Assert.That((await As(outsider, command)).Replace($"group-{group}", "").Replace($"'{group}'", ""))
+					.DoesNotContain(group).And.DoesNotContain(leader.Name).Because(command);
+			await Assert.That(await As(outsider, $"+census role=group-{group}")).DoesNotContain(member.Name);
+
+			await Assert.That(await As(member, $"think hasrole(me,group-{group})")).IsEqualTo("1");
+			await Assert.That(await As(member, $"+group {group}")).Contains(leader.Name);
+			await Assert.That(await God($"think hasrole({who},group-{group})")).IsEqualTo("1");
+			foreach (var player in new[] { leader, member, guest })
+				await Assert.That(await OnChannel(player, channel)).IsTrue().Because(player.Name);
+			await Assert.That(await As(member, $"@chat {channel}=Hello")).Contains("Hello");
+			await Assert.That(await As(member, $"+bbread {board}")).DoesNotContain("There is no board");
+			await Assert.That(await As(outsider, $"@channel/on {channel}")).DoesNotContain("You have joined");
+			await Assert.That(await As(outsider, $"+bbread {board}")).Contains("There is no board");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards", "census");
 		}
 	}
 

@@ -70,7 +70,7 @@ A snapshot is visible to the account that took it, for as long as the character 
 
 The portal's Object snapshots page does the same.
 
-`@snapshot` outputs the message it shows, such as `Captured snapshot <id>`, the list, or the preview and its token.
+`@snapshot/capture` outputs the new snapshot's ID, `@snapshot/list` the IDs of the object's snapshots, newest first, `@snapshot/preview` the preview token, and `@snapshot/restore` the ID of the snapshot it took before restoring. `@snapshot/resolve` outputs nothing. See [command output].
 
 ## Preview and restore selection
 

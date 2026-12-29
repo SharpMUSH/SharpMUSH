@@ -1,14 +1,14 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.23.1
+version: 1.23.3
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [jobs, requests, tickets, staff, anomaly]
 category: Staff
-requires_server: ">=1.1.6"
+requires_server: ">=1.3.1"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. jobs-help and jobs-config put the topics
 # into +help and the settings into +config.
@@ -1502,7 +1502,7 @@ objects:
       FORM`DISPLAY: |-
         if(strmatch(json_query(%0,get,ok),true),if(strlen(u({{jobs}}/FORM`VALUE,%0,message)),u({{jobs}}/FORM`VALUE,%0,message),box(iter(lnum(0,dec(json_query(get({{jobs}}/FORM),size))),u({{jobs}}/FORM`VALUE,json_query(get({{jobs}}/FORM),get,%i0),label): [u({{jobs}}/FORM`VALUE,json_query(%0,get,fields),u({{jobs}}/FORM`VALUE,json_query(get({{jobs}}/FORM),get,%i0),key))],%b,%r)%r%r+request/draft set <field>=<literal text>%r+request/draft review | back | file | cancel)),json_query(%0,get,errors))
       WEB`DRAFT`DATA: |-
-        json(object,fields,fold({{jobs}}/WEB`JSON`MERGE,iter(lnum(0,dec(json_query(get({{jobs}}/FORM),size))),setq(form_key,u({{jobs}}/FORM`VALUE,json_query(get({{jobs}}/FORM),get,%i0),key))[if(json_query(%0,exists,%q<form_key>),json(object,%q<form_key>,u({{jobs}}/WEB`JSON`VALUE,json_query(%0,get,%q<form_key>),1)),json(object))],%b,%r),json(object),%r))
+        json(object,fields,json_merge(json_array(iter(lnum(0,dec(json_query(get({{jobs}}/FORM),size))),setq(form_key,u({{jobs}}/FORM`VALUE,json_query(get({{jobs}}/FORM),get,%i0),key))[if(json_query(%0,exists,%q<form_key>),json(object,%q<form_key>,u({{jobs}}/WEB`JSON`VALUE,json_query(%0,get,%q<form_key>),1)),)],%b,%r),%r)))
       DATA`TEMPLATE`WEB`DRAFT`REVIEW: |-
         {"op":"draftfile","operation_id":""}
       WEB`DRAFT`REVIEW: |-
@@ -1524,16 +1524,10 @@ objects:
       # @trigger/inline, so writes run as this object and their "Set." lines never reach the response. The
       # routes and what they @include read %<viewer>; a u() function gets the viewer as an argument.
       # Schemas and data are JSON built with json(), or lit() where the shape is fixed; lists of JSON values go
-      # to WEB`JSON`ARRAY %r-separated, since a row holds spaces and commas but never a line break.
-      # A JSON array of the %r-separated JSON values in %0.
-      WEB`JSON`ARRAY: |-
-        if(strlen(%0),json_array(%0,%r),json_array())
+      # to json_array() %r-separated, since a row holds spaces and commas but never a line break.
       # An empty JSON object.
       WEB`JSON`EMPTY: |-
         json(object)
-      # JSON object %0 with object %1's members added after its own, for fold().
-      WEB`JSON`MERGE: |-
-        json_mod(%0,patch,%1)
       WEB`JSON`BOOLEAN: |-
         json(boolean,if(%0,true,false))
       # One datum: JSON value %0, shown when %1 is true.
@@ -1550,7 +1544,7 @@ objects:
         u({{jobs}}/FUN`IS`STAFF,%#)
       # A schema document: kind %0, title %1, sections %2 (%r-separated), actions object %3.
       WEB`ELEMENT`DOCUMENT: |-
-        json_fill(get({{jobs}}/DATA`WEB`DOCUMENT),/kind,%0,/title,%1,/pages/0/title,%1,/pages/0/sections,u({{jobs}}/WEB`JSON`ARRAY,%2),/actions,firstof(%3,u({{jobs}}/WEB`JSON`EMPTY)))
+        json_fill(get({{jobs}}/DATA`WEB`DOCUMENT),/kind,%0,/title,%1,/pages/0/title,%1,/pages/0/sections,json_array(%2,%r),/actions,firstof(%3,u({{jobs}}/WEB`JSON`EMPTY)))
       # WEB`ELEMENT`DOCUMENT's template: json_fill() puts the kind, title, sections and actions into it.
       DATA`WEB`DOCUMENT: |-
         {"kind":"","schema_version":1,"title":"","pages":[{"key":"main","title":"","order":1,"sections":[]}],"actions":{}}
@@ -1558,7 +1552,7 @@ objects:
         {"name":"","order":0,"columns":0,"elements":null}
       # A section: name %0, order %1, elements %2 (%r-separated), %3 columns.
       WEB`ELEMENT`SECTION: |-
-        json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`ELEMENT`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,u({{jobs}}/WEB`JSON`ARRAY,%2))
+        json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`ELEMENT`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,json_array(%2,%r))
       DATA`TEMPLATE`WEB`ELEMENT`MARKDOWN: |-
         {"kind":"markdown","value":""}
       WEB`ELEMENT`MARKDOWN: |-
@@ -1632,14 +1626,16 @@ objects:
       # bucket gets why instead of a form.
       WEB`SCHEMA`NEW: |-
         if(words(u({{jobs}}/WEB`BUCKET`FILEABLE,%0)),u({{jobs}}/WEB`SCHEMA`NEW`FORM,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,New request,u({{jobs}}/WEB`ELEMENT`SECTION,,1,u({{jobs}}/WEB`ELEMENT`MARKDOWN,u({{jobs}}/FUN`WHY`NOWHERE,%0)))))
+      DATA`TEMPLATE`WEB`SCHEMA`NEW`OP: |-
+        {"kind":"field","key":"op","type":"hidden","default":"draftreview"}
       WEB`SCHEMA`NEW`FORM: |-
-        setqm(new_op_field,lit({"kind":"field","key":"op","type":"hidden","default":"draftreview"}),
+        setqm(new_op_field,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`NEW`OP),
         new_fields,iter(lnum(0,dec(json_query(get({{jobs}}/FORM),size))),if(strmatch(u({{jobs}}/FORM`VALUE,json_query(get({{jobs}}/FORM),get,%i0),key),bucket),u({{jobs}}/WEB`SCHEMA`NEW`BUCKET,%0),json_query(get({{jobs}}/FORM),get,%i0)),%b,%r),
         new_section,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<new_op_field>%r%q<new_fields>))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,New request,%q<new_section>,json(object,submit,u({{jobs}}/WEB`ACTION`KEEP)))]
       # The new-request form's bucket field for viewer %0: each bucket they may file in, with how soon it
       # usually answers, the default chosen.
       WEB`SCHEMA`NEW`BUCKET: |-
-        setq(new_bucket_options,u({{jobs}}/WEB`JSON`ARRAY,iter(u({{jobs}}/WEB`BUCKET`FILEABLE,%0),u({{jobs}}/WEB`ELEMENT`OPTION,name(%i0),name(%i0): [get(%i0/DESCRIPTION)][if(strlen(setr(new_bucket_wait,u({{jobs}}/FUN`WAIT`SHORT,%i0))),%b[chr(183)] first answer %q<new_bucket_wait>)]),%b,%r)))[json_mod(u({{jobs}}/FORM`FIELD,bucket),patch,json(object,options,%q<new_bucket_options>,default,json(string,get({{jobs}}/DATA`CONFIG`DEFAULT-BUCKET))))]
+        setq(new_bucket_options,json_array(iter(u({{jobs}}/WEB`BUCKET`FILEABLE,%0),u({{jobs}}/WEB`ELEMENT`OPTION,name(%i0),name(%i0): [get(%i0/DESCRIPTION)][if(strlen(setr(new_bucket_wait,u({{jobs}}/FUN`WAIT`SHORT,%i0))),%b[chr(183)] first answer %q<new_bucket_wait>)]),%b,%r),%r))[json_mod(u({{jobs}}/FORM`FIELD,bucket),patch,json(object,options,%q<new_bucket_options>,default,json(string,get({{jobs}}/DATA`CONFIG`DEFAULT-BUCKET))))]
       DATA`WEB`MARKDOWNHELP: |-
         Markdown works: **bold**, *italic*, lists and links.
       DATA`WEB`SOFTCODEHELP: |-
@@ -1652,12 +1648,16 @@ objects:
         setq(page_job,u({{jobs}}/FUN`JOB`FIND,%1))[if(cand(strlen(%q<page_job>),u({{jobs}}/FUN`CAN`SEE,%q<page_job>,%0)),u({{jobs}}/WEB`SCHEMA`JOB`SEEN,%0,%q<page_job>),u({{jobs}}/WEB`SCHEMA`MISSING,%1))]
       WEB`SCHEMA`MISSING: |-
         setq(missing_note,u({{jobs}}/WEB`ELEMENT`MARKDOWN,There is no job %0.))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Job %0,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<missing_note>))]
+      DATA`TEMPLATE`WEB`SCHEMA`JOB`STEPS: |-
+        {"kind":"timeline","rows_field":"steps"}
+      DATA`TEMPLATE`WEB`SCHEMA`JOB`ENTRIES: |-
+        {"kind":"timeline","rows_field":"entries","empty":"No messages."}
       # Job object %1 for viewer %0: its details, the messages, the reply box and the buttons.
       # Its checklist sits under the details when it has one; staff get the update box, and anyone who may
       # attach a scene log gets that field while the scene plugin runs and the job is open.
       WEB`SCHEMA`JOB`SEEN: |-
         setqm(page_staff,u({{jobs}}/FUN`CAN`WORK,get(%1/JOB`BUCKET),%0),
-        page_job_open,not(strmatch(get(%1/JOB`STATE),closed)))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Job [get(%1/JOB`NUM)]: [get(%1/JOB`TITLE)],u({{jobs}}/WEB`ELEMENT`SECTION,,1,json(object,kind,json(string,keyvalue),fields,u({{jobs}}/WEB`JOB`LABELS,%1,%0)))[if(words(u({{jobs}}/FUN`STEP`LIST,%1)),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Checklist,2,lit({"kind":"timeline","rows_field":"steps"}))])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,Messages,3,lit({"kind":"timeline","rows_field":"entries","empty":"No messages."}))]%r[u({{jobs}}/WEB`JOB`REPLY,%1,%0)][u({{jobs}}/WEB`SCHEMA`JOB`SCENE,%0,%1)][u({{jobs}}/WEB`SCHEMA`JOB`UPDATE,%0,%1)][if(strlen(setr(page_buttons,u({{jobs}}/WEB`BUTTON`ROW,%1,%0))),%r[u({{jobs}}/WEB`ELEMENT`SECTION,,7,%q<page_buttons>,4)])],json(object,act,u({{jobs}}/WEB`ACTION`RESET)))]
+        page_job_open,not(strmatch(get(%1/JOB`STATE),closed)))[u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Job [get(%1/JOB`NUM)]: [get(%1/JOB`TITLE)],u({{jobs}}/WEB`ELEMENT`SECTION,,1,json(object,kind,json(string,keyvalue),fields,u({{jobs}}/WEB`JOB`LABELS,%1,%0)))[if(words(u({{jobs}}/FUN`STEP`LIST,%1)),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Checklist,2,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`JOB`STEPS))])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,Messages,3,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`JOB`ENTRIES))]%r[u({{jobs}}/WEB`JOB`REPLY,%1,%0)][u({{jobs}}/WEB`SCHEMA`JOB`SCENE,%0,%1)][u({{jobs}}/WEB`SCHEMA`JOB`UPDATE,%0,%1)][if(strlen(setr(page_buttons,u({{jobs}}/WEB`BUTTON`ROW,%1,%0))),%r[u({{jobs}}/WEB`ELEMENT`SECTION,,7,%q<page_buttons>,4)])],json(object,act,u({{jobs}}/WEB`ACTION`RESET)))]
       DATA`TEMPLATE`WEB`SCHEMA`JOB`SCENE: |-
         {"op":"scene","job":0}
       # Job %1's scene-log section for viewer %0, after a line break: while the scene plugin runs and the job
@@ -1671,7 +1671,7 @@ objects:
         if(cand(%q<page_job_open>,%q<page_staff>),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Update for the player,6,u({{jobs}}/WEB`ELEMENT`FIELD,update,Where it stands,text,One line the player reads on the job. Empty clears it.)%r[u({{jobs}}/WEB`ELEMENT`BUTTON,Save update,json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`JOB`UPDATE),/job,get(%1/JOB`NUM)))])])
       # The labels of job %0's fields for viewer %1, as the keyvalue element lists them.
       WEB`JOB`LABELS: |-
-        setq(label_staff,u({{jobs}}/FUN`CAN`WORK,get(%0/JOB`BUCKET),%1))[u({{jobs}}/WEB`JSON`ARRAY,iter(u({{jobs}}/FUN`FIELD`KEYS,%0,%1,%q<label_staff>),json(string,u({{jobs}}/FUN`FIELD`LABEL,%i0)),%b,%r))]
+        setq(label_staff,u({{jobs}}/FUN`CAN`WORK,get(%0/JOB`BUCKET),%1))[json_array(iter(u({{jobs}}/FUN`FIELD`KEYS,%0,%1,%q<label_staff>),json(string,u({{jobs}}/FUN`FIELD`LABEL,%i0)),%b,%r),%r)]
       DATA`TEMPLATE`WEB`JOB`REPLY: |-
         {"kind":"field","key":"text","label":"Message","type":"textarea","help":""}
       DATA`TEMPLATE`WEB`JOB`REPLY`2: |-
@@ -1722,7 +1722,7 @@ objects:
         think setq(reader_zone,if(strlen(%<viewer>),u({{jobs}}/FUN`TIME`ZONEOF,%<viewer>)))[setq(web_answer,switch(1,not(strlen(%<viewer>)),json(object,fields,u({{jobs}}/WEB`JSON`EMPTY)),isint(%q<form.at>),u({{jobs}}/WEB`DATA`JOB,%<viewer>,%q<form.at>),strmatch(%q<form.at>,new),json(object,fields,u({{jobs}}/WEB`JSON`EMPTY)),strmatch(%q<form.at>,buckets),u({{jobs}}/WEB`DATA`BUCKETS,%<viewer>),strmatch(%q<form.at>,buckets/*),u({{jobs}}/WEB`DATA`BUCKET,%<viewer>,after(%q<form.at>,/)),u({{jobs}}/WEB`DATA`QUEUE,%<viewer>,%q<form.filter>,%q<form.bucket>)))]; @assert cand(strlen(%<viewer>),isint(%q<form.at>),strlen(setr(job_object,u({{jobs}}/FUN`JOB`FIND,%q<form.at>))),u({{jobs}}/FUN`CAN`SEE,%q<job_object>,%<viewer>)); &JOB`READ`[u({{jobs}}/FUN`PERSON`KEY,%<viewer>)] %q<job_object>=secs()
       WEB`DATA`QUEUE: |-
         setqm(queue_bucket,u({{jobs}}/WEB`FILTER`BUCKET,%0,%2),
-        queue_jobs,if(strlen(%q<queue_bucket>),u({{jobs}}/FUN`SELECT`JOBS,%0,BUCKET,%q<queue_bucket>),u({{jobs}}/FUN`SELECT`JOBS,%0,u({{jobs}}/WEB`FILTER`PREDICATE,u({{jobs}}/WEB`FILTER`CHOSEN,%0,%1)),)))[json(object,fields,json(object,jobs,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JSON`ARRAY,iter(u({{jobs}}/FUN`SORT`QUEUE,%q<queue_jobs>),u({{jobs}}/WEB`QUEUE`ROW,%i0,%0),%b,%r)),1)))]
+        queue_jobs,if(strlen(%q<queue_bucket>),u({{jobs}}/FUN`SELECT`JOBS,%0,BUCKET,%q<queue_bucket>),u({{jobs}}/FUN`SELECT`JOBS,%0,u({{jobs}}/WEB`FILTER`PREDICATE,u({{jobs}}/WEB`FILTER`CHOSEN,%0,%1)),)))[json(object,fields,json(object,jobs,u({{jobs}}/WEB`JSON`VALUE,json_array(iter(u({{jobs}}/FUN`SORT`QUEUE,%q<queue_jobs>),u({{jobs}}/WEB`QUEUE`ROW,%i0,%0),%b,%r),%r),1)))]
       DATA`TEMPLATE`WEB`QUEUE`ROW: |-
         {"number":0,"num":"","unread":"","unread_color":"info","title":"","bucket":"","status":"","color":"","priority":"","updated":""}
       # Job %0 as a queue row for %1. unread reads Unread when something is new to %1, the * of +jobs.
@@ -1738,11 +1738,11 @@ objects:
       # messages (entries) and, for staff, the update box's current text (update).
       WEB`DATA`JOB`SEEN: |-
         setqm(data_staff,u({{jobs}}/FUN`CAN`WORK,get(%1/JOB`BUCKET),%0),
-        data_fields,fold({{jobs}}/WEB`JSON`MERGE,iter(u({{jobs}}/FUN`FIELD`KEYS,%1,%0,%q<data_staff>),json(object,u({{jobs}}/FUN`FIELD`LABEL,%i0),u({{jobs}}/WEB`JSON`VALUE,json(string,stripansi(u({{jobs}}/FUN`FIELD`%i0,%1,%0,%q<data_staff>))),1)),%b,%r),json(object),%r),
+        data_fields,json_merge(json_array(iter(u({{jobs}}/FUN`FIELD`KEYS,%1,%0,%q<data_staff>),json(object,u({{jobs}}/FUN`FIELD`LABEL,%i0),u({{jobs}}/WEB`JSON`VALUE,json(string,stripansi(u({{jobs}}/FUN`FIELD`%i0,%1,%0,%q<data_staff>))),1)),%b,%r),%r)),
         data_extras,json(object,
         steps,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JOB`STEPS,%1,%0,%q<data_staff>),1),
         entries,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JOB`ENTRIES,%1,%0,%q<data_staff>),1),
-        update,u({{jobs}}/WEB`JSON`VALUE,json(string,get(%1/JOB`STATUS)),%q<data_staff>)))[json(object,fields,json_mod(%q<data_fields>,patch,%q<data_extras>))]
+        update,u({{jobs}}/WEB`JSON`VALUE,json(string,get(%1/JOB`STATUS)),%q<data_staff>)))[json(object,fields,json_merge(%q<data_fields>,%q<data_extras>))]
       DATA`TEMPLATE`WEB`JOB`STEPS: |-
         {"author":"","time":null,"body":"","format":"markdown","tag":"","tag_color":"","actions":null}
       DATA`TEMPLATE`WEB`JOB`STEPS`2: |-
@@ -1750,11 +1750,11 @@ objects:
       # Job %0's checklist for viewer %1 (%2 1 for staff) as timeline rows: when a step was done and by whom,
       # the scene that ticked it, and for staff the button that ticks or unticks it while the job is open.
       WEB`JOB`STEPS: |-
-        setq(web_steps_open,cand(%2,not(strmatch(get(%0/JOB`STATE),closed))))[u({{jobs}}/WEB`JSON`ARRAY,iter(u({{jobs}}/FUN`STEP`LIST,%0),setqm(web_step_done,get(%0/JOB`CHECK`%i0`DONE),
-        web_step_scene,get(%0/JOB`CHECK`%i0`SCENE))[json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`JOB`STEPS),/author,Step %i0[if(%q<web_step_done>,%b[chr(183)] [u({{jobs}}/FUN`PERSON`NAME,get(%0/JOB`CHECK`%i0`BY),%0,%1)])],/time,if(%q<web_step_done>,json(number,%q<web_step_done>),json(null)),/body,u({{jobs}}/FUN`STEP`TEXT,%0,%i0)[if(strlen(%q<web_step_scene>),: [chr(91)]scene %q<web_step_scene>[chr(93)][chr(40)]/scenes/%q<web_step_scene>[chr(41)])],/tag,if(%q<web_step_done>,Done,if(u({{jobs}}/FUN`STEP`ISSCENE,%0,%i0),Scene log,To do)),/tag_color,if(%q<web_step_done>,success,default),/actions,if(%q<web_steps_open>,json(array,json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`JOB`STEPS`2),/label,if(%q<web_step_done>,Mark not done,Mark done),/values/op,if(%q<web_step_done>,uncheck,check),/values/job,get(%0/JOB`NUM),/values/step,%i0)),json_array()))],%b,%r))]
+        setq(web_steps_open,cand(%2,not(strmatch(get(%0/JOB`STATE),closed))))[json_array(iter(u({{jobs}}/FUN`STEP`LIST,%0),setqm(web_step_done,get(%0/JOB`CHECK`%i0`DONE),
+        web_step_scene,get(%0/JOB`CHECK`%i0`SCENE))[json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`JOB`STEPS),/author,Step %i0[if(%q<web_step_done>,%b[chr(183)] [u({{jobs}}/FUN`PERSON`NAME,get(%0/JOB`CHECK`%i0`BY),%0,%1)])],/time,if(%q<web_step_done>,json(number,%q<web_step_done>),json(null)),/body,u({{jobs}}/FUN`STEP`TEXT,%0,%i0)[if(strlen(%q<web_step_scene>),: [chr(91)]scene %q<web_step_scene>[chr(93)][chr(40)]/scenes/%q<web_step_scene>[chr(41)])],/tag,if(%q<web_step_done>,Done,if(u({{jobs}}/FUN`STEP`ISSCENE,%0,%i0),Scene log,To do)),/tag_color,if(%q<web_step_done>,success,default),/actions,if(%q<web_steps_open>,json(array,json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`JOB`STEPS`2),/label,if(%q<web_step_done>,Mark not done,Mark done),/values/op,if(%q<web_step_done>,uncheck,check),/values/job,get(%0/JOB`NUM),/values/step,%i0)),json_array()))],%b,%r),%r)]
       # The messages viewer %1 may read (%2: works the bucket, and so also sees notes and the log).
       WEB`JOB`ENTRIES: |-
-        setq(visible_entries,squish(iter(lnum(1,firstof(get(%0/JOB`ENTRIES),0)),if(uargs({{jobs}}/FUN`ENTRY`VISIBLE,job,%0,entry,%i0,staff,%2,mode,if(%2,all,)),%i0))))[u({{jobs}}/WEB`JSON`ARRAY,iter(%q<visible_entries>,uargs({{jobs}}/WEB`JOB`ENTRY,job,%0,entry,%i0,viewer,%1,staff,%2),%b,%r))]
+        setq(visible_entries,squish(iter(lnum(1,firstof(get(%0/JOB`ENTRIES),0)),if(uargs({{jobs}}/FUN`ENTRY`VISIBLE,job,%0,entry,%i0,staff,%2,mode,if(%2,all,)),%i0))))[json_array(iter(%q<visible_entries>,uargs({{jobs}}/WEB`JOB`ENTRY,job,%0,entry,%i0,viewer,%1,staff,%2),%b,%r),%r)]
       DATA`TEMPLATE`WEB`JOB`ENTRY: |-
         {"author":"","time":0,"body":"","format":"","tag":"","tag_color":"","actions":null}
       # %<job> message %<entry> as a timeline row for %<viewer> (%<staff>: works the bucket). Notes and log
@@ -1885,11 +1885,11 @@ objects:
       # Viewer %0's sidebar: staff get the queue's views and the buckets they work, players their own
       # jobs, with counts. Nobody signed in gets no links, and the portal shows the app's own.
       WEB`NAV`ROUTE: |-
-        json(object,groups,if(strlen(%0),u({{jobs}}/WEB`JSON`ARRAY,u({{jobs}}/WEB`NAV`[if(u({{jobs}}/FUN`IS`STAFF,%0),STAFF,PLAYER)],%0)),json_array()))
+        json(object,groups,if(strlen(%0),json_array(u({{jobs}}/WEB`NAV`[if(u({{jobs}}/FUN`IS`STAFF,%0),STAFF,PLAYER)],%0),%r),json_array()))
       DATA`TEMPLATE`WEB`NAV`STAFF: |-
         {"label":"","items":[null,null,null,null,null,null,null,null]}
       WEB`NAV`STAFF: |-
-        json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`NAV`STAFF),/items/0,u({{jobs}}/WEB`ELEMENT`LINK,Needs attention,/apps/jobs,inbox,u({{jobs}}/WEB`QUEUE`COUNT,%0,DEFAULT)),/items/1,u({{jobs}}/WEB`ELEMENT`LINK,Handled by me,/apps/jobs?filter=mine,person,u({{jobs}}/WEB`QUEUE`COUNT,%0,MINE)),/items/2,u({{jobs}}/WEB`ELEMENT`LINK,New,/apps/jobs?filter=new,fiber_new,u({{jobs}}/WEB`QUEUE`COUNT,%0,NEW)),/items/3,u({{jobs}}/WEB`ELEMENT`LINK,Overdue,/apps/jobs?filter=overdue,alarm,u({{jobs}}/WEB`QUEUE`COUNT,%0,OVERDUE)),/items/4,u({{jobs}}/WEB`ELEMENT`LINK,To check,/apps/jobs?filter=audit,fact_check,u({{jobs}}/WEB`QUEUE`COUNT,%0,AUDIT)),/items/5,u({{jobs}}/WEB`ELEMENT`LINK,All open,/apps/jobs?filter=all,view_list,u({{jobs}}/WEB`QUEUE`COUNT,%0,OPEN)),/items/6,u({{jobs}}/WEB`ELEMENT`LINK,Closed,/apps/jobs?filter=old,inventory_2),/items/7,u({{jobs}}/WEB`ELEMENT`LINK,New request,/apps/jobs/new,add))%r[json(object,label,json(string,Buckets),items,u({{jobs}}/WEB`JSON`ARRAY,iter(u({{jobs}}/WEB`BUCKET`WORKED,%0),u({{jobs}}/WEB`ELEMENT`LINK,name(%i0),/apps/jobs?bucket=[get(%i0/SLUG)],if(u({{jobs}}/FUN`BUCKET`TAKING,%i0),folder_open,folder_off),u({{jobs}}/WEB`QUEUE`COUNT,%0,BUCKET,%i0)),%b,%r)%r[u({{jobs}}/WEB`ELEMENT`LINK,Bucket settings,/apps/jobs/buckets,tune)]))]
+        json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`NAV`STAFF),/items/0,u({{jobs}}/WEB`ELEMENT`LINK,Needs attention,/apps/jobs,inbox,u({{jobs}}/WEB`QUEUE`COUNT,%0,DEFAULT)),/items/1,u({{jobs}}/WEB`ELEMENT`LINK,Handled by me,/apps/jobs?filter=mine,person,u({{jobs}}/WEB`QUEUE`COUNT,%0,MINE)),/items/2,u({{jobs}}/WEB`ELEMENT`LINK,New,/apps/jobs?filter=new,fiber_new,u({{jobs}}/WEB`QUEUE`COUNT,%0,NEW)),/items/3,u({{jobs}}/WEB`ELEMENT`LINK,Overdue,/apps/jobs?filter=overdue,alarm,u({{jobs}}/WEB`QUEUE`COUNT,%0,OVERDUE)),/items/4,u({{jobs}}/WEB`ELEMENT`LINK,To check,/apps/jobs?filter=audit,fact_check,u({{jobs}}/WEB`QUEUE`COUNT,%0,AUDIT)),/items/5,u({{jobs}}/WEB`ELEMENT`LINK,All open,/apps/jobs?filter=all,view_list,u({{jobs}}/WEB`QUEUE`COUNT,%0,OPEN)),/items/6,u({{jobs}}/WEB`ELEMENT`LINK,Closed,/apps/jobs?filter=old,inventory_2),/items/7,u({{jobs}}/WEB`ELEMENT`LINK,New request,/apps/jobs/new,add))%r[json(object,label,json(string,Buckets),items,json_array(iter(u({{jobs}}/WEB`BUCKET`WORKED,%0),u({{jobs}}/WEB`ELEMENT`LINK,name(%i0),/apps/jobs?bucket=[get(%i0/SLUG)],if(u({{jobs}}/FUN`BUCKET`TAKING,%i0),folder_open,folder_off),u({{jobs}}/WEB`QUEUE`COUNT,%0,BUCKET,%i0)),%b,%r)%r[u({{jobs}}/WEB`ELEMENT`LINK,Bucket settings,/apps/jobs/buckets,tune)],%r))]
       DATA`TEMPLATE`WEB`NAV`PLAYER: |-
         {"label":"","items":[null,null,null]}
       WEB`NAV`PLAYER: |-
@@ -1905,22 +1905,24 @@ objects:
       WEB`QUEUE`COUNT: |-
         words(u({{jobs}}/FUN`SELECT`JOBS,%0,%1,%2))
 
+      DATA`TEMPLATE`WEB`SCHEMA`BUCKETS: |-
+        {"kind":"table","rows_field":"buckets","columns":[{"key":"name","label":"Bucket","link":"/apps/jobs/buckets/{slug}"},{"key":"status","label":"Status","type":"chip","color_key":"status_color"},{"key":"open","label":"Open"},{"key":"turnaround","label":"Turnaround"},{"key":"about","label":"What it is for"}],"empty":"You work no buckets."}
       # Bucket settings: /apps/jobs/buckets lists the buckets the viewer works; buckets/<slug> edits one.
       WEB`SCHEMA`BUCKETS: |-
-        setq(bucket_table,lit({"kind":"table","rows_field":"buckets","columns":[{"key":"name","label":"Bucket","link":"/apps/jobs/buckets/{slug}"},{"key":"status","label":"Status","type":"chip","color_key":"status_color"},{"key":"open","label":"Open"},{"key":"turnaround","label":"Turnaround"},{"key":"about","label":"What it is for"}],"empty":"You work no buckets."}))[if(u({{jobs}}/FUN`IS`ADMIN,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)%r[u({{jobs}}/WEB`ELEMENT`SECTION,New bucket,2,u({{jobs}}/WEB`ELEMENT`FIELD,new_name,Name,text,Up to 20 letters\, digits\, spaces and dashes. Its permission and role are named after it.)%r[u({{jobs}}/WEB`ELEMENT`FIELD,new_description,What it is for,text,Shown in +buckets and the new-request form.)]%r[u({{jobs}}/WEB`ELEMENT`SAVEBUTTON,Create bucket,lit({"op":"newbucket"}),primary)])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP))),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)))]
+        setq(bucket_table,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`BUCKETS))[if(u({{jobs}}/FUN`IS`ADMIN,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)%r[u({{jobs}}/WEB`ELEMENT`SECTION,New bucket,2,u({{jobs}}/WEB`ELEMENT`FIELD,new_name,Name,text,Up to 20 letters\, digits\, spaces and dashes. Its permission and role are named after it.)%r[u({{jobs}}/WEB`ELEMENT`FIELD,new_description,What it is for,text,Shown in +buckets and the new-request form.)]%r[u({{jobs}}/WEB`ELEMENT`SAVEBUTTON,Create bucket,lit({"op":"newbucket"}),primary)])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP))),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,%q<bucket_table>)))]
       DATA`TEMPLATE`WEB`DATA`BUCKETS: |-
         {"slug":"","name":"","status":"","status_color":"","open":"","turnaround":"","about":""}
       WEB`DATA`BUCKETS: |-
-        json(object,fields,json(object,buckets,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JSON`ARRAY,iter(u({{jobs}}/WEB`BUCKET`WORKED,%0),json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`DATA`BUCKETS),/slug,get(%i0/SLUG),/name,name(%i0),/status,if(u({{jobs}}/FUN`BUCKET`TAKING,%i0),Taking jobs,Disabled),/status_color,if(u({{jobs}}/FUN`BUCKET`TAKING,%i0),success,default),/open,u({{jobs}}/WEB`QUEUE`COUNT,%0,BUCKET,%i0),/turnaround,if(gt(firstof(get(%i0/TURNAROUND),0),0),get(%i0/TURNAROUND) days,None),/about,get(%i0/DESCRIPTION)),%b,%r)),1)))
+        json(object,fields,json(object,buckets,u({{jobs}}/WEB`JSON`VALUE,json_array(iter(u({{jobs}}/WEB`BUCKET`WORKED,%0),json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`DATA`BUCKETS),/slug,get(%i0/SLUG),/name,name(%i0),/status,if(u({{jobs}}/FUN`BUCKET`TAKING,%i0),Taking jobs,Disabled),/status_color,if(u({{jobs}}/FUN`BUCKET`TAKING,%i0),success,default),/open,u({{jobs}}/WEB`QUEUE`COUNT,%0,BUCKET,%i0),/turnaround,if(gt(firstof(get(%i0/TURNAROUND),0),0),get(%i0/TURNAROUND) days,None),/about,get(%i0/DESCRIPTION)),%b,%r),%r),1)))
       # The settings form for the bucket whose slug is %1, for viewer %0 who works it.
       WEB`SCHEMA`BUCKET: |-
         setq(page_bucket,u({{jobs}}/WEB`FILTER`BUCKET,%0,%1))[if(strlen(%q<page_bucket>),u({{jobs}}/WEB`SCHEMA`BUCKET`SEEN,%q<page_bucket>,%0),u({{jobs}}/WEB`ELEMENT`DOCUMENT,view,Bucket settings,u({{jobs}}/WEB`ELEMENT`SECTION,,1,u({{jobs}}/WEB`ELEMENT`MARKDOWN,You do not work a bucket called %1.))))]
       # Bucket %0's page for viewer %1: what it is, its settings, and for a Job Admin, managing it.
       WEB`SCHEMA`BUCKET`SEEN: |-
-        u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,name(%0),u({{jobs}}/WEB`ELEMENT`SECTION,,1,u({{jobs}}/WEB`SCHEMA`BUCKET`FACTS))%r[u({{jobs}}/WEB`ELEMENT`SECTION,Settings,2,u({{jobs}}/WEB`SCHEMA`BUCKET`SETTINGS)[if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`SCHEMA`BUCKET`LOCKS)])])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,,3,u({{jobs}}/WEB`SCHEMA`BUCKET`SAVE,%0))][if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Manage,4,u({{jobs}}/WEB`MANAGE,%0))])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP)))
+        u({{jobs}}/WEB`ELEMENT`DOCUMENT,form,name(%0),u({{jobs}}/WEB`ELEMENT`SECTION,,1,get({{jobs}}/DATA`TEMPLATE`WEB`SCHEMA`BUCKET`FACTS))%r[u({{jobs}}/WEB`ELEMENT`SECTION,Settings,2,u({{jobs}}/WEB`SCHEMA`BUCKET`SETTINGS)[if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`SCHEMA`BUCKET`LOCKS)])])]%r[u({{jobs}}/WEB`ELEMENT`SECTION,,3,u({{jobs}}/WEB`SCHEMA`BUCKET`SAVE,%0))][if(u({{jobs}}/FUN`IS`ADMIN,%1),%r[u({{jobs}}/WEB`ELEMENT`SECTION,Manage,4,u({{jobs}}/WEB`MANAGE,%0))])],json(object,save,u({{jobs}}/WEB`ACTION`KEEP)))
       # The bucket page's facts, read from the data's fields of the same names.
-      WEB`SCHEMA`BUCKET`FACTS: |-
-        lit({"kind":"keyvalue","fields":["Status","Open jobs","First answer","Closed in","Permission","Role","Hooks"]})
+      DATA`TEMPLATE`WEB`SCHEMA`BUCKET`FACTS: |-
+        {"kind":"keyvalue","fields":["Status","Open jobs","First answer","Closed in","Permission","Role","Hooks"]}
       # The bucket page's settings, one field per line.
       WEB`SCHEMA`BUCKET`SETTINGS: |-
         u({{jobs}}/WEB`ELEMENT`FIELD,description,About,text,Shown in +buckets and the new-request form.)%r[u({{jobs}}/WEB`ELEMENT`FIELD,turnaround,Turnaround in days,number,A new job is due this many days after it is filed. 0 sets no due date.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,reopen,Reopen window in days,number,A player's reply opens a closed job again for this many days. 0 never.)]%r[u({{jobs}}/WEB`ELEMENT`SELECT,anonymous,Hide who is talking,none None|filer The filer\, from staff|staff Staff\, from the filer)]%r[u({{jobs}}/WEB`ELEMENT`SELECT,priority,Priority of new jobs,low Low|normal Normal|high High)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,keep,Keep closed jobs for days,text,Empty keeps them forever.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,hidden,Hidden from players,boolean,Players do not see the bucket or file in it.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,acknowledge,First reply to a new job,textarea,Sent at once on every new job\, with how soon the bucket usually answers. Empty sends none.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,checklist,Checklist,list,Steps every new job here gets. Start a step with scene: to ask for a scene log.)]%r[u({{jobs}}/WEB`ELEMENT`FIELD,audit,Approve at once\, check later,boolean,A job filed here is approved as soon as it is filed and its ON`APPROVE runs. Staff check it under To check\, and Revert runs ON`REVERT to undo it.)]
@@ -1971,7 +1973,7 @@ objects:
         {"kind":"field","key":"","label":"","type":"select","options":null}
       # A select field: key %0, label %1, options %2 as |-separated "<value> <label>".
       WEB`ELEMENT`SELECT: |-
-        json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`ELEMENT`SELECT),/key,%0,/label,%1,/options,u({{jobs}}/WEB`JSON`ARRAY,iter(%2,u({{jobs}}/WEB`ELEMENT`OPTION,first(%i0),rest(%i0)),|,%r)))
+        json_fill(get({{jobs}}/DATA`TEMPLATE`WEB`ELEMENT`SELECT),/key,%0,/label,%1,/options,json_array(iter(%2,u({{jobs}}/WEB`ELEMENT`OPTION,first(%i0),rest(%i0)),|,%r),%r))
       # The act action without emptying the form, for a form that shows what it saved.
       WEB`ACTION`KEEP: |-
         get({{jobs}}/DATA`WEB`ACTION`KEEP)
@@ -2004,7 +2006,7 @@ objects:
         hidden,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JSON`BOOLEAN,get(%0/HIDDEN)),1),
         acknowledge,u({{jobs}}/WEB`JSON`VALUE,json(string,get(%0/ACKNOWLEDGE)),1),
         audit,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JSON`BOOLEAN,get(%0/AUDIT)),1),
-        checklist,u({{jobs}}/WEB`JSON`VALUE,u({{jobs}}/WEB`JSON`ARRAY,iter(get(%0/CHECKLIST),json(string,trim(%i0)),|,%r)),1),
+        checklist,u({{jobs}}/WEB`JSON`VALUE,json_array(iter(get(%0/CHECKLIST),json(string,trim(%i0)),|,%r),%r),1),
         file_lock,u({{jobs}}/WEB`JSON`VALUE,json(string,u({{jobs}}/FUN`LOCK`TEXT,%0,file)),1),
         work_lock,u({{jobs}}/WEB`JSON`VALUE,json(string,u({{jobs}}/FUN`LOCK`TEXT,%0,work)),1),
         audit_lock,u({{jobs}}/WEB`JSON`VALUE,json(string,u({{jobs}}/FUN`LOCK`TEXT,%0,audit)),1))

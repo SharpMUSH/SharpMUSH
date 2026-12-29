@@ -22,7 +22,8 @@ namespace SharpMUSH.Implementation.Functions;
 /// A call is the same when it runs the same code on the same object for the same executor and enactor with the same
 /// arguments, markup included. The code runs with side-effect functions refused (<see cref="SideEffectFreeEvaluation"/>)
 /// and with q-registers of its own, empty at the start and dropped at the end, so a kept answer means what a fresh
-/// one would. It is kept until an attribute it read (<see cref="AttributeReadLog"/>) no longer reads the same,
+/// one would. It is kept until an attribute it read (<see cref="AttributeReadLog"/>) no longer reads the same, an object
+/// or a list it looked at (<see cref="ContentVersion"/>) changes,
 /// <c>memo_window</c> passes, or <c>memo_max_bytes</c> pushes it out.
 /// </remarks>
 public partial class Functions
@@ -77,21 +78,24 @@ public partial class Functions
 
 		if (MemoStore.Find(key) is MemoEntry kept)
 		{
-			if (await MemoReadsHoldAsync(kept.KeptReads))
+			if (ReferenceEquals(kept.Options, Configuration.CurrentValue)
+				&& kept.Contents.All(content => content.Stands(ObjectVersions))
+				&& await MemoReadsHoldAsync(kept.KeptReads))
 			{
 				// An enclosing memo() depends on what this answer depended on.
 				AttributeReadLog.Add(kept.Reads);
+				foreach (var content in kept.Contents) AttributeReadLog.Add(content);
 				return new CallState(kept.Value);
 			}
 
 			MemoStore.Forget(key);
 		}
 
-		return await EvaluateMemoAsync(parser, function, arguments, key);
+		return await EvaluateMemoAsync(parser, function, arguments, key, [executor, enactor, function.Owner]);
 	}
 
 	private async ValueTask<CallState> EvaluateMemoAsync(IMUSHCodeParser parser, AttributeFunction function,
-		Dictionary<string, CallState> arguments, string key)
+		Dictionary<string, CallState> arguments, string key, AnySharpObject[] given)
 	{
 		if (MemoRefusesCode(parser, function.Code) is { } refused)
 		{
@@ -100,6 +104,16 @@ public partial class Functions
 
 		using var refusals = SideEffectFreeEvaluation.Track(deterministic: true);
 		using var reads = AttributeReadLog.Open();
+		var options = Configuration.CurrentValue;
+		// Found before the code runs, so the code's own reads of them are not recorded.
+		foreach (var known in given)
+		{
+			AttributeReadLog.Add(ContentVersion.OfObject(known.Object().DBRef.Number, ObjectVersions));
+		}
+
+		// What a role allows, and what a flag is, decide what the code may read on any object.
+		AttributeReadLog.Add(ContentVersion.OfTag(CacheTags.Grants, ObjectVersions));
+		AttributeReadLog.Add(ContentVersion.OfTag(CacheTags.FlagList, ObjectVersions));
 
 		var answer = await parser.With(
 			// Nothing of the caller's frame reaches the code: no q-registers, no loop (itext(), ibreak()), no switch or
@@ -128,7 +142,7 @@ public partial class Functions
 		var cutShort = parser.CurrentState.LimitExceeded is { IsExceeded: true };
 		if (!cutShort && !reads.IsUntracked && answer.Message.Length <= MemoMaxAnswerLength)
 		{
-			MemoStore.Keep(key, new MemoEntry(answer.Message, reads.Reads));
+			MemoStore.Keep(key, new MemoEntry(answer.Message, reads.Reads) { Contents = reads.Contents, Options = options });
 		}
 
 		return answer;
@@ -221,7 +235,7 @@ public partial class Functions
 				await AttributeService.GetAttributePatternAsync(reader, target, read.Attribute, read.Parent, read.PatternMode)),
 			_ => await AttributeService.GetAttributeAsync(reader, target, read.Attribute, read.Mode, read.Parent) switch
 			{
-				SharpAttribute[] { Length: > 0 } chain => AttributeReadLog.Fingerprint(chain[^1].Value),
+				SharpAttribute[] { Length: > 0 } chain => AttributeReadLog.Fingerprint(chain[^1].Value, chain[^1].Flags),
 				Error<string> error => "E" + error.Value,
 				_ => AttributeReadLog.Absent
 			}

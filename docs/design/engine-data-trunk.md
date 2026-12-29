@@ -131,7 +131,12 @@ each object's grants, flags, owner and location until the object's version moves
 the `grants` tag's version and for flags the `flag-list` tag's. Owner and location are kept as the
 object id they name and the object it resolved to, which stands while that object's own version
 has not moved since it was resolved; otherwise the id is resolved through the node cache again.
-`ExecutorDebugFlags` keeps DEBUG the same way. Such a reader can see the version move
+`ExecutorDebugFlags` keeps DEBUG the same way. `memo()` keeps the versions of the objects and cache tags
+its code looked at (`ContentVersion`, recorded by the caching behaviours and the relation loader), except
+the attribute tags: it repeats its attribute reads instead. It asks for an object's `FactsOf` version, which a
+command that expires an object without changing it (`IPartialObjectWrite`: an attribute write, the
+destination of a move, the owner of a new object) does not move. A query with no cache policy keeps the answer
+from being kept (`UnkeptQueryBehavior`). Such a reader can see the version move
 and then an entry that is about to be removed, so every removal moves the version on both sides of
 it, and a write that removes a tag without the Mediator does the same (`AccountClaimsInvalidator`).
 
