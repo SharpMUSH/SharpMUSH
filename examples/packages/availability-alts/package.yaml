@@ -58,7 +58,9 @@ objects:
       TOPICS: |-
         {{availability_alts_help}}
       HELP`AVAIL`ALTS: |-
-        When your account's list of alts is public \(`+alts/public on`\), the characters on it count as one person in `+avail`: `+avail <name>` shows the week of every one of them, `+avail/find` counts one free only when all of them are, and a scene's card counts them the same way. Its footer names the others it counted.
+        When your account's list of alts is public \(`+alts/public on`\), the characters on it that are in the same group count as one person in `+avail`: `+avail <name>` shows the week of every one of them, `+avail/find` counts one free only when all of them are, and a scene's card counts them the same way. Its footer names the others it counted.
+
+        Everyone is in group 1 until you move them with `+alts/group`. Characters in different groups count separately.
 
         A character you keep off the list with `+alts/hide` counts on its own, so nothing ties it to the others. A private list counts each character on its own.
 
