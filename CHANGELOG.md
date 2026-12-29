@@ -18,6 +18,12 @@ Two version numbers matter:
   group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
+- Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
+  `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
+  approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
+- `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
+  `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
+  `/unlockall`.
 - The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
