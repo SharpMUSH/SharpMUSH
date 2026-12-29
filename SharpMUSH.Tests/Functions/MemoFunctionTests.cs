@@ -52,7 +52,7 @@ public class MemoFunctionTests
 		await Assert.That(await Evaluate($"[memo({thing}/DOUBLE,5)]")).IsEqualTo("10");
 	}
 
-	[Test]
+	[Test, NotInParallel]
 	public async Task AKeptAnswerIsGivenAgainWithoutRunningTheCode()
 	{
 		var thing = await Thing("MemoName");
@@ -63,12 +63,13 @@ public class MemoFunctionTests
 
 	/// <summary>
 	/// Whether memo() answers <paramref name="call"/> without running the code, once it has been asked and
-	/// <paramref name="between"/> evaluated: it is then the only function call made. Tried several times, because
-	/// other tests change #1, which runs the code, and roles while this one runs.
+	/// <paramref name="between"/> evaluated: it is then the only function call made. Tried a few times, in case the
+	/// server changes #1, which runs the code, meanwhile. A test that expects true runs alone: others change #1 and roles
+	/// all the time.
 	/// </summary>
 	private async Task<bool> IsKept(string call, string between = "")
 	{
-		for (var attempt = 0; attempt < 20; attempt++)
+		for (var attempt = 0; attempt < 5; attempt++)
 		{
 			var counted = (await Evaluate($"[null(memo({call}))]{between}%?|[memo({call})]|%?")).Split('|');
 			if (int.Parse(counted[^1].Split(' ')[0]) - int.Parse(counted[0].Split(' ')[0]) == 1) return true;
@@ -81,7 +82,7 @@ public class MemoFunctionTests
 	/// Whatever the code looked at, a change to it is in the next answer. <c>{0}</c> is the object looked at and
 	/// <c>{1}</c> another one.
 	/// </summary>
-	[Test]
+	[Test, NotInParallel]
 	[Arguments("name(%0)", "@name {0}={1}renamed")]
 	[Arguments("hasflag(%0,OPAQUE)", "@set {0}=OPAQUE")]
 	[Arguments("haspower(%0,See_All)", "@power {0}=See_All")]
@@ -114,7 +115,7 @@ public class MemoFunctionTests
 	/// A lock test follows everything the lock looks at: the lock itself, the player's roles, and the attributes, names,
 	/// places and other locks its key names. <c>{0}</c> is the locked object, <c>{1}</c> who is tested, <c>{2}</c> another.
 	/// </summary>
-	[Test]
+	[Test, NotInParallel]
 	[Arguments("=#0", "@lock/user:bbread {0}={1}")]
 	[Arguments("={1}", "@lock/user:bbread {0}=#0")]
 	[Arguments("=#0", "@unlock/user:bbread {0}")]
@@ -178,7 +179,7 @@ public class MemoFunctionTests
 	}
 
 	/// <summary>Storing data on an object is common, and does not drop answers that read other things about it.</summary>
-	[Test]
+	[Test, NotInParallel]
 	public async Task AWriteToAnAttributeItDidNotReadKeepsTheAnswer()
 	{
 		var thing = await Thing("MemoOtherAttribute");
