@@ -107,6 +107,8 @@ Two version numbers matter:
 - `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
+- `+scene/go` no longer takes a player out of a room set `NO_TEL`, and neither do `+scene/create/copy` and
+  `+scene/start/copy`. Staff and whoever controls the room can still go, as with `@teleport`.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
   lost when the error line went away and the button moved.
