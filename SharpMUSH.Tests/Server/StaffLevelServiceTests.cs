@@ -106,7 +106,12 @@ public class StaffLevelServiceTests
 		await world.Service.ApplyAsync(Owner, StaffLevelSets.RhostMUSH, CancellationToken.None);
 		await world.Registry.AssignRoleToAccountAsync("owner", "architect");
 
+		world.Privileges.ClearReceivedCalls();
+		var immortalAtLastReconcile = true;
+		world.Privileges.When(privileges => privileges.ReconcilePrivilegesAsync(Arg.Any<CancellationToken>()))
+			.Do(_ => immortalAtLastReconcile = world.Registry.GetRoleAsync("immortal").GetAwaiter().GetResult() is SharpRole);
 		await Assert.That(await world.Service.ApplyAsync(Owner, StaffLevelSets.SharpMUSH, CancellationToken.None) is Success).IsTrue();
+		await Assert.That(immortalAtLastReconcile).IsFalse().Because("the packages forget their grants on a level once it is deleted");
 
 		var slugs = await SlugsAsync(world.Registry);
 		await Assert.That(slugs).Contains("helper").And.Contains("moderator").And.Contains("architect");

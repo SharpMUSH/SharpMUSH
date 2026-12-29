@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -28,7 +29,15 @@ public static partial class HelpWikiPages
 	/// <summary>Everything below this line of a <c>-help-wiki</c> manifest is written by the tool.</summary>
 	public const string Marker = "  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----";
 
-	private sealed record Topic(string Path, string Name, string Slug, string Text, IReadOnlyList<string> Requires, IReadOnlyList<string> See);
+	private sealed record Topic(string Source, string Path, string Name, string Slug, string Text, IReadOnlyList<string> Requires, IReadOnlyList<string> See);
+
+	/// <summary>What another topic can point at.</summary>
+	/// <param name="Name">The topic's name, without its source.</param>
+	/// <param name="Page">Its page; null when it is built in only.</param>
+	private sealed record Target(string Source, string Name, Topic? Page);
+
+	/// <summary>The topics of every system with a <c>-help-wiki</c> package, by the directory of packages they were read from.</summary>
+	private static readonly ConcurrentDictionary<string, IReadOnlyList<Target>> Targets = new(StringComparer.Ordinal);
 
 	/// <summary>The ids of the <c>-help-wiki</c> packages in <paramref name="packages"/>, a directory of package directories.</summary>
 	public static IReadOnlyList<string> PackagesIn(string packages) =>
@@ -47,7 +56,7 @@ public static partial class HelpWikiPages
 		var (source, topicsRef) = Registration(packages, system, manifest);
 		var help = manifest.Objects.Single(entry => entry.Ref == topicsRef).Attributes;
 		var kept = new List<string>();
-		var topics = Topics(system, help, kept);
+		var topics = Topics(system, source, help, kept);
 		var category = $"plus_help_{source.Replace('-', '_')}";
 		var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
 		var entries = new StringBuilder();
@@ -65,13 +74,12 @@ public static partial class HelpWikiPages
 
 		entries.Append(Entry($"category:{category}", Title(manifest.Title ?? system), ["plus_help"], $"wiki/{category}.md", []));
 		files[$"wiki/{category}.md"] = (Plain(help["HELP"].Value) ?? manifest.Description).Trim() + "\n";
-		var names = help.Keys.Where(key => key.StartsWith("HELP`", StringComparison.Ordinal))
-			.Select(key => key["HELP`".Length..].Replace('`', ' ').ToLowerInvariant()).ToHashSet();
+		var targets = Targets.GetOrAdd(packages, directory => [.. PackagesIn(directory).SelectMany(other => TargetsOf(directory, other))]);
 		foreach (var topic in topics.Where(topic => !byHand.Contains($"help:{source}.{topic.Slug}")))
 		{
 			var file = $"wiki/{topic.Slug}.md";
-			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Name), ["plus_help", category], file, topic.Requires));
-			files[file] = Body(topic, topics, names, source);
+			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Name), [category, "plus_help"], file, topic.Requires));
+			files[file] = Body(topic, targets);
 		}
 
 		foreach (var line in kept)
@@ -81,6 +89,18 @@ public static partial class HelpWikiPages
 
 		files["package.yaml"] = written[..cut] + Marker + "\n" + entries;
 		return new HelpWikiOutput(package, files, kept);
+	}
+
+	private static IEnumerable<Target> TargetsOf(string packages, string package)
+	{
+		var system = SystemOf(packages, package);
+		var manifest = Manifest(packages, system);
+		var (source, topicsRef) = Registration(packages, system, manifest);
+		var help = manifest.Objects.Single(entry => entry.Ref == topicsRef).Attributes;
+		var pages = Topics(system, source, help, []);
+		return help.Where(entry => entry.Key.StartsWith("HELP`", StringComparison.Ordinal) && entry.Value.Value.Trim().Length > 0)
+			.Select(entry => entry.Key["HELP`".Length..])
+			.Select(path => new Target(source, path.Replace('`', ' ').ToLowerInvariant(), pages.FirstOrDefault(page => page.Path == path)));
 	}
 
 	/// <summary>The files on disk that differ from <paramref name="output"/>, or that it no longer has.</summary>
@@ -149,7 +169,7 @@ public static partial class HelpWikiPages
 		return candidates.First(candidate => candidate.Source == system || File.Exists(help));
 	}
 
-	private static IReadOnlyList<Topic> Topics(string system, IReadOnlyDictionary<string, PackageAttributeSpec> help, List<string> kept)
+	private static IReadOnlyList<Topic> Topics(string system, string source, IReadOnlyDictionary<string, PackageAttributeSpec> help, List<string> kept)
 	{
 		var topics = new List<Topic>();
 		foreach (var (attribute, spec) in help.Where(entry => entry.Key.StartsWith("HELP`", StringComparison.Ordinal) && entry.Value.Value.Trim().Length > 0)
@@ -175,7 +195,7 @@ public static partial class HelpWikiPages
 				var see = help.TryGetValue("SEE`" + path, out var others)
 					? others.Value.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
 					: [];
-				topics.Add(new Topic(path, name, slug, text, requires, see));
+				topics.Add(new Topic(source, path, name, slug, text, requires, see));
 			}
 		}
 
@@ -246,33 +266,54 @@ public static partial class HelpWikiPages
 		return text.ToString();
 	}
 
-	private static string Body(Topic topic, IReadOnlyList<Topic> topics, IReadOnlySet<string> names, string source)
+	/// <summary>
+	/// The page of <paramref name="topic"/>. A <c>[topic]</c> or a <c>`+help topic`</c> in its text, and each topic its
+	/// <c>SEE</c> names, and each topic below it, is a link to that topic's page, in this system or another. One without a page, or that some readers
+	/// of this page may not read, is the command that shows it.
+	/// </summary>
+	private static string Body(Topic topic, IReadOnlyList<Target> targets)
 	{
-		// A [topic] with a page becomes a link to it. One that is built in only, or that some readers of this page may not
-		// read, becomes the command that shows it.
-		var body = CodeOrLink().Replace(topic.Text, match => match.Groups["name"] switch
+		var body = CodeOrLink().Replace(topic.Text, match =>
 		{
-			{ Success: true } name when Find(name.Value) is { } target && Shown(target) => Link(name.Value, target),
-			{ Success: true } name when names.Contains(name.Value.ToLowerInvariant()) => $"`+help {name.Value}`",
-			_ => match.Value
+			if (match.Groups["name"] is { Success: true } name)
+			{
+				return Find(name.Value) is { } named ? Link(name.Value, named) ?? $"`+help {name.Value}`" : match.Value;
+			}
+
+			return HelpCommand().Match(match.Value) is { Success: true } command && Find(command.Groups["name"].Value) is { } shown
+				? Link(match.Value.Trim('`'), shown) ?? match.Value
+				: match.Value;
 		}).Trim();
-		// A page names another in its links whoever reads it, so one that asks for more than this page does is left out.
+		// A topic that some readers of this page may not read is left out of the lists below it, as +help leaves it out.
+		var subtopics = targets
+			.Where(target => target.Source == topic.Source && target.Name.StartsWith(topic.Name + ' ', StringComparison.Ordinal))
+			.Select(target => (Name: target.Name[(topic.Name.Length + 1)..], Target: target))
+			.Where(entry => !entry.Name.Contains(' ', StringComparison.Ordinal) && (entry.Target.Page is null || Shown(entry.Target.Page)))
+			.OrderBy(entry => entry.Name, StringComparer.Ordinal)
+			.Select(entry => Link(entry.Name, entry.Target) ?? $"`+help {entry.Target.Name}`");
 		var see = topic.See.Select(name => (Name: name, Target: Find(name)))
-			.Where(entry => entry.Target is { } target && Shown(target))
-			.Select(entry => Link(entry.Name, entry.Target!))
-			.ToList();
-		return body + (see.Count == 0 ? "\n" : $"\n\n**See also:** {string.Join(" · ", see)}\n");
+			.Where(entry => entry.Target is { } target && (target.Page is null || Shown(target.Page)))
+			.Select(entry => Link(entry.Name, entry.Target!) ?? $"`+help {entry.Name}`");
+		return body + List("Subtopics", subtopics) + List("See also", see) + "\n";
+
+		static string List(string label, IEnumerable<string> links) =>
+			string.Join(" · ", links) is { Length: > 0 } list ? $"\n\n**{label}:** {list}" : "";
 
 		bool Shown(Topic target) => target.Requires.All(topic.Requires.Contains);
 
-		Topic? Find(string name)
+		// As +help finds it: this system's topic first, then the only other one by that name.
+		Target? Find(string name)
 		{
-			var bare = name.Trim().ToLowerInvariant();
-			bare = bare.StartsWith(source + "/", StringComparison.Ordinal) ? bare[(source.Length + 1)..] : bare;
-			return topics.FirstOrDefault(other => other.Name == bare && other != topic);
+			var written = name.Trim().ToLowerInvariant();
+			var matches = targets.Where(target => (target.Source != topic.Source || target.Name != topic.Name)
+				&& (target.Name == written || $"{target.Source}/{target.Name}" == written)).ToList();
+			return matches.Find(target => target.Source == topic.Source)
+				// +help's own topics name other systems' only as examples, and a game may have none of those.
+				?? (matches.Count == 1 && topic.Source != "plus-help" ? matches[0] : null);
 		}
 
-		string Link(string text, Topic target) => $"[[{text}|help:{source}.{target.Slug}]]";
+		string? Link(string text, Target target) =>
+			target.Page is { } page && Shown(page) ? $"[[{text}|help:{page.Source}.{page.Slug}]]" : null;
 	}
 
 	private static string Entry(string page, string title, IReadOnlyList<string> categories, string file, IReadOnlyList<string> requires)
@@ -302,6 +343,9 @@ public static partial class HelpWikiPages
 
 	[GeneratedRegex(@"\G\s*[A-Za-z_][A-Za-z0-9_]*\(")]
 	private static partial Regex FunctionCall();
+
+	[GeneratedRegex(@"^`\+help (?<name>[^`<>*?|\[\]]+)`$")]
+	private static partial Regex HelpCommand();
 
 	// A fenced block or a code span, which stay as they are, or else a [topic name] that is not a [text](link) or a [[wiki link]].
 	[GeneratedRegex(@"^```.*?^```|(?<ticks>`+)(?!`).+?(?<!`)\k<ticks>(?!`)|(?<![\[\]])\[(?<name>[^\[\]\r\n]+)\](?![\[(\]])", RegexOptions.Singleline | RegexOptions.Multiline)]

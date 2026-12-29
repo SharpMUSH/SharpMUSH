@@ -11,10 +11,15 @@ Two version numbers matter:
 
 ### Added
 
-- `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you want
-  on the wiki: `jobs-help-wiki` and `scene-help-wiki` are bundled. The pages are in the wiki category "+help files", where
-  staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no` goes back to the built-in topics,
-  and `+config/add help/builtin=jobs` does so for one system.
+- `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you
+  want on the wiki, such as `jobs-help-wiki`. Every bundled system with topics in `+help` has one. The pages are in the wiki
+  category "+help files", where staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no`
+  goes back to the built-in topics, and `+config/add help/builtin=jobs` does so for one system.
+- Help topics on the wiki link to each other, and the same links work in `+help`. Text saved with `+help/write` links to a
+  topic wherever it says `` `+help <topic>` ``, and `+help` makes that text a link in built-in topics too.
+- On the portal, a wiki category's page lists its subcategories first, each with a line about it and its number of pages,
+  then the pages in none of them. "+help files" shows a card for each system, then the game's own topics. Pages
+  without pictures are listed one to a line with the start of their text.
 - A wiki page, category or namespace can require a lock, written as `@lock` takes it:
   `@wiki/require staff_notes=read role^storyteller|flag^wizard`. The permissions form on the wiki takes one too, and
   `wiki(<page>, lock)` returns what a page requires of its readers. `+help/restrict` puts any lock on a topic's page and on
@@ -157,6 +162,9 @@ Two version numbers matter:
 - Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
   line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
   links, which lines held before, stop working after a day; lines already in recall keep those.
+- Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
+  bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
+  staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.manage`.
 - `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
   everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
@@ -278,6 +286,11 @@ Two version numbers matter:
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 - `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
   destroyed while they run.
+- On a game with RhostMUSH's staff levels, immortals, councilors and architects have the permissions a package gives
+  wizards, royalty and builders. Before, an immortal could not work jobs, review applications or pose in a scene unless
+  each permission was given by hand. An immortal's staff level on the portal is Wizard.
+- Installing a package that gives a role a permission no longer clears the limits set on that role.
+- `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
 
 ## [1.3.1] - 2026-12-28
 

@@ -97,7 +97,7 @@ packages:
   - path: plus-help/
     name: "+help"
     package: plus-help
-    version: 1.12.0
+    version: 1.13.0
     description: "+help — aggregates the topics installed packages carry, and keeps the ones the game writes itself (bundled default)"
   - path: plus-config/
     name: "+config"
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.17.1
+    version: 1.18.0
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -242,7 +242,7 @@ packages:
   - path: status/
     name: Status
     package: status
-    version: 1.8.1
+    version: 1.9.0
     description: +status — LFRP or RP_OK, from a list the game keeps, shown in +who (requires who-where)
   - path: status-help/
     name: Roleplay status help
@@ -277,7 +277,7 @@ packages:
   - path: finger/
     name: Finger
     package: finger
-    version: 1.11.1
+    version: 1.12.0
     description: +finger and +oocfinger — a character's IC and OOC profile, from a field list the game edits with +config
   - path: finger-help/
     name: Finger profiles help
@@ -352,7 +352,7 @@ packages:
   - path: achievements/
     name: Achievements
     package: achievements
-    version: 1.3.2
+    version: 1.4.0
     description: "+achievements — plaques staff award to characters, each with a name, a description and its own colour, border and theme, and the ones a character features"
   - path: achievements-help/
     name: Achievements help
@@ -402,7 +402,7 @@ packages:
   - path: census/
     name: Census
     package: census
-    version: 1.3.1
+    version: 1.3.2
     description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine, and values staff can take off the list
   - path: census-help/
     name: Census help
@@ -422,7 +422,7 @@ packages:
   - path: census-profile/
     name: "Census: Characters page"
     package: census-profile
-    version: 1.0.0
+    version: 1.0.1
     description: Shows the portal's Characters page by the census dimensions staff choose, such as theme (requires census and profile-handler)
   - path: finger-profile/
     name: Finger portal profile
@@ -447,7 +447,7 @@ packages:
   - path: info/
     name: Info Files
     package: info
-    version: 1.9.0
+    version: 1.10.0
     description: +info, +pinfo and +journal — public and private files on a character, and a journal shared entry by entry
   - path: info-help/
     name: Info files and journals help
@@ -482,7 +482,7 @@ packages:
   - path: relationships/
     name: Relationships
     package: relationships
-    version: 1.7.3
+    version: 1.8.0
     description: +rel — typed relationships both players confirm, a card for any character with your private note, and the routes the portal draws the web and the name card from
   - path: relationships-help/
     name: Relationships help
@@ -527,12 +527,12 @@ packages:
   - path: discord/
     name: Discord
     package: discord
-    version: 1.2.6
+    version: 1.3.0
     description: The discord feed kind, the discord.admin permission and the Discord Admin role, for the Discord plugin's linked channels (@discord/link)
   - path: discord-channels/
     name: Discord Channels
     package: discord-channels
-    version: 1.5.0
+    version: 1.5.1
     description: Joins a game channel to a Discord channel both ways, seen only by who may join the game channel unless staff open it (+discord/channel)
   - path: discord-channels-help/
     name: Discord channel bridge help
@@ -547,7 +547,7 @@ packages:
   - path: discord-scenes/
     name: Discord Scenes
     package: discord-scenes
-    version: 1.2.6
+    version: 1.2.7
     description: Scheduled scenes in the Discord server's Events tab, kept in step as they are moved, started, finished or cancelled (requires the Scene and Discord plugins)
   - path: discord-scenes-help/
     name: Discord scheduled scenes help
@@ -607,7 +607,7 @@ packages:
   - path: roster/
     name: Roster
     package: roster
-    version: 1.9.1
+    version: 1.10.0
     description: +roster — characters that can be played, given to accounts and returned, with their history; no approval process of its own
   - path: roster-help/
     name: Roster help
@@ -809,7 +809,7 @@ packages:
   - path: plus-help-wiki/
     name: "+help files on the wiki"
     package: plus-help-wiki
-    version: 1.0.0
+    version: 1.1.0
     description: Makes +help read its topics from wiki pages in the category "+help files", which staff edit on the wiki
   - path: plus-help-wiki-config/
     name: "+help files on the wiki settings"
@@ -819,10 +819,205 @@ packages:
   - path: jobs-help-wiki/
     name: Jobs help on the wiki
     package: jobs-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The jobs topics of +help as wiki pages (requires jobs-help and plus-help-wiki)
   - path: scene-help-wiki/
     name: Scene help on the wiki
     package: scene-help-wiki
-    version: 1.0.0
+    version: 1.0.1
     description: The scene topics of +help as wiki pages (requires scene-help and plus-help-wiki)
+  - path: achievements-help-wiki/
+    name: "Achievements help on the wiki"
+    package: achievements-help-wiki
+    version: 1.0.0
+    description: The achievements topics of +help as wiki pages (requires achievements-help and plus-help-wiki)
+  - path: alts-help-wiki/
+    name: "Alts help on the wiki"
+    package: alts-help-wiki
+    version: 1.0.0
+    description: The alts topics of +help as wiki pages (requires alts-help and plus-help-wiki)
+  - path: autoset-help-wiki/
+    name: "Roles on game events help on the wiki"
+    package: autoset-help-wiki
+    version: 1.0.0
+    description: The autoset topics of +help as wiki pages (requires autoset-help and plus-help-wiki)
+  - path: availability-help-wiki/
+    name: "Availability help on the wiki"
+    package: availability-help-wiki
+    version: 1.0.0
+    description: The availability topics of +help as wiki pages (requires availability-help and plus-help-wiki)
+  - path: bboards-help-wiki/
+    name: "Bulletin boards help on the wiki"
+    package: bboards-help-wiki
+    version: 1.0.0
+    description: The bboards topics of +help as wiki pages (requires bboards-help and plus-help-wiki)
+  - path: casefiles-help-wiki/
+    name: "Case files help on the wiki"
+    package: casefiles-help-wiki
+    version: 1.0.0
+    description: The casefiles topics of +help as wiki pages (requires casefiles-help and plus-help-wiki)
+  - path: census-help-wiki/
+    name: "Census help on the wiki"
+    package: census-help-wiki
+    version: 1.0.0
+    description: The census topics of +help as wiki pages (requires census-help and plus-help-wiki)
+  - path: chargen-help-wiki/
+    name: "Character applications help on the wiki"
+    package: chargen-help-wiki
+    version: 1.0.0
+    description: The chargen topics of +help as wiki pages (requires chargen-help and plus-help-wiki)
+  - path: chargen-jobs-help-wiki/
+    name: "Applications in the job queue help on the wiki"
+    package: chargen-jobs-help-wiki
+    version: 1.0.0
+    description: The chargen-jobs topics of +help as wiki pages (requires chargen-jobs-help and plus-help-wiki)
+  - path: colors-help-wiki/
+    name: "Name colours help on the wiki"
+    package: colors-help-wiki
+    version: 1.0.0
+    description: The colors topics of +help as wiki pages (requires colors-help and plus-help-wiki)
+  - path: discord-channels-help-wiki/
+    name: "Discord channel bridge help on the wiki"
+    package: discord-channels-help-wiki
+    version: 1.0.0
+    description: The discord-channels topics of +help as wiki pages (requires discord-channels-help and plus-help-wiki)
+  - path: discord-scenes-help-wiki/
+    name: "Discord scheduled scenes help on the wiki"
+    package: discord-scenes-help-wiki
+    version: 1.0.0
+    description: The discord-scenes topics of +help as wiki pages (requires discord-scenes-help and plus-help-wiki)
+  - path: finger-help-wiki/
+    name: "Finger profiles help on the wiki"
+    package: finger-help-wiki
+    version: 1.0.0
+    description: The finger topics of +help as wiki pages (requires finger-help and plus-help-wiki)
+  - path: gmcp-beip-help-wiki/
+    name: "GMCP for BeipMU help on the wiki"
+    package: gmcp-beip-help-wiki
+    version: 1.0.0
+    description: The gmcp-beip topics of +help as wiki pages (requires gmcp-beip-help and plus-help-wiki)
+  - path: gmcp-help-wiki/
+    name: "GMCP help on the wiki"
+    package: gmcp-help-wiki
+    version: 1.0.0
+    description: The gmcp topics of +help as wiki pages (requires gmcp-help and plus-help-wiki)
+  - path: gmcp-mudforge-help-wiki/
+    name: "GMCP for MudForge help on the wiki"
+    package: gmcp-mudforge-help-wiki
+    version: 1.0.0
+    description: The gmcp-mudforge topics of +help as wiki pages (requires gmcp-mudforge-help and plus-help-wiki)
+  - path: gmcp-mudlet-help-wiki/
+    name: "GMCP for Mudlet help on the wiki"
+    package: gmcp-mudlet-help-wiki
+    version: 1.0.0
+    description: The gmcp-mudlet topics of +help as wiki pages (requires gmcp-mudlet-help and plus-help-wiki)
+  - path: groups-help-wiki/
+    name: "Groups help on the wiki"
+    package: groups-help-wiki
+    version: 1.0.0
+    description: The groups topics of +help as wiki pages (requires groups-help and plus-help-wiki)
+  - path: health-help-wiki/
+    name: "Game health help on the wiki"
+    package: health-help-wiki
+    version: 1.0.0
+    description: The health topics of +help as wiki pages (requires health-help and plus-help-wiki)
+  - path: info-help-wiki/
+    name: "Info files and journals help on the wiki"
+    package: info-help-wiki
+    version: 1.0.0
+    description: The info topics of +help as wiki pages (requires info-help and plus-help-wiki)
+  - path: lore-help-wiki/
+    name: "Lore and knowledge help on the wiki"
+    package: lore-help-wiki
+    version: 1.0.0
+    description: The lore topics of +help as wiki pages (requires lore-help and plus-help-wiki)
+  - path: multidescer-help-wiki/
+    name: "Multi-descer help on the wiki"
+    package: multidescer-help-wiki
+    version: 1.0.0
+    description: The multidescer topics of +help as wiki pages (requires multidescer-help and plus-help-wiki)
+  - path: notifications-help-wiki/
+    name: "Push notifications help on the wiki"
+    package: notifications-help-wiki
+    version: 1.0.0
+    description: The notifications topics of +help as wiki pages (requires notifications-help and plus-help-wiki)
+  - path: onboarding-help-wiki/
+    name: "Getting-started checklist help on the wiki"
+    package: onboarding-help-wiki
+    version: 1.0.0
+    description: The onboarding topics of +help as wiki pages (requires onboarding-help and plus-help-wiki)
+  - path: plus-config-help-wiki/
+    name: "+config help on the wiki"
+    package: plus-config-help-wiki
+    version: 1.0.0
+    description: The plus-config topics of +help as wiki pages (requires plus-config and plus-help-wiki)
+  - path: relationships-help-wiki/
+    name: "Relationships help on the wiki"
+    package: relationships-help-wiki
+    version: 1.0.0
+    description: The relationships topics of +help as wiki pages (requires relationships-help and plus-help-wiki)
+  - path: roster-help-wiki/
+    name: "Roster help on the wiki"
+    package: roster-help-wiki
+    version: 1.0.0
+    description: The roster topics of +help as wiki pages (requires roster-help and plus-help-wiki)
+  - path: roster-jobs-help-wiki/
+    name: "Roster applications through jobs help on the wiki"
+    package: roster-jobs-help-wiki
+    version: 1.0.0
+    description: The roster-jobs topics of +help as wiki pages (requires roster-jobs-help and plus-help-wiki)
+  - path: scene-safety-help-wiki/
+    name: "Scene safety tools help on the wiki"
+    package: scene-safety-help-wiki
+    version: 1.0.0
+    description: The scene-safety topics of +help as wiki pages (requires scene-safety-help and plus-help-wiki)
+  - path: staff-help-wiki/
+    name: "Staff list help on the wiki"
+    package: staff-help-wiki
+    version: 1.0.0
+    description: The staff topics of +help as wiki pages (requires staff-help and plus-help-wiki)
+  - path: status-help-wiki/
+    name: "Roleplay status help on the wiki"
+    package: status-help-wiki
+    version: 1.0.0
+    description: The status topics of +help as wiki pages (requires status-help and plus-help-wiki)
+  - path: time-help-wiki/
+    name: "Time and time zones help on the wiki"
+    package: time-help-wiki
+    version: 1.0.0
+    description: The time topics of +help as wiki pages (requires time-help and plus-help-wiki)
+  - path: timeline-help-wiki/
+    name: "IC timeline help on the wiki"
+    package: timeline-help-wiki
+    version: 1.0.0
+    description: The timeline topics of +help as wiki pages (requires timeline-help and plus-help-wiki)
+  - path: typing-help-wiki/
+    name: "Typing indicators help on the wiki"
+    package: typing-help-wiki
+    version: 1.0.0
+    description: The typing topics of +help as wiki pages (requires typing-help and plus-help-wiki)
+  - path: watch-help-wiki/
+    name: "Watch list help on the wiki"
+    package: watch-help-wiki
+    version: 1.0.0
+    description: The watch topics of +help as wiki pages (requires watch-help and plus-help-wiki)
+  - path: who-where-help-wiki/
+    name: "+who and +where help on the wiki"
+    package: who-where-help-wiki
+    version: 1.0.0
+    description: The who-where topics of +help as wiki pages (requires who-where-help and plus-help-wiki)
+  - path: wiki-reader-help-wiki/
+    name: "In-game wiki reader help on the wiki"
+    package: wiki-reader-help-wiki
+    version: 1.0.0
+    description: The wiki-reader topics of +help as wiki pages (requires wiki-reader and plus-help-wiki)
+  - path: world-grid-help-wiki/
+    name: "World grid help on the wiki"
+    package: world-grid-help-wiki
+    version: 1.0.0
+    description: The world-grid topics of +help as wiki pages (requires world-grid-help and plus-help-wiki)
+  - path: world-map-help-wiki/
+    name: "World map help on the wiki"
+    package: world-map-help-wiki
+    version: 1.0.0
+    description: The world-map topics of +help as wiki pages (requires world-map-help and plus-help-wiki)

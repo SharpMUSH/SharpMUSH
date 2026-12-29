@@ -1,7 +1,7 @@
 format: "1.28"
 package: roster
 title: "Roster"
-version: 1.9.1
+version: 1.10.0
 authors: [SharpMUSH]
 description: "Roster: characters kept for players to take on. Staff add characters to the roster, hand them to an account and take them back; players see who is available. The roster defines no way to apply: a game says how in a setting, or installs roster-jobs."
 license: MIT
@@ -12,8 +12,7 @@ requires_server: ">=1.1.6"
 
 
 # Who manages the roster is a permission, so it moves with roles: @role/assign <player>=roster-admin, or
-# @permission/allow <player>=softcode.roster.manage for one person. Nobody holds it until something allows
-# it, wizards included; God and administrator holders hold every permission.
+# @permission/allow <player>=softcode.roster.manage for one person. Wizards have it.
 categories:
   roles:
     - name: Roster
@@ -32,6 +31,8 @@ roles:
     priority: 10
     permissions:
       softcode.roster.manage: allow
+grants:
+  wizard: [softcode.roster.manage]
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
 # object, so what a player types is evaluated as that player, as a built-in command's is. The server adds them
@@ -726,7 +727,7 @@ objects:
       LOCK`ROSTER`STAFF: |-
         perm^softcode.roster.manage
       HELP`ROSTER`STAFF: |-
-        Staff with the `softcode.roster.manage` permission, which the `roster-admin` role allows, manage the roster.
+        Wizards manage the roster, and so does anyone else with the `softcode.roster.manage` permission, which the `roster-admin` role allows.
 
         - `+roster/add <name>\[=<group>\]` puts a character on the roster. One on nobody's account is available, and its password is changed, so only an account it is given to can play it. One already on an account is held, by that account. God, wizards and royalty are refused.
         - `+roster/set <name>/<field>=<text>` writes a field: `group`, `summary`, `notes` \(shown to staff only\) or any other a game wants, such as `faction` or `played_by`. Leave the text out to clear it.

@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.12.0
+version: 1.13.0
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -605,13 +605,31 @@ objects:
           tone(info,helplink(%0,%1))
         flags: [funsyntax]
 
+      # A `+help <topic>` in a topic's text is a link to that topic when the reader has one by that name.
+      RENDERMARKUP`INLINECODE:
+        value: |-
+          tone(info,if(strmatch(%0,+help ?*),helplink(%0,%0),%0))
+        flags: [funsyntax]
+
       # helplink(<text>, <topic>) — registered globally by STARTUP, so it runs as this librarian for
       # any caller. It can only ever write a link running "+help <topic>" or "@wiki <page>", which only
       # show something, and so lending the librarian's Send_OOB to every caller lends nothing more.
-      # %0 the text · %1 a +help topic, or a wiki page as <namespace>:<slug> — a link that shows it, as a topic when the page is one
+      # %0 the text · %1 one of: a +help topic; a wiki page as <namespace>:<slug>, a link that shows it, as a topic when the
+      # page is one; or the command +help <topic>, a link only when the reader has a topic by that name
       FUN`LINK`HELP:
         value: |-
-          if(regmatch(%1,^\[a-zA-Z\]+:\[^=;%r\]+$),if(cand(strmatch(%1,help:*),words(u(%!/FUN`GET`NAMED,setr(link_topic,u(%!/FUN`GET`PAGETOPIC,lcstr(after(%1,:))))))),cmdlink(%0,+help %q<link_topic>),cmdlink(%0,@wiki %1)),cmdlink(%0,+help %1))
+          if(regmatch(%1,^\[a-zA-Z\]+:\[^=;%r\]+$),u(%!/FUN`LINK`PAGE,%0,%1),if(strmatch(%1,+help *),u(%!/FUN`LINK`COMMAND,%0,trim(after(%1,+help))),cmdlink(%0,+help %1)))
+        flags: [funsyntax]
+      # +help shows a topic whole, so a link to one of its headings shows the topic.
+      # %0 the text · %1 a wiki page, with #<heading> or without
+      FUN`LINK`PAGE:
+        value: |-
+          if(cand(strmatch(%1,help:*),words(u(%!/FUN`GET`NAMED,setr(link_topic,u(%!/FUN`GET`PAGETOPIC,lcstr(before(after(%1,:),#))))))),cmdlink(%0,+help %q<link_topic>),cmdlink(%0,@wiki %1))
+        flags: [funsyntax]
+      # %0 the text · %1 what follows +help
+      FUN`LINK`COMMAND:
+        value: |-
+          if(cand(u(%!/FUN`IS`PLAINNAME,lcstr(%1)),words(u(%!/FUN`GET`NAMED,lcstr(%1)))),cmdlink(%0,+help %1),%0)
         flags: [funsyntax]
       # A page's slug starts with its source and a dot, jobs.jobs_staff; one that names no source is the game's own.
       # %0 a slug in the help namespace — the topic it is, <source>/<topic>

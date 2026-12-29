@@ -1,7 +1,7 @@
 format: "1.25"
 package: discord
 title: "Discord link"
-version: 1.2.6
+version: 1.3.0
 authors: [SharpMUSH]
 description: "The game's side of the Discord link: the discord.admin permission, the Discord Admin role that allows it, and the Discord Bridge that owns the discord feed kind. Each linked Discord channel is the feed discord/<channel id>, and every line sent on it is posted in that channel. The Discord plugin does the posting; @discord/link links a channel."
 license: MIT
@@ -15,8 +15,7 @@ requires_server: ">=1.1.2"
 plugins: [discord]
 
 # Who runs the Discord link is a permission, so a game can hand it out and take it back without touching
-# anything else. Nobody holds it until something allows it, wizards included; God and administrator holders
-# hold every permission. The Discord Admin role allows it: @role/assign <player>=discord-admin, or
+# anything else. Wizards have it. The Discord Admin role allows it too: @role/assign <player>=discord-admin, or
 # @role/allow <role>=discord.admin for a staff role the game already has.
 categories:
   roles:
@@ -36,6 +35,8 @@ roles:
     priority: 12
     permissions:
       discord.admin: allow
+grants:
+  wizard: [discord.admin]
 
 objects:
   # The discord feed kind's owner, so its attributes are the kind's tie-ins (help @feed tie-ins). Lines reach

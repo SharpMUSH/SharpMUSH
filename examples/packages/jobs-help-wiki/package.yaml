@@ -1,7 +1,7 @@
 format: "1.36"
 package: jobs-help-wiki
 title: "Jobs: +help topics on the wiki"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "The Jobs topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/jobs-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.0"
+    version: ">=1.1"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -44,57 +44,57 @@ wiki:
     file: wiki/plus_help_jobs.md
   - page: "help:jobs.buckets"
     title: "Buckets"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     file: wiki/buckets.md
   - page: "help:jobs.jobs"
     title: "Jobs"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     file: wiki/jobs.md
   - page: "help:jobs.jobs_api"
     title: "Jobs api"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     file: wiki/jobs_api.md
   - page: "help:jobs.jobs_audit"
     title: "Jobs audit"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     requires:
       view: ["@{{jobs/jobs}}/staff"]
     file: wiki/jobs_audit.md
   - page: "help:jobs.jobs_checklist"
     title: "Jobs checklist"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     requires:
       view: ["@{{jobs/jobs}}/staff"]
     file: wiki/jobs_checklist.md
   - page: "help:jobs.jobs_commands"
     title: "Jobs commands"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     requires:
       view: ["@{{jobs/jobs}}/staff"]
     file: wiki/jobs_commands.md
   - page: "help:jobs.jobs_format"
     title: "Jobs format"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     file: wiki/jobs_format.md
   - page: "help:jobs.jobs_hooks"
     title: "Jobs hooks"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     requires:
       view: ["@{{jobs/jobs}}/staff"]
     file: wiki/jobs_hooks.md
   - page: "help:jobs.jobs_roles"
     title: "Jobs roles"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     requires:
       view: ["@{{jobs/jobs}}/staff"]
     file: wiki/jobs_roles.md
   - page: "help:jobs.jobs_staff"
     title: "Jobs staff"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     requires:
       view: ["@{{jobs/jobs}}/staff"]
     file: wiki/jobs_staff.md
   - page: "help:jobs.request"
     title: "Request"
-    categories: [plus_help, plus_help_jobs]
+    categories: [plus_help_jobs, plus_help]
     file: wiki/request.md

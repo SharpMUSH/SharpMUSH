@@ -1,7 +1,7 @@
 format: "1.28"
 package: relationships
 title: "Relationships"
-version: 1.7.3
+version: 1.8.0
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
@@ -26,7 +26,7 @@ depends:
       path: examples/packages/finger/
       branch: main
 
-# One permission, for staff: see every relationship, the hidden ones too. Hand it to one player with
+# One permission, for staff: see every relationship, the hidden ones too. Wizards have it; hand it to one player with
 # @permission/allow <player>=softcode.relationships.see.
 categories:
   permissions:
@@ -36,6 +36,8 @@ permissions:
   - name: softcode.relationships.see
     category: Relationships
     description: See every relationship on +rel and the portal's web, the hidden ones too.
+grants:
+  wizard: [softcode.relationships.see]
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
 # object, so what a player types is evaluated as that player, as a built-in command's is. The server adds them
@@ -870,7 +872,7 @@ objects:
       LOCK`REL`STAFF: |-
         perm^softcode.relationships.see
       HELP`REL`STAFF: |-
-        Staff with the `softcode.relationships.see` permission see every relationship, the hidden ones too. A game hands it out: `@role/allow wizard=softcode.relationships.see`.
+        Wizards, and anyone else with the `softcode.relationships.see` permission, see every relationship, the hidden ones too. `@role/allow <role>=softcode.relationships.see` gives it to a role.
 
         A player keeps their side of each relationship on themselves: `` RELATION`<key> `` holds the type's key, what that character is to them, with `` RELATION`<key>`TEXT `` and `` RELATION`<key>`SINCE `` under it. `<key>` is the other character's objid with the `#` dropped and the `:` written as `_`, so `#20:1792045608032` is `20_1792045608032`. A side without the `visual` flag is hidden. `` RELNOTE`<key> `` holds a private note.
       LOCK`REL`TYPES: |-

@@ -106,6 +106,81 @@ public class PackageGrantTests
 		await Assert.That(plan.PermissionRemovals).IsEmpty();
 	}
 
+	/// <summary>A game with RhostMUSH's staff levels: <paramref name="wizard"/>, and immortal above it.</summary>
+	private static PackageDeclarationLiveState WithImmortal(SharpRole wizard, PermissionState? immortal = null, bool permissionExists = true)
+	{
+		var level = BuiltInRoles.RhostLevels.Single(role => role.Slug == BuiltInRoles.ImmortalSlug);
+		var permissions = new Dictionary<string, PermissionState>(level.Permissions);
+		if (immortal is { } state) permissions["requests.handle"] = state;
+		return Live(wizard, permissionExists) with
+		{
+			Roles = [wizard, new SharpRole { Slug = level.Slug, Name = level.Name, Category = level.Category, Priority = level.Priority, Permissions = permissions }]
+		};
+	}
+
+	private static readonly PackageGrantSpec ImmortalHandles = new("immortal", "requests.handle");
+
+	[Test]
+	public async Task WhatWizardsAreGivenImmortalsHaveToo()
+	{
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), null, WithImmortal(Wizard(), permissionExists: false), 5);
+
+		await Assert.That(plan.IsBlocked).IsFalse();
+		await Assert.That(plan.RoleWrites.Where(role => role.Permissions.GetValueOrDefault("requests.handle") == PermissionState.Allow).Select(role => role.Slug))
+			.IsEquivalentTo(["wizard", "immortal"]);
+		await Assert.That(plan.Owned.RoleGrants).IsEquivalentTo([WizardHandles, ImmortalHandles]);
+	}
+
+	/// <summary>A game that allowed it on wizard itself, as it had to before the package granted it.</summary>
+	[Test]
+	public async Task ImmortalsHaveItWhereTheGameGaveItToWizards()
+	{
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), null, WithImmortal(Wizard(PermissionState.Allow)), 5);
+
+		await Assert.That(plan.RoleWrites.Single().Slug).IsEqualTo("immortal");
+		await Assert.That(plan.Owned.RoleGrants).IsEquivalentTo([ImmortalHandles]);
+	}
+
+	[Test]
+	public async Task ImmortalsAreNotGivenWhatWizardsAreDenied()
+	{
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), null, WithImmortal(Wizard(PermissionState.Deny)), 5);
+
+		await Assert.That(plan.RoleWrites).IsEmpty();
+		await Assert.That(plan.Owned.RoleGrants).IsEmpty();
+	}
+
+	[Test]
+	public async Task AGrantClearedOnImmortalStaysCleared()
+	{
+		var owned = Declared(WizardHandles, ImmortalHandles);
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), owned, WithImmortal(Wizard(PermissionState.Allow)), 5);
+
+		await Assert.That(plan.RoleWrites).IsEmpty();
+		await Assert.That(plan.Owned.RoleGrants).IsEquivalentTo([WizardHandles, ImmortalHandles]);
+	}
+
+	[Test]
+	public async Task UninstallClearsImmortalToo()
+	{
+		var plan = PackageDeclarationPlanner.Plan(PackageDeclarations.None, Declared(WizardHandles, ImmortalHandles),
+			WithImmortal(Wizard(PermissionState.Allow), PermissionState.Allow), 5);
+
+		await Assert.That(plan.RoleWrites.Select(role => role.Slug)).IsEquivalentTo(["wizard", "immortal"]);
+		await Assert.That(plan.RoleWrites.Any(role => role.Permissions.ContainsKey("requests.handle"))).IsFalse();
+		await Assert.That(plan.PermissionRemovals).IsEquivalentTo(["requests.handle"]);
+	}
+
+	[Test]
+	public async Task AGrantKeepsTheRolesLimits()
+	{
+		var wizard = Wizard();
+		wizard.Limits["output"] = 5;
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), null, Live(wizard), 5);
+
+		await Assert.That(plan.RoleWrites.Single().Limits["output"]).IsEqualTo(5u);
+	}
+
 	private const string Manifest = """
 		format: "1.15"
 		package: requests

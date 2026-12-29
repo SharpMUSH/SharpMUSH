@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger
 title: "Finger profiles"
-version: 1.11.1
+version: 1.12.0
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT
@@ -11,8 +11,8 @@ category: Characters
 requires_server: ">=1.1.2"
 
 
-# One permission, for staff who keep profiles: set anyone's fields, and the fields only staff set. Hand it to one
-# player with @permission/allow <player>=softcode.finger.edit.
+# One permission, for staff who keep profiles: set anyone's fields, and the fields only staff set. Wizards have
+# it; hand it to one player with @permission/allow <player>=softcode.finger.edit.
 categories:
   permissions:
     - name: Finger
@@ -21,6 +21,8 @@ permissions:
   - name: softcode.finger.edit
     category: Finger
     description: Set anyone's +finger fields, and the fields only staff set.
+grants:
+  wizard: [softcode.finger.edit]
 
 # Whether a player hears who reads their profile. +finger/notify and the portal's Game preferences page both set
 # it. It does nothing until staff turn finger/notify on.
@@ -739,7 +741,7 @@ objects:
       LOCK`FINGER`STAFF: |-
         perm^softcode.finger.edit
       HELP`FINGER`STAFF: |-
-        Staff with the `softcode.finger.edit` permission set anyone's fields. A game hands it out: `@role/allow wizard=softcode.finger.edit` gives it to every wizard, and `@permission/allow <player>=softcode.finger.edit` to one player.
+        Wizards, and anyone else with the `softcode.finger.edit` permission, set anyone's fields. `@role/allow <role>=softcode.finger.edit` gives it to a role, and `@permission/allow <player>=softcode.finger.edit` to one player.
 
         - `+finger/set <player>/<field>=<text>` sets one, and tells the player.
         - `+finger <player>` shows them every field, set or not, and which are hidden.

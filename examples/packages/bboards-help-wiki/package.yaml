@@ -1,0 +1,78 @@
+format: "1.36"
+package: bboards-help-wiki
+title: "Bulletin boards: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Bulletin boards topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [bboards, help, wiki]
+category: Community
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the bboards package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: bboards
+    version: ">=1.16"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/bboards/
+      branch: main
+  - package: bboards-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/bboards-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_bboards"
+    title: "Bulletin boards"
+    categories: [plus_help]
+    file: wiki/plus_help_bboards.md
+  - page: "help:bboards.bboards"
+    title: "Bboards"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards.md
+  - page: "help:bboards.bboards_admin"
+    title: "Bboards admin"
+    categories: [plus_help_bboards, plus_help]
+    requires:
+      view: [softcode.bboards.admin]
+    file: wiki/bboards_admin.md
+  - page: "help:bboards.bboards_format"
+    title: "Bboards format"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards_format.md
+  - page: "help:bboards.bboards_moderate"
+    title: "Bboards moderate"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards_moderate.md
+  - page: "help:bboards.bboards_new"
+    title: "Bboards new"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards_new.md
+  - page: "help:bboards.bboards_posting"
+    title: "Bboards posting"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards_posting.md
+  - page: "help:bboards.bboards_reader"
+    title: "Bboards reader"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards_reader.md
+  - page: "help:bboards.bboards_search"
+    title: "Bboards search"
+    categories: [plus_help_bboards, plus_help]
+    file: wiki/bboards_search.md
