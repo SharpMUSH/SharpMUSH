@@ -177,7 +177,8 @@ public class GroupsIntegrationTests
 			await Assert.That(await Holds(member, $"group-{group}")).IsFalse();
 			await Assert.That(string.Join("\n", Notifications.For(member.DbRef))).Contains("Gone quiet, sadly");
 
-			await As(leader, $"+group/addpower {group}/vault=open the vault");
+			await Assert.That(await As(leader, $"+group/addpower {group}/vault=open the vault"))
+				.Contains($"{group} has a new power: vault (open the vault).");
 			await As(leader, $"+group/grant {group}/{officer.Name}=vault");
 			await Assert.That(await May(officer, $"group.{group}.vault")).IsTrue();
 			await As(leader, $"+group/revoke {group}/{officer.Name}=vault");
@@ -301,6 +302,107 @@ public class GroupsIntegrationTests
 	{
 		foreach (var group in groups) await God($"+group/delete {group}=confirm");
 	}
+
+	[Test]
+	public async Task AModeratorLetsOnePlayerIntoAChannelAndABoardWithoutTheGroup()
+	{
+		var groups = new List<string>();
+		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
+		var board = $"Orders {Guid.NewGuid().ToString("N")[..8]}";
+		try
+		{
+			await ApplyAsync("bboards");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-bboards");
+			var leader = await Player("GrpALead");
+			var officer = await Player("GrpAOfficer");
+			var member = await Player("GrpAMember");
+			var john = await Player("GrpAJohn");
+			var group = await Group(leader);
+			groups.Add(group);
+			await God($"+group/add {group}/{officer.Name}=Officer");
+			await God($"+group/add {group}/{member.Name}");
+			await God($"+group/channel {group}={channel}");
+			await God($"+group/board {group}={board}");
+
+			await Assert.That(await As(member, $"+group/allow {group}/{john.Name}={channel}")).Contains("You need the moderate power");
+			await Assert.That(await As(john, $"@channel/on {channel}")).DoesNotContain("You have joined");
+			await Assert.That(await As(officer, $"+group/allow {group}/{john.Name}=nowhere")).Contains("has nothing called 'nowhere'");
+			await Assert.That(await As(officer, $"+group/allow {group}/{member.Name}={channel}")).Contains($"is in {group}");
+
+			await Assert.That(await As(officer, $"+group/allow {group}/{john.Name}={channel}"))
+				.Contains($"{john.Name} may use {channel} now, without being in {group}.");
+			await As(officer, $"+group/allow {group}/{john.Name}={board}");
+			await Assert.That(await Holds(john, $"group-{group}")).IsFalse();
+			await Assert.That(await OnChannel(john, channel)).IsTrue().Because("he is put on it");
+			await Assert.That(await As(john, $"+bbread {board}")).DoesNotContain("There is no board");
+			await Assert.That(await As(officer, $"+group/allow {group}")).Contains(john.Name);
+
+			await God($"+group/channel {group}={channel}");
+			await Assert.That(await OnChannel(john, channel)).IsTrue().Because("claiming the channel again keeps who was let in");
+
+			await Assert.That(await As(officer, $"+group/disallow {group}/{john.Name}={channel}")).Contains($"may no longer use {channel}");
+			await Assert.That(await OnChannel(john, channel)).IsFalse();
+			await Assert.That(await As(john, $"+bbread {board}")).DoesNotContain("There is no board")
+				.Because("each place is allowed on its own");
+
+			await God($"+group/add {group}/{john.Name}");
+			await God($"+group/remove {group}/{john.Name}");
+			await Assert.That(await God($"think roles(#{john.DbRef.Number},Group access)")).IsEmpty()
+				.Because("joining replaces the access given by name, so leaving ends it");
+
+			await God($"+group/allow {group}/{john.Name}={channel}");
+			await God($"+group/nochannel {group}={channel}");
+			await God($"+group/delete {group}=confirm");
+			groups.Clear();
+			await Assert.That(await God($"think match(iter(lnum(1,5),if(hasrole(me,access-{group}-%i0,1),1)),1)")).IsEqualTo("0")
+				.Because("a place that is no longer the group's takes its access role with it");
+		}
+		finally
+		{
+			await God($"@channel/delete {channel}");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups", "bboards");
+		}
+	}
+
+	[Test]
+	public async Task TheListHasSubgroupsUnderTheirGroupInTheCategoriesOrder()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpTLead");
+			var viewer = await Player("GrpTView");
+			var family = await Group(leader);
+			var navy = await Group(leader);
+			groups.Add(family);
+			groups.Add(navy);
+			await As(leader, $"+group/subgroup {navy}=sub{navy}");
+			groups.Insert(0, $"sub{navy}");
+			await Assert.That(await As(leader, $"+group/set {navy}/category=Military")).Contains("Permission denied");
+			await God($"+group/set {navy}/category=Military");
+			await God($"+group/set {family}/category=Families");
+			await Assert.That(await As(leader, $"+group/set sub{navy}/category=Families")).Contains("is listed under");
+
+			var list = await As(viewer, "+group");
+			await Assert.That(list.IndexOf("Families", StringComparison.Ordinal)).IsLessThan(list.IndexOf("Military", StringComparison.Ordinal));
+			await Assert.That(list.IndexOf($"sub{navy}", StringComparison.Ordinal)).IsGreaterThan(list.IndexOf(navy, StringComparison.Ordinal));
+			await Assert.That(list).Contains("GrpTLead").And.Contains("Online").And.DoesNotContain("Key");
+			await God($"+group/set {navy}/private=yes");
+			await God($"+group/set {navy}/name=Harbour Guard, Lamps & {navy}");
+			await Assert.That(await As(viewer, "+group")).Contains("Harbour Guard, Lamps &");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	private async Task<bool> OnChannel(TestIsolationHelpers.TestPlayer player, string channel)
+		=> await God($"think t(member(cwho({channel},all),#{player.DbRef.Number}))") == "1";
 
 	[Test]
 	public async Task DeletingAGroupLeavesNoRoleOrPermission()

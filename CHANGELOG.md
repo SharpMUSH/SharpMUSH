@@ -12,8 +12,8 @@ Two version numbers matter:
 ### Added
 
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups, and
-  chat channels only their members can join. Each group and rank is a role and each power a permission, so any lock can ask
-  for them. The `groups` package is bundled and not installed by default; `groups-bboards` adds bulletin boards for members
+  chat channels only their members can join, or a player a moderator lets in with
+  `+group/allow`. Each group and rank is a role and each power a permission, so any lock can ask for them. The `groups` package is bundled and not installed by default; `groups-bboards` adds bulletin boards for members
   only.
 
 ### Changed

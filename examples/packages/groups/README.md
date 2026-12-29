@@ -20,13 +20,20 @@ power a rank has is a permission, so any lock in the game can ask about them.
 
 ## Commands
 
-- `+group` lists the groups, and `+group <group>` shows one.
+- `+group` lists the groups by category, each subgroup under the group it is in. `+group <group>` shows one.
 - `+group/accept`, `+group/apply` and `+group/leave` join and leave.
 - `+group/invite`, `+group/admit`, `+group/rank`, `+group/title` and `+group/remove` manage members, for the ranks with the
   power to.
 - `+group/addrank`, `+group/grant` and `+group/set` change ranks, powers and settings.
 - `+group/subgroup` makes a group inside a group.
+- `+group/allow <group>/<player>=<channel>` lets one player onto a group's channel without making them a member. It works for
+  the group's boards and radio frequencies too.
 - Group staff use `+group/create`, `+group/add`, `+group/channel` and `+group/delete` (`+help groups staff`).
+
+## Categories
+
+`+group/set navy/category=Military` puts a group under a heading in the list. `+config groups/categories=Military|Guilds|Families`
+names the headings staff may use and their order; without it, any text will do and the list is alphabetical.
 
 ## Locks
 
@@ -36,6 +43,6 @@ power a rank has is a permission, so any lock in the game can ask about them.
 
 ## Add-ons
 
-- `groups-bboards`
-- `groups-config`
-- `groups-help`
+- `groups-bboards`: bulletin boards for a group's members.
+- `groups-config`: the settings in `+config groups`.
+- `groups-help`: the topics in `+help groups`.
