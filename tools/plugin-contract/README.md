@@ -6,7 +6,7 @@ against. Its version is `PluginContractVersion.Current`, and the loader accepts 
 or an earlier version with the same major. So within a major the contract may grow, but nothing a plugin could
 bind to may be removed or changed.
 
-`check.sh` enforces that. CI runs it as the `plugin-contract` job on every pull request.
+`check.sh` enforces that. CI runs it in the `checks` job on every pull request.
 
 ```bash
 tools/plugin-contract/check.sh          # about 30 seconds with a warm build

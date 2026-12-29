@@ -2,7 +2,17 @@ name: Rhost native export
 
 on:
   workflow_dispatch:
+  # The exporter and its fixtures. The wider import code is covered on main.
   pull_request:
+    paths:
+      - 'tools/RhostExport/**'
+      - 'tools/rhost-fixtures/**'
+      - 'SharpMUSH.Tests/Services/RhostNative*'
+      - 'SharpMUSH.Tests/Services/RhostOfflineExport*'
+      - 'SharpMUSH.Tests/Services/TestData/RhostNative/**'
+      - '.github/workflows/rhost-native-export.yml'
+  push:
+    branches: [main]
     paths:
       - 'tools/RhostExport/**'
       - 'tools/rhost-fixtures/**'
@@ -25,7 +35,7 @@ permissions:
 
 concurrency:
   group: rhost-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   native-backends:

@@ -26,6 +26,8 @@ Two version numbers matter:
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
+- Pull requests to the SharpMUSH repository run fewer automatic checks. The integration tests, the comparison with PennMUSH
+  and the RhostMUSH export tests run on the main branch, and on a pull request only when it changes those tests or tools.
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.
 - The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says, and every
@@ -35,6 +37,8 @@ Two version numbers matter:
 ### Fixed
 
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
+- Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
+  again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start

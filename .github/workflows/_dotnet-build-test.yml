@@ -1,20 +1,32 @@
 name: .NET Build and Test
 
+# A pull request runs the checks, the build and the unit suites. The integration suite takes the longest, so
+# it runs on main, before images are published, and on a pull request only when that changes the suite's own
+# project. To run everything on a branch, start the .NET workflow on it by hand.
 on:
   workflow_call:
+    inputs:
+      full:
+        description: Run the integration suite whatever changed.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
-  format:
-    name: format
+  # Everything that needs no solution build shares one runner. Each check runs even when an earlier one fails.
+  checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v6
         with:
-          # Leave out the 2.7 GB of onboarding artwork; only the build job compiles the portal.
+          persist-credentials: false
+          # A pull request is checked out as its merge into the base branch, so the first parent is that base.
+          fetch-depth: 2
+          # Leave out the onboarding artwork; only the build job compiles the portal.
           sparse-checkout: |
             /*
             !/SharpMUSH.Client/wwwroot/images/sharpie/
@@ -24,6 +36,10 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Directory.Build.props
 
       # Folder mode, not solution mode. Whitespace rules are purely syntactic, so folder
       # mode loses nothing, covers every file and takes ~2s for the whole repo. Solution
@@ -41,31 +57,40 @@ jobs:
               exit 1
             }
 
-  # The plugin contract (the SharpMUSH.Library package) may grow within a major version but not break.
-  # Packs the package at tools/plugin-contract/baseline-commit and validates this one against it;
-  # skipped when PluginContractVersion.Current has a newer major than the baseline.
-  plugin-contract:
-    name: plugin-contract
-    runs-on: ubuntu-latest
+      - name: Test the CI, release and deployment scripts
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          sparse-checkout: |
-            /*
-            !/SharpMUSH.Client/wwwroot/images/sharpie/
-          sparse-checkout-cone-mode: false
+      # Every deploy file names the same image tag, so one bump after a release moves them all.
+      - name: Check deploy files pin one image tag
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/release_images.py check
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
+      - name: Check release metadata
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/release_preflight.py
 
+      - name: Test i18n tools
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s tools/i18n -p 'test_*.py' -v
+
+      - name: Validate resource files
+        if: ${{ !cancelled() }}
+        run: python3 tools/i18n/validate_resx.py
+
+      - name: Check that changed packages raise their version
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: python3 .github/scripts/package_version_bumps.py --base HEAD^1 --head HEAD
+
+      - name: Report affected images and live connection impact
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: python3 .github/scripts/image_impact.py --base HEAD^1 --head HEAD
+
+      # The plugin contract (the SharpMUSH.Library package) may grow within a major version but not break.
+      # Packs the package at tools/plugin-contract/baseline-commit and validates this one against it;
+      # skipped when PluginContractVersion.Current has a newer major than the baseline.
       - name: Check the plugin contract against its baseline
+        if: ${{ !cancelled() }}
         # A major bump skips the packing, so nothing is restored; the cache's post step fails on a
         # missing packages folder, so make sure there is one.
         run: |
@@ -74,9 +99,25 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    outputs:
+      integration: ${{ steps.scope.outputs.integration }}
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # The base branch's commit as well, to see what a pull request changes.
+          fetch-depth: 2
+
+      - name: Decide whether the integration suite runs
+        id: scope
+        env:
+          FULL: ${{ inputs.full }}
+        run: |
+          integration=true
+          if [[ "$FULL" != true ]] && git diff --quiet HEAD^1 HEAD -- SharpMUSH.Tests.Integration; then
+            integration=false
+          fi
+          echo "integration=$integration" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
@@ -92,22 +133,6 @@ jobs:
 
       - name: Check the types of the map scripts
         run: npx --yes -p typescript@5.9.3 tsc -p tools/client-tests
-
-      - name: Test i18n tools
-        run: python3 -m unittest discover -s tools/i18n -p 'test_*.py' -v
-
-      - name: Validate resource files
-        run: python3 tools/i18n/validate_resx.py
-
-      - name: Test isolated test artifact packaging
-        run: python3 -m unittest discover -s .github/scripts -p test_pack_test_build.py -v
-
-      - name: Test release image tags
-        run: python3 -m unittest discover -s .github/scripts -p test_release_images.py -v
-
-      # Every deploy file names the same image tag, so one bump after a release moves them all.
-      - name: Check deploy files pin one image tag
-        run: python3 .github/scripts/release_images.py check
 
       - name: Restore dependencies
         run: dotnet restore
@@ -127,43 +152,21 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      - name: Upload BUnit test build output
+      - name: Upload component and plugin test build output
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: SharpMUSH.Tests.BUnit
-          path: ${{ runner.temp }}/test-build/SharpMUSH.Tests.BUnit.tar.gz
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Upload scene plugin test build output
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: SharpMUSH.Tests.ScenePlugin
-          path: ${{ runner.temp }}/test-build/SharpMUSH.Tests.ScenePlugin.tar.gz
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Upload Discord plugin test build output
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: SharpMUSH.Tests.DiscordPlugin
-          path: ${{ runner.temp }}/test-build/SharpMUSH.Tests.DiscordPlugin.tar.gz
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Upload World plugin test build output
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: SharpMUSH.Tests.WorldPlugin
-          path: ${{ runner.temp }}/test-build/SharpMUSH.Tests.WorldPlugin.tar.gz
+          name: component-and-plugin-tests
+          path: |
+            ${{ runner.temp }}/test-build/SharpMUSH.Tests.BUnit.tar.gz
+            ${{ runner.temp }}/test-build/SharpMUSH.Tests.ScenePlugin.tar.gz
+            ${{ runner.temp }}/test-build/SharpMUSH.Tests.DiscordPlugin.tar.gz
+            ${{ runner.temp }}/test-build/SharpMUSH.Tests.WorldPlugin.tar.gz
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
 
       - name: Upload integration test build output
+        if: steps.scope.outputs.integration == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: SharpMUSH.Tests.Integration
@@ -180,61 +183,6 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
-
-  help-integrity:
-    needs: [build]
-    runs-on: ubuntu-latest
-    env:
-      # Detailed console output and TRX retain results without the optional HTML report.
-      TUNIT_DISABLE_HTML_REPORTER: "true"
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # Leave out the 2.7 GB of onboarding artwork; only the build job compiles the portal.
-          sparse-checkout: |
-            /*
-            !/SharpMUSH.Client/wwwroot/images/sharpie/
-          sparse-checkout-cone-mode: false
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-
-      - name: Download test build output
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: SharpMUSH.Tests
-          path: ${{ runner.temp }}/test-build
-
-      - name: Download shared test build support
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: test-build-support
-          path: ${{ runner.temp }}/test-build
-
-      - name: Restore build outputs and verify cached dependencies
-        run: |
-          tar -xzf "$RUNNER_TEMP/test-build/test-build-support.tar.gz"
-          tar -xzf "$RUNNER_TEMP/test-build/SharpMUSH.Tests.tar.gz"
-          python3 .github/scripts/ensure-test-packages.py
-
-      - name: Validate help article structure and corpus links
-        timeout-minutes: 5
-        run: >-
-          dotnet run --project SharpMUSH.Tests --no-build --no-restore --verbosity normal -- --output Detailed --treenode-filter "/*/*/HelpArticleTests/*"
-
-      - name: Validate help lookup and presentation consumers
-        timeout-minutes: 5
-        run: |
-          for help_suite in RegexHelpExamplesTests TextFileServiceTests CompatibilityProfileStructureTests TerminalFrameRendererTests RecursiveMarkdownRendererTests WikiSyntaxInGameRenderingTests MarkupOutputRendererTests HelpCommandTests TextFunctionUnitTests; do
-            dotnet run --project SharpMUSH.Tests --no-build --no-restore --verbosity normal -- --output Detailed --treenode-filter "/*/*/$help_suite/*"
-          done
 
   test:
     needs: [build]
@@ -339,7 +287,8 @@ jobs:
           path: test-telemetry.md
           if-no-files-found: ignore
 
-  test-bunit:
+  # Four suites of about a minute each: most of a job of their own would be checkout and setup.
+  test-components-and-plugins:
     needs: [build]
     runs-on: ubuntu-latest
     env:
@@ -367,7 +316,7 @@ jobs:
       - name: Download test build output
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: SharpMUSH.Tests.BUnit
+          name: component-and-plugin-tests
           path: ${{ runner.temp }}/test-build
 
       - name: Download shared test build support
@@ -377,195 +326,47 @@ jobs:
           path: ${{ runner.temp }}/test-build
 
       - name: Restore build outputs and verify cached dependencies
+        id: unpack
         run: |
-          tar -xzf "$RUNNER_TEMP/test-build/test-build-support.tar.gz"
-          tar -xzf "$RUNNER_TEMP/test-build/SharpMUSH.Tests.BUnit.tar.gz"
+          for archive in "$RUNNER_TEMP"/test-build/*.tar.gz; do tar -xzf "$archive"; done
           python3 .github/scripts/ensure-test-packages.py
 
-      - name: BUnit Tests
+      - name: Portal component tests
+        if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
         timeout-minutes: 10
         run: >-
-          dotnet run --project SharpMUSH.Tests.BUnit --no-build --no-restore --verbosity normal -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/bunit"
-
-      - name: Upload bunit test results
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: test-results-bunit
-          path: TestResults/bunit/**/*.trx
-          retention-days: 7
-          if-no-files-found: warn
-
-  test-scene-plugin:
-    needs: [build]
-    runs-on: ubuntu-latest
-    env:
-      # Detailed console output and TRX retain results without the optional HTML report.
-      TUNIT_DISABLE_HTML_REPORTER: "true"
-
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          # Leave out the 2.7 GB of onboarding artwork; only the build job compiles the portal.
-          sparse-checkout: |
-            /*
-            !/SharpMUSH.Client/wwwroot/images/sharpie/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-
-      - name: Download test build output
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: SharpMUSH.Tests.ScenePlugin
-          path: ${{ runner.temp }}/test-build
-
-      - name: Download shared test build support
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: test-build-support
-          path: ${{ runner.temp }}/test-build
-
-      - name: Restore build outputs and verify cached dependencies
-        run: |
-          tar -xzf "$RUNNER_TEMP/test-build/test-build-support.tar.gz"
-          tar -xzf "$RUNNER_TEMP/test-build/SharpMUSH.Tests.ScenePlugin.tar.gz"
-          python3 .github/scripts/ensure-test-packages.py
+          dotnet run --project SharpMUSH.Tests.BUnit --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/bunit"
 
       - name: Scene plugin tests
-        run: dotnet run --project SharpMUSH.Tests.ScenePlugin --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/scene-plugin"
-
-      - name: Upload scene-plugin test results
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: test-results-scene-plugin
-          path: TestResults/scene-plugin/**/*.trx
-          retention-days: 7
-          if-no-files-found: warn
-
-  test-discord-plugin:
-    needs: [build]
-    runs-on: ubuntu-latest
-    env:
-      # Detailed console output and TRX retain results without the optional HTML report.
-      TUNIT_DISABLE_HTML_REPORTER: "true"
-
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          # Leave out the 2.7 GB of onboarding artwork; only the build job compiles the portal.
-          sparse-checkout: |
-            /*
-            !/SharpMUSH.Client/wwwroot/images/sharpie/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-
-      - name: Download test build output
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: SharpMUSH.Tests.DiscordPlugin
-          path: ${{ runner.temp }}/test-build
-
-      - name: Download shared test build support
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: test-build-support
-          path: ${{ runner.temp }}/test-build
-
-      - name: Restore build outputs and verify cached dependencies
-        run: |
-          tar -xzf "$RUNNER_TEMP/test-build/test-build-support.tar.gz"
-          tar -xzf "$RUNNER_TEMP/test-build/SharpMUSH.Tests.DiscordPlugin.tar.gz"
-          python3 .github/scripts/ensure-test-packages.py
+        if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
+        timeout-minutes: 10
+        run: >-
+          dotnet run --project SharpMUSH.Tests.ScenePlugin --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/scene-plugin"
 
       - name: Discord plugin tests
-        run: dotnet run --project SharpMUSH.Tests.DiscordPlugin --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/discord-plugin"
-
-      - name: Upload discord-plugin test results
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: test-results-discord-plugin
-          path: TestResults/discord-plugin/**/*.trx
-          retention-days: 7
-          if-no-files-found: warn
-
-  test-world-plugin:
-    needs: [build]
-    runs-on: ubuntu-latest
-    env:
-      # Detailed console output and TRX retain results without the optional HTML report.
-      TUNIT_DISABLE_HTML_REPORTER: "true"
-
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          # Leave out the 2.7 GB of onboarding artwork; only the build job compiles the portal.
-          sparse-checkout: |
-            /*
-            !/SharpMUSH.Client/wwwroot/images/sharpie/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-
-      - name: Download test build output
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: SharpMUSH.Tests.WorldPlugin
-          path: ${{ runner.temp }}/test-build
-
-      - name: Download shared test build support
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: test-build-support
-          path: ${{ runner.temp }}/test-build
-
-      - name: Restore build outputs and verify cached dependencies
-        run: |
-          tar -xzf "$RUNNER_TEMP/test-build/test-build-support.tar.gz"
-          tar -xzf "$RUNNER_TEMP/test-build/SharpMUSH.Tests.WorldPlugin.tar.gz"
-          python3 .github/scripts/ensure-test-packages.py
+        if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
+        timeout-minutes: 10
+        run: >-
+          dotnet run --project SharpMUSH.Tests.DiscordPlugin --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/discord-plugin"
 
       - name: World plugin tests
-        run: dotnet run --project SharpMUSH.Tests.WorldPlugin --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/world-plugin"
+        if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
+        timeout-minutes: 10
+        run: >-
+          dotnet run --project SharpMUSH.Tests.WorldPlugin --no-build --no-restore -- --output Detailed --report-trx --results-directory "$GITHUB_WORKSPACE/TestResults/world-plugin"
 
-      - name: Upload world-plugin test results
+      - name: Upload component and plugin test results
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: test-results-world-plugin
-          path: TestResults/world-plugin/**/*.trx
+          name: test-results-components-and-plugins
+          path: TestResults/**/*.trx
           retention-days: 7
           if-no-files-found: warn
 
   test-integration:
     needs: [build]
+    if: needs.build.outputs.integration == 'true'
     runs-on: ubuntu-latest
     env:
       # Detailed console output and TRX retain results without the optional HTML report.
