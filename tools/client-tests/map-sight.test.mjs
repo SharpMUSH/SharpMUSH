@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { laid, sighted } from '../../SharpMUSH.Client/wwwroot/js/map/effects.js';
+import { laid, reaches, sighted } from '../../SharpMUSH.Client/wwwroot/js/map/effects.js';
 import { sight } from '../../SharpMUSH.Client/wwwroot/js/map/sight.js';
 import { seeing } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 
@@ -39,6 +39,14 @@ test('smoke rises into view from a chimney south of it, not from one north', () 
     assert.equal(see(smoke([100, 370])).plumes, true);
     assert.equal(see(smoke([100, 600])).plumes, false);
     assert.equal(see(smoke([100, -200])).falls, false);
+});
+
+test('a level reaches as far as the smoke and rain over it', () => {
+    const { around, up } = reaches(made(smoke([100, 370])));
+    // It starts a tile over the ground and rises three more.
+    assert.ok(up > 64 && around > 48, `${around}, ${up}`);
+    assert.equal(reaches(made(rain()), 2).up, 2 * reaches(made(rain())).up);
+    assert.deepEqual(reaches(null), { around: 0, up: 0 });
 });
 
 test('a plugin\'s script always runs, and a level without effects has nothing', () => {

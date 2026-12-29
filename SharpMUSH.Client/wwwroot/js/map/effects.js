@@ -213,6 +213,28 @@ const LONG = 1.3, LARGE = 6.5;
 /** How far smoke leans over for how far it rises. */
 const LEANS = 1.5;
 
+/** How far the drops of one kind reach around where they are and over the ground, in sixteenths of a tile. */
+const dropped = ({ size, length, height, picture }, larger) => ({
+    around: larger * (LONG * length + LARGE * size * Math.max(1, picture ? picture.height / picture.width : 1)), up: 16 * height * larger,
+});
+/** The same of a column of smoke, by the first number of its first puff. */
+const smoked = (plumes, i) => {
+    const [from, rise] = plumes.subarray(i + 2, i + 4), wide = plumes[i + 8];
+    return { around: 16 * (LEANS * rise + 2 * wide), up: 16 * (from + rise + wide) };
+};
+
+/** How far at most what is in the air reaches past the places it is over (`around`) and over the ground (`up`), in sixteenths of a tile. `larger` is strewn() of the view. */
+export function reaches(made, larger = 1) {
+    const most = { around: 0, up: 0 };
+    const add = ({ around, up }) => {
+        most.around = Math.max(most.around, around);
+        most.up = Math.max(most.up, up);
+    };
+    for (const one of made?.particles ?? []) add(dropped(one, larger));
+    for (let i = 0; i < (made?.plumes.length ?? 0); i += 12 * PUFFS) add(smoked(made.plumes, i));
+    return most;
+}
+
 /**
  * What of a level's effects is in view, for a view to leave out the rest and to stand still when none of it moves. `made` is what
  * laid() gives, or null. `shows(x, y, around, up)` says whether anything is in view that is less than `around` from a place and
@@ -230,12 +252,14 @@ export function sighted(made, shows, larger = 1) {
         return false;
     };
     const lying = (on, around, up) => on < 0 || some(covers, 3, i => covers[i + 2] === on && shows(covers[i], covers[i + 1], LIES + blur + around, up));
-    const particles = made.particles.map(({ on, size, length, height, picture }) =>
-        lying(on, larger * (LONG * length + LARGE * size * Math.max(1, picture ? picture.height / picture.width : 1)), 16 * Math.min(height * larger, OVER)));
+    const particles = made.particles.map(one => {
+        const { around, up } = dropped(one, larger);
+        return lying(one.on, around, Math.min(up, 16 * OVER));
+    });
     // The puffs of one column stand one after another, all with the same foot.
     const smokes = some(plumes, 12 * PUFFS, i => {
-        const [x, y, from, rise] = plumes.subarray(i, i + 4), wide = plumes[i + 8];
-        return shows(16 * x, 16 * y, 16 * (LEANS * rise + 2 * wide), 16 * (from + rise + wide));
+        const { around, up } = smoked(plumes, i);
+        return shows(16 * plumes[i], 16 * plumes[i + 1], around, up);
     });
     return {
         particles, plumes: smokes, falls: smokes || particles.includes(true) || made.scripts.length > 0,

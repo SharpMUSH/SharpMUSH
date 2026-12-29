@@ -27,6 +27,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start

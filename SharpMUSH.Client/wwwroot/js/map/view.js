@@ -10,7 +10,7 @@ export { dyer } from './dye.js';
 export { Flock } from './flock.js';
 export { program } from './gl.js';
 export { marker } from './marker.js';
-export { EFFECTS, bare, falls, fields, flashes, laid, sighted, stirs } from './effects.js';
+export { EFFECTS, bare, falls, fields, flashes, laid, reaches, sighted, stirs } from './effects.js';
 export { lightning } from './lightning.js';
 export { between, paletteRows } from './palette.js';
 export { particles, strewn } from './particles.js';

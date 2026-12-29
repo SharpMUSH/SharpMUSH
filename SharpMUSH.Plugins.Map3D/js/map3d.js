@@ -266,6 +266,7 @@ class Map3D {
 				w: (given.edge[2] - given.edge[0]) * across / UNIT, d: (given.edge[3] - given.edge[1]) * down / UNIT,
 			},
 		};
+		made.tall = this.tallest(given, made);
 		standing?.close();
 		sky?.close();
 		rock?.close();
@@ -1130,6 +1131,7 @@ class Map3D {
 		const { tiles } = level;
 		if (!tiles?.over?.plumes.length || !level.rise && !tiles.smoke) return;
 		tiles.smoke ??= tiles.over.plumes;
+		tiles.found = null;
 		tiles.over.plumes = tiles.smoke.map((part, i) => i % 12 === 2 ? part + this.liftAt(level, ...tiles.over.feet?.get(i - 2) ?? [tiles.smoke[i - 2], tiles.smoke[i - 1]]) : part);
 	}
 
@@ -1508,8 +1510,8 @@ class Map3D {
 		this.asking = setTimeout(() => void this.dotnet.invokeMethodAsync('Detail', detail), 300);
 	}
 
-	/** Whether any of a box of ground, in cells, is in view. */
-	inView(y, [x, z, w, d]) { return this.sees(x + w / 2, y, z + d / 2, w / 2, d / 2); }
+	/** Whether any of a box of ground, in cells, is in view, with the land on it that is up to `up` higher. */
+	inView(y, [x, z, w, d], up = 0) { return this.sees(x + w / 2, y, z + d / 2, w / 2, d / 2, up); }
 
 	/** Whether any of the tops of walls that a ground picture has are in view: they are higher than the ground, and lean. */
 	topsInView(y, lifts, { box: [x, z, w, d], tops }, walls) {
@@ -1520,29 +1522,34 @@ class Map3D {
 
 	/** Finds what is in view: which levels are `viewed`, with all that stands on them and is in the air over them, and what of their pictures and effects is. */
 	look(m) {
-		const { camera } = this;
 		this.sees = seeing(m);
 		for (const level of this.levels) {
 			const { tiles } = level, box = level.extent ?? this.box, y = this.height(level.index), top = level.lifts?.[0] ?? 0, shown = this.laid(level) ? tiles : null, over = shown?.over ?? null;
 			level.viewed = this.alpha(level) > 0;
 			if (!level.viewed) continue;
-			const larger = over ? this.tools.strewn(this.airspace(level).reach) : 1, tall = shown ? this.tallest(shown) : ROOM + WALL;
-			const air = over ? Math.max(0, ...over.particles.map(one => one.height * larger), ...over.flocks.map(one => 2 * one.height)) : 0;
-			// What stands at the edge of the land leans or sways past it.
-			const past = 1 + tall;
-			level.viewed = this.sees((box.left + box.right) / 2, y - this.thick, (box.top + box.bottom) / 2, (box.right - box.left) / 2 + past, (box.bottom - box.top) / 2 + past, this.thick + top + past + air);
+			const larger = over ? this.tools.strewn(this.airspace(level).reach) : 1, tall = shown?.tall ?? ROOM + WALL, { around, up: high } = this.tools?.reaches(over, larger) ?? { around: 0, up: 0 };
+			const air = Math.max(high / 16, ...(over?.flocks ?? []).map(one => 2 * one.height));
+			// What stands at the edge of the land leans or sways past it, and smoke drifts.
+			const past = 1 + tall + around / 16;
+			// Only a plugin's script knows how far it draws.
+			level.viewed = over?.scripts.length > 0 || this.sees((box.left + box.right) / 2, y - this.thick, (box.top + box.bottom) / 2, (box.right - box.left) / 2 + past, (box.bottom - box.top) / 2 + past, this.thick + top + past + air);
 			if (!shown || !level.viewed) continue;
-			const from = [camera.x, camera.z, camera.far, camera.yaw, camera.pitch, this.aspect, y, top, larger];
+			const from = [...m, y, top, larger];
 			if (shown.found?.from.every((part, i) => part === from[i])) continue;
 			// A place is told in sixteenths of a cell.
 			const shows = (px, pz, around, up) => this.sees(px / 16, y, pz / 16, around / 16, around / 16, top + up / 16);
-			shown.found = { from, over: this.tools.sighted(over, shows, larger), moves: this.moving(shown).some(([x, z]) => this.sees(x, y, z, past, past, top + tall)) };
+			shown.found = { from, over: this.tools.sighted(over, shows, larger), moves: this.moving(shown).some(([x, z]) => this.sees(x, y, z, 1 + tall, 1 + tall, top + tall)) };
 		}
 	}
 
-	/** How high the tallest thing that stands on a level is, in cells. */
-	tallest(tiles) {
-		return tiles.tall ??= Math.max(ROOM + WALL, tiles.walls?.tall ?? 0, ...(tiles.standing?.cuts ?? []).map(({ width, height }) => Math.max(width * tiles.across, height * tiles.down) / UNIT));
+	/** How far the largest thing on a level reaches from where it stands, in cells, up or to a side. */
+	tallest({ standing, across, down }, { things, solid, walls }) {
+		let most = Math.max(ROOM + WALL, walls?.tall ?? 0);
+		for (const { width, height } of standing?.cuts ?? []) most = Math.max(most, width * across / UNIT, height * down / UNIT);
+		// The parts of a building may be further out than one picture is large.
+		for (const thing of things) most = Math.max(most, Math.abs(thing[12]) + thing[4], thing[13] + thing[5], Math.abs(thing[14]));
+		for (const { parts } of solid) for (const part of parts) most = Math.max(most, part[1] + part[5]);
+		return most;
 	}
 
 	/** Where on a level the things stand that have more than one frame, and where water falls. */
@@ -1581,7 +1588,7 @@ class Map3D {
 			airs ||= tools.drifts(tiles.light);
 			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
 			for (const picture of tiles.pictures) {
-				picture.seen = this.inView(y, picture.box) || this.topsInView(y, lifts, picture, tiles.walls);
+				picture.seen = this.inView(y, picture.box, lifts?.[0]) || this.topsInView(y, lifts, picture, tiles.walls);
 				if (!picture.seen) continue;
 				moves ||= picture.frames > 1;
 				const stamp = picture.frames > 1 ? `${colours}:${step}` : colours;
