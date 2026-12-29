@@ -117,6 +117,19 @@ export function covered(eye, point, tops) {
 	});
 }
 
+/**
+ * What a view sees, for the matrix `m` that takes cells to the canvas: whether any of an upright box is in it, from the middle of its floor, how far
+ * it reaches to each side of that, and its height. One that is only just out of view may count as in it.
+ */
+export function seeing(m) {
+	const sides = [0, 1].flatMap(row => [-1, 1].map(way => [0, 4, 8, 12].map(at => m[at + 3] + way * m[at + row])));
+	return (x, y, z, wide, deep = wide, up = 0) => {
+		for (const [east, high, south, from] of sides)
+			if (east * x + high * y + south * z + from + Math.abs(east) * wide + Math.abs(south) * deep + Math.max(0, high) * up < 0) return false;
+		return true;
+	};
+}
+
 /** Which labels to show: in order, each that overlaps none already shown. */
 export function uncovered(boxes) {
 	const kept = [];

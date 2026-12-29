@@ -1,7 +1,7 @@
 // Glow and blur, which belong to a finished picture as a whole: a view draws into a stage() and the stage puts the picture on
 // the canvas, its bright spots shining past their edges and, seen at a slant, its near and far parts out of focus.
 
-import { program, release, target } from './gl.js';
+import { only, program, release, target } from './gl.js';
 
 const WHOLE = `#version 300 es
 out vec2 at;
@@ -39,7 +39,7 @@ void main() {
 
 /**
  * Somewhere to draw a picture that glows or blurs. `begin(width, height)` makes it what is drawn to; `end(light, reach)`
- * puts the picture on the canvas, or `into` a target as large, shining `reach` pixels far. With `solid` it has depth, and its edges are smoothed.
+ * puts the picture on the canvas, or `into` a target as large, shining `reach` pixels far, and with `clip` only that part of it. With `solid` it has depth, and its edges are smoothed.
  * Null when the browser cannot.
  */
 export function stage(gl, { solid = false } = {}) {
@@ -114,7 +114,7 @@ export function stage(gl, { solid = false } = {}) {
             }
             gl.bindFramebuffer(gl.FRAMEBUFFER, (drawn ?? scene).buffer);
         },
-        end(light, reach, focus = 0.5, into = null) {
+        end(light, reach, focus = 0.5, into = null, clip = null) {
             if (drawn) {
                 gl.bindFramebuffer(gl.READ_FRAMEBUFFER, drawn.buffer);
                 gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.buffer);
@@ -137,7 +137,9 @@ export function stage(gl, { solid = false } = {}) {
             gl.uniform1f(finish.glow, light.glow);
             gl.uniform1f(finish.blur, Math.min(1, light.blur * 1.4));
             gl.uniform1f(finish.focus, focus);
+            only(gl, size[1], clip);
             paint();
+            only(gl, size[1], null);
             gl.activeTexture(gl.TEXTURE0);
             gl.bindVertexArray(null);
         },
