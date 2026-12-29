@@ -360,16 +360,17 @@ objects:
       # is taken away loses it, and the files it named stay on their characters.
       ACONFIG:
         value: |-
-          @assert strmatch(%<setting>,kinds); think setq(kind_word,ucstr(%<entry>)); @break strmatch(%<action>,remove)={@wipe %!/CMD`KIND`%q<kind_word>; @pemit %<by>=notice(INFO,+[lcstr(%q<kind_word>)] is gone. The files are still on their characters%, and come back with a kind of the same name.,ok)}; @include %!/INC`KIND`COMMAND; @if strmatch(%<action>,add)={@pemit %<by>=if(strlen(setr(kind_taken,u(%!/FUN`KIND`TAKEN,%q<kind_word>))),notice(INFO,The game has a command called %q<kind_taken> already%, and it answers instead of this kind. Remove the entry and choose another name.,warn),notice(INFO,+[lcstr(%q<kind_word>)] keeps files now%, and takes every +info switch.,ok))}
+          @assert strmatch(%<setting>,kinds); think setq(kind_word,ucstr(%<entry>)); @break strmatch(%<action>,remove)={@wipe %!/CMD`KIND`%q<kind_word>; @pemit %<by>=notice(INFO,+[lcstr(%q<kind_word>)] is gone. The files are still on their characters%, and come back with a kind of the same name.,ok)}; @include %!/INC`KIND`COMMAND; think setq(kind_taken,filterbool(%!/FUN`KIND`TAKEN,squish(lcstr(%q<kind_word> [get(%!/KIND`GAME`%q<kind_word>`ALIASES)])))); @if words(%q<kind_taken>)={@pemit %<by>=notice(INFO,The game has a command called [itemize(iter(%q<kind_taken>,+%i0))] already. Choose another name for this kind%, or both may answer.,warn)},{@if strmatch(%<action>,add)={@pemit %<by>=notice(INFO,+[lcstr(%q<kind_word>)] keeps files now%, and takes every +info switch.,ok)}}
         flags: [cmdsyntax]
       INC`KIND`COMMAND:
         value: |-
           &CMD`KIND`%q<kind_word> %!=$[edit(get(%!/DATA`TEMPLATE`COMMAND),<WORDS>,edit(squish(lcstr(%q<kind_word> [get(%!/KIND`GAME`%q<kind_word>`ALIASES)])),%b,|),<WORD>,lcstr(%q<kind_word>))]; @set %!/CMD`KIND`%q<kind_word>=regexp; @set %!/CMD`KIND`%q<kind_word>=cmdsyntax
         flags: [cmdsyntax]
-      # %0 an entry: a command the game has under that name, or nothing.
+      # %0 a command word: 1 when another command of the game answers +<word>, built in or a $-command in the master
+      # room, with something typed after it or without.
       FUN`KIND`TAKEN:
         value: |-
-          if(cor(member(info pinfo journal,lcstr(%0)),member(lcstr(list(commands)),+[lcstr(%0)])),+[lcstr(%0)])
+          cor(member(info pinfo journal,%0),member(lcstr(list(commands)),+%0),words(iter(scan(%!,+%0,globals) [scan(%!,+%0 x,globals)],if(not(strmatch(before(%i0,/),objid(%!))),%i0))))
         flags: [funsyntax]
       # %0 the other names of a kind: why they will not do, or nothing.
       FUN`CONFIG`CHECK`ALIASES:

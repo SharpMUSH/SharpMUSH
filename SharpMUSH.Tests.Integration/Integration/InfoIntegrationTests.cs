@@ -237,6 +237,18 @@ public class InfoIntegrationTests
 			await Assert.That(await As(ann, "+spell Spark=x")).Contains("Staff keep your Spells now you are approved.");
 			await Assert.That(await As(ann, "+info Look=Tall.")).Contains("is saved.");
 
+			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");
+			var taken = TestIsolationHelpers.GenerateUniqueName("tk").Replace("_", string.Empty).ToLowerInvariant()[..12];
+			var other = await God("think create(Other Commands)");
+			await God($"&CMD`TAKEN {other}=$+{taken} *:think Hello.");
+			await God($"@set {other}=!no_command");
+			await God($"@tel {other}=#2");
+			await Assert.That(await As(staff, $"+config/add info/kinds/{taken}=Taken")).Contains($"The game has a command called +{taken} already.");
+			await Assert.That(await As(staff, "+config/add info/kinds/info=Mine")).Contains("The game has a command called +info already.");
+			await God($"+config/remove info/kinds/{taken}");
+			await God("+config/remove info/kinds/info");
+			await God($"@recycle/override {other}");
+
 			await God("+config/remove info/kinds/spell");
 			await Assert.That(await As(ann, "+spell")).DoesNotContain("Spark");
 			await God("+config/add info/kinds/spell=Spells");
