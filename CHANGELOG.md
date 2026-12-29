@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Changed
 
+- Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
+  the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
+  adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.
 
