@@ -1245,14 +1245,14 @@ objects:
 
       # ---- pose order (+pot) --------------------------------------------------------
       # Rebuilt from the recorded poses each time it is asked for. The scene's players come oldest pose first, so the
-      # one who has waited longest is at the top, marked up next. Under them: members who are observing, who left the
-      # scene, or who only sent an RSVP, and then the others in the room, who are not in the scene.
+      # one who has waited longest is at the top, marked up next. Under them: members who are observing, who are
+      # inactive, or who only sent an RSVP, and then the others in the room, who are not in the scene.
       #
       # Each row is one word, <group>~<when>~<kind>~<who>~<pose>: the group from FUN`POT`GROUP, when the last pose
       # was made in milliseconds padded to sort, 0 for a person or 1 for the GM pose, the person, and their last
       # pose's id.
       #
-      # Where player %1 goes in the order for scene %0: 0 taking turns, 1 observing, 2 left the scene, 3 RSVP only,
+      # Where player %1 goes in the order for scene %0: 0 taking turns, 1 observing, 2 inactive, 3 RSVP only,
       # 4 not in the scene.
       FUN`POT`GROUP: |-
         cond(strmatch(setr(pot_role,scenemember(%0,%1,role)),#-1*),4,strmatch(%q<pot_role>,attending),3,not(strmatch(scenefocus(%1),%0)),2,u(%!/FUN`POT`OBSERVING,%0,%1,%2),1,0)
@@ -2202,7 +2202,7 @@ objects:
         - **Last pose** is green for the first 20 minutes, yellow up to an hour, and red after that. A
           deleted pose or an out-of-character line does not count.
         - **Idle** is how long they have been idle, or `offline`.
-        - **Turn** is blank for someone taking turns. `observing`, `inactive` \(they left the scene\) and `RSVP`
+        - **Turn** is blank for someone taking turns. `observing`, `inactive` \(their poses are not being recorded\) and `RSVP`
           are listed below them, and then the others in the room, as `not in scene`.
         - **Summary** sums up their last pose, when they wrote one. It needs `+summary`.
 
