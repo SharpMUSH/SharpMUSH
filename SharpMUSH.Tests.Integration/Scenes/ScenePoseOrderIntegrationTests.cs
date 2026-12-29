@@ -8,7 +8,7 @@ namespace SharpMUSH.Tests.Integration.Scenes;
 
 /// <summary>
 /// The pose order (<c>+pot</c> and its switches), everyone's last pose (<c>+scene/last</c>), the scenes two players
-/// share (<c>+scene/with</c>), and a <c>+summary</c> kept with the pose it sums up. Not in parallel: the Scene Logger
+/// share (<c>+scene/with</c>), and a <c>+summary</c> that the order shows and the log never holds. Not in parallel: the Scene Logger
 /// is moved to the master room.
 /// </summary>
 [NotInParallel]
@@ -266,43 +266,60 @@ public partial class ScenePoseOrderIntegrationTests
 		var bo = await PlayerAsync("JoBo", room);
 		var scene = await SceneAsync(ann, bo);
 		var list = $"+scene/with {bo.Name}";
-		await Assert.That(await As(ann, list)).DoesNotContain("[open]").And.DoesNotContain("[invite-only]").And.DoesNotContain("[cap");
+		await Assert.That(await As(ann, list)).DoesNotContain("[open]").And.DoesNotContain("[invite]").And.DoesNotContain("[cap");
 		await Assert.That(await As(ann, $"+scene {scene}")).Contains("[open]").Because("the scene's card names the policy");
 
 		await As(ann, "+scene/limit 5");
 		await As(ann, "+scene/policy invite-only");
-		await Assert.That(await As(ann, list)).Contains("[invite-only] [cap 5]");
+		await Assert.That(await As(ann, list)).Contains("[invite]").And.Contains("[cap 5]");
+		await Assert.That(await As(ann, $"+scene {scene}")).Contains("[invite] [cap 5]");
 
 		await As(ann, "+scene/finish");
-		await Assert.That(await As(ann, list)).DoesNotContain("[invite-only]").And.DoesNotContain("[cap")
+		await Assert.That(await As(ann, list)).DoesNotContain("[invite]").And.DoesNotContain("[cap")
 			.Because("nobody can join a scene that has ended");
 	}
 
 	[Test]
-	public async Task ASummaryIsKeptWithThePoseItSumsUp()
+	public async Task TheOrderShowsASummaryAndTheLogNeverHoldsIt()
 	{
 		var room = await RoomAsync();
 		var ann = await PlayerAsync("SuAnn", room);
 		var bo = await PlayerAsync("SuBo", room);
 		var scene = await SceneAsync(ann, bo);
-		await Assert.That(await As(ann, "+summary Too soon")).Contains($"You have not posed in scene {scene} yet");
+		await Assert.That(await As(ann, "+summary Too soon")).Contains($"You have not posed in scene {scene} yet, so +pot does not show your summary.");
 
 		await As(ann, ":bars the door.");
 		await As(bo, ":sighs.");
 		const string text = "Won't let anyone leave, 100% sure; [not code] a=b, c";
 		await As(ann, $"+summary Won't let anyone leave, 100\\% sure\\; \\[not code\\] a=b, c");
-		await Assert.That(await Eval($"scenepose({scene},last(sceneposes({scene},{ann.Ref})),summary)")).IsEqualTo(text);
+		await Assert.That(await Eval($"rest(get({ann.Ref}/SCENE`SUMMARY`{scene}))")).IsEqualTo(text);
 
 		var pot = await As(bo, "+pot");
 		await Assert.That(pot).Contains("Summary").And.Contains("Won't let");
 		await Assert.That(await As(bo, "+pot/brief")).DoesNotContain("Summary").And.DoesNotContain("Won't let");
-		await Assert.That(await As(bo, "+scene/last")).Contains($"Summary: {text}");
+
+		// Nothing that reads the scene's poses has it.
+		await Assert.That(await Eval($"scenepose({scene},last(sceneposes({scene},{ann.Ref})),summary)")).StartsWith("#-1");
+		foreach (var read in new[] { "+scene/last", "+scene/recall", $"+scene/log {scene}" })
+			await Assert.That(await As(bo, read)).Contains("bars the door.").And.DoesNotContain("Won't let").And.DoesNotContain("Summary");
 
 		// A new one replaces it, and the next pose has none.
 		await As(ann, "+summary Relents.");
 		await Assert.That(await As(bo, "+pot")).Contains("Relents.").And.DoesNotContain("Won't let");
 		await As(ann, ":steps aside.");
 		await Assert.That(await As(bo, "+pot")).DoesNotContain("Relents.").And.DoesNotContain("Summary");
+
+		// Finishing the scene removes what is left, by either form of the command.
+		await As(ann, "+summary Waits.");
+		await As(bo, "+summary Sits down.");
+		await As(ann, "+scene/finish");
+		await Assert.That(await Eval($"strlen(get({ann.Ref}/SCENE`SUMMARY`{scene})[get({bo.Ref}/SCENE`SUMMARY`{scene})])")).IsEqualTo("0");
+		var second = await SceneAsync(ann, bo);
+		await As(ann, ":returns.");
+		await As(ann, "+summary Is back.");
+		await Assert.That(await As(bo, "+pot")).Contains("Is back.");
+		await As(ann, $"+scene/finish {second}");
+		await Assert.That(await Eval($"strlen(get({ann.Ref}/SCENE`SUMMARY`{second}))")).IsEqualTo("0");
 	}
 
 	[GeneratedRegex(@"^\s*(\d+)\s", RegexOptions.Multiline)]
