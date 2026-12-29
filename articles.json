@@ -10029,6 +10029,13 @@
         "aliases": []
       },
       {
+        "id": "roles-seeing",
+        "lookup": "roles seeing",
+        "heading": "Who sees which roles someone holds",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
         "id": "roles-hidden",
         "lookup": "roles hidden",
         "heading": "Hidden roles",
