@@ -17,6 +17,7 @@ data:
     jetstream {
       max_memory_store: 64MB
       max_file_store: 6GB
+      sync_interval: 1s
     }
 ---
 # The game's data: the LMDB world (data/lightning) plus wiki asset uploads. One writer process, so
@@ -63,7 +64,7 @@ spec:
     spec:
       containers:
         - name: nats
-          image: nats:2-alpine
+          image: nats:2.14-alpine
           args: ["-js", "-sd", "/data", "-m", "8222", "-c", "/etc/nats/nats.conf"]
           volumeMounts:
             - name: nats-data

@@ -26,6 +26,8 @@ public class NatsHandlerFailureTests
 	private static readonly JsonElement Payload =
 		JsonSerializer.SerializeToElement(new TelnetOutputMessage(7, "hello"u8.ToArray()));
 
+	private static readonly DateTimeOffset Stored = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
 	private static NatsConsumerRegistration Registration(string durable, Func<object, Task> handler) =>
 		new(typeof(TelnetOutputMessage), "failure.telnet-output", durable, (_, message, _) => handler(message));
 
@@ -52,7 +54,7 @@ public class NatsHandlerFailureTests
 			: Task.CompletedTask);
 		using var service = Service(registration, metrics);
 
-		var outcome = await service.HandleDeliveryAsync(registration, Payload, 11,
+		var outcome = await service.HandleDeliveryAsync(registration, Payload, new(11, Stored),
 			_ => { progress++; return ValueTask.CompletedTask; }, CancellationToken.None);
 
 		await Assert.That(outcome).IsEqualTo(DeliveryOutcome.Handled);
@@ -75,7 +77,7 @@ public class NatsHandlerFailureTests
 		});
 		using var service = Service(registration, metrics, maxAttempts: 4);
 
-		var outcome = await service.HandleDeliveryAsync(registration, Payload, 12, _ => ValueTask.CompletedTask, CancellationToken.None);
+		var outcome = await service.HandleDeliveryAsync(registration, Payload, new(12, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
 
 		await Assert.That(outcome).IsEqualTo(DeliveryOutcome.Terminated);
 		await Assert.That(calls).IsEqualTo(4);
@@ -96,7 +98,7 @@ public class NatsHandlerFailureTests
 		});
 		using var service = Service(registration, metrics);
 
-		var outcome = await service.HandleDeliveryAsync(registration, Payload, 13, _ => ValueTask.CompletedTask, CancellationToken.None);
+		var outcome = await service.HandleDeliveryAsync(registration, Payload, new(13, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
 
 		await Assert.That(outcome).IsEqualTo(DeliveryOutcome.Terminated);
 		await Assert.That(calls).IsEqualTo(1);
@@ -111,8 +113,8 @@ public class NatsHandlerFailureTests
 		var registration = Registration("unreadable-" + Guid.NewGuid().ToString("N"), _ => { calls++; return Task.CompletedTask; });
 		using var service = Service(registration, metrics);
 
-		var empty = await service.HandleDeliveryAsync(registration, default, 14, _ => ValueTask.CompletedTask, CancellationToken.None);
-		var wrongShape = await service.HandleDeliveryAsync(registration, JsonSerializer.SerializeToElement("not a message"), 15,
+		var empty = await service.HandleDeliveryAsync(registration, default, new(14, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
+		var wrongShape = await service.HandleDeliveryAsync(registration, JsonSerializer.SerializeToElement("not a message"), new(15, Stored),
 			_ => ValueTask.CompletedTask, CancellationToken.None);
 
 		await Assert.That(empty).IsEqualTo(DeliveryOutcome.Terminated);
@@ -128,14 +130,31 @@ public class NatsHandlerFailureTests
 		var registration = Registration("dedupe-" + Guid.NewGuid().ToString("N"), _ => { calls++; return Task.CompletedTask; });
 		using var service = Service(registration, metrics);
 
-		var first = await service.HandleDeliveryAsync(registration, Payload, 21, _ => ValueTask.CompletedTask, CancellationToken.None);
+		var first = await service.HandleDeliveryAsync(registration, Payload, new(21, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
 		// The ACK for sequence 21 was lost; the broker delivers it again.
-		var again = await service.HandleDeliveryAsync(registration, Payload, 21, _ => ValueTask.CompletedTask, CancellationToken.None);
-		var next = await service.HandleDeliveryAsync(registration, Payload, 22, _ => ValueTask.CompletedTask, CancellationToken.None);
+		var again = await service.HandleDeliveryAsync(registration, Payload, new(21, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
+		var next = await service.HandleDeliveryAsync(registration, Payload, new(22, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
 
 		await Assert.That(first).IsEqualTo(DeliveryOutcome.Handled);
 		await Assert.That(again).IsEqualTo(DeliveryOutcome.Duplicate);
 		await Assert.That(next).IsEqualTo(DeliveryOutcome.Handled);
+		await Assert.That(calls).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task A_message_that_reuses_a_finished_sequence_is_not_a_redelivery()
+	{
+		var calls = 0;
+		using var metrics = new NatsMessagingMetrics();
+		var registration = Registration("reuse-" + Guid.NewGuid().ToString("N"), _ => { calls++; return Task.CompletedTask; });
+		using var service = Service(registration, metrics);
+
+		await service.HandleDeliveryAsync(registration, Payload, new(21, Stored), _ => ValueTask.CompletedTask, CancellationToken.None);
+		// The stream was recreated, or its broker lost its newest messages, and the number was given out again.
+		var reused = await service.HandleDeliveryAsync(registration, Payload, new(21, Stored.AddSeconds(5)),
+			_ => ValueTask.CompletedTask, CancellationToken.None);
+
+		await Assert.That(reused).IsEqualTo(DeliveryOutcome.Handled);
 		await Assert.That(calls).IsEqualTo(2);
 	}
 
@@ -209,22 +228,6 @@ public class NatsHandlerFailureTests
 
 		var redelivered = await delivered.Task.WaitAsync(TimeSpan.FromSeconds(15));
 		await Assert.That(redelivered.Handle).IsEqualTo(5L);
-	}
-
-	[Test]
-	public async Task A_recreated_consumer_forgets_the_sequences_its_predecessor_handled()
-	{
-		var handled = new HandledSequences();
-		var first = DateTimeOffset.UtcNow;
-		handled.BeginIncarnation(first);
-		handled.Add(1);
-
-		handled.BeginIncarnation(first);
-		await Assert.That(handled.Contains(1)).IsTrue();
-
-		// A deleted and recreated durable numbers its deliveries afresh, so sequence 1 is new work.
-		handled.BeginIncarnation(first.AddSeconds(1));
-		await Assert.That(handled.Contains(1)).IsFalse();
 	}
 
 	[Test]

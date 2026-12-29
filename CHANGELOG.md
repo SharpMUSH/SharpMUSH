@@ -225,6 +225,10 @@ Two version numbers matter:
 
 ### Fixed
 
+- The game takes input again by itself after its machine loses power or is stopped without a shutdown. NATS could come
+  back having lost its place, and then nobody could connect or send a command although the website worked. The shipped
+  setups now run NATS 2.14 and save its state to the disk every second. An existing game gets both when it takes the new
+  Compose file and `nats.conf` and recreates its `nats` container.
 - On a game with many jobs, the Jobs package goes on checking for overdue jobs and removing old closed ones after a restart.
   The first check could run out of processor time, and then no other followed.
 - A linked picture in a line sent to Discord, such as one repeated from another Discord channel, goes out as its address.

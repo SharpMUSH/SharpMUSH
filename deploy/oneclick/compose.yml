@@ -26,7 +26,7 @@ x-logging: &default-logging
 
 services:
   nats:
-    image: nats:2.10-alpine
+    image: nats:2.14-alpine
     container_name: sharpmush-nats
     command: ["-js", "-sd", "/data", "-m", "8222", "-c", "/etc/nats/nats.conf"]
     volumes:
