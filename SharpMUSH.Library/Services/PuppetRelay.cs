@@ -94,7 +94,7 @@ public class PuppetRelay(
 		foreach (var binding in bindings)
 		{
 			var output = new MarkupOutputMessage(binding.Handle, serialized) { SessionId = binding.Session };
-			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.HandlePublish(output, token),
+			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.PublishLineAsync(output, token),
 				ExecutionBudget.CurrentToken);
 		}
 	}
@@ -150,7 +150,7 @@ public class PuppetRelay(
 				continue;
 			var output = new MarkupOutputMessage(binding.Handle, serialized) { SessionId = binding.Session };
 			// Relayed text takes its place among the notifier's other output to this handle.
-			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.HandlePublish(output, token),
+			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.PublishLineAsync(output, token),
 				ExecutionBudget.CurrentToken);
 		}
 	}

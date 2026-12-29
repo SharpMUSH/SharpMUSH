@@ -1,5 +1,7 @@
 using System.Net;
+using MarkupString;
 using SharpMUSH.SocketServer.Models;
+using SharpMUSH.Library.Markup;
 using SharpMUSH.Messaging.Messages;
 
 namespace SharpMUSH.SocketServer.Services;
@@ -35,8 +37,23 @@ public sealed class RemoteOutputRenderer : IMarkupOutputRenderer, IOutputTransfo
 
 	public async ValueTask<RenderedOutput> RenderAsync(string markup,
 		ConnectionServerService.ConnectionData connection, bool prompt = false, CancellationToken ct = default,
-		CommOutput comm = CommOutput.None) =>
-		await SendAsync(new RenderRequest(markup, null,
+		CommOutput comm = CommOutput.None)
+	{
+		try
+		{
+			return await RenderOnceAsync(markup, connection, prompt, comm, ct);
+		}
+		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
+		{
+			_logger.LogError(ex, "Output for connection {Handle} was too large to render", connection.Handle);
+			var notice = GameNotice.Of(GameNotice.OutputTooLarge, NoticeKind.Error);
+			return await RenderOnceAsync(MarkupTextSerializer.Serialize(notice), connection, prompt, comm, ct);
+		}
+	}
+
+	private ValueTask<RenderedOutput> RenderOnceAsync(string markup, ConnectionServerService.ConnectionData connection,
+		bool prompt, CommOutput comm, CancellationToken ct) =>
+		SendAsync(new RenderRequest(markup, null,
 			new RenderContext(connection.ConnectionType, connection.Capabilities, connection.Preferences,
 				connection.Handle, connection.SessionId, _mssp?.Website,
 				// Only a connection that is not sent UTF-8 uses them.

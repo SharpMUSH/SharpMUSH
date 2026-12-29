@@ -170,6 +170,7 @@
   <data name="InputSessionCancelled" xml:space="preserve">
     <value>Session de saisie annulée. Les commandes ordinaires sont disponibles.</value>
   </data>
+  <data name="OutputTooLarge" xml:space="preserve"><value>Un message qui vous était destiné était trop volumineux pour être envoyé ; vous ne pouvez pas le voir.</value></data>
   <data name="InputSessionInputTooLarge" xml:space="preserve">
     <value>La saisie est trop longue. La session reste active ; utilisez @input/cancel pour la quitter.</value>
   </data>
