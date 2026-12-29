@@ -21,7 +21,8 @@ Two version numbers matter:
   join or see lock, only players who may join it see the Discord channel, and changing the lock changes who sees it.
   `+discord/channel <channel>=new` has the bot create the Discord channel, `/open` shows one to every linked member, `/follow`
   goes back, and `/delete` deletes one the bot created. Packages can make other things linkable with the
-  `discord-channels/sources` slot, as `discord-radio` does for radio frequencies.
+  `discord-channels/sources` slot, as `discord-radio` does for radio frequencies. A channel linked earlier with
+  `+discord/channel/confirm` stays open to every linked member until staff use `/follow`.
 - `+group/discordchannel <group>=<channel>` makes a group's channel together with a Discord channel for it that only the
   group's members see. The `groups-discord` package is bundled and not installed by default.
 - A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
