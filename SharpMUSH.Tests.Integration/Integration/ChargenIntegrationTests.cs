@@ -266,17 +266,19 @@ public class ChargenIntegrationTests
 			await Assert.That(await As(player, $"+approve {reviewer.Name}")).Contains("Only application reviewers can do that.");
 			await Assert.That(await As(player, $"+unapprove {reviewer.Name}")).Contains("Only application reviewers can do that.");
 			await Assert.That(await As(reviewer, "+approve")).Contains("Name the character to approve.");
+			await Assert.That(await As(reviewer, "+app/approve")).Contains("Name the character to approve.");
+			await Assert.That(await As(reviewer, "+app/unapprove")).Contains("Name the character whose approval you take back.");
 			await Assert.That(await As(reviewer, "+approve Nobody_At_All")).Contains("There is no player called 'Nobody_At_All'.");
 			await Assert.That(await As(reviewer, $"+approve {reviewer.Name}")).Contains("Someone else has to approve your character.");
 			await Assert.That(await As(reviewer, $"+unapprove {player.Name}")).Contains($"{player.Name} is not approved.");
-			await Assert.That(await As(reviewer, $"+approve/now {player.Name}")).Contains("+approve has no /now switch.");
+			await Assert.That(await As(reviewer, $"+approve/now {player.Name}")).Contains("+app has no /approve/now switch.");
 
 			// A draft nobody sent stays private.
 			await As(player, "+app/set concept=A secret prince");
 			await SettleCommandsAsync();
 			var toldPlayer = Notifications.CountFor(player.DbRef);
 			var toldReviewer = Notifications.CountFor(reviewer.DbRef);
-			await Assert.That(await As(wizard, $"+approve {player.Name}=Welcome, and have fun.")).Contains($"Approved {player.Name}.")
+			await Assert.That(await As(wizard, $"+app/approve {player.Name}=Welcome, and have fun.")).Contains($"Approved {player.Name}.")
 				.Because("the wizard role has the permission");
 			await Assert.That(await HasRole(player, "approved")).IsTrue();
 			await Assert.That(string.Join("\n", Notifications.For(player.DbRef).Skip(toldPlayer)))
@@ -295,7 +297,7 @@ public class ChargenIntegrationTests
 			await Assert.That((await Http("GET", "/chargen/data?at=" + key, "", reviewer)).GetRawText()).DoesNotContain("secret prince");
 
 			toldPlayer = Notifications.CountFor(player.DbRef);
-			await Assert.That(await As(reviewer, $"+unapprove {player.Name}=Tell us about the river, please."))
+			await Assert.That(await As(reviewer, $"+app/unapprove {player.Name}=Tell us about the river, please."))
 				.Contains($"{player.Name} is not approved any more.");
 			await Assert.That(await HasRole(player, "approved")).IsFalse();
 			await Assert.That(string.Join("\n", Notifications.For(player.DbRef).Skip(toldPlayer)))
@@ -370,6 +372,53 @@ public class ChargenIntegrationTests
 			await God($"+config chargen/approved-role={role}");
 			await SettleCommandsAsync();
 			await Assert.That(await Stored($"APP`{await Key(other)}`STATE")).IsEqualTo("approved");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task AnAccountHasNoMoreApprovedCharactersThanItsCap()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var reviewer = await Player("CgAccR", "application-reviewer");
+			var first = await Player("CgAccA");
+			var second = await Player("CgAccB");
+			var alone = await Player("CgAccC");
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var name = TestIsolationHelpers.GenerateUniqueName("CgAcc");
+			var account = (await accounts.CreateAccountAsync(name, $"{name}@example.com", "password-123")).Expect<SharpAccount>();
+			foreach (var character in new[] { first, second })
+			{
+				await accounts.LinkCharacterAsync(account.Id!, character.DbRef);
+			}
+
+			await As(reviewer, $"+approve {first.Name}");
+			await God("+config chargen/account-cap=1");
+			await SettleCommandsAsync();
+			await Assert.That(await As(reviewer, $"+app/approve {second.Name}"))
+				.Contains($"{second.Name}'s account already has 1 other approved character, and this game allows 1 per account.")
+				.And.DoesNotContain(first.Name).Because("a reviewer is not told which characters share an account");
+			await Assert.That(await HasRole(second, "approved")).IsFalse();
+			var portal = await Http("POST", "/chargen/act", $$"""{"op":"admit","character":"{{second.Name}}"}""", reviewer);
+			await Assert.That(portal.ToString()).Contains("this game allows 1 per account");
+
+			await As(second, "+app/set concept=A ferry pilot");
+			await Assert.That(await As(second, "+app/submit")).Contains("Your account already has 1 other approved character");
+			await Assert.That(await As(second, "+app")).Contains("Your account already has 1");
+			await Assert.That(await As(reviewer, $"+approve {alone.Name}")).Contains($"Approved {alone.Name}.")
+				.Because("a character on no account is not counted");
+
+			await As(reviewer, $"+unapprove {first.Name}");
+			await Assert.That(await As(reviewer, $"+approve {second.Name}")).Contains($"Approved {second.Name}.");
+			await Assert.That(await As(reviewer, $"+approve {first.Name}")).Contains("this game allows 1 per account");
+			await God("+config chargen/account-cap=0");
+			await SettleCommandsAsync();
+			await Assert.That(await As(reviewer, $"+approve {first.Name}")).Contains($"Approved {first.Name}.");
 		}
 		finally
 		{

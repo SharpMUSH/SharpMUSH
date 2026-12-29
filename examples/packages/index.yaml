@@ -50,7 +50,7 @@ packages:
   - path: chargen/
     package: chargen
     version: 2.14.0
-    description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap; +approve and +unapprove for characters with or without one (requires http-handler)
+    description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap; +app/approve and +app/unapprove for characters with or without one (requires http-handler)
   - path: chargen-help/
     name: Character applications help
     package: chargen-help
@@ -78,7 +78,7 @@ packages:
     description: Bridge — autoset's rules in +config autoset (requires autoset and plus-config)
   - path: chargen-app/
     package: chargen-app
-    version: 2.1.0
+    version: 2.2.0
     description: Application package (Area 21) — registers chargen as a portal page at /apps/chargen (requires chargen)
   - path: chargen-jobs/
     name: Character applications in the job queue

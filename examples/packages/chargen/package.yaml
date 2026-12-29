@@ -3,7 +3,7 @@ package: chargen
 title: "Character applications"
 version: 2.14.0
 authors: [SharpMUSH]
-description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. +approve approves a character with or without an application, and +unapprove takes the approval back. The routes chargen-app shows in the portal."
+description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. +app/approve approves a character with or without an application, and +app/unapprove takes the approval back; +approve and +unapprove are aliases of them. The routes chargen-app shows in the portal."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [chargen, applications, approval, review, waitlist]
@@ -123,12 +123,13 @@ objects:
   # The command object, in the master room. WIZARD because it assigns and removes the approved role,
   # and sends @mail for the characters it tells.
   #
-  # +app, +apps, +approve and +unapprove are the package's commands, each hooked to a CMD` attribute, so what a player
-  # types is evaluated once, as that player, as a built-in command's argument is, and never again.
+  # +app and +apps are the package's commands, with +approve and +unapprove as aliases of +app/approve and
+  # +app/unapprove. Each is hooked to a CMD` attribute, so what a player types is evaluated once, as that player, as
+  # a built-in command's argument is, and never again.
   # The hook runs with /localize/clearregs, so a register the argument sets never reaches the code.
   #
-  # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC`APP`, INC`APPS` and
-  # INC`APPROVE` one routine per switch, INC`NEED` the guards they share, INC`DO` the writes (shared with the portal routes),
+  # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC`APP` and INC`APPS`
+  # one routine per switch, INC`NEED` the guards they share, INC`DO` the writes (shared with the portal routes),
   # FUN` the reads, FUN`DISPLAY` and FUN`PAGE` the screens, WEB` the portal, ON` the hooks a game fills in.
   # DATA`CONFIG` holds the settings (+config chargen) and DATA`ROUTE` which routine each switch runs.
   # The answers and each submitted round are the character's own attributes, set only through +app (they are
@@ -163,6 +164,20 @@ objects:
         Cap on characters
       DATA`CONFIG`CAP`EXAMPLE: |-
         40
+      DATA`CONFIG`ACCOUNT-CAP: |-
+        0
+      DATA`CONFIG`ACCOUNT-CAP`TYPE: |-
+        integer
+      DATA`CONFIG`ACCOUNT-CAP`DEFAULT: |-
+        0
+      DATA`CONFIG`ACCOUNT-CAP`MIN: |-
+        0
+      DATA`CONFIG`ACCOUNT-CAP`DESCRIPTION: |-
+        The most approved characters one account may have, counting those on the waitlist. At the cap, its other characters cannot be submitted or approved. 0 is no cap.
+      DATA`CONFIG`ACCOUNT-CAP`LABEL: |-
+        Cap per account
+      DATA`CONFIG`ACCOUNT-CAP`EXAMPLE: |-
+        3
       DATA`CONFIG`APPROVED-ROLE: |-
         approved
       DATA`CONFIG`APPROVED-ROLE`TYPE: |-
@@ -259,7 +274,7 @@ objects:
         flags: [cmdsyntax]
 
       # ---- routes ---------------------------------------------------------------
-      # Which INC` routine each switch runs: DATA`ROUTE`<APP|APPS|APPROVE|UNAPPROVE>`<switches>, the switches joined by backticks.
+      # Which INC` routine each switch runs: DATA`ROUTE`<APP|APPS>`<switches>, the switches joined by backticks.
       # BARE is the command alone, ARG the command with something after it and no switch.
       DATA`ROUTE: |-
         Which routine each switch runs. One leaf per switch.
@@ -285,6 +300,8 @@ objects:
         APP`RETURN
       DATA`ROUTE`APP`APPROVE: |-
         APP`APPROVE
+      DATA`ROUTE`APP`UNAPPROVE: |-
+        APP`UNAPPROVE
       DATA`ROUTE`APP`RETIRE: |-
         APP`RETIRE
       DATA`ROUTE`APPS`BARE: |-
@@ -329,14 +346,6 @@ objects:
         APPS`FIELD`OPTION
       DATA`ROUTE`APPS`FIELD`REMOVE: |-
         APPS`FIELD`REMOVE
-      DATA`ROUTE`APPROVE`BARE: |-
-        APPROVE`GIVE
-      DATA`ROUTE`APPROVE`ARG: |-
-        APPROVE`GIVE
-      DATA`ROUTE`UNAPPROVE`BARE: |-
-        APPROVE`TAKE
-      DATA`ROUTE`UNAPPROVE`ARG: |-
-        APPROVE`TAKE
       # The routines that take a page as a last switch: +apps/2.
       DATA`PAGED: |-
         APPS`QUEUE APPS`WAITLIST APPS`ALL APPS`DECIDED
@@ -351,13 +360,14 @@ objects:
         value: |-
           $(?is)^\+apps(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,apps,table,APPS,switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
+      # +approve is +app/approve, and +unapprove is +app/unapprove.
       CMD`APPROVE:
         value: |-
-          $(?is)^\+approve(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,approve,table,APPROVE,switches,%1,argument,%2
+          $(?is)^\+approve(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,app,table,APP,switches,/approve%1,argument,%2
         flags: [regexp, cmdsyntax]
       CMD`UNAPPROVE:
         value: |-
-          $(?is)^\+unapprove(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,unapprove,table,UNAPPROVE,switches,%1,argument,%2
+          $(?is)^\+unapprove(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,app,table,APP,switches,/unapprove%1,argument,%2
         flags: [regexp, cmdsyntax]
       # A line a package adds to one of this object's messages: HINT`<message>, filling the chargen/hints slot, as
       # chargen-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
@@ -676,7 +686,7 @@ objects:
       # was), DECIDED and BY (the last decision and who made it) and WAITLISTED. COMMENT`<n> holds a comment,
       # with SECTION (empty for the whole application), AUTHOR (objid), NAME (the author's name then), AT, ROUND,
       # PRIVATE (1 for staff only) and KIND (comment, return, approve, unapprove, waitlist or retire); COMMENTS is the
-      # last number. A character approved with +approve and no application has one all the same, with ROUND 0. The answers are on the character: each field's attribute is the draft, and CHARGEN`ROUND`<n>
+      # last number. A character approved with no application has one all the same, with ROUND 0. The answers are on the character: each field's attribute is the draft, and CHARGEN`ROUND`<n>
       # (when it was sent) with CHARGEN`ROUND`<n>`<FIELD> is each submission as it was sent.
       #
       # %0 a key: its state, empty when there is no application.
@@ -789,12 +799,23 @@ objects:
         value: |-
           if(strlen(get({{store}}/APP`%0`DECIDED)),[if(isdbref(get({{store}}/APP`%0`BY)),by [name(get({{store}}/APP`%0`BY))]%b)][u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%0`DECIDED))])
         flags: [funsyntax]
+      # %0 a character: 1 when they are approved or wait for a place.
+      FUN`IS`ADMITTED:
+        value: |-
+          cor(u(%!/FUN`IS`APPROVED,%0),strmatch(u(%!/FUN`APP`STATE,u(%!/FUN`APP`KEY,%0)),waitlist))
+        flags: [funsyntax]
+      # %0 a character's objid, %1 1 when they are the one told: why the account they are on cannot have them approved
+      # too, or nothing when it can. A character on no account is never refused.
+      FUN`ACCOUNT`PROBLEM:
+        value: |-
+          setq(account_cap,default(%!/DATA`CONFIG`ACCOUNT-CAP,0))[if(cand(gt(%q<account_cap>,0),gte(setr(account_taken,words(filterbool(%!/FUN`IS`ADMITTED,setdiff(accountchars(%0),%0)))),%q<account_cap>)),[if(%1,Your,name(%0)'s)] account already has %q<account_taken> other approved character[if(neq(%q<account_taken>,1),s)]%, and this game allows %q<account_cap> per account.[if(%1,%bStaff can retire one to make room.)])]
+        flags: [funsyntax]
       # %0 a character's objid (empty when nobody has the name typed, %2), %1 the reviewer's: why %1 cannot approve
       # them now, or nothing when they can.
       FUN`APPROVE`PROBLEM:
         value: |-
           setqm(problem_key,u(%!/FUN`APP`KEY,%0),
-          problem_state,u(%!/FUN`APP`STATE,%q<problem_key>))[cond(not(strlen(%2)),Name the character to approve.,not(strlen(%0)),There is no player called '%2'.,strmatch(%0,%1),Someone else has to approve your character.,haspower(%0,Guest),Guests cannot be approved.,strmatch(%q<problem_state>,waitlist),name(%0) is approved and waits for a place. [u(%!/FUN`QUEUE`TEXT,%q<problem_key>)],cand(not(strmatch(%q<problem_state>,submitted)),u(%!/FUN`IS`APPROVED,%0)),name(%0) [if(cand(strmatch(%q<problem_state>,approved),strlen(setr(problem_when,u(%!/FUN`DECIDED`TEXT,%q<problem_key>)))),was already approved %q<problem_when>,is already approved)].,)]
+          problem_state,u(%!/FUN`APP`STATE,%q<problem_key>))[cond(not(strlen(%2)),Name the character to approve.,not(strlen(%0)),There is no player called '%2'.,strmatch(%0,%1),Someone else has to approve your character.,haspower(%0,Guest),Guests cannot be approved.,strmatch(%q<problem_state>,waitlist),name(%0) is approved and waits for a place. [u(%!/FUN`QUEUE`TEXT,%q<problem_key>)],cand(not(strmatch(%q<problem_state>,submitted)),u(%!/FUN`IS`APPROVED,%0)),name(%0) [if(cand(strmatch(%q<problem_state>,approved),strlen(setr(problem_when,u(%!/FUN`DECIDED`TEXT,%q<problem_key>)))),was already approved %q<problem_when>,is already approved)].,u(%!/FUN`ACCOUNT`PROBLEM,%0))]
         flags: [funsyntax]
       # The same for taking an approval back.
       FUN`UNAPPROVE`PROBLEM:
@@ -900,7 +921,7 @@ objects:
       # next, in a line.
       FUN`DISPLAY`HINT:
         value: |-
-          if(%1,switch(firstof(%2,draft),submitted,Staff have it. +app/withdraw takes it back to change something.,approved,Approved.,waitlist,Approved. You get a place when one opens.,switch(%2,changes,Staff asked for changes.%b,unapproved,Staff took your approval back.%b,)+app/set <field>=<text> fills in a field%, +app/write <field> a long one. +app/submit sends it to staff.[if(%4,%b* marks what you changed since you last submitted.)]),+app/comment [u(%!/FUN`APP`NAME,%0)]/<section>=<text>[switch(%2,submitted,%b· +app/return [u(%!/FUN`APP`NAME,%0)]=<what to change> · +app/approve [u(%!/FUN`APP`NAME,%0)],approved,%b· +app/retire [u(%!/FUN`APP`NAME,%0)] · +unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,waitlist,%b· +unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,%b· +approve [u(%!/FUN`APP`NAME,%0)])][if(%4,%b· * changed since round [dec(%3)]: +app/diff [u(%!/FUN`APP`NAME,%0)])])
+          if(%1,switch(firstof(%2,draft),submitted,Staff have it. +app/withdraw takes it back to change something.,approved,Approved.,waitlist,Approved. You get a place when one opens.,switch(%2,changes,Staff asked for changes.%b,unapproved,Staff took your approval back.%b,)+app/set <field>=<text> fills in a field%, +app/write <field> a long one. +app/submit sends it to staff.[if(strlen(setr(hint_account,u(%!/FUN`ACCOUNT`PROBLEM,edit(#%0,_,:),1))),%b%q<hint_account>)][if(%4,%b* marks what you changed since you last submitted.)]),+app/comment [u(%!/FUN`APP`NAME,%0)]/<section>=<text>[switch(%2,submitted,%b· +app/return [u(%!/FUN`APP`NAME,%0)]=<what to change> · +app/approve [u(%!/FUN`APP`NAME,%0)],approved,%b· +app/retire [u(%!/FUN`APP`NAME,%0)] · +app/unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,waitlist,%b· +app/unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,%b· +app/approve [u(%!/FUN`APP`NAME,%0)])][if(%4,%b· * changed since round [dec(%3)]: +app/diff [u(%!/FUN`APP`NAME,%0)])])
         flags: [funsyntax]
       # %0 a key, %1 and %2 two rounds, either empty for the draft, %3 the heading: each field that differs, what it
       # said and what it says.
@@ -1143,7 +1164,7 @@ objects:
       # +app/submit
       INC`APP`SUBMIT:
         value: |-
-          @include %!/INC`NEED`MINE; @assert hasattr({{store}},APP`%q<app_key>)=@pemit %#=notice(APP,There is nothing to submit yet. +app/set <field>=<text> starts your application.,warn); @include %!/INC`NEED`EDITABLE; @assert not(words(setr(app_missing,filterbool(%!/FUN`APP`MISSES,u(%!/FUN`FORM`ALLFIELDS),,,%q<app_key>))))=@pemit %#=notice(APP,Fill in [itemize(iter(%q<app_missing>,lcstr(u(%!/FUN`FIELD`LABEL,%i0)),%b,|),|)] first.,warn); @include %!/INC`DO`SUBMIT; @pemit %#=notice(APP,Submitted. [if(get(%!/DATA`CONFIG`SHOW-QUEUE),u(%!/FUN`QUEUE`TEXT,%q<app_key>),Staff will read it.)],ok)
+          @include %!/INC`NEED`MINE; @assert hasattr({{store}},APP`%q<app_key>)=@pemit %#=notice(APP,There is nothing to submit yet. +app/set <field>=<text> starts your application.,warn); @include %!/INC`NEED`EDITABLE; @assert not(strlen(setr(decision_problem,u(%!/FUN`ACCOUNT`PROBLEM,%q<app_objid>,1))))=@pemit %#=notice(APP,%q<decision_problem>,warn); @assert not(words(setr(app_missing,filterbool(%!/FUN`APP`MISSES,u(%!/FUN`FORM`ALLFIELDS),,,%q<app_key>))))=@pemit %#=notice(APP,Fill in [itemize(iter(%q<app_missing>,lcstr(u(%!/FUN`FIELD`LABEL,%i0)),%b,|),|)] first.,warn); @include %!/INC`DO`SUBMIT; @pemit %#=notice(APP,Submitted. [if(get(%!/DATA`CONFIG`SHOW-QUEUE),u(%!/FUN`QUEUE`TEXT,%q<app_key>),Staff will read it.)],ok)
         flags: [cmdsyntax]
       # +app/withdraw: takes a submitted application back, to change it.
       INC`APP`WITHDRAW:
@@ -1186,10 +1207,15 @@ objects:
         value: |-
           @include %!/INC`NEED`REVIEWER; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(APP,+app/return <name>=<what to change>,warn); @include/args %!/INC`NEED`TARGET=name,%q<cmd_left_side>; @include %!/INC`NEED`OTHER; @assert strmatch(%q<app_state>,submitted)=@pemit %#=notice(APP,name(%q<app_objid>)'s application is not waiting for a decision.,warn); @include/args %!/INC`DO`RETURN=actor,%q<viewer_objid>,message,%q<cmd_right_side>; @pemit %#=notice(APP,Returned to [name(%q<app_objid>)] for changes.,ok)
         flags: [cmdsyntax]
-      # +app/approve <name>[=<message>]
+      # +app/approve <name>[=<message>]: approves a character, with or without an application.
       INC`APP`APPROVE:
         value: |-
-          @include %!/INC`NEED`REVIEWER; @include/args %!/INC`NEED`TARGET=name,%q<cmd_left_side>; @include %!/INC`NEED`OTHER; @assert strmatch(%q<app_state>,submitted)=@pemit %#=notice(APP,name(%q<app_objid>)'s application is not waiting for a decision.,warn); @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,%q<cmd_right_side>; @pemit %#=notice(APP,u(%!/FUN`APPROVE`DONE,%q<app_key>),ok)
+          @include %!/INC`NEED`REVIEWER; @include %!/INC`NEED`CHARACTER; @assert not(strlen(setr(decision_problem,firstof(u(%!/FUN`APPROVE`PROBLEM,%q<app_objid>,%q<viewer_objid>,%q<cmd_left_side>),u(%!/FUN`MESSAGE`PROBLEM,%q<cmd_right_side>)))))=@pemit %#=notice(APP,%q<decision_problem>,warn); @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,%q<cmd_right_side>; @pemit %#=notice(APP,u(%!/FUN`APPROVE`DONE,%q<app_key>),ok)
+        flags: [cmdsyntax]
+      # +app/unapprove <name>[=<reason>]: takes a character's approval back.
+      INC`APP`UNAPPROVE:
+        value: |-
+          @include %!/INC`NEED`REVIEWER; @include %!/INC`NEED`CHARACTER; @assert not(strlen(setr(decision_problem,firstof(u(%!/FUN`UNAPPROVE`PROBLEM,%q<app_objid>,%q<viewer_objid>,%q<cmd_left_side>),u(%!/FUN`MESSAGE`PROBLEM,%q<cmd_right_side>)))))=@pemit %#=notice(APP,%q<decision_problem>,warn); think setq(take_waiting,u(%!/FUN`LIST`WAITLIST)); @include/args %!/INC`DO`UNAPPROVE=actor,%q<viewer_objid>,message,%q<cmd_right_side>; @pemit %#=notice(APP,u(%!/FUN`UNAPPROVE`DONE,%q<app_key>,%q<take_waiting>),ok)
         flags: [cmdsyntax]
       # +app/retire <name>: an approved character stops counting against the cap.
       INC`APP`RETIRE:
@@ -1197,21 +1223,11 @@ objects:
           @include %!/INC`NEED`REVIEWER; @include/args %!/INC`NEED`TARGET=name,%q<cmd_argument>; @include %!/INC`NEED`OTHER; @assert strmatch(%q<app_state>,approved)=@pemit %#=notice(APP,Only an approved application can be retired.,warn); think setq(retire_waiting,u(%!/FUN`LIST`WAITLIST)); @include/args %!/INC`DO`RETIRE=actor,%q<viewer_objid>; @pemit %#=notice(APP,Retired [name(%q<app_objid>)]. [u(%!/FUN`ADMITTED`TEXT,%q<retire_waiting>)][u(%!/FUN`PLACES`TEXT)],ok)
         flags: [cmdsyntax]
 
-      # +approve <name>[=<message>]: approves a character, with or without an application.
-      INC`APPROVE`GIVE:
-        value: |-
-          @include %!/INC`NEED`REVIEWER; @include %!/INC`NEED`CHARACTER; @assert not(strlen(setr(decision_problem,firstof(u(%!/FUN`APPROVE`PROBLEM,%q<app_objid>,%q<viewer_objid>,%q<cmd_left_side>),u(%!/FUN`MESSAGE`PROBLEM,%q<cmd_right_side>)))))=@pemit %#=notice(APP,%q<decision_problem>,warn); @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,%q<cmd_right_side>; @pemit %#=notice(APP,u(%!/FUN`APPROVE`DONE,%q<app_key>),ok)
-        flags: [cmdsyntax]
       # %0 a key just approved: what the reviewer is told.
       FUN`APPROVE`DONE:
         value: |-
           Approved [u(%!/FUN`APP`NAME,%0)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),%bEvery place is taken%, so they wait until one opens. [u(%!/FUN`QUEUE`TEXT,%0)])]
         flags: [funsyntax]
-      # +unapprove <name>[=<reason>]: takes a character's approval back.
-      INC`APPROVE`TAKE:
-        value: |-
-          @include %!/INC`NEED`REVIEWER; @include %!/INC`NEED`CHARACTER; @assert not(strlen(setr(decision_problem,firstof(u(%!/FUN`UNAPPROVE`PROBLEM,%q<app_objid>,%q<viewer_objid>,%q<cmd_left_side>),u(%!/FUN`MESSAGE`PROBLEM,%q<cmd_right_side>)))))=@pemit %#=notice(APP,%q<decision_problem>,warn); think setq(take_waiting,u(%!/FUN`LIST`WAITLIST)); @include/args %!/INC`DO`UNAPPROVE=actor,%q<viewer_objid>,message,%q<cmd_right_side>; @pemit %#=notice(APP,u(%!/FUN`UNAPPROVE`DONE,%q<app_key>,%q<take_waiting>),ok)
-        flags: [cmdsyntax]
       # %0 a key whose approval was just taken back, %1 the waitlist before: what the reviewer is told.
       FUN`UNAPPROVE`DONE:
         value: |-
@@ -1850,7 +1866,7 @@ objects:
       # Submit: saves, then checks the required fields are filled in and sends it to staff.
       WEB`ACT`SUBMIT:
         value: |-
-          @include %!/WEB`NEED`APP; @include %!/WEB`NEED`MINE; @include %!/WEB`NEED`EDITABLE; @include %!/WEB`SAVE`FIELDS; @include %!/WEB`SAVE`COMMENTS; @include %!/INC`DO`TOUCH; think setq(web_missing,iter(filterbool(%!/FUN`APP`MISSES,u(%!/FUN`FORM`ALLFIELDS),,,%q<app_key>),json(object,field_[lcstr(first(u(%!/FUN`APP`SLOTS,%q<app_key>,%i0)))],json(string,Fill this in before you submit.)),%b,%r)); @assert not(strlen(%q<web_missing>))=think setq(web_response,u(%!/WEB`RESULT`ERRORS,%q<web_missing>)); @include %!/INC`DO`SUBMIT; think setq(web_response,u(%!/WEB`RESULT`DONE,Submitted. [if(get(%!/DATA`CONFIG`SHOW-QUEUE),u(%!/FUN`QUEUE`TEXT,%q<app_key>),Staff will read it.)]))
+          @include %!/WEB`NEED`APP; @include %!/WEB`NEED`MINE; @include %!/WEB`NEED`EDITABLE; @include %!/WEB`SAVE`FIELDS; @include %!/WEB`SAVE`COMMENTS; @include %!/INC`DO`TOUCH; @assert not(strlen(setr(decision_problem,u(%!/FUN`ACCOUNT`PROBLEM,%q<app_objid>,1))))=think setq(web_response,u(%!/WEB`RESULT`ERROR,%q<decision_problem>)); think setq(web_missing,iter(filterbool(%!/FUN`APP`MISSES,u(%!/FUN`FORM`ALLFIELDS),,,%q<app_key>),json(object,field_[lcstr(first(u(%!/FUN`APP`SLOTS,%q<app_key>,%i0)))],json(string,Fill this in before you submit.)),%b,%r)); @assert not(strlen(%q<web_missing>))=think setq(web_response,u(%!/WEB`RESULT`ERRORS,%q<web_missing>)); @include %!/INC`DO`SUBMIT; think setq(web_response,u(%!/WEB`RESULT`DONE,Submitted. [if(get(%!/DATA`CONFIG`SHOW-QUEUE),u(%!/FUN`QUEUE`TEXT,%q<app_key>),Staff will read it.)]))
         flags: [cmdsyntax]
       WEB`ACT`WITHDRAW:
         value: |-
@@ -1868,7 +1884,7 @@ objects:
         flags: [cmdsyntax]
       WEB`ACT`APPROVE:
         value: |-
-          @include %!/WEB`NEED`DECIDER; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,This application is not waiting for a decision.)); @include %!/WEB`SAVE`COMMENTS; @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,trim(u(%!/WEB`BODY`GET,message)); think setq(web_response,u(%!/WEB`RESULT`DONE,if(strmatch(u(%!/FUN`APP`STATE,%q<app_key>),waitlist),Approved [name(%q<app_objid>)]. Every place is taken%, so they are on the waitlist.,Approved [name(%q<app_objid>)].)))
+          @include %!/WEB`NEED`DECIDER; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,This application is not waiting for a decision.)); @include %!/WEB`SAVE`COMMENTS; @assert not(strlen(setr(decision_problem,u(%!/FUN`ACCOUNT`PROBLEM,%q<app_objid>))))=think setq(web_response,u(%!/WEB`RESULT`ERROR,%q<decision_problem>)); @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,trim(u(%!/WEB`BODY`GET,message)); think setq(web_response,u(%!/WEB`RESULT`DONE,if(strmatch(u(%!/FUN`APP`STATE,%q<app_key>),waitlist),Approved [name(%q<app_objid>)]. Every place is taken%, so they are on the waitlist.,Approved [name(%q<app_objid>)].)))
         flags: [cmdsyntax]
       # Approves a character: the one whose application %q<web_target> is, or the one named in the character input.
       WEB`ACT`ADMIT:
@@ -2305,19 +2321,21 @@ objects:
       LOCK`APPROVE: |-
         perm^softcode.chargen.review
       HELP`APPROVE: |-
-        - `+approve <name>\[=<message>\]`: approve a character. They do not need an application. If they submitted
-          one, it is approved too.
-        - `+unapprove <name>\[=<reason>\]`: take the approval back.
+        - `+app/approve <name>\[=<message>\]`: approve a character. They do not need an application. If they
+          submitted one, it is approved too.
+        - `+app/unapprove <name>\[=<reason>\]`: take the approval back.
+
+        `+approve` and `+unapprove` are aliases of these two commands.
 
         Both need the `softcode.chargen.review` permission. Wizards, royalty and the `application-reviewer` role
         have it. You cannot approve your own character.
 
         ## What happens
 
-        `+approve` gives the character the approved role, and records who approved them and when. When every place
+        `+app/approve` gives the character the approved role, and records who approved them and when. When every place
         is taken, the character goes on the waitlist and gets the role when a place opens.
 
-        `+unapprove` removes the role. The character can change their application and submit it again. Their place
+        `+app/unapprove` removes the role. The character can change their application and submit it again. Their place
         goes to the first character on the waitlist.
 
         The character is told, by @mail when they are not connected, with your message or reason. The other
@@ -2331,8 +2349,8 @@ objects:
         ## Example
 
         ```
-        +approve Cora=Welcome to the city.
-        +unapprove Cora=We need to talk about the river.
+        +app/approve Cora=Welcome to the city.
+        +app/unapprove Cora=We need to talk about the river.
         ```
 
         Output: `\[APP\] Done: Approved Cora.` and `\[APP\] Done: Cora is not approved any more.`
@@ -2362,11 +2380,12 @@ objects:
 
         - `+app/return <name>=<what to change>`: send it back for changes.
         - `+app/approve <name>\[=<message>\]`: approve it. The character gets the approved role. With every place
-          taken, it goes on the waitlist instead and is approved when a place opens.
+          taken, it goes on the waitlist instead and is approved when a place opens. It also approves a
+          character who has no application \(`+help approve`\).
+        - `+app/unapprove <name>\[=<reason>\]`: take an approval back. The character can change their
+          application and submit it again.
         - `+app/retire <name>`: an approved character stops playing. They lose the role and their place goes
           to the first on the waitlist.
-        - `+approve <name>` approves a character who has no application, and `+unapprove <name>\[=<reason>\]`
-          takes an approval back \(`+help approve`\).
 
         Nobody decides their own application. The applicant hears each decision and each comment, by @mail
         when they are not connected.
@@ -2477,13 +2496,17 @@ objects:
         | Setting | Default | What it does |
         |---|---|---|
         | `cap` | 0 | The most characters with the approved role. 0 is no cap. |
+        | `account-cap` | 0 | The most approved characters one account may have, counting those on the waitlist. 0 is no cap. |
         | `approved-role` | approved | The role approval gives. |
         | `show-queue` | yes | Applicants see their place and the typical wait, and anyone can use `+apps/queue`. |
         | `wait-sample` | 20 | How many of the latest decisions the typical wait is the middle of. |
         | `mail-offline` | yes | Applicants who are not connected hear about decisions and comments by @mail. |
         | `comment-length` | 4000 | The longest comment, staff note or decision message, in characters. |
 
-        Raising the cap admits the waitlist into the new places at once.
+        Raising `cap` admits the waitlist into the new places at once.
+
+        At `account-cap`, the account's other characters cannot be submitted or approved until one is retired or
+        its approval is taken back. A character on no account is not counted.
 
         ## Hooks
 

@@ -156,8 +156,8 @@ objects:
         - `+app/withdraw` writes on the job, which then waits on the applicant.
         - `+app/return` writes what the reviewer asked for, and the job waits on the applicant.
         - `+app/approve` closes the job as approved. With every place taken, it writes that the application waits for one, and closes the job when a place opens; the job stays with staff while it waits.
-        - `+app/retire` and `+unapprove` add a staff note.
-        - `+approve` closes the job as `+app/approve` does. A character with no application has no job, so nothing is written.
+        - `+app/retire` and `+app/unapprove` add a staff note.
+        - Approving a character with no application writes nothing, because there is no job.
 
         The portal's buttons at /apps/chargen do the same as these commands. Chargen tells the applicant about each decision, so the job's entries reach only staff; the applicant reads them with `+job <number>`.
 

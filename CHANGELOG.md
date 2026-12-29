@@ -47,12 +47,14 @@ Two version numbers matter:
   exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
   becomes 6: an older server cannot open a world that this one has opened.
 
-- Staff approve a character with `+approve <name>`, whether or not the character has an application, and take the approval
-  back with `+unapprove <name>`. Both take a message, record who decided and when, and tell the character and the other
-  reviewers. The character applications page in the portal has the same: **Approve a character** in its sidebar, and
-  **Take approval back** on an approved character. They are part of the `chargen` package. A character who has the
-  approved role from `@role/assign`, an import, or from before `chargen` was installed counts as approved, and is in
-  `+apps/decided` too.
+- `+app/approve <name>` approves a character whether or not they have an application, and `+app/unapprove <name>` takes the
+  approval back. `+approve` and `+unapprove` are aliases of them. Both take a message, record who decided and when, and tell
+  the character and the other reviewers. The character applications page in the portal has the same: **Approve a character**
+  in its sidebar, and **Take approval back** on an approved character. They are part of the `chargen` package. A character
+  who has the approved role from `@role/assign`, an import, or from before `chargen` was installed counts as approved, and is
+  in `+apps/decided` too.
+- A game can limit how many approved characters one account has: `+config chargen/account-cap=<number>`. At the limit, the
+  account's other characters cannot be submitted or approved. It is off by default.
 
 ### Changed
 
