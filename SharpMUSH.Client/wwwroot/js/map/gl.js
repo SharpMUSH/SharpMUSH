@@ -56,6 +56,13 @@ export function release(gl, made) {
     if (made.buffer) gl.deleteFramebuffer(made.buffer);
 }
 
+/** Draws only inside a part of a picture `height` pixels high, given in pixels from its top left corner; null for all of it again. */
+export function only(gl, height, part) {
+    if (!part) return gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(part.left, height - part.bottom, Math.max(0, part.right - part.left), Math.max(0, part.bottom - part.top));
+}
+
 /** Uploads bytes as they are, and leaves how a page uploads its own pictures as it was. */
 export function exactly(gl, upload) {
     const names = [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL], before = names.map(name => gl.getParameter(name));

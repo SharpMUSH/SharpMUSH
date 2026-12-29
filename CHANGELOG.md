@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Changed
 
+- Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
+  in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
+  The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
@@ -37,6 +40,7 @@ Two version numbers matter:
 - A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
+- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 
 ## [1.3.1] - 2026-12-28
 

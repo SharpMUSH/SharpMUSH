@@ -70,6 +70,8 @@ export function scripts(gl) {
 
     function attempt(address, what) {
         const back = kept(gl);
+        // A script may draw into a texture of its own, so it is not kept to the part of the canvas in view.
+        gl.disable(gl.SCISSOR_TEST);
         try {
             return what();
         } catch (error) {

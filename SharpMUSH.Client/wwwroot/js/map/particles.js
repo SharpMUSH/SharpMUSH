@@ -3,7 +3,7 @@
 // next: where a drop is follows from its number and the time, over ground that it stays with as the view moves.
 
 import { program, squares, texture } from './gl.js';
-import { LYING } from './effects.js';
+import { LYING, OVER } from './effects.js';
 import { scripts } from './scripts.js';
 
 /** The tiles across and down that drops are strewn over before they repeat, at their own size, and the least the view leaves of them. */
@@ -12,8 +12,6 @@ const FIELD = 64, ROOM = 46;
 const COUNTED = 48 * 32;
 /** The least that drops shrink to as the view comes nearer. */
 const NEAREST = 0.5;
-/** The most tiles high that weather over a few places starts, so it is seen to be over them. */
-const OVER = 3;
 const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3, picture: 4, shaft: 5 };
 /** The texture unit that a picture is on: the first are the pictures', the palette's and the effects'. */
 const UNIT = 4;
@@ -171,7 +169,8 @@ const AGAIN = 15000;
  * What draws a level's particles, and over them what plugins draw: `draw(made, at)` with what laid() gives, and where: `view` the matrix from tiles east, up and south to
  * the canvas, `base` how high the ground is, `canvas` its size in pixels, `scale` the pixels of a tile one away, `middle` of the view and
  * its `reach` across or down in tiles, `room` how high the air is, `bounds` of the land, `round` how round a ring on the ground looks,
- * `alpha`, `smooth`, `light` the palette's, `field` the level's from fields(), `now` in milliseconds. It leaves blending as it was given, for
+ * `alpha`, `smooth`, `light` the palette's, `field` the level's from fields(), `now` in milliseconds, and `seen` what sighted() gives,
+ * to leave out what is out of view, or null to draw all. It leaves blending as it was given, for
  * a view to choose what lies under. Null when the browser cannot.
  */
 export function particles(gl) {
@@ -210,9 +209,9 @@ export function particles(gl) {
     }
 
     return {
-        draw(made, { view, base = 0, canvas, scale, middle, reach, room = Infinity, bounds = null, round, alpha = 1, smooth, light, field, now }) {
-            if (made.particles.length > 0) this.strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now });
-            if (made.plumes.length > 0) this.smoke(made, { view, base, canvas, scale, room, alpha, smooth, light, field, now });
+        draw(made, { view, base = 0, canvas, scale, middle, reach, room = Infinity, bounds = null, round, alpha = 1, smooth, light, field, now, seen = null }) {
+            if (seen ? seen.particles.includes(true) : made.particles.length > 0) this.strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now, seen });
+            if (seen ? seen.plumes : made.plumes.length > 0) this.smoke(made, { view, base, canvas, scale, room, alpha, smooth, light, field, now });
             drawing.draw(made.scripts, { matrix: view, base, canvas, middle, reach, bounds, alpha, now });
         },
         /** Ends the plugins' scripts, once nothing is left in the air. */
@@ -237,7 +236,7 @@ export function particles(gl) {
             if (smoking !== made.plumes) puffs.fill(smoking = made.plumes);
             puffs.draw();
         },
-        strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now }) {
+        strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now, seen }) {
             const larger = strewn(reach), wide = FIELD * larger;
             this.tell(drop, { view, base, canvas, scale, alpha, smooth, light, field, now });
             gl.bindVertexArray(empty);
@@ -246,6 +245,7 @@ export function particles(gl) {
             gl.uniform4f(drop.bounds, ...(bounds ?? [-1e6, -1e6, 1e6, 1e6]));
             gl.uniform1i(drop.art, UNIT);
             made.particles.forEach(({ shape, ink, on, size, length, fall, sway, wind, count, splash, picture, ...one }, i) => {
+                if (seen && !seen.particles[i]) return;
                 const sheet = picture && art(picture);
                 if (picture && !sheet) return;
                 if (sheet) {
