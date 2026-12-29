@@ -5825,7 +5825,7 @@
     <value>Promijeni</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Potrebno je svako dopuštenje navedeno za radnju.</value>
+    <value>Čitatelj treba svako navedeno dopuštenje i mora proći svaku bravu. Bravu napišite kako je prima @lock, na primjer role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Dozvole spremljene.</value>
@@ -5870,13 +5870,16 @@
     <value>Jedna od vaših uloga dopušta Administratora, pa imate svako dopuštenje.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Dodaj dopuštenje…</value>
+    <value>Dodaj dopuštenje ili bravu…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Nijedno dopuštenje ne odgovara.</value>
+    <value>Nijedno dopuštenje ne odgovara. Brava sadrži znak kao što je ^, | ili #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Definiraj novo dopuštenje</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Brava: samo za one koji je prođu</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Ukloni {0}</value>

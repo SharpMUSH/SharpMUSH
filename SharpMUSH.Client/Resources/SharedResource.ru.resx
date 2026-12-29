@@ -5825,7 +5825,7 @@
     <value>Изменить</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Требуется каждое разрешение, указанное для действия.</value>
+    <value>Читателю нужно каждое указанное разрешение, и он должен пройти каждый замок. Замок пишется так, как его принимает @lock, например role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Разрешения сохранены.</value>
@@ -5870,13 +5870,16 @@
     <value>Одна из ваших ролей разрешает «Администратор», поэтому у вас есть все разрешения.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Добавить разрешение…</value>
+    <value>Добавить разрешение или замок…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Нет подходящих разрешений.</value>
+    <value>Нет подходящих разрешений. В замке есть знак, например ^, | или #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Определить новое разрешение</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Замок: только для тех, кто его проходит</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Удалить {0}</value>

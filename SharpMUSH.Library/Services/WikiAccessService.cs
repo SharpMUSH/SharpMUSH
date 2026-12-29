@@ -11,21 +11,29 @@ public sealed class WikiAccessService(
 	IRoleRegistryService roles,
 	IPermissionResolver resolver,
 	ICharacterBiographyControl biographies,
-	IWikiReaderRoles? readerRoles) : IWikiAccessService
+	IWikiReaderRoles? readerRoles,
+	IWikiReaderLocks? readerLocks) : IWikiAccessService
 {
+	/// <summary>An access service that has no game to judge a lock in, so a reader fails every lock.</summary>
+	public WikiAccessService(IWikiService wiki, IRoleRegistryService roles, IPermissionResolver resolver,
+		ICharacterBiographyControl biographies, IWikiReaderRoles? readerRoles)
+		: this(wiki, roles, resolver, biographies, readerRoles, null)
+	{
+	}
+
 	/// <summary>
 	/// The plugin contract's constructor. Without a game to ask, no one but a <c>wiki.admin</c> holder writes
 	/// a character's biography, and a reader's roles are known only when the reader carries them.
 	/// </summary>
 	public WikiAccessService(IWikiService wiki, IRoleRegistryService roles, IPermissionResolver resolver)
-		: this(wiki, roles, resolver, NoBiographyWriters.Instance, null)
+		: this(wiki, roles, resolver, NoBiographyWriters.Instance, null, null)
 	{
 	}
 
 	/// <summary>An access service that knows a reader's roles only when the reader carries them.</summary>
 	public WikiAccessService(IWikiService wiki, IRoleRegistryService roles, IPermissionResolver resolver,
 		ICharacterBiographyControl biographies)
-		: this(wiki, roles, resolver, biographies, null)
+		: this(wiki, roles, resolver, biographies, null, null)
 	{
 	}
 
@@ -78,13 +86,25 @@ public sealed class WikiAccessService(
 		return reader with { Roles = await readerRoles.RolesOfAsync(dbref, ct) };
 	}
 
+	/// <summary>
+	/// <paramref name="reader"/> with its roles, and with those locks among <paramref name="required"/> that it passes. A
+	/// reader with no dbref, such as a visitor who is not signed in, passes none.
+	/// </summary>
+	private async ValueTask<WikiReader> PreparedAsync(WikiReader reader, WikiRequirements requirements, IEnumerable<string> required)
+	{
+		reader = await WithRolesAsync(reader, requirements);
+		if (reader.Bypasses || readerLocks is null || reader.Dbref is not { Length: > 0 } dbref) return reader;
+		var locks = required.Where(WikiRequirementEntry.IsLock).ToHashSet(StringComparer.Ordinal);
+		return locks.Count == 0 ? reader : reader with { PassedLocks = await readerLocks.PassedAsync(dbref, locks) };
+	}
+
 	public Task<WikiRequirements> RequirementsAsync() => wiki.GetRequirementsAsync();
 
 	public async Task<WikiDecision> DecideAsync(WikiReader reader, WikiPage page, WikiAction action)
 	{
 		var requirements = await RequirementsAsync();
 		return await BiographyRule(reader, page.Namespace, page.Title, page.Slug,
-			Decide(await WithRolesAsync(reader, requirements), requirements, page, action));
+			Decide(await PreparedAsync(reader, requirements, Entries(requirements.Required(page, action))), requirements, page, action));
 	}
 
 	public bool MaySeeDraft(WikiReader reader, WikiPage page)
@@ -95,7 +115,8 @@ public sealed class WikiAccessService(
 		var requirements = await RequirementsAsync();
 		var lowered = ns.ToLowerInvariant();
 		var filed = WikiHelpers.NormalizeCategories(categories, WikiHelpers.ParseNamespace(ns));
-		return Decide(await WithRolesAsync(reader, requirements), requirements, lowered, filed, null, WikiAction.Create);
+		var required = Entries(requirements.Required(lowered, filed, null, WikiAction.Create));
+		return Decide(await PreparedAsync(reader, requirements, required), requirements, lowered, filed, null, WikiAction.Create);
 	}
 
 	public async Task<WikiDecision> DecideCreateAsync(WikiReader reader, string ns, string title, IEnumerable<string> categories)
@@ -105,13 +126,13 @@ public sealed class WikiAccessService(
 	public async Task<WikiDecision> DecideCategoriesAsync(WikiReader reader, WikiPage page, IEnumerable<string> categories)
 	{
 		var requirements = await RequirementsAsync();
-		reader = await WithRolesAsync(reader, requirements);
+		var filed = WikiHelpers.NormalizeCategories(categories, WikiHelpers.ParseNamespace(page.Namespace));
+		reader = await PreparedAsync(reader, requirements, Entries(requirements.Required(page, WikiAction.Edit)
+			.Concat(requirements.Required(page.Namespace, filed, page.Id, WikiAction.Edit))));
 		var before = await BiographyRule(reader, page.Namespace, page.Title, page.Slug,
 			Decide(reader, requirements, page, WikiAction.Edit));
 		return before.Allowed
-			? Decide(reader, requirements, page.Namespace,
-				WikiHelpers.NormalizeCategories(categories, WikiHelpers.ParseNamespace(page.Namespace)), page.Id,
-				WikiAction.Edit)
+			? Decide(reader, requirements, page.Namespace, filed, page.Id, WikiAction.Edit)
 			: before;
 	}
 
@@ -135,9 +156,9 @@ public sealed class WikiAccessService(
 		if (reader.Bypasses) return visibility;
 
 		var requirements = await RequirementsAsync();
-		reader = await WithRolesAsync(reader, requirements);
+		reader = await PreparedAsync(reader, requirements, requirements.Sets.SelectMany(set => set.For(WikiAction.Read)));
 		var hidden = requirements.Sets
-			.Where(set => set.For(WikiAction.Read).Any(scope => !reader.Has(scope))
+			.Where(set => set.For(WikiAction.Read).Any(entry => !reader.Meets(entry))
 				|| (set.IsPrivate && set.LevelOf(reader.Dbref, reader.Roles!) is null))
 			.Select(set => set.Target)
 			.ToList();
@@ -149,7 +170,7 @@ public sealed class WikiAccessService(
 		// A listed private page's title stays in sight of a reader whose only bar is not being a member.
 		var listed = requirements.Sets
 			.Where(set => set is { Target.Scope: WikiRuleScope.Page, IsListed: true }
-				&& set.For(WikiAction.Read).All(reader.Has)
+				&& set.For(WikiAction.Read).All(reader.Meets)
 				&& set.LevelOf(reader.Dbref, reader.Roles!) is null)
 			.Select(set => set.Target.Key)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -168,24 +189,37 @@ public sealed class WikiAccessService(
 		if (!actor.Has(PortalPermission.WikiAdmin))
 			return new Error<string>("Setting wiki requirements needs the wiki.admin permission.");
 
+		changes = changes.ToDictionary(change => change.Key, change => WikiRequirementEntry.NormalizeAll(change.Value));
 		var custom = (await roles.GetCustomPermissionsAsync()).Select(p => p.Scope).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var unknown = changes.Values.SelectMany(scopes => scopes)
-			.Where(scope => !PortalPermission.IsKnown(scope) && !custom.Contains(scope))
+			.Where(scope => !WikiRequirementEntry.IsLock(scope) && !PortalPermission.IsKnown(scope) && !custom.Contains(scope))
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.ToList();
 		if (unknown.Count > 0)
 			return new Error<string>($"No such permission: {string.Join(", ", unknown)}.");
 
+		var bound = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var key in changes.Values.SelectMany(entries => entries).Where(WikiRequirementEntry.IsLock).Distinct(StringComparer.Ordinal))
+		{
+			if (readerLocks is null) return new Error<string>($"That is not a lock: {key}");
+			switch (await readerLocks.BindAsync(key, actorDbref))
+			{
+				case string stored:
+					bound[key] = stored;
+					break;
+				case Error<string> notALock:
+					return notALock;
+			}
+		}
+
 		var current = (await RequirementsAsync()).For(target)?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>();
 		var merged = Enum.GetValues<WikiAction>()
 			.ToDictionary(action => action,
-				action => changes.TryGetValue(action, out var replaced) ? replaced : current.GetValueOrDefault(action, []));
+				action => changes.TryGetValue(action, out var replaced) ? [.. replaced.Select(entry => bound.GetValueOrDefault(entry, entry))] : current.GetValueOrDefault(action, []));
 
-		return await wiki.SetRequirementsAsync(target, merged, actorDbref) switch
-		{
-			None => await RequirementsAsync(),
-			NotFound notFound => notFound,
-		};
+		return await wiki.SetRequirementsAsync(target, merged, actorDbref) is None
+			? await RequirementsAsync()
+			: new NotFound();
 	}
 
 	/// <summary>
@@ -199,6 +233,8 @@ public sealed class WikiAccessService(
 			|| await biographies.MayWriteAsync(reader.Dbref, title, slug)
 				? decision
 				: new WikiDecision(decision.Action, false, false, null, null) { Reason = OthersBiography };
+
+	private static IEnumerable<string> Entries(IEnumerable<WikiRequirement> required) => required.Select(requirement => requirement.Scope);
 
 	private static bool IsAuthor(WikiReader reader, WikiPage page)
 		=> reader.Dbref is { Length: > 0 } me && string.Equals(page.AuthorDbref, me, StringComparison.Ordinal);
@@ -223,7 +259,7 @@ public sealed class WikiAccessService(
 
 		foreach (var requirement in requirements.Required(ns, filed, pageId, action))
 		{
-			if (!reader.Has(requirement.Scope))
+			if (!reader.Meets(requirement.Scope))
 				return new WikiDecision(action, false, false, requirement.Scope, requirement.Source);
 		}
 

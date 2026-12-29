@@ -13,8 +13,8 @@ Two version numbers matter:
 
 Groups are the largest part of this release: `+group` gives a game guilds, factions and crews with ranks, permissions
 and channels of their own, and who is in one can decide who sees a Discord channel. Players can choose the colours they
-see names in, scenes keep a pose order with summaries, and the portal's Characters page can be browsed by group or
-theme.
+see names in, scenes keep a pose order with summaries, staff can keep `+help` topics on the wiki, and the portal's
+Characters page can be browsed by group or theme.
 
 The first start on 1.4.0 upgrades the world to format 6, and an older server then refuses it. Take a backup (`@backup`)
 before updating if you may want to go back.
@@ -31,8 +31,9 @@ part of the Scene System. Both are described below.
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
   with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures.
-  Each group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is bundled and
-  not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the group's name.
+  Each group is a role and has permissions of its own, so any lock can ask for them. Wizards have every permission of
+  every group. The `groups` package is bundled and not installed by default; `groups-bboards` adds bulletin boards for
+  members only, listed under the group's name.
 - A group's description is kept on a wiki page: `+group/set <group>/description=<text>` makes a page named after the
   group, or writes to the page it has, and `+group/set <group>/wiki=<page>`, or `<page>#<heading>`, links one that
   exists. `+group <group>` shows the page, and the group's card on the Characters page shows its opening paragraph; both
@@ -92,6 +93,10 @@ part of the Scene System. Both are described below.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
   every player without one of their own.
+- `+event` is the same command as `+scene`, with every switch, and both take a plural: `+events/join` does what
+  `+scene/join` does. A switch that names a thing takes a plural too, such as `+scene/invites` and `+scene/tags`.
+  `+scenes` and `+events` alone still list what is scheduled, and `+scene` says how many scenes are.
+- `+scene/list <name>` and `+scene/old <name>` list one character's scenes, running or finished.
 - `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
   room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has
   posed since. `+pot/brief` leaves the summaries out.
@@ -125,8 +130,24 @@ part of the Scene System. Both are described below.
   bucket's locks (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and
   `+bucket/revoke` give and take a bucket's role, `+bucket/describe` sets its description, `+bucket/unlock` clears a
   lock, and `+job/due` reads `8d 5h`.
+- `+job/finished`, `/old`, `/pending` and `/list` with a job's number show that job.
+- `+bbtimeout` takes a time such as `2w` or `30d`, and `-1` for never. `+bboptions <board>/<option>=<value>` sets a
+  board's option, as `+bbconfig` does.
 - `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes
   the name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
+- `+help/delete <topic>=<topic>` deletes a topic when the two names are the same.
+
+#### Wiki and help
+
+- `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics
+  you want on the wiki: `jobs-help-wiki` and `scene-help-wiki` are bundled. The pages are in the wiki category "+help
+  files", where staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no` goes back to
+  the built-in topics, and `+config/add help/builtin=jobs` does so for one system.
+- A wiki page, category or namespace can require a lock, written as `@lock` takes it: `@wiki/require staff_notes=read
+  role^storyteller|flag^wizard`. The permissions form on the wiki takes one too, and `wiki(<page>, lock)` returns what a
+  page requires of its readers. `+help/restrict` puts any lock on a topic's page and on the pages of its subtopics. The
+  staff topics of Jobs and `+help` are pages only staff can read.
+- `/quiet` leaves out the "done" line of `@wiki/edit`, `/append`, `/delete` and `/require` too.
 
 #### World maps
 
@@ -156,6 +177,10 @@ part of the Scene System. Both are described below.
 - `+config` has a `lock` type, for a setting that holds a lock. It refuses one the game can't read, and keeps the
   players in it by dbref.
 - A package can name the Ancestor Player as `{{$ancestor_player}}`.
+- A package's wiki pages can show up to 100 pictures. The limit was 50. The size limits are the same: 4 MB for each
+  picture and 32 MB in all.
+- A package's wiki pages can be listed in the collection of a package it depends on, with `wiki_collection` in its
+  manifest (package format 1.36).
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of
   `profile-handler`, which its README describes.
 
@@ -170,6 +195,8 @@ part of the Scene System. Both are described below.
   with such a key still works for whoever tries it. See `help roles seeing`.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
   role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
+- `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types
+  for everyone.
 - Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite]` or its player
   limit.
 - A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They
@@ -241,7 +268,21 @@ part of the Scene System. Both are described below.
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
 - In a portal form that reported an error on a field, the first press of the button after correcting the field works. It
   was lost when the error line went away and the button moved.
+- `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when
+  there may be more than the 50 they count.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
+
+#### Wiki
+
+- The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
+  one of the category's pages.
+- The permissions of a single wiki page can be saved in the portal. It answered "Not found."
+- The portal says "You don't have access to this page." on a wiki page whose permissions keep the reader out. It said
+  the page was for its members, also when the page had none.
+- Opening a wiki page by its address works when the page's name has a dot in it, such as `help/jobs.request`. It gave a
+  "not found" answer before the portal loaded.
+- The wiki's list of the game's own categories shows a category's name when an installed package brought the category's
+  page.
 
 #### World maps
 
@@ -253,6 +294,8 @@ part of the Scene System. Both are described below.
 
 #### Softcode
 
+- `@dolist` keeps the braces inside its action: in `@dolist <list>=@if <condition>={<first>;<second>}`, `<second>` ran
+  for every element, even when the condition was false.
 - A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in
   PennMUSH and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a
   player's private attributes say.
@@ -270,6 +313,9 @@ part of the Scene System. Both are described below.
 
 #### Installing packages
 
+- Scenes, jobs and bulletin boards go into the game's own Master Room when they are installed. They went to #2, so on an
+  imported game with another Master Room `+scene` answered "Huh?". If that happened to yours, move their objects with
+  `@tel`.
 - When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs
   and the one the server runs, each package that is missing or too old, or the command or other item that clashes. It
   used to give one general sentence.

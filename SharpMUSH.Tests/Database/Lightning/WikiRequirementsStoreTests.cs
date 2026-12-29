@@ -1,6 +1,10 @@
+using Microsoft.AspNetCore.Mvc;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Wiki;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Tests.Server.Controllers;
 using SharpMUSH.Library;
 
 namespace SharpMUSH.Tests.Database.Lightning;
@@ -83,5 +87,21 @@ public class WikiRequirementsStoreTests : LightningDatabaseFixture
 		foreach (var action in new[] { WikiAction.Create, WikiAction.Edit, WikiAction.Delete })
 			await Assert.That(system!.For(action)).IsEquivalentTo([PortalPermission.WikiAdmin]);
 		await Assert.That(system!.For(WikiAction.Read)).IsEmpty();
+	}
+
+	/// <summary>A stored page id has a slash in it, and the web server hands the encoded slash of a route value over as %2F.</summary>
+	[Test]
+	public async Task ThePortalNamesAPageByItsStoredId()
+	{
+		var wiki = new WikiStoreService(Db, new WikiMarkdigPipeline());
+		var page = (await wiki.CreateAsync("Dragons", "# body", "#1")).Expect<WikiPage>();
+		await Assert.That(page.Id).Contains("/");
+
+		var admin = WikiControllerTestHarness.Build(wiki, authenticated: true, "#42", PortalPermission.WikiAdmin).Wiki;
+		var put = await admin.Requirements.Put("page", Uri.EscapeDataString(page.Id),
+			new SetRequirementsRequest(new Dictionary<string, IReadOnlyList<string>> { ["read"] = [PortalPermission.MediaAdmin] }));
+
+		await Assert.That(put).IsTypeOf<OkObjectResult>();
+		await Assert.That((await wiki.GetRequirementsAsync()).HasPageRules(page.Id)).IsTrue();
 	}
 }

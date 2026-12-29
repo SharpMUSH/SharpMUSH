@@ -5825,7 +5825,7 @@
     <value>Módosítás</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Egy művelethez felsorolt minden engedély szükséges.</value>
+    <value>Az olvasónak minden felsorolt engedély kell, és minden záron át kell jutnia. A zárat úgy írja be, ahogy az @lock fogadja, például role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Jogosultságok mentve.</value>
@@ -5870,13 +5870,16 @@
     <value>Az egyik szerepköre engedi az Adminisztrátort, ezért minden engedélye megvan.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Engedély hozzáadása…</value>
+    <value>Engedély vagy zár hozzáadása…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Nincs egyező engedély.</value>
+    <value>Nincs egyező engedély. A zárban van egy jel, például ^, | vagy #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Új engedély megadása</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Zár: csak azoknak, akik átjutnak rajta</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>{0} eltávolítása</value>

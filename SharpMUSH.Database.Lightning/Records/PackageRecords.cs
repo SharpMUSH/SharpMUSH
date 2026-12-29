@@ -20,6 +20,7 @@ public sealed record InstalledPackageRecord
 	public string? PastMaximumAt { get; init; }
 	public string[]? Plugins { get; init; }
 	public string? WikiCollectionName { get; init; }
+	public string? WikiCollection { get; init; }
 	public SharpMUSH.Library.Models.Packages.PackageWikiLandingPageBinding? WikiLandingPage { get; init; }
 	public string? Preferences { get; init; }
 	public SharpMUSH.Library.Models.Packages.PackageCommandRecord[]? Commands { get; init; }

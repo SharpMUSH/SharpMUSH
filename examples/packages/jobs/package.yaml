@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.24.0
+version: 1.24.2
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -545,10 +545,10 @@ objects:
       FUN`SWITCH`MATCH: |-
         switch(1,not(regmatch(%0,^\[a-z\]+$)),,t(member(get({{jobs}}/DATA`SWITCHES`%1) [get({{jobs}}/DATA`SWITCHES`%1`FULL)],%0)),%0,eq(words(setr(switch_matches,u({{jobs}}/FUN`SWITCH`LIKE,%0,%1))),1),%q<switch_matches>,cand(gt(strlen(%0),3),not(words(%q<switch_matches>)),strmatch(%0,*s)),u({{jobs}}/FUN`SWITCH`MATCH,left(%0,dec(strlen(%0))),%1),)
       # %0 switch (a full name), %1 argument. The INC`JOB` routine to run. No switch reads a job when given
-      # a number and lists otherwise; /all with a number reads a job with its log, and /audit without one
+      # a number and lists otherwise, and so do the switches that list; /all with a number reads a job with its log, and /audit without one
       # lists the approvals waiting to be checked. /bucket moves a job when given one and lists a bucket otherwise.
       FUN`COMMAND`ROUTE: |-
-        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(strmatch(%0,all),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
+        switch(1,not(strlen(%0)),if(isint(%1),view,list),cand(member(all list pending old finished,%0),isint(%q<cmd_left_side>)),view,cand(strmatch(%0,audit),not(isint(%q<cmd_left_side>))),audits,cand(strmatch(%0,bucket),not(%q<cmd_has_equals>),not(isint(%q<cmd_argument>))),list,t(strlen(get({{jobs}}/DATA`ALIAS`%0))),get({{jobs}}/DATA`ALIAS`%0),%0)
       # The INC`BUCKET` routine that +bucket/%0 runs.
       FUN`BUCKET`ROUTE: |-
         switch(%0,,if(strlen(%q<cmd_argument>),info,list),option,set,options,set,unlock,lock,%0)
@@ -2059,7 +2059,7 @@ objects:
       STARTUP: |-
         @function job={{jobs}},FUN`API`JOB; @function jobs={{jobs}},FUN`API`JOBS; @function jobentries={{jobs}},FUN`API`JOBENTRIES; &DATA`TICK`RUN {{jobs}}=secs()[rand(100000)]; @trigger {{jobs}}/TRIG`TICK=get({{jobs}}/DATA`TICK`RUN)
       AINSTALL: |-
-        @teleport {{jobs}}=#2; @trigger {{jobs}}/STARTUP
+        @teleport {{jobs}}=[config(master_room)]; @trigger {{jobs}}/STARTUP
       # After an update: the functions and timer again.
       AUPDATE: |-
         @trigger {{jobs}}/STARTUP
