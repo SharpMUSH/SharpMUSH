@@ -39,6 +39,9 @@ public record WikiPageSummary(
 	/// <summary>The first image in the page's Markdown (a row thumbnail or a category cover); null when there is none.</summary>
 	public string? Image { get; init; }
 
+	/// <summary>The page's opening as one line of plain text, in a category page's listing; null elsewhere.</summary>
+	public string? Summary { get; init; }
+
 	/// <summary>The name of the player who last edited the page; null when the server could not name one.</summary>
 	public string? LastEditedBy { get; init; }
 }

@@ -39,7 +39,7 @@ portal's scene page can show only the poses with one. The pose's author or the s
 Each pose is introduced by a rule naming who posed it and its number, which is the `<pose>` the
 commands above take, and closed by a rule naming its scene and marks. Each line is drawn as its type draws it, so an out-of-character line starts with
 `<OOC>`. Out-of-character lines are left out of the log until you show them, and kept in the recall.
-`+scene/hide <type>` and `+scene/show <type>` change that; see `+help scene types`.
+`+scene/hide <type>` and `+scene/show <type>` change that; see [[+help scene types|help:scene.scene_types]].
 
 The names of the scene's members are underlined in its poses, every time one is written: a name, an
 alias, or the first word of a name with a space in it. Staff choose bold or no marks with

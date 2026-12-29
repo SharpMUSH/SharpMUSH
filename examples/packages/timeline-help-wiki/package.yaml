@@ -1,0 +1,52 @@
+format: "1.36"
+package: timeline-help-wiki
+title: "IC timeline: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The IC timeline topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [timeline, help, wiki]
+category: Scenes
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the timeline package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: timeline
+    version: ">=1.4"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/timeline/
+      branch: main
+  - package: timeline-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/timeline-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_timeline"
+    title: "IC timeline"
+    categories: [plus_help]
+    file: wiki/plus_help_timeline.md
+  - page: "help:timeline.timeline"
+    title: "Timeline"
+    categories: [plus_help_timeline, plus_help]
+    file: wiki/timeline.md
+  - page: "help:timeline.timeline_code"
+    title: "Timeline code"
+    categories: [plus_help_timeline, plus_help]
+    file: wiki/timeline_code.md

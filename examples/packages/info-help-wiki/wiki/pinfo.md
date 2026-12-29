@@ -1,0 +1,1 @@
+`+pinfo` keeps private files, which only the character and staff read. It takes every switch `+info` does: `+pinfo`, `+pinfo <file>`, `+pinfo <file>=<text>`, `+pinfo/write`, `/get`, `/summary`, `/order`, `/reorder`, `/all`, `/rename` and `/delete`. See [[+help info|help:info.info]].

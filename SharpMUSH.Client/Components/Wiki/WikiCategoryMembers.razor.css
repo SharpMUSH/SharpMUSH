@@ -10,14 +10,72 @@
 	gap: var(--space-5);
 }
 
+/* The categories filed in this one: a card each, with what it is about. */
+.wiki-cat-subs {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--space-4);
+}
+
+.wiki-cat-sub {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	padding: var(--space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-row);
+	background: var(--surface);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.wiki-cat-sub:hover { border-color: var(--accent); }
+.wiki-cat-sub:focus-visible,
+.wiki-cat-entry:focus-visible,
+.wiki-cat-everything:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.wiki-cat-sub-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.wiki-cat-sub-name { font-weight: 600; overflow-wrap: anywhere; }
+.wiki-cat-sub-count { flex: none; color: var(--text-dim); font-size: var(--text-sm); }
+.wiki-cat-about { color: var(--text-dim); font-size: var(--text-sm); line-height: 1.45; }
+.wiki-cat-everything { align-self: flex-start; color: var(--accent); }
+
+/* Pages without pictures, a row each: the title, then the page's opening line. */
+.wiki-cat-list { display: flex; flex-direction: column; }
+
+.wiki-cat-entry {
+	display: grid;
+	grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+	align-items: baseline;
+	gap: var(--space-1) var(--space-5);
+	padding: var(--space-3) var(--space-2);
+	border-top: 1px solid var(--border);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.wiki-cat-entry:last-child { border-bottom: 1px solid var(--border); }
+.wiki-cat-entry:hover { background: var(--surface); }
+.wiki-cat-entry:hover .wiki-cat-entry-title { text-decoration: underline; }
+.wiki-cat-entry-title { font-weight: 600; overflow-wrap: anywhere; }
+
 @container page (max-width: 64rem) {
-	.wiki-cat-grid {
+	.wiki-cat-grid,
+	.wiki-cat-subs {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
 @container page (max-width: 48rem) {
-	.wiki-cat-grid {
+	.wiki-cat-grid,
+	.wiki-cat-subs,
+	.wiki-cat-entry {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.wiki-cat-paging button { flex: 1; }
@@ -31,11 +89,11 @@
 .wiki-cat button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* A listed private page the reader is not in: its title, with a lock. */
-.wiki-cat-grid ::deep .wiki-cat-tag--members {
+.wiki-cat ::deep .wiki-cat-tag--members {
 	gap: var(--space-1);
 }
 
-.wiki-cat-grid ::deep .wiki-cat-tag--members svg {
+.wiki-cat ::deep .wiki-cat-tag--members svg {
 	width: 12px;
 	height: 12px;
 }

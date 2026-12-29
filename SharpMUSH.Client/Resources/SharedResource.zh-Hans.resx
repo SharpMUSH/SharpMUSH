@@ -6994,6 +6994,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>游戏维基</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>上一页</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>下一页</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>子分类</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>在一个列表中显示所有页面</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>显示第 {0}–{1} 项，共 {2} 项</value></data>
   <data name="NavWikiBackToResults" xml:space="preserve">
     <value>返回结果</value>

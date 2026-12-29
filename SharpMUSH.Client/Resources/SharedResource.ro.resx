@@ -6994,6 +6994,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>Wiki-ul jocului</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>Înapoi</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>Înainte</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>Subcategorii</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>Toate paginile într-o singură listă</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>Se afișează {0}–{1} din {2}</value></data>
   <data name="NavWikiBackToResults" xml:space="preserve">
     <value>Înapoi la rezultate</value>

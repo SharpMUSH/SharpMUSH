@@ -16,4 +16,4 @@ Example:
 
 Output: the one line, told to everyone in the room, you included.
 
-**See also:** [[scene pose|help:scene.scene_pose]]
+**See also:** `+help pot` · [[scene pose|help:scene.scene_pose]]

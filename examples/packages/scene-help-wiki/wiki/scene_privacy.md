@@ -6,7 +6,7 @@ who took part, who still find it in `+scene/mine` and their own lists.
 
 A private scene that is also **invite-only** is hidden from the start, and stays hidden: only its owner,
 its members, the players invited to it and staff see it, wherever scenes are listed or shown. See
-`+help scene invite`.
+[[+help scene invite|help:scene.scene_invite]].
 
 - `+scene/private [<id>]` — make the focused scene, or the one named, private
 - `+scene/public [<id>]` — put it back

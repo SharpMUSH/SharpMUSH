@@ -10460,6 +10460,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>Game wiki</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>Previous</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>Next</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>Subcategories</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>All pages in one list</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>Showing {0}–{1} of {2}</value></data>
   <data name="ConfigurationOptionUnavailable" xml:space="preserve">
     <value>This option is no longer available on this page.</value>

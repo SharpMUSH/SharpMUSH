@@ -31,4 +31,6 @@ Replying passes the turn. When you reply to a job closed a short while ago, it o
 
 `+job`, `+jobs`, `+myjob`, `+myjobs`, `+ticket`, `+tickets` and `+requests` are the same command, and `+request <#>` reads a job, so use the one you know.
 
+**Subtopics:** [[api|help:jobs.jobs_api]] · [[format|help:jobs.jobs_format]]
+
 **See also:** [[request|help:jobs.request]] · [[jobs format|help:jobs.jobs_format]] · [[buckets|help:jobs.buckets]]

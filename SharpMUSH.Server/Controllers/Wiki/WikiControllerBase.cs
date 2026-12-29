@@ -347,7 +347,7 @@ public abstract class WikiControllerBase(
 	/// such as <see cref="WikiVisibility.WithListedTitles"/>: the rows it admits, and a locked one as its title alone.
 	/// </summary>
 	protected async Task<IEnumerable<WikiPageSummaryDto>> LocalizedListAsync(IEnumerable<WikiPage> pages, string? lang,
-		WikiVisibility visibility)
+		WikiVisibility visibility, bool summaries = false)
 	{
 		var visible = pages.Where(visibility.Admits).ToList();
 		// A locked page is named by a published translation only: a draft one's title is not the reader's to see.
@@ -355,15 +355,16 @@ public abstract class WikiControllerBase(
 			await IncludeDraftsAsync());
 		var locked = await Localization.LocalizeAllAsync(visible.Where(visibility.Locks).ToList(), lang, includeDrafts: false);
 		var byId = open.Concat(locked).ToDictionary(page => page.Page.Id, StringComparer.Ordinal);
-		return await SummariesAsync(visible.Where(page => byId.ContainsKey(page.Id)).Select(page => byId[page.Id]), visibility);
+		return await SummariesAsync(visible.Where(page => byId.ContainsKey(page.Id)).Select(page => byId[page.Id]), visibility, summaries);
 	}
 
 	/// <summary>
 	/// One body-less summary per page already localized and admitted. A page <paramref name="visibility"/> locks is its
 	/// title and categories, marked <see cref="WikiPageSummaryDto.Locked"/>, with no picture, editor or revision.
+	/// <paramref name="summaries"/> adds each page's opening line.
 	/// </summary>
 	protected async Task<IEnumerable<WikiPageSummaryDto>> SummariesAsync(IEnumerable<LocalizedWikiPage> localized,
-		WikiVisibility? visibility = null)
+		WikiVisibility? visibility = null, bool summaries = false)
 	{
 		var requirements = await Access.RequirementsAsync();
 		var dtos = new List<WikiPageSummaryDto>();
@@ -382,7 +383,8 @@ public abstract class WikiControllerBase(
 				page.Page.Id, page.Page.Slug, page.Title, page.Page.Namespace, page.UpdatedAt, requirements.HasPageRules(page.Page.Id),
 				page.RevisionNumber, page.Page.Categories, page.Published, page.Locale, page.IsFallback,
 				WikiImages.FirstImageUrl(page.RenderedHtml),
-				await Names.NameOfAsync(page.LastEditorDbref, HttpContext.RequestAborted)));
+				await Names.NameOfAsync(page.LastEditorDbref, HttpContext.RequestAborted))
+			{ Summary = summaries ? WikiSummaries.Of(page.RenderedHtml) : null });
 		}
 
 		return dtos;

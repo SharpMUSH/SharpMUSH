@@ -112,6 +112,39 @@ public class WikiCollectionsControllerTests
 	}
 
 	[Test]
+	public async Task ACategorysOwnPageListsItsSubcategories_ThenThePagesInNoneOfThem()
+	{
+		var (controller, wiki, packages) = Build();
+		var help = (await wiki.CreateAsync("Plus help", "All help.", "#1", WikiNamespace.Category)).Expect<WikiPage>();
+		var jobs = (await wiki.CreateAsync("Plus help jobs", "Asking **staff** for things.\n\nMore.", "#1", WikiNamespace.Category, categories: ["plus_help"])).Expect<WikiPage>();
+		await wiki.SetTitleAsync(jobs.Id, "Jobs");
+		var audit = (await wiki.CreateAsync("Jobs audit", "Audit text.", "#1", categories: ["plus_help_jobs", "plus_help"])).Expect<WikiPage>();
+		var onWiki = (await wiki.CreateAsync("Help on the wiki", "## A heading\n\nThe opening line.", "#1", categories: ["plus_help"])).Expect<WikiPage>();
+		var other = (await wiki.CreateAsync("Another pack", "Text", "#1", categories: ["plus_help"])).Expect<WikiPage>();
+		await wiki.CreateAsync("House rules", "Be kind.", "#1", categories: ["plus_help"]);
+		packages.GetAllPackageWikiPagesAsync().Returns(Task.FromResult<IReadOnlyList<PackageWikiPageRecord>>(
+			[Own(help, "help"), Own(jobs, "help"), Own(audit, "help"), Own(onWiki, "help"), Own(other, "other")]));
+		packages.GetInstalledPackagesAsync().Returns(Task.FromResult<IReadOnlyList<InstalledPackageRecord>>([Installed("help", null), Installed("other", null)]));
+
+		var subcategory = Value<List<WikiCategorySummaryDto>>(await controller.Subcategories("package:help", "plus_help")).Single();
+		await Assert.That((subcategory.Key, subcategory.Name, subcategory.Pages, subcategory.Summary))
+			.IsEqualTo(("plus_help_jobs", "Jobs", 1, "Asking staff for things."));
+
+		await wiki.SetMetadataAsync(audit.Id, ["plus_help_jobs", "plus_help"], false);
+		await Assert.That(Value<List<WikiCategorySummaryDto>>(await controller.Subcategories("package:help", "plus_help"))).IsEmpty()
+			.Because("a subcategory whose pages are all closed to the reader is not offered");
+		await wiki.SetMetadataAsync(audit.Id, ["plus_help_jobs", "plus_help"], true);
+
+		var direct = Value<List<WikiPageSummaryDto>>(await controller.Pages("package:help", category: "plus_help", direct: true));
+		await Assert.That(direct.Select(row => (row.Title, row.Summary))).IsEquivalentTo(
+			new (string, string?)[] { ("Help on the wiki", "The opening line."), ("House rules", "Be kind.") });
+
+		var all = Value<List<WikiPageSummaryDto>>(await controller.Pages("package:help", category: "plus_help"));
+		await Assert.That(all.Select(row => row.Title)).IsEquivalentTo(new[] { "Help on the wiki", "Jobs", "Jobs audit" });
+		await Assert.That(all.All(row => row.Summary is null)).IsTrue();
+	}
+
+	[Test]
 	public async Task InstalledDisplayNameDoesNotRevealAHiddenOnlyCollection()
 	{
 		var (controller, wiki, packages) = Build();
