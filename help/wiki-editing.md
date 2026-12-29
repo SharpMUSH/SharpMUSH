@@ -44,7 +44,7 @@ Creating a page needs `wiki.create`, and editing one `wiki.edit`, along with wha
 
 `@wiki/create/private <title>=<markdown>` creates a private page with you as its lead; see [wiki private pages].
 
-Add `/quiet` to `/create`, `/category`, `/insert` or `/member` to leave out the line saying it was done. A refusal is still shown. Softcode that runs `@wiki` for a player uses it to say what happened in its own words.
+Add `/quiet` to `/create`, `/edit`, `/append`, `/delete`, `/category`, `/insert`, `/member` or `/require` to leave out the line saying it was done. A refusal is still shown. Softcode that runs `@wiki` for a player uses it to say what happened in its own words.
 
 To change a page's existing text, read its source with `@wiki/md` first (see [wiki reading source]).
 

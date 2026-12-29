@@ -19856,6 +19856,12 @@
         ]
       },
       {
+        "id": "locks",
+        "lookup": "wiki locks",
+        "heading": "Wiki locks",
+        "aliases": []
+      },
+      {
         "id": "private-pages",
         "lookup": "wiki private pages",
         "heading": "Private pages",
