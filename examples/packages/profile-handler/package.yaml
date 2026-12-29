@@ -138,9 +138,10 @@ objects:
       # builds a row. A part that is an error ends the build and leaves the last finished list as it is.
       DO`PROFILE`BUILDPART: |-
         @break not(words(%0))={@include me/DO`PROFILE`BUILT=\[%1\]}; think setq(profile_rows,u(FUN`PROFILE`ROWS,extract(%0,1,v(DATA`PROFILE`PARTSIZE)),%2)); @break strmatch(%q<profile_rows>,#-*)={@include me/DO`PROFILE`BUILDEND=%q<profile_rows>}; @trigger/quiet me/DO`PROFILE`BUILDPART=[extract(%0,inc(v(DATA`PROFILE`PARTSIZE)),words(%0))],[u(FUN`PROFILE`JOIN,%1,mid(%q<profile_rows>,1,sub(strlen(%q<profile_rows>),2)))],%2
-      # Keeps the finished list, %0. One longer than max_wizard_attribute_value_length is refused with an error.
+      # Keeps the finished list, %0. One longer than max_wizard_attribute_value_length is not stored, and is an error.
+      # Written with &, since attrib_set() does nothing where function_side_effects is off.
       DO`PROFILE`BUILT: |-
-        &CACHE`PROFILE`ERROR me=[attrib_set(me/CACHE`PROFILE`CHARACTERS,%0)]; @if not(strlen(v(CACHE`PROFILE`ERROR)))=&CACHE`PROFILE`BUILTAT me=[secs()]; @include me/DO`PROFILE`BUILDEND=[v(CACHE`PROFILE`ERROR)]
+        &CACHE`PROFILE`CHARACTERS me=%0; &CACHE`PROFILE`ERROR me=[if(comp(v(CACHE`PROFILE`CHARACTERS),%0),#-1 ATTRIBUTE VALUE TOO LONG)]; @if not(strlen(v(CACHE`PROFILE`ERROR)))=&CACHE`PROFILE`BUILTAT me=[secs()]; @include me/DO`PROFILE`BUILDEND=[v(CACHE`PROFILE`ERROR)]
       # Ends a build. %0 = its error, or nothing. The next one is due after DATA`PROFILE`CACHEWINDOW seconds, or ten
       # times as long as this one took if that is longer, so building takes at most a tenth of the game's time.
       DO`PROFILE`BUILDEND: |-
