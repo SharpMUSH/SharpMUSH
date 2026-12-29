@@ -11,7 +11,8 @@ namespace SharpMUSH.Plugins.Discord.Links;
 
 /// <summary>A file attached to a Discord message.</summary>
 /// <param name="ContentType">Its media type, as Discord gives it, or null when Discord gives none.</param>
-public sealed record DiscordAttachment(string FileName, string Url, string? ContentType = null)
+/// <param name="Id">Its Discord id.</param>
+public sealed record DiscordAttachment(string FileName, string Url, string? ContentType = null, ulong Id = 0)
 {
 	/// <summary>A picture, which the game shows as one.</summary>
 	public bool IsImage => ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
@@ -95,6 +96,7 @@ public sealed class DiscordInbound(
 	IDiscordMessagePairs pairs,
 	IDiscordFeedInput game,
 	IDiscordMessages discord,
+	DiscordFiles files,
 	ILogger<DiscordInbound> logger)
 {
 	/// <summary>What each member has been told already this run, so a busy channel does not fill their DMs.</summary>
@@ -210,7 +212,9 @@ public sealed class DiscordInbound(
 		foreach (var attachment in message.Attachments)
 		{
 			pieces.Add(MarkupText.Plain(pieces.Count == 0 ? "" : " "));
-			pieces.Add(DiscordPictures.Attachment(attachment));
+			var address = await files.AddressAsync(new DiscordFileId(message.ChannelId, message.MessageId, attachment.Id),
+				attachment.FileName, attachment.Url, cancellationToken);
+			pieces.Add(DiscordPictures.Attachment(attachment with { Url = address }));
 		}
 
 		return MarkupText.Concat(pieces.ToArray());
