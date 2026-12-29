@@ -9,6 +9,15 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
+  `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
+  approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
+- `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
+  `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
+  `/unlockall`.
+
 ### Changed
 
 - Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or

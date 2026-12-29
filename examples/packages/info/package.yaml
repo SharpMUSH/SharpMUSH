@@ -1,7 +1,7 @@
 format: "1.28"
 package: info
 title: "Info files and journals"
-version: 1.8.2
+version: 1.9.0
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
@@ -43,6 +43,12 @@ slots:
     object: info
     attribute: SLOT`HINTS
     description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+  - name: kinds
+    kind: list
+    since: 1.9.0
+    object: info
+    attribute: SLOT`KINDS
+    description: "Kinds of file besides +info and +pinfo. The contribution is KIND`<PACKAGE>, with a branch KIND`<PACKAGE>`<WORD> for each: its value is the title of the files and its leaves say how they work, as the package's README lists them. The package adds the command itself and runs API`COMMAND."
 
 objects:
   # The command object, in the master room. WIZARD because it writes the INFOFILE, PINFOFILE and JOURNAL
@@ -56,13 +62,16 @@ objects:
   # only staff code changes it:
   #   INFOFILE`<id>`NAME, TEXT, SET, BY, LOCKED, LOCKEDAT    +info files
   #   PINFOFILE`<id>`...                                     +pinfo files, the same leaves
+  #   <WORD>FILE`<id>`...                                    the files of a kind staff or another package added, the same leaves
+  # A file may also hold SUMMARY, ORDER (its place in the list) and VALUE (a number staff give it).
   #   JOURNAL`<id>`TITLE, TEXT, AT, EDITED, SHARE            journal entries; SHARE is empty, all, or objids
   # The Info Drafts object holds DRAFT`<dbref number>-<connection>`, an open /write session.
   #
   # Trees: CMD` the hooked commands, INC`COMMAND` the shared parse and dispatch, INC`FILE` and INC`JOURNAL`
   # one routine per switch, INC`WRITE` and INPUT`WRITE` the /write sessions. FUN`FILE` and FUN`JOURNAL`
   # read the data, FUN`DISPLAY` draws it. DATA`CONFIG` the settings +config info shows,
-  # DATA`ROUTE` the switches.
+  # DATA`ROUTE` the switches, DATA`KIND` what +info and +pinfo files are.
+  # API` is what other packages may call; the README describes it.
   - ref: info
     type: thing
     name: Info Files
@@ -110,6 +119,20 @@ objects:
         The longest text of a file or entry, in characters. The game's own limit on an attribute's length caps it too.
       DATA`CONFIG`LENGTH`LABEL: |-
         Longest text
+      DATA`CONFIG`SUMMARY-LENGTH: |-
+        500
+      DATA`CONFIG`SUMMARY-LENGTH`TYPE: |-
+        integer
+      DATA`CONFIG`SUMMARY-LENGTH`DEFAULT: |-
+        500
+      DATA`CONFIG`SUMMARY-LENGTH`MIN: |-
+        1
+      DATA`CONFIG`SUMMARY-LENGTH`MAX: |-
+        4000
+      DATA`CONFIG`SUMMARY-LENGTH`DESCRIPTION: |-
+        The longest summary of a file, in characters.
+      DATA`CONFIG`SUMMARY-LENGTH`LABEL: |-
+        Longest summary
       DATA`CONFIG`APPROVAL-LOCK: |-
         0
       DATA`CONFIG`APPROVAL-LOCK`TYPE: |-
@@ -117,7 +140,7 @@ objects:
       DATA`CONFIG`APPROVAL-LOCK`DEFAULT: |-
         0
       DATA`CONFIG`APPROVAL-LOCK`DESCRIPTION: |-
-        Once a character is approved, only staff add, change or delete their +info and +pinfo files.
+        Once a character is approved, only staff add, change or delete their +info and +pinfo files. A kind of file from another package may set this for itself.
       DATA`CONFIG`APPROVAL-LOCK`LABEL: |-
         Staff keep approved files
       DATA`CONFIG`MARKDOWN: |-
@@ -130,11 +153,115 @@ objects:
         Show the text of files and entries as Markdown: *emphasis*, lists, and a blank line between paragraphs.
       DATA`CONFIG`MARKDOWN`LABEL: |-
         Markdown
+      # Kinds of file staff add, a +config table: entries under KIND`GAME, each named for its command word. ACONFIG
+      # writes the command.
+      DATA`CONFIG`KINDS`TYPE: |-
+        table
+      DATA`CONFIG`KINDS`LABEL: |-
+        Kinds of file
+      DATA`CONFIG`KINDS`DESCRIPTION: |-
+        Kinds of file besides +info and +pinfo. Each has a command named for the entry, which takes every +info switch.
+      DATA`CONFIG`KINDS`PATH: |-
+        KIND`GAME
+      DATA`CONFIG`KINDS`ENTRY: |-
+        title
+      DATA`CONFIG`KINDS`FIELDS: |-
+        title noun aliases private approval value order
+      DATA`CONFIG`KINDS`KEYPATTERN: |-
+        ^[A-Za-z][A-Za-z0-9]{0,19}$
+      DATA`CONFIG`KINDS`FIELD`TITLE`TYPE: |-
+        text
+      DATA`CONFIG`KINDS`FIELD`TITLE`MAX: |-
+        60
+      DATA`CONFIG`KINDS`FIELD`TITLE`DEFAULT: |-
+        Files
+      DATA`CONFIG`KINDS`FIELD`TITLE`LABEL: |-
+        Title
+      DATA`CONFIG`KINDS`FIELD`TITLE`DESCRIPTION: |-
+        What the list of files is headed.
+      DATA`CONFIG`KINDS`FIELD`TITLE`EXAMPLE: |-
+        Spells
+      DATA`CONFIG`KINDS`FIELD`NOUN`TYPE: |-
+        text
+      DATA`CONFIG`KINDS`FIELD`NOUN`MAX: |-
+        60
+      DATA`CONFIG`KINDS`FIELD`NOUN`DEFAULT: |-
+        file
+      DATA`CONFIG`KINDS`FIELD`NOUN`LABEL: |-
+        One file
+      DATA`CONFIG`KINDS`FIELD`NOUN`DESCRIPTION: |-
+        What messages call one of the files.
+      DATA`CONFIG`KINDS`FIELD`NOUN`EXAMPLE: |-
+        spell
+      DATA`CONFIG`KINDS`FIELD`ALIASES`TYPE: |-
+        text
+      DATA`CONFIG`KINDS`FIELD`ALIASES`MAX: |-
+        60
+      DATA`CONFIG`KINDS`FIELD`ALIASES`CHECK: |-
+        FUN`CONFIG`CHECK`ALIASES
+      DATA`CONFIG`KINDS`FIELD`ALIASES`DEFAULT: |-
+
+      DATA`CONFIG`KINDS`FIELD`ALIASES`LABEL: |-
+        Other names
+      DATA`CONFIG`KINDS`FIELD`ALIASES`DESCRIPTION: |-
+        More command words for the same files, with spaces between them and no +.
+      DATA`CONFIG`KINDS`FIELD`ALIASES`EXAMPLE: |-
+        spells magic
+      DATA`CONFIG`KINDS`FIELD`PRIVATE`TYPE: |-
+        boolean
+      DATA`CONFIG`KINDS`FIELD`PRIVATE`DEFAULT: |-
+        0
+      DATA`CONFIG`KINDS`FIELD`PRIVATE`LABEL: |-
+        Private
+      DATA`CONFIG`KINDS`FIELD`PRIVATE`DESCRIPTION: |-
+        Only the character and staff read the files.
+      DATA`CONFIG`KINDS`FIELD`APPROVAL`TYPE: |-
+        choice
+      DATA`CONFIG`KINDS`FIELD`APPROVAL`CHOICES: |-
+        setting lock open
+      DATA`CONFIG`KINDS`FIELD`APPROVAL`DEFAULT: |-
+        setting
+      DATA`CONFIG`KINDS`FIELD`APPROVAL`LABEL: |-
+        After approval
+      DATA`CONFIG`KINDS`FIELD`APPROVAL`DESCRIPTION: |-
+        Once a character is approved: lock leaves the files to staff, open leaves them to the player, and setting does what approval-lock says.
+      DATA`CONFIG`KINDS`FIELD`APPROVAL`EXAMPLE: |-
+        lock
+      DATA`CONFIG`KINDS`FIELD`VALUE`TYPE: |-
+        text
+      DATA`CONFIG`KINDS`FIELD`VALUE`MAX: |-
+        60
+      DATA`CONFIG`KINDS`FIELD`VALUE`DEFAULT: |-
+
+      DATA`CONFIG`KINDS`FIELD`VALUE`LABEL: |-
+        Number
+      DATA`CONFIG`KINDS`FIELD`VALUE`DESCRIPTION: |-
+        What the number staff give each file is called, such as Rank. Empty, the files have no number.
+      DATA`CONFIG`KINDS`FIELD`VALUE`EXAMPLE: |-
+        Rank
+      DATA`CONFIG`KINDS`FIELD`ORDER`TYPE: |-
+        integer
+      DATA`CONFIG`KINDS`FIELD`ORDER`MIN: |-
+        0
+      DATA`CONFIG`KINDS`FIELD`ORDER`DEFAULT: |-
+        0
+      DATA`CONFIG`KINDS`FIELD`ORDER`LABEL: |-
+        Order
+      DATA`CONFIG`KINDS`FIELD`ORDER`DESCRIPTION: |-
+        The place of this kind among the kinds, lowest first.
+      KIND:
+        value: |-
+          Kinds of file: KIND`GAME those staff add with +config info/kinds, and a branch for each package that adds some.
+        flags: [no_command]
+      KIND`GAME:
+        value: |-
+          The kinds staff add, one branch each.
+        flags: [no_command]
       # What a character's root attribute says when the package first writes it.
       DATA`ROOT`INFOFILE: |-
-        +info files, one branch per file: NAME, TEXT, SET, BY, LOCKED, LOCKEDAT. Written by the Info Files object.
+        +info files, one branch per file: NAME, TEXT, SET, BY, LOCKED, LOCKEDAT, SUMMARY, ORDER, VALUE. Written by the Info Files object.
       DATA`ROOT`PINFOFILE: |-
-        +pinfo files, one branch per file: NAME, TEXT, SET, BY, LOCKED, LOCKEDAT. Written by the Info Files object.
+        +pinfo files, one branch per file: NAME, TEXT, SET, BY, LOCKED, LOCKEDAT, SUMMARY, ORDER, VALUE. Written by the Info Files object.
       DATA`ROOT`JOURNAL: |-
         Journal entries, one branch per entry: TITLE, TEXT, AT, EDITED, SHARE. Written by the Info Files object.
       # The routines that show a list, a page at a time: +info/2, +journal/2 Wren.
@@ -143,46 +270,53 @@ objects:
       # Which INC` routine each switch runs, per command. BARE is the command alone, ARG the command with something
       # after it, SET the same with an =.
       DATA`ROUTE: |-
-        Which routine each switch runs. One branch per command, one leaf per switch.
-      DATA`ROUTE`INFO`BARE: |-
+        Which routine each switch runs. FILE for +info, +pinfo and every other kind of file, JOURNAL for +journal; one leaf per switch.
+      # What +info and +pinfo files are, in the same leaves as a kind from the info/kinds slot.
+      DATA`KIND: |-
+        The package's own kinds of file.
+      DATA`KIND`INFO: |-
+        info files
+      DATA`KIND`INFO`NOUN: |-
+        info file
+      DATA`KIND`PINFO: |-
+        private files
+      DATA`KIND`PINFO`NOUN: |-
+        private file
+      DATA`KIND`PINFO`PRIVATE: |-
+        1
+      DATA`ROUTE`FILE`BARE: |-
         FILE`LIST
-      DATA`ROUTE`INFO`ARG: |-
+      DATA`ROUTE`FILE`ARG: |-
         FILE`READ
-      DATA`ROUTE`INFO`SET: |-
+      DATA`ROUTE`FILE`SET: |-
         FILE`SET
-      DATA`ROUTE`INFO`WRITE: |-
+      DATA`ROUTE`FILE`WRITE: |-
         FILE`WRITE
-      DATA`ROUTE`INFO`GET: |-
+      DATA`ROUTE`FILE`GET: |-
         FILE`GET
-      DATA`ROUTE`INFO`RENAME: |-
+      DATA`ROUTE`FILE`RENAME: |-
         FILE`RENAME
-      DATA`ROUTE`INFO`DELETE: |-
+      DATA`ROUTE`FILE`DELETE: |-
         FILE`DELETE
-      DATA`ROUTE`INFO`LOCK: |-
+      DATA`ROUTE`FILE`SUMMARY: |-
+        FILE`SUMMARY
+      DATA`ROUTE`FILE`ORDER: |-
+        FILE`ORDER
+      DATA`ROUTE`FILE`REORDER: |-
+        FILE`REORDER
+      DATA`ROUTE`FILE`ALL: |-
+        FILE`ALL
+      DATA`ROUTE`FILE`VALUE: |-
+        FILE`VALUE
+      DATA`ROUTE`FILE`LOCK: |-
         FILE`LOCK
-      DATA`ROUTE`INFO`UNLOCK: |-
+      DATA`ROUTE`FILE`UNLOCK: |-
         FILE`UNLOCK
-      DATA`ROUTE`INFO`LSET: |-
-        FILE`LSET
-      DATA`ROUTE`PINFO`BARE: |-
-        FILE`LIST
-      DATA`ROUTE`PINFO`ARG: |-
-        FILE`READ
-      DATA`ROUTE`PINFO`SET: |-
-        FILE`SET
-      DATA`ROUTE`PINFO`WRITE: |-
-        FILE`WRITE
-      DATA`ROUTE`PINFO`GET: |-
-        FILE`GET
-      DATA`ROUTE`PINFO`RENAME: |-
-        FILE`RENAME
-      DATA`ROUTE`PINFO`DELETE: |-
-        FILE`DELETE
-      DATA`ROUTE`PINFO`LOCK: |-
-        FILE`LOCK
-      DATA`ROUTE`PINFO`UNLOCK: |-
-        FILE`UNLOCK
-      DATA`ROUTE`PINFO`LSET: |-
+      DATA`ROUTE`FILE`LOCKALL: |-
+        FILE`LOCKALL
+      DATA`ROUTE`FILE`UNLOCKALL: |-
+        FILE`UNLOCKALL
+      DATA`ROUTE`FILE`LSET: |-
         FILE`LSET
       DATA`ROUTE`JOURNAL`BARE: |-
         JOURNAL`LIST
@@ -219,6 +353,29 @@ objects:
         value: |-
           $(?is)^\+journal(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,journal,switches,%1,argument,%2
         flags: [regexp, cmdsyntax]
+      # The command of a kind staff add, less the $ in front, so that this copy is not a command.
+      DATA`TEMPLATE`COMMAND: |-
+        (?is)^\+(?\:<WORDS>)(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=word,<WORD>,switches,%1,argument,%2
+      # +config runs this after each change. A kind that is added or changed has its command written again; one that
+      # is taken away loses it, and the files it named stay on their characters.
+      ACONFIG:
+        value: |-
+          @assert strmatch(%<setting>,kinds); think setq(kind_word,ucstr(%<entry>)); @break strmatch(%<action>,remove)={@wipe %!/CMD`KIND`%q<kind_word>; @pemit %<by>=notice(INFO,+[lcstr(%q<kind_word>)] is gone. The files are still on their characters%, and come back with a kind of the same name.,ok)}; @include %!/INC`KIND`COMMAND; @if strmatch(%<action>,add)={@pemit %<by>=if(strlen(setr(kind_taken,u(%!/FUN`KIND`TAKEN,%q<kind_word>))),notice(INFO,The game has a command called %q<kind_taken> already%, and it answers instead of this kind. Remove the entry and choose another name.,warn),notice(INFO,+[lcstr(%q<kind_word>)] keeps files now%, and takes every +info switch.,ok))}
+        flags: [cmdsyntax]
+      INC`KIND`COMMAND:
+        value: |-
+          &CMD`KIND`%q<kind_word> %!=$[edit(get(%!/DATA`TEMPLATE`COMMAND),<WORDS>,edit(squish(lcstr(%q<kind_word> [get(%!/KIND`GAME`%q<kind_word>`ALIASES)])),%b,|),<WORD>,lcstr(%q<kind_word>))]; @set %!/CMD`KIND`%q<kind_word>=regexp; @set %!/CMD`KIND`%q<kind_word>=cmdsyntax
+        flags: [cmdsyntax]
+      # %0 an entry: a command the game has under that name, or nothing.
+      FUN`KIND`TAKEN:
+        value: |-
+          if(cor(member(info pinfo journal,lcstr(%0)),member(lcstr(list(commands)),+[lcstr(%0)])),+[lcstr(%0)])
+        flags: [funsyntax]
+      # %0 the other names of a kind: why they will not do, or nothing.
+      FUN`CONFIG`CHECK`ALIASES:
+        value: |-
+          if(not(regmatch(%0,^%[A-Za-z0-9 %]*$)),Names are letters and digits%, with spaces between them.)
+        flags: [funsyntax]
       # A line a package adds to one of this object's messages: HINT`<message>, filling the info/hints slot, as
       # info-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
       # passed to it. Nothing when no package adds one, so the message stands without it.
@@ -232,12 +389,12 @@ objects:
       # %0 the word, %1 the switches and %2 the argument, as typed. Sets cmd_word, cmd_topic (its +help topic),
       # cmd_switch_list, cmd_paged and cmd_page (a number as the last switch is the page), cmd_switch, cmd_argument, cmd_has_equals, cmd_left_side and cmd_right_side around the
       # first =, cmd_has_slash, cmd_before_slash and cmd_after_slash around the first / of the left side,
-      # cmd_route (the INC` routine to run), viewer_objid and viewer_is_staff, and for +info and +pinfo file_root,
-      # file_private and file_noun.
+      # cmd_route (the INC` routine to run), viewer_objid and viewer_is_staff, and for a command that keeps files what
+      # FUN`KIND`USE sets.
       FUN`COMMAND`PARSE:
         value: |-
           setqm(cmd_word,lcstr(%0),
-          cmd_topic,if(strmatch(%0,pinfo),info,lcstr(%0)),
+          cmd_topic,if(strmatch(%0,journal),journal,info),
           cmd_switch_list,lcstr(trim(edit(%1,/,%b))),
           cmd_paged,regmatch(last(%q<cmd_switch_list>),^%[0-9%]+$),
           cmd_page,if(%q<cmd_paged>,max(1,last(%q<cmd_switch_list>)),1),
@@ -250,19 +407,125 @@ objects:
           cmd_has_slash,t(pos(/,%q<cmd_left_side>)),
           cmd_before_slash,trim(before(%q<cmd_left_side>,/)),
           cmd_after_slash,trim(after(%q<cmd_left_side>,/)),
-          cmd_route,if(regmatch(%q<cmd_switch>,^%[a-z%]*$),get(%!/DATA`ROUTE`[ucstr(%q<cmd_word>)]`[if(strlen(%q<cmd_switch>),ucstr(%q<cmd_switch>),if(%q<cmd_has_equals>,SET,if(strlen(%q<cmd_argument>),ARG,BARE)))])),
+          cmd_route,if(regmatch(%q<cmd_switch>,^%[a-z%]*$),get(%!/DATA`ROUTE`[if(strmatch(%q<cmd_word>,journal),JOURNAL,FILE)]`[if(strlen(%q<cmd_switch>),ucstr(%q<cmd_switch>),if(%q<cmd_has_equals>,SET,if(strlen(%q<cmd_argument>),ARG,BARE)))])),
           viewer_objid,objid(%#),
-          viewer_is_staff,permission(%#,softcode.info.staff),
-          file_root,if(strmatch(%0,pinfo),PINFOFILE,INFOFILE),
-          file_private,strmatch(%0,pinfo),
-          file_noun,if(strmatch(%0,pinfo),private file,info file))
+          viewer_is_staff,permission(%#,softcode.info.staff))[if(not(strmatch(%0,journal)),u(%!/FUN`KIND`USE,%0))]
+        flags: [funsyntax]
+
+      # ---- kinds of file ----------------------------------------------------------
+      # Every kind another package adds, as <object>/KIND`<PACKAGE>`<WORD>, in the order they name.
+      FUN`KIND`ALL:
+        value: |-
+          sortkey(%!/FUN`KIND`ORDER,iter(setunion(v(SLOT`KINDS),iter(lattr(%!/KIND`*),%!/%i0),,keep),iter(lattr(%i0`*),before(%i1,/)/%i0)),n)
+        flags: [funsyntax]
+      FUN`KIND`ORDER:
+        value: |-
+          add(0,firstof(get(%0`ORDER),0))
+        flags: [funsyntax]
+      # %0 a command word: where its kind is described, or nothing.
+      FUN`KIND`PATH:
+        value: |-
+          if(member(info pinfo,lcstr(%0)),%!/DATA`KIND`[ucstr(%0)],first(filterbool(%!/FUN`KIND`IS,u(%!/FUN`KIND`ALL),,,ucstr(%0))))
+        flags: [funsyntax]
+      FUN`KIND`IS:
+        value: |-
+          strmatch(last(%0,`),%1)
+        flags: [funsyntax]
+      # %0 a command word. Sets file_kind (where the kind is described; empty when there is none), file_root (the
+      # attribute its files are under), file_title, file_noun, file_private, file_approval, file_value (the heading of
+      # the number each file has, when it has one) and file_on (what holds the files, when that is not a character).
+      FUN`KIND`USE:
+        value: |-
+          setqm(file_kind,u(%!/FUN`KIND`PATH,%0),
+          file_root,ucstr(%0)FILE,
+          file_title,get(%q<file_kind>),
+          file_noun,firstof(get(%q<file_kind>`NOUN),file),
+          file_private,t(get(%q<file_kind>`PRIVATE)),
+          file_approval,get(%q<file_kind>`APPROVAL),
+          file_value,get(%q<file_kind>`VALUE),
+          file_on,get(%q<file_kind>`ON))
+        flags: [funsyntax]
+
+      # ---- what holds the files -------------------------------------------------------
+      # %0 who or what the reader named, or nothing for their own. Sets file_target (the object holding the files; empty
+      # when nothing was found), file_root (the attribute they are under), file_holder (its name), file_own (1 when
+      # commands need not name it), file_may (1 when the reader may change the files) and file_whose.
+      # A kind with an ON leaf answers for itself: ON`FIND, ON`NAME and ON`MAY.
+      FUN`HOLDER`USE:
+        value: |-
+          u(%!/FUN`HOLDER`[if(strlen(%q<file_on>),OTHER,CHARACTER)],%0)
+        flags: [funsyntax]
+      FUN`HOLDER`CHARACTER:
+        value: |-
+          setqm(file_target,if(strlen(%0),u(%!/FUN`FIND`PLAYER,%0),objid(%#)),
+          file_own,not(comp(%q<file_target>,objid(%#))),
+          file_may,%q<file_own>,
+          file_holder,if(strlen(%q<file_target>),name(%q<file_target>)),
+          file_whose,if(%q<file_own>,your,%q<file_holder>'s))
+        flags: [funsyntax]
+      FUN`HOLDER`OTHER:
+        value: |-
+          setqm(holder_place,u(%q<file_kind>`ON`FIND,%0,%#),
+          file_target,before(%q<holder_place>,/),
+          file_root,after(%q<holder_place>,/),
+          file_own,cand(strlen(%q<holder_place>),not(comp(%q<holder_place>,u(%q<file_kind>`ON`FIND,,%#)))),
+          file_may,if(strlen(%q<holder_place>),t(u(%q<file_kind>`ON`MAY,%q<holder_place>,%#))),
+          file_holder,if(strlen(%q<holder_place>),u(%q<file_kind>`ON`NAME,%q<holder_place>)),
+          file_whose,%q<file_holder>'s)
+        flags: [funsyntax]
+      # %0 what the reader named: why nothing was found.
+      FUN`HOLDER`MISSING:
+        value: |-
+          if(strlen(%0),There is no [firstof(%q<file_on>,player)] called '%0'.,Which %q<file_on>? +%q<cmd_word> <%q<file_on>>)
+        flags: [funsyntax]
+
+      # ---- for other packages -------------------------------------------------------
+      # What a command of an added kind runs, with word (the kind's), switches and argument as typed.
+      API`COMMAND:
+        value: |-
+          @include/args %!/INC`COMMAND`RUN=word,%<word>,switches,%<switches>,argument,%<argument>
+        flags: [cmdsyntax]
+      # The command words of the kinds other packages add, in order.
+      API`KINDS:
+        value: |-
+          iter(u(%!/FUN`KIND`ALL),lcstr(last(%i0,`)))
+        flags: [funsyntax]
+      # %0 a command word: the title of its files.
+      API`TITLE:
+        value: |-
+          get(u(%!/FUN`KIND`PATH,%0))
+        flags: [funsyntax]
+      # %0 a command word, %1 a character: the ids of the files %# may read, in the order +<word> lists them.
+      API`FILES:
+        value: |-
+          localize(u(%!/FUN`API`USE,%0,%1)[if(u(%!/FUN`FILE`CANREAD),u(%!/FUN`FILE`IDS))])
+        flags: [funsyntax]
+      # %0 a command word, %1 a character, %2 a typed name or place in the list: the id of that file.
+      API`FIND:
+        value: |-
+          localize(u(%!/FUN`API`USE,%0,%1)[if(u(%!/FUN`FILE`CANREAD),u(%!/FUN`FILE`FIND,%2))])
+        flags: [funsyntax]
+      # %0 a command word, %1 a character, %2 an id, %3 a leaf: NAME, TEXT, SUMMARY, VALUE, ORDER, SET, BY, LOCKED.
+      # The text is never evaluated.
+      API`LEAF:
+        value: |-
+          localize(u(%!/FUN`API`USE,%0,%1)[if(u(%!/FUN`FILE`CANREAD),u(%!/FUN`FILE`LEAF,%2,%3))])
+        flags: [funsyntax]
+      # %0 a text or summary API`LEAF gave: as a file's card shows it, Markdown or not.
+      API`SHOWN:
+        value: |-
+          u(%!/FUN`DISPLAY`TEXT,%0)
+        flags: [funsyntax]
+      FUN`API`USE:
+        value: |-
+          u(%!/FUN`KIND`USE,%0)[setq(viewer_is_staff,permission(%#,softcode.info.staff))][u(%!/FUN`HOLDER`USE,%1)]
         flags: [funsyntax]
 
       # ---- shared reads ---------------------------------------------------------
       # %0 typed text: the objid of the player it names (me is the reader), or nothing.
       FUN`FIND`PLAYER:
         value: |-
-          if(isdbref(setr(found_player,if(strmatch(%0,me),%#,pmatch(%0)))),objid(%q<found_player>))
+          if(isdbref(setr(found_player,cond(strmatch(%0,me),%#,cand(isobjid(%0),hastype(%0,player)),%0,pmatch(%0)))),objid(%q<found_player>))
         flags: [funsyntax]
       # %0 a name, %1 what it names (file, entry), %2 what it is (name, title): why it cannot be used,
       # or nothing.
@@ -301,7 +564,7 @@ objects:
       # written there before, so only staff code writes it from then on. %<holder> the character, %<root> the root.
       INC`ROOT`PROTECT:
         value: |-
-          @if not(hasflag(%<holder>/%<root>,wizard))={@wipe %<holder>/%<root>; &%<root> %<holder>=get(%!/DATA`ROOT`%<root>); @set %<holder>/%<root>=wizard; @set %<holder>/%<root>=no_command}
+          @if not(hasflag(%<holder>/%<root>,wizard))={@wipe %<holder>/%<root>; &%<root> %<holder>=firstof(get(%!/DATA`ROOT`%<root>),One branch per file: NAME%, TEXT%, SET%, BY%, LOCKED%, LOCKEDAT%, SUMMARY%, ORDER%, VALUE. Written by the Info Files object.); @set %<holder>/%<root>=wizard; @set %<holder>/%<root>=no_command}
         flags: [cmdsyntax]
 
       # ---- pages ------------------------------------------------------------------
@@ -366,15 +629,15 @@ objects:
         flags: [funsyntax]
 
       # ---- +info and +pinfo: reading the files ------------------------------------
-      # Run with file_target the character and file_root INFOFILE or PINFOFILE.
-      # The file ids, in name order.
+      # Run with file_target the character and the registers FUN`KIND`USE sets.
+      # The file ids: those given a place first, in that order, then the rest by name.
       FUN`FILE`IDS:
         value: |-
-          sortkey(%!/FUN`FILE`NAMEKEY,iter(lattr(%q<file_target>/%q<file_root>`*`NAME),extract(%i0,2,1,`)))
+          sortkey(%!/FUN`FILE`SORT,iter(lattr(%q<file_target>/%q<file_root>`*`NAME),last(before(%i0,`NAME),`)),m)
         flags: [funsyntax]
-      FUN`FILE`NAMEKEY:
+      FUN`FILE`SORT:
         value: |-
-          lcstr(u(%!/FUN`FILE`NAME,%0))
+          if(strlen(u(%!/FUN`FILE`LEAF,%0,ORDER)),0 [u(%!/FUN`FILE`LEAF,%0,ORDER)],1 [lcstr(u(%!/FUN`FILE`NAME,%0))])
         flags: [funsyntax]
       FUN`FILE`NAME:
         value: |-
@@ -387,17 +650,27 @@ objects:
         flags: [funsyntax]
       FUN`FILE`NEXT:
         value: |-
-          inc(lmath(max,0 [iter(lattr(%q<file_target>/%q<file_root>`*`NAME),extract(%i0,2,1,`))]))
+          inc(lmath(max,0 [iter(lattr(%q<file_target>/%q<file_root>`*`NAME),last(before(%i0,`NAME),`))]))
         flags: [funsyntax]
       # %0 a typed name: the file with exactly that name, any case.
       FUN`FILE`EXACT:
         value: |-
           first(filterbool(%!/FUN`FILE`NAMED,u(%!/FUN`FILE`IDS),,,lcstr(%0)))
         flags: [funsyntax]
-      # %0 a typed name: the file with that name, or the only one whose name starts with it.
+      # %0 a typed name: the file with that name, the only one whose name starts with it, or the one with that
+      # place in the list.
       FUN`FILE`FIND:
         value: |-
-          firstof(u(%!/FUN`FILE`EXACT,%0),if(eq(words(setr(file_prefixed,filterbool(%!/FUN`FILE`STARTS,u(%!/FUN`FILE`IDS),,,lcstr(%0)))),1),%q<file_prefixed>))
+          firstof(u(%!/FUN`FILE`EXACT,%0),if(eq(words(setr(file_prefixed,filterbool(%!/FUN`FILE`STARTS,u(%!/FUN`FILE`IDS),,,lcstr(%0)))),1),%q<file_prefixed>),if(isint(%0),u(%!/FUN`FILE`AT,%0)))
+        flags: [funsyntax]
+      # %0 a place in the list: the file staff or the player gave it to.
+      FUN`FILE`AT:
+        value: |-
+          first(filterbool(%!/FUN`FILE`ISAT,u(%!/FUN`FILE`IDS),,,%0))
+        flags: [funsyntax]
+      FUN`FILE`ISAT:
+        value: |-
+          cand(strlen(u(%!/FUN`FILE`LEAF,%0,ORDER)),eq(u(%!/FUN`FILE`LEAF,%0,ORDER),%1))
         flags: [funsyntax]
       FUN`FILE`NAMED:
         value: |-
@@ -410,37 +683,60 @@ objects:
       # 1 when the reader may read the target's files of this kind.
       FUN`FILE`CANREAD:
         value: |-
-          cor(not(%q<file_private>),%q<file_own>,%q<viewer_is_staff>)
+          cor(not(%q<file_private>),%q<file_may>,%q<viewer_is_staff>)
         flags: [funsyntax]
       # 1 when approval keeps the target's files to staff.
       FUN`FILE`APPROVED:
         value: |-
-          cand(get(%!/DATA`CONFIG`APPROVAL-LOCK),isapproved(%q<file_target>))
+          cand(case(%q<file_approval>,lock,1,open,0,get(%!/DATA`CONFIG`APPROVAL-LOCK)),not(strlen(%q<file_on>)),isapproved(%q<file_target>))
+        flags: [funsyntax]
+      # What a message calls files of this kind together.
+      FUN`FILE`THESE:
+        value: |-
+          if(member(info pinfo,%q<cmd_word>),files,%q<file_title>)
         flags: [funsyntax]
       # The command that lists the target's files.
       FUN`FILE`LISTCMD:
         value: |-
-          +%q<cmd_word>[if(not(%q<file_own>),%b[name(%q<file_target>)])]
+          +%q<cmd_word>[if(not(%q<file_own>),%b%q<file_holder>)]
         flags: [funsyntax]
       # %0 a file name: the command that reads it.
       FUN`FILE`READCMD:
         value: |-
-          +%q<cmd_word> [if(not(%q<file_own>),name(%q<file_target>)/)]%0
+          +%q<cmd_word> [if(not(%q<file_own>),%q<file_holder>/)]%0
         flags: [funsyntax]
       # The page of the target's files in %q<page_shown>: a table, or a line saying there are none.
       FUN`FILE`LISTING:
         value: |-
-          uargs(%!/FUN`DISPLAY`CARD,title,name(%q<file_target>) · [if(%q<file_private>,private files,info files)],body,if(words(%q<page_shown>),u(%!/FUN`FILE`TABLE,%q<page_shown>),tone(muted,No files yet.)),footer,if(%q<file_own>,+%q<cmd_word> <file> reads one · +%q<cmd_word> <file>=<text> sets one,+%q<cmd_word> [name(%q<file_target>)]/<file> reads one),pager,u(%!/FUN`PAGE`FOOTER))
+          uargs(%!/FUN`DISPLAY`CARD,title,%q<file_holder> · %q<file_title>,body,if(words(%q<page_shown>),u(%!/FUN`FILE`TABLE,%q<page_shown>),tone(muted,No files yet.)),footer,if(%q<file_own>,+%q<cmd_word> <file> reads one · +%q<cmd_word> <file>=<text> sets one,+%q<cmd_word> %q<file_holder>/<file> reads one),pager,u(%!/FUN`PAGE`FOOTER))
         flags: [funsyntax]
-      # %0 file ids: name, when it was last set, and whether staff locked it.
+      # %0 file ids: the name and when it was last set. The number staff give a file, its summary and its lock are
+      # columns when a file shown has one, and beside a summary the date stands without the time.
       FUN`FILE`TABLE:
         value: |-
-          datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,2%r3,1%r3%r2,1%r%r),tone(strong,File)%r[iter(%0,cmdlink(setr(file_row_name,u(%!/FUN`FILE`NAME,%i0)),u(%!/FUN`FILE`READCMD,%q<file_row_name>),Read it),%b,%r)],tone(strong,Updated)%r[iter(%0,u(%!/FUN`DISPLAY`WHEN,u(%!/FUN`FILE`LEAF,%i0,SET)),%b,%r)],tone(strong,Locked)%r[iter(%0,if(strlen(u(%!/FUN`FILE`LEAF,%i0,LOCKED)),locked,-),%b,%r)])
+          setqm(table_value,t(filterbool(%!/FUN`FILE`HAS,%0,,,VALUE)),
+          table_summary,t(filterbool(%!/FUN`FILE`HAS,%0,,,SUMMARY)),
+          table_locked,t(filterbool(%!/FUN`FILE`HAS,%0,,,LOCKED)),
+          table_updated,add(2,%q<table_value>,%q<table_summary>))[ldatatable(%{"rule":""%,"delim":"%*<^>"%,"nowrap":"%q<table_updated>"%,"priority":"1%*<^>[if(%q<table_value>,2%*<^>)][if(%q<table_summary>,4%*<^>)]5[if(%q<table_locked>,%*<^>3)]"%,"grow":"%*<^>[if(%q<table_value>,%*<^>)][if(%q<table_summary>,1)]"%},tone(strong,File)%*<^>[if(%q<table_value>,tone(strong,%q<file_value>)%*<^>)][if(%q<table_summary>,tone(strong,Summary)%*<^>)][tone(strong,Updated)][if(%q<table_locked>,%*<^>[tone(strong,Locked)])],iter(%0,u(%!/FUN`FILE`ROW,%i0),%b,%r),%r)]
+        flags: [funsyntax]
+      FUN`FILE`HAS:
+        value: |-
+          strlen(u(%!/FUN`FILE`LEAF,%0,%1))
+        flags: [funsyntax]
+      # %0 a file id: its row in the table.
+      FUN`FILE`ROW:
+        value: |-
+          cmdlink(setr(file_row_name,u(%!/FUN`FILE`NAME,%0)),u(%!/FUN`FILE`READCMD,%q<file_row_name>),Read it)%*<^>[if(%q<table_value>,u(%!/FUN`FILE`VALUE,%0)%*<^>)][if(%q<table_summary>,squish(edit(u(%!/FUN`FILE`LEAF,%0,SUMMARY),%r,%b))%*<^>)][u(%!/FUN`DISPLAY`[if(%q<table_summary>,DAY,WHEN)],u(%!/FUN`FILE`LEAF,%0,SET))][if(%q<table_locked>,%*<^>[if(strlen(u(%!/FUN`FILE`LEAF,%0,LOCKED)),locked,-)])]
+        flags: [funsyntax]
+      # %0 a file id: the number staff gave it, with its sign.
+      FUN`FILE`VALUE:
+        value: |-
+          if(strlen(setr(value_shown,u(%!/FUN`FILE`LEAF,%0,VALUE))),case(sign(%q<value_shown>),1,tone(success,+%q<value_shown>),-1,tone(error,%q<value_shown>),0))
         flags: [funsyntax]
       # %0 a file id: the file as a card.
       FUN`FILE`CARD:
         value: |-
-          uargs(%!/FUN`DISPLAY`CARD,copied,1,title,name(%q<file_target>) · [u(%!/FUN`FILE`NAME,%0)][if(%q<file_private>,%b· private)],body,u(%!/FUN`DISPLAY`TEXT,u(%!/FUN`FILE`LEAF,%0,TEXT)),footer,u(%!/FUN`FILE`FOOTER,%0))
+          uargs(%!/FUN`DISPLAY`CARD,copied,1,title,%q<file_holder> · [u(%!/FUN`FILE`NAME,%0)][if(strlen(setr(card_value,u(%!/FUN`FILE`VALUE,%0))),%b· %q<file_value> %q<card_value>)][if(%q<file_private>,%b· private)],body,if(strlen(setr(card_summary,u(%!/FUN`FILE`LEAF,%0,SUMMARY))),u(%!/FUN`DISPLAY`TEXT,%q<card_summary>)%r[rule()]%r)[u(%!/FUN`DISPLAY`TEXT,u(%!/FUN`FILE`LEAF,%0,TEXT))],footer,u(%!/FUN`FILE`FOOTER,%0))
         flags: [funsyntax]
       FUN`FILE`FOOTER:
         value: |-
@@ -452,28 +748,32 @@ objects:
           if(strlen(setr(file_id,u(%!/FUN`FILE`FIND,%0))),u(%!/FUN`FILE`CARD,%q<file_id>),notice(INFO,There is no %q<file_noun> called '%0'. [u(%!/FUN`FILE`LISTCMD)] lists them.,warn))
         flags: [funsyntax]
       # %0 a typed name: the command that sets the file again, for copying. Name and text are decompose()d, so
-      # typing the command back (where it is evaluated) stores the same text.
+      # typing the command back (where it is evaluated) stores the same text. A second line sets its summary, when
+      # it has one.
       FUN`FILE`RAW:
         value: |-
-          if(strlen(setr(file_id,u(%!/FUN`FILE`FIND,%0))),+%q<cmd_word> [if(not(%q<file_own>),name(%q<file_target>)/)][decompose(u(%!/FUN`FILE`NAME,%q<file_id>))]=[decompose(u(%!/FUN`FILE`LEAF,%q<file_id>,TEXT))],notice(INFO,There is no %q<file_noun> called '%0'. [u(%!/FUN`FILE`LISTCMD)] lists them.,warn))
+          if(strlen(setr(file_id,u(%!/FUN`FILE`FIND,%0))),+%q<cmd_word> [if(not(%q<file_own>),%q<file_holder>/)][decompose(u(%!/FUN`FILE`NAME,%q<file_id>))]=[decompose(u(%!/FUN`FILE`LEAF,%q<file_id>,TEXT))][if(strlen(u(%!/FUN`FILE`LEAF,%q<file_id>,SUMMARY)),%r+%q<cmd_word>/summary [if(not(%q<file_own>),%q<file_holder>/)][decompose(u(%!/FUN`FILE`NAME,%q<file_id>))]=[decompose(u(%!/FUN`FILE`LEAF,%q<file_id>,SUMMARY))])],notice(INFO,There is no %q<file_noun> called '%0'. [u(%!/FUN`FILE`LISTCMD)] lists them.,warn))
         flags: [funsyntax]
 
       # ---- +info and +pinfo: the routines ------------------------------------------
-      # Sets file_target (a player), file_typed (the file or |-list as typed), file_own and file_whose from
+      # Finds what holds the files (FUN`HOLDER`USE) and sets file_typed (the file or |-list as typed) from
       # %q<cmd_left_side>, which is <file> or <player>/<file>.
       INC`FILE`WHO:
         value: |-
-          think setqm(file_target,if(%q<cmd_has_slash>,u(%!/FUN`FIND`PLAYER,%q<cmd_before_slash>),%q<viewer_objid>),
-          file_typed,if(%q<cmd_has_slash>,%q<cmd_after_slash>,%q<cmd_left_side>)); @assert strlen(%q<file_target>)=@pemit %#=notice(INFO,There is no player called '%q<cmd_before_slash>'.,warn); think setqm(file_own,not(comp(%q<file_target>,%q<viewer_objid>)),
-          file_whose,if(%q<file_own>,your,name(%q<file_target>)'s))
+          think setq(file_typed,if(%q<cmd_has_slash>,%q<cmd_after_slash>,%q<cmd_left_side>)); @include/args %!/INC`FILE`HOLDER=named,if(%q<cmd_has_slash>,%q<cmd_before_slash>)
+        flags: [cmdsyntax]
+      # %<named> who or what the reader named, or nothing for their own.
+      INC`FILE`HOLDER:
+        value: |-
+          think u(%!/FUN`HOLDER`USE,%<named>); @assert strlen(%q<file_target>)=@pemit %#=notice(INFO,u(%!/FUN`HOLDER`MISSING,%<named>),warn)
         flags: [cmdsyntax]
       INC`FILE`MAYCHANGE:
         value: |-
-          @assert cor(%q<file_own>,%q<viewer_is_staff>)=@pemit %#=notice(INFO,Only staff change someone else's files.,error)
+          @assert cor(%q<file_may>,%q<viewer_is_staff>)=@pemit %#=notice(INFO,if(strlen(%q<file_on>),You may not change the files of %q<file_holder>.,Only staff change someone else's files.),error)
         flags: [cmdsyntax]
       INC`FILE`MAYREAD:
         value: |-
-          @assert u(%!/FUN`FILE`CANREAD)=@pemit %#=notice(INFO,Only [name(%q<file_target>)] and staff read [name(%q<file_target>)]'s private files.,error)
+          @assert u(%!/FUN`FILE`CANREAD)=@pemit %#=notice(INFO,if(strlen(%q<file_on>),You may not read the files of %q<file_holder>.,Only %q<file_holder> and staff read %q<file_holder>'s private files.),error)
         flags: [cmdsyntax]
       # An existing file named %q<file_typed>: sets file_id and file_name.
       INC`FILE`NEED:
@@ -487,7 +787,7 @@ objects:
         flags: [cmdsyntax]
       INC`FILE`APPROVAL:
         value: |-
-          @assert cor(%q<viewer_is_staff>,not(u(%!/FUN`FILE`APPROVED)))=@pemit %#=notice(INFO,Staff keep [if(%q<file_own>,your files now you are,name(%q<file_target>)'s files now they are)] approved.,error)
+          @assert cor(%q<viewer_is_staff>,not(u(%!/FUN`FILE`APPROVED)))=@pemit %#=notice(INFO,Staff keep [if(%q<file_own>,your [u(%!/FUN`FILE`THESE)] now you are,%q<file_holder>'s [u(%!/FUN`FILE`THESE)] now they are)] approved.,error)
         flags: [cmdsyntax]
       # The file %q<file_id> names, or a new one called %q<file_typed>: sets file_name.
       INC`FILE`OLD:
@@ -498,11 +798,10 @@ objects:
         value: |-
           @assert not(strlen(setr(file_problem,u(%!/FUN`NAME`PROBLEM,%q<file_typed>,file,name))))=@pemit %#=notice(INFO,%q<file_problem>,warn); @include %!/INC`FILE`APPROVAL; think setq(file_name,%q<file_typed>)
         flags: [cmdsyntax]
-      # +info, +info <player>: a list. Run by FILE`READ too, with file_target and file_own set.
+      # +info, +info <player>: a list. Run by FILE`READ too.
       INC`FILE`LIST:
         value: |-
-          think setqm(file_target,%q<viewer_objid>,
-          file_own,1); @include %!/INC`FILE`SHOWLIST
+          @include/args %!/INC`FILE`HOLDER=named,; @include %!/INC`FILE`SHOWLIST
         flags: [cmdsyntax]
       INC`FILE`OTHERS:
         value: |-
@@ -515,8 +814,7 @@ objects:
       # +info <player>, +info <file>[|<file>...], +info <player>/<file>[|<file>...]. A name alone is a player first.
       INC`FILE`READ:
         value: |-
-          @break cand(not(%q<cmd_has_slash>),strlen(setr(file_listed,u(%!/FUN`FIND`PLAYER,%q<cmd_argument>))))={think setqm(file_target,%q<file_listed>,
-          file_own,not(comp(%q<file_listed>,%q<viewer_objid>))); @include %!/INC`FILE`OTHERS}; @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYREAD; @pemit %#=iter(%q<file_typed>,u(%!/FUN`FILE`SHOWNAMED,trim(%i0)),|,%r)
+          think if(not(%q<cmd_has_slash>),u(%!/FUN`HOLDER`USE,%q<cmd_argument>)); @break strlen(%q<file_target>)={@include %!/INC`FILE`OTHERS}; @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYREAD; @pemit %#=iter(%q<file_typed>,u(%!/FUN`FILE`SHOWNAMED,trim(%i0)),|,%r)
         flags: [cmdsyntax]
       # +info/get [<player>/]<file>[|<file>...]
       INC`FILE`GET:
@@ -542,7 +840,7 @@ objects:
       # Tells a player when someone else %<did> one of their files.
       INC`FILE`TELL:
         value: |-
-          @if not(%q<file_own>)={@pemit %q<file_target>=notice(INFO,name(%#) %<did> your %q<file_noun> %q<file_name>.)}
+          @if cand(not(%q<file_own>),hastype(%q<file_target>,player))={@pemit %q<file_target>=notice(INFO,name(%#) %<did> your %q<file_noun> %q<file_name>.)}
         flags: [cmdsyntax]
       # +info/write [<player>/]<file>: the text, a line at a time.
       INC`FILE`WRITE:
@@ -562,6 +860,69 @@ objects:
       INC`FILE`DELETE`ONE:
         value: |-
           @include %!/INC`FILE`NEED; @include %!/INC`FILE`UNLOCKED; @wipe %q<file_target>/%q<file_root>`%q<file_id>; @pemit %#=notice(INFO,capstr(%q<file_whose>) %q<file_noun> %q<file_name> is deleted.,ok); @include/args %!/INC`FILE`TELL=did,deleted
+        flags: [cmdsyntax]
+      # +info/summary [<player>/]<file>=<text>; nothing after the = takes it away.
+      INC`FILE`SUMMARY:
+        value: |-
+          @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/summary <file>=<text>,warn); @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @include %!/INC`FILE`NEED; @include %!/INC`FILE`UNLOCKED; @assert lte(strlen(%q<cmd_right_side>),get(%!/DATA`CONFIG`SUMMARY-LENGTH))=@pemit %#=notice(INFO,Keep the summary to [get(%!/DATA`CONFIG`SUMMARY-LENGTH)] characters.,warn); &%q<file_root>`%q<file_id>`SUMMARY %q<file_target>=%q<cmd_right_side>; @pemit %#=notice(INFO,The summary of %q<file_whose> %q<file_noun> %q<file_name> is [if(strlen(%q<cmd_right_side>),saved,gone)].,ok); @include/args %!/INC`FILE`TELL=did,if(strlen(%q<cmd_right_side>),set,took away) the summary of
+        flags: [cmdsyntax]
+      # +info/order [<player>/]<file>=<number>; nothing after the = takes its place away. The order changes nothing a
+      # file says, so neither a lock nor approval stops it.
+      INC`FILE`ORDER:
+        value: |-
+          @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/order <file>=<number>,warn); @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @include %!/INC`FILE`NEED; @assert cor(not(strlen(%q<cmd_right_side>)),regmatch(%q<cmd_right_side>,^%[0-9%]%{1%,4%}$))=@pemit %#=notice(INFO,A place in the list is a number from 0 to 9999.,warn); think setqm(order_number,if(strlen(%q<cmd_right_side>),add(0,%q<cmd_right_side>)),
+          order_holder,if(strlen(%q<order_number>),u(%!/FUN`FILE`AT,%q<order_number>))); @assert cor(not(strlen(%q<order_holder>)),eq(%q<order_holder>,%q<file_id>))=@pemit %#=notice(INFO,[u(%!/FUN`FILE`NAME,%q<order_holder>)] has place %q<order_number> already.,warn); &%q<file_root>`%q<file_id>`ORDER %q<file_target>=%q<order_number>; @pemit %#=notice(INFO,capstr(%q<file_whose>) %q<file_noun> %q<file_name> [if(strlen(%q<order_number>),has place %q<order_number> in the list,is listed by its name)] now.,ok)
+        flags: [cmdsyntax]
+      # +info/reorder [<player>/]<file>|<file>...: these come first, in this order, and no other file has a place.
+      INC`FILE`REORDER:
+        value: |-
+          @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @assert strlen(%q<file_typed>)=@pemit %#=notice(INFO,+%q<cmd_word>/reorder <file>|<file>|<file>,warn); think setqm(order_missing,filterbool(%!/FUN`FILE`MISSING,%q<file_typed>,|,|),
+          order_ids,iter(%q<file_typed>,u(%!/FUN`FILE`FIND,trim(%i0)),|)); @assert not(strlen(%q<order_missing>))=@pemit %#=notice(INFO,There is no %q<file_noun> called '[trim(first(%q<order_missing>,|))]'%, so the order is as it was.,warn); @assert eq(words(%q<order_ids>),words(setunion(%q<order_ids>,)))=@pemit %#=notice(INFO,Name each file once.,warn); @dolist/inline u(%!/FUN`FILE`IDS)={&%q<file_root>`##`ORDER %q<file_target>=if(member(%q<order_ids>,##),member(%q<order_ids>,##))}; @pemit %#=notice(INFO,capstr(%q<file_whose>) [u(%!/FUN`FILE`THESE)] are listed in this order now: [itemize(iter(%q<order_ids>,u(%!/FUN`FILE`NAME,%i0),%b,|),|)].,ok)
+        flags: [cmdsyntax]
+      FUN`FILE`MISSING:
+        value: |-
+          not(strlen(u(%!/FUN`FILE`FIND,trim(%0))))
+        flags: [funsyntax]
+      # +info/value [<player>/]<file>[|<file>...]=<number>: staff, for a kind whose files have a number.
+      INC`FILE`VALUE:
+        value: |-
+          @assert strlen(%q<file_value>)=@pemit %#=notice(INFO,+%q<cmd_word> has no /value switch.[u(%!/FUN`HINT,SWITCHES,%q<cmd_topic>)],warn); @assert %q<viewer_is_staff>=@pemit %#=notice(INFO,Only staff set the [lcstr(%q<file_value>)] of a file.,error); @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/value <[firstof(%q<file_on>,player)]>/<file>=<number>,warn); @assert cor(not(strlen(%q<cmd_right_side>)),isint(%q<cmd_right_side>))=@pemit %#=notice(INFO,The [lcstr(%q<file_value>)] is a whole number.,warn); think setq(value_number,if(strlen(%q<cmd_right_side>),add(0,%q<cmd_right_side>))); @include %!/INC`FILE`WHO; @dolist/inline/nobreak/delimit | %q<file_typed>={think setq(file_typed,trim(##)); @include %!/INC`FILE`VALUE`ONE}
+        flags: [cmdsyntax]
+      INC`FILE`VALUE`ONE:
+        value: |-
+          @include %!/INC`FILE`NEED; &%q<file_root>`%q<file_id>`VALUE %q<file_target>=%q<value_number>; @pemit %#=notice(INFO,capstr(%q<file_whose>) %q<file_noun> %q<file_name> has [if(strlen(%q<value_number>),[lcstr(%q<file_value>)] [u(%!/FUN`FILE`VALUE,%q<file_id>)],no [lcstr(%q<file_value>)])] now.,ok); @include/args %!/INC`FILE`TELL=did,set the [lcstr(%q<file_value>)] of
+        flags: [cmdsyntax]
+      # Finds what holds the files, from the whole argument, and sets file_all to their ids.
+      INC`FILE`WHOSE:
+        value: |-
+          @include/args %!/INC`FILE`HOLDER=named,%q<cmd_argument>; think setq(file_all,u(%!/FUN`FILE`IDS))
+        flags: [cmdsyntax]
+      # +info/all [<player>]: every file, one card each.
+      INC`FILE`ALL:
+        value: |-
+          @include %!/INC`FILE`WHOSE; @include %!/INC`FILE`MAYREAD; @assert words(%q<file_all>)=@pemit %#=notice(INFO,capstr(%q<file_whose>) list of [u(%!/FUN`FILE`THESE)] is empty.); @dolist/inline %q<file_all>={@pemit %#=u(%!/FUN`FILE`CARD,##)}
+        flags: [cmdsyntax]
+      # +info/lockall <player>, +info/unlockall <player>: staff only.
+      INC`FILE`LOCKALL:
+        value: |-
+          @assert %q<viewer_is_staff>=@pemit %#=notice(INFO,Only staff lock files.,error); @assert strlen(%q<cmd_argument>)=@pemit %#=notice(INFO,Whose? +%q<cmd_word>/lockall <[firstof(%q<file_on>,player)]>,warn); @include %!/INC`FILE`WHOSE; think setq(file_all,filterbool(%!/FUN`FILE`OPEN,%q<file_all>)); @assert words(%q<file_all>)=@pemit %#=notice(INFO,capstr(%q<file_whose>) [u(%!/FUN`FILE`THESE)] are all locked already.,warn); @dolist/inline %q<file_all>={&%q<file_root>`##`LOCKED %q<file_target>=%q<viewer_objid>; &%q<file_root>`##`LOCKEDAT %q<file_target>=secs()}; @pemit %#=notice(INFO,[u(%!/FUN`FILE`COUNTED,%q<file_all>)] locked: only staff change [if(eq(words(%q<file_all>),1),it,them)] now.,ok); @include/args %!/INC`FILE`TELLALL=did,locked
+        flags: [cmdsyntax]
+      INC`FILE`UNLOCKALL:
+        value: |-
+          @assert %q<viewer_is_staff>=@pemit %#=notice(INFO,Only staff unlock files.,error); @assert strlen(%q<cmd_argument>)=@pemit %#=notice(INFO,Whose? +%q<cmd_word>/unlockall <[firstof(%q<file_on>,player)]>,warn); @include %!/INC`FILE`WHOSE; think setq(file_all,filterbool(%!/FUN`FILE`HAS,%q<file_all>,,,LOCKED)); @assert words(%q<file_all>)=@pemit %#=notice(INFO,None of %q<file_whose> [u(%!/FUN`FILE`THESE)] is locked.,warn); @dolist/inline %q<file_all>={&%q<file_root>`##`LOCKED %q<file_target>; &%q<file_root>`##`LOCKEDAT %q<file_target>}; @pemit %#=notice(INFO,[u(%!/FUN`FILE`COUNTED,%q<file_all>)] unlocked.,ok); @include/args %!/INC`FILE`TELLALL=did,unlocked
+        flags: [cmdsyntax]
+      FUN`FILE`OPEN:
+        value: |-
+          not(strlen(u(%!/FUN`FILE`LEAF,%0,LOCKED)))
+        flags: [funsyntax]
+      # %0 file ids: whose they are, how many, and is or are.
+      FUN`FILE`COUNTED:
+        value: |-
+          [words(%0)] of %q<file_whose> [u(%!/FUN`FILE`THESE)] [if(eq(words(%0),1),is,are)]
+        flags: [funsyntax]
+      INC`FILE`TELLALL:
+        value: |-
+          @if cand(not(%q<file_own>),hastype(%q<file_target>,player))={@pemit %q<file_target>=notice(INFO,name(%#) %<did> [words(%q<file_all>)] of your [u(%!/FUN`FILE`THESE)].)}
         flags: [cmdsyntax]
       # +info/lock <player>/<file>[|<file>...], +info/unlock: staff only.
       INC`FILE`LOCK:
@@ -781,6 +1142,7 @@ objects:
         - `+info <file>` reads one. The start of a name is enough when only one file starts with it.
         - `+info <player>` lists someone else's, and `+info <player>/<file>` reads one.
         - `+info <file>|<file>` reads several at once.
+        - `+info/all` reads all of yours, and `+info/all <player>` all of someone else's.
 
         A name alone is tried as a player first, so `+info Wren` lists Wren's files even if you have a file called Wren. `+info me/Wren` reads your own.
 
@@ -796,11 +1158,19 @@ objects:
 
         Text is shown as Markdown: `*emphasis*`, a dash at the start of a line for a list, and an empty line between paragraphs. A backslashed `\\\[OOC: ...\\\]` shows as `\[OOC: ...\]`.
 
+        ## Summaries and order
+
+        - `+info/summary <file>=<text>` says in a line or two what a file is about. The list shows it, and so does the file, above its text. `+info/summary <file>=` takes it away. `/get` gives back the summary as well as the text.
+        - `+info/order <file>=<number>` gives a file a place in the list. Files with a place come first, in that order, and the rest follow by name. `+info/order <file>=` takes the place away.
+        - `+info/reorder <file>|<file>|<file>` puts those files first, in the order you name them, and takes every other file's place away.
+
+        `+info 2` reads the file whose place is 2, unless a file's name starts with 2.
+
         ## Long lists
 
         A list longer than your screen comes in pages, the page asked for as the last switch: `+info/2` is the second page of your files, `+info/2 Wren` the second of Wren's. The last line of a page names the command for the next.
 
-        Output: a table of files with when each was last saved and whether staff locked it, or a file as a box with its name, its text, and who saved it when.
+        Output: a table of files with the summary of each, when it was last saved and whether staff locked it, or a file as a box with its name, its summary, its text, and who saved it when.
       LOCK`INFO`STAFF: |-
         perm^softcode.info.staff
       HELP`INFO`STAFF: |-
@@ -811,7 +1181,10 @@ objects:
         - `+info/lock <player>/<file>` locks a file so only staff change it, and `+info/unlock <player>/<file>` frees it. Both take `<file>|<file>`.
         - `+info/lset <player>/<file>=<text>` saves a file and locks it in one step.
 
-        A locked file shows `locked` in the list. When the `approval-lock` setting is on, an approved character's `+info` and `+pinfo` files are all left to staff.
+        - `+info/lockall <player>` locks all of a player's files, and `+info/unlockall <player>` frees them.
+        - `/value <player>/<file>=<number>` sets the number of a file, for a kind of file that has one, such as the rank of a spell. `<file>|<file>` sets several, and nothing after the `=` takes the number away.
+
+        A locked file shows `locked` in the list. When the `approval-lock` setting is on, an approved character's `+info` and `+pinfo` files are all left to staff. The player still chooses their order. A kind of file staff or another package added may say otherwise for itself.
 
         The same permission reads every journal entry: `+journal <player>` lists all of a player's entries, shared or not.
 
@@ -823,8 +1196,30 @@ objects:
 
         - `name-length`: the longest name of a file, or title of an entry, in characters, 1 to 60. 30 by default.
         - `length`: the longest text of a file or entry, in characters. 8000 by default. The game's own limit on an attribute's length caps it too, and a text over that limit is refused rather than cut.
+        - `summary-length`: the longest summary of a file, in characters, 1 to 4000. 500 by default.
         - `approval-lock`: `1` leaves an approved character's `+info` and `+pinfo` files to staff. `0` by default.
         - `markdown`: `1` shows the text of files and entries as Markdown, `0` as typed. `1` by default.
+        - `kinds`: more kinds of file, each with a command of its own. See below.
+
+        ## Kinds of file
+
+        `+config/add info/kinds/<word>=<title>` adds a kind of file with the command `+<word>`, which takes every switch `+info` does. `+config info/kinds/<word>/<field>=<value>` sets how it works:
+
+        - `noun`: what messages call one of the files.
+        - `aliases`: more command words for the same files.
+        - `private`: `1` when only the character and staff read them.
+        - `approval`: `lock` leaves the files to staff once the character is approved, `open` leaves them to the player, and `setting`, the default, does what `approval-lock` says.
+        - `value`: what a number staff give each file is called, such as `Rank`. `+<word>/value` sets it. Empty, the files have none.
+        - `order`: the place of this kind among the kinds.
+
+        ```
+        > +config/add info/kinds/spell=Spells
+        > +config info/kinds/spell/noun=spell
+        > +spell Spark=Lights a candle.
+        [INFO] Done: Your spell Spark is saved.
+        ```
+
+        `+config/remove info/kinds/<word>` takes the command away and leaves the files on the characters.
       HELP`INFO`WRITE: |-
         `+info/write <file>`, `+pinfo/write <file>` and `+journal/write <title>` take the text a line at a time, for something too long to type on one line.
 
@@ -845,7 +1240,7 @@ objects:
         [INFO] Done: Journal entry 3, The night market, is written. ...
         ```
       HELP`PINFO: |-
-        `+pinfo` keeps private files, which only the character and staff read. It takes every switch `+info` does: `+pinfo`, `+pinfo <file>`, `+pinfo <file>=<text>`, `+pinfo/write`, `/get`, `/rename` and `/delete`. See `+help info`.
+        `+pinfo` keeps private files, which only the character and staff read. It takes every switch `+info` does: `+pinfo`, `+pinfo <file>`, `+pinfo <file>=<text>`, `+pinfo/write`, `/get`, `/summary`, `/order`, `/reorder`, `/all`, `/rename` and `/delete`. See `+help info`.
       HELP`JOURNAL: |-
         `+journal` is a character's own journal. Only you and staff read an entry until you share it.
 
