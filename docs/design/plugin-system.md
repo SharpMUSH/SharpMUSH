@@ -646,7 +646,7 @@ every button and drag runs `+tabletop`, the softcode command of the `tabletop` p
 ## A plugin's slots that softcode fills (`ISoftcodeSlots`)
 
 A plugin asks softcode through `ISoftcodeSlots`, and never reads another package's attributes itself. The slot is declared by
-the plugin's own package with `accepts: attribute` (format 1.35), or by a softcode package that goes with a plugin the server
+the plugin's own package with `accepts: attribute` (format 1.36), or by a softcode package that goes with a plugin the server
 ships, as the bundled `tabletop` package does.
 
 - `RunAsync` evaluates what fills a slot, one package after the other in the administrator's order, and gives each answer. A

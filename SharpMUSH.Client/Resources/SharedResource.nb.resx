@@ -13050,4 +13050,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Sentrer på figuren din</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Viser bare</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>Fjern {0}: {1}</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Vis etter</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Sorter</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Flest figurer</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Nyeste</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Pålogget først</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Spillets rekkefølge</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} av {count, plural, one {# figur} other {# figurer}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>Medlemslisten er privat.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privat</value>
+  </data>
 </root>

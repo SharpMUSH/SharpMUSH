@@ -28,7 +28,14 @@ Two version numbers matter:
 - C# plugins: a plugin can draw over the World map, flat and in 3D, hear live messages there and ask its own addresses, through the slot
   `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
 - Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package
-  format 1.35.
+  format 1.36.
+- `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
+  and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
+  group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
+  with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures. Each
+  group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
+  bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
+  group's name.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
   `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
   approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
@@ -39,11 +46,42 @@ Two version numbers matter:
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
   views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
+- The portal's Characters page can show characters by theme or another census dimension staff choose. Each value is a card
+  that opens its characters. Values of different dimensions can be combined, such as a theme and where the characters
+  live, and the page's address can be shared. Install the `census-profile`
+  package and turn on a dimension's `page` setting, such as `+config census/dimensions/theme/page=yes`. No dimension is
+  on until staff turn it on. A visitor sees only the dimensions and values `+census` shows everyone.
+- The portal's Characters page can show characters by group: a card for each group, with its logo and description, opens
+  its members by rank. Install the `groups-profile` package and set `+config groups/page=yes`. It is off until then.
+  Hidden groups and private member lists stay hidden from those who can't see them with `+group`.
+- Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`
+  1.5.0, which its README describes.
+- The Characters page sorts by name, newest or who is online when a package has added a way to arrange it.
+- Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts and
+  wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
+  `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
+- `@attribute/objids <attribute>` makes an attribute store object IDs only. Dbrefs are stored as objids, any other word is refused,
+  and an object that is destroyed is removed from every list that holds it, so reading the list only gives objects that
+  exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
+  becomes 6: an older server cannot open a world that this one has opened.
 
 ### Changed
 
 - World map: in 3D and 2.5D the walls of a map drawn with tile pictures are masonry in the colours of its tile set.
 - World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
+- `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
+  the same attributes share one record of it, so each is checked once per command or web request, and again after anything
+  is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
+  as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
+- One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
+  already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
+- The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
+  heading of their own.
+- A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
+  for its boards that set none. `+bbcategory/info` shows them. In the portal, board admins set them
+  on the Category locks page.
+- `+bbread` starts a table for each category of boards, with the category's name at its head.
 - The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
 - Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
   checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
@@ -61,9 +99,21 @@ Two version numbers matter:
 - The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says, and every
   CPU core. Docker used to stop it at 768 MB, however much the machine had free. The one-click installer sets the limit to half
   of the machine's memory. The limits of NATS and Caddy are 512 MB each.
+- Maps with tile pictures take less graphics memory: in a test, a map of 12,000 places took 36 MB instead of 100 as a flat map,
+  and 71 MB instead of 146 in 3D. A tile set of smooth, full-colour pictures saves about a quarter. Zoomed in, a map also appears
+  sooner on a slow connection, because less of the land out of view is loaded.
+- The bulletin boards, jobs, descriptions, relationships and notifications packages keep the fixed JSON of their portal
+  pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
 
 ### Fixed
 
+- `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
+- Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
+  What's new pages could run into the limit on function calls.
+- Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
+- In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
+  lost when the error line went away and the button moved.
+- On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
 - The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
   map. It used to stop on the way there when the map's pictures arrived.
 - When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
@@ -81,6 +131,7 @@ Two version numbers matter:
   code keeps the imported rules.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
+- `valid(channel,<name>)` answers 1 or 0 instead of an internal error when no channel to rename is given.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 - A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.

@@ -42,6 +42,12 @@ public class SharpAttributeEntry
 
 	/// <summary>The write key every copy of this attribute carries (<c>@attribute/lock/write</c>), or null.</summary>
 	public string? WriteLock { get; set; }
+
+	/// <summary>
+	/// Whether the attribute stores object IDs only (<c>@attribute/objids</c>): every copy holds the objids of objects that
+	/// exist, and destroying an object takes its objid out of them (<see cref="IObjidListStore"/>).
+	/// </summary>
+	public bool ObjidList { get; set; }
 }
 
 /// <summary>An attribute entry's index, as the entry stores it.</summary>

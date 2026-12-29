@@ -37,7 +37,7 @@ public enum PackageSlotForm
 /// the package id, a dot, and <see cref="Name"/>, such as <c>scene/card</c>. A softcode package's slot accepts
 /// <see cref="PackageSlotForm.Attribute"/> and names where the package manager keeps the ordered contributions; a
 /// plugin's accepts <see cref="PackageSlotForm.Type"/> and names the interface a contribution implements, or, since format
-/// 1.35, <see cref="PackageSlotForm.Attribute"/>, whose contributions the server keeps in order (<see cref="PackageSlotNames.ListAttribute"/>).
+/// 1.36, <see cref="PackageSlotForm.Attribute"/>, whose contributions the server keeps in order (<see cref="PackageSlotNames.ListAttribute"/>).
 /// </summary>
 /// <param name="Name">The slot's name within its package, lower case, such as <c>card</c>.</param>
 /// <param name="Kind">What happens when several packages contribute.</param>

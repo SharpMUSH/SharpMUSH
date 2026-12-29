@@ -21,13 +21,13 @@ Gives an object its own function invocation limit in place of the game's `functi
 The limit follows whose code is running, but the count is shared by the whole command, so every object in a heavy call chain needs the limit, or one raised owner.
 
 ```sharp
-> @livewire/funceval #21=100000
-@livewire: Target PF2e Core(#21) FuncEval changed [0 -> 100000]
+> @livewire/funceval #21=200000
+@livewire: Target PF2e Core(#21) FuncEval changed [0 -> 200000]
 > @livewire/funcover #21=1
 @livewire: Target PF2e Core(#21) FuncOverride changed [0 -> 1]
 ```
 
-Output: code on `#21` may now make 100000 function calls in one command. `@livewire/list #21` shows both values.
+Output: code on `#21` may now make 200000 function calls in one command. `@livewire/list #21` shows both values.
 
 A package sets the same limit with `function_invocation_limit:` in its `package.yaml`, on an object it creates or one it attaches to. RhostMUSH's `/queuemax` switch is not supported.
 

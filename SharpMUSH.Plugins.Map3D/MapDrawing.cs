@@ -236,7 +236,7 @@ public static class MapDrawing
 	}
 
 	/// <summary>The most tile pictures of the level on show, and of all the others together: what a phone's graphics memory holds.</summary>
-	public const int MostPictures = 48, MostOthers = 48;
+	public const int MostPictures = 192, MostOthers = 192;
 
 	/// <summary>
 	/// The size to ask a level's tile pictures for, in pixels of a place: <paramref name="wanted"/>, halved until a window

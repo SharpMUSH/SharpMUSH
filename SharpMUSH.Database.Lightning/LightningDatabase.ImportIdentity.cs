@@ -105,6 +105,8 @@ public partial class LightningDatabase
 		// define waits for the definition.
 		TransferAccountIdSets(source.Range(Tables.IdSet, negative).Where(row => HolderRow(row.Key)), target);
 
+		ConvertTransferredLists(target, [.. source.Range(Tables.AttrVal, negative).Select(row => row.Key).Where(HolderRow)]);
+
 		TransferAccountBuckets(source, target);
 	}
 

@@ -509,7 +509,7 @@ other libraries keeps the component in an assembly of its own, as `SharpMUSH.Plu
 ### Rules that softcode brings
 
 A plugin can let packages, and the game's own objects, decide things. Declare a slot in the plugin's `package.yaml` with
-`accepts: attribute` (package format 1.35):
+`accepts: attribute` (package format 1.36):
 
 ```yaml
 slots:

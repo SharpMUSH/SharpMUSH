@@ -13050,4 +13050,43 @@
   <data name="WidMapCentre" xml:space="preserve">
     <value>Centreren op je personage</value>
   </data>
+  <data name="NavCharChosen" xml:space="preserve">
+    <value>Alleen getoond</value>
+  </data>
+  <data name="NavCharStopShowing" xml:space="preserve">
+    <value>{0}: {1} verwijderen</value>
+  </data>
+  <data name="NavCharShowBy" xml:space="preserve">
+    <value>Tonen op</value>
+  </data>
+  <data name="NavCharShowByName" xml:space="preserve">
+    <value>Naam</value>
+  </data>
+  <data name="NavCharSort" xml:space="preserve">
+    <value>Sorteren</value>
+  </data>
+  <data name="NavCharSortName" xml:space="preserve">
+    <value>Naam</value>
+  </data>
+  <data name="NavCharSortSize" xml:space="preserve">
+    <value>Meeste personages</value>
+  </data>
+  <data name="NavCharSortNewest" xml:space="preserve">
+    <value>Nieuwste</value>
+  </data>
+  <data name="NavCharSortOnline" xml:space="preserve">
+    <value>Online eerst</value>
+  </data>
+  <data name="NavCharSortListed" xml:space="preserve">
+    <value>Volgorde van het spel</value>
+  </data>
+  <data name="NavCharShownOfAll" xml:space="preserve">
+    <value>{shown} van {count, plural, one {# personage} other {# personages}}</value>
+  </data>
+  <data name="NavCharMembersPrivate" xml:space="preserve">
+    <value>De ledenlijst is privé.</value>
+  </data>
+  <data name="NavCharPrivate" xml:space="preserve">
+    <value>Privé</value>
+  </data>
 </root>

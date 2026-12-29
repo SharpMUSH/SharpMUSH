@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Library.Behaviors;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
@@ -59,6 +60,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 	private IMessageBus MessageBus { get; }
 	private IActivityReportService ActivityReports { get; }
 	private IMemoStore MemoStore { get; }
+	private ObjectVersions ObjectVersions { get; }
 	private Implementation.Services.IOutOfBandDelivery OutOfBand { get; }
 
 	private readonly FunctionLibraryService _functionLibrary = [];
@@ -102,6 +104,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 		IAccountService accountService,
 		IActivityReportService activityReports,
 		IMemoStore memoStore,
+		ObjectVersions objectVersions,
 		Implementation.Services.IOutOfBandDelivery outOfBand)
 	{
 		Logger = logger;
@@ -138,6 +141,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 		AccountService = accountService;
 		ActivityReports = activityReports;
 		MemoStore = memoStore;
+		ObjectVersions = objectVersions;
 		OutOfBand = outOfBand;
 
 		Builtins = Generated.FunctionLibrary.Create(this).ToDictionary(pair => pair.Key, pair =>

@@ -11,7 +11,7 @@ public partial class PackageManifestService
 	public static PackageFormatVersion SlotsFormat { get; } = new(1, 28);
 
 	/// <summary>The first format in which a plugin's slot may accept attributes.</summary>
-	public static PackageFormatVersion PluginAttributeSlotsFormat { get; } = new(1, 35);
+	public static PackageFormatVersion PluginAttributeSlotsFormat { get; } = new(1, 36);
 
 	private const int MaxSlotNameLength = 64;
 
@@ -37,7 +37,7 @@ public partial class PackageManifestService
 	/// The slots a package declares: each with its <c>name</c>, <c>kind</c>, the version it arrived in (<c>since</c>), a
 	/// <c>description</c>, and for a list slot an optional <c>limit</c>. A softcode package's slot accepts attributes and
 	/// names the <c>object</c> and <c>attribute</c> the package manager writes its contributions into. A plugin's accepts
-	/// types and names the <c>interface</c> they implement, or says <c>accepts: attribute</c> (format 1.35) and the server
+	/// types and names the <c>interface</c> they implement, or says <c>accepts: attribute</c> (format 1.36) and the server
 	/// keeps the contributions.
 	/// </summary>
 	private static IReadOnlyList<PackageSlotSpec> ReadSlots(Dictionary<string, object?> doc, PackageKind kind,

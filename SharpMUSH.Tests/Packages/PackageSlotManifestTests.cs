@@ -247,13 +247,13 @@ public class PackageSlotManifestTests
 		await Assert.That(PluginRefusedPaths($"slots:\n  - {entry}")).Contains(path);
 	}
 
-	private PackageManifestResult<ParsedPackageManifest> PluginOf135(string slot) =>
-		Parse($"slots:\n  - {slot}", format: "1.35", package: "scene", kind: PluginKind, objects: "");
+	private PackageManifestResult<ParsedPackageManifest> PluginOf136(string slot) =>
+		Parse($"slots:\n  - {slot}", format: "1.36", package: "scene", kind: PluginKind, objects: "");
 
 	[Test]
 	public async Task APluginsSlotMayAcceptAttributes_WhichTheServerKeeps()
 	{
-		var manifest = PluginOf135("name: check\n    kind: list\n    accepts: attribute\n    since: 1.0.0\n    description: x")
+		var manifest = PluginOf136("name: check\n    kind: list\n    accepts: attribute\n    since: 1.0.0\n    description: x")
 			.Expect<ParsedPackageManifest>().Manifest;
 
 		var slot = manifest.DeclaredSlots.Single();
@@ -268,7 +268,7 @@ public class PackageSlotManifestTests
 	[Arguments("attribute: SLOT`X")]
 	[Arguments("interface: A.IB")]
 	public async Task APluginsSlotForAttributesNamesNoPlaceOrInterface(string extra) =>
-		await Assert.That(PluginOf135($"name: check\n    kind: list\n    accepts: attribute\n    since: 1.0.0\n    description: x\n    {extra}")
+		await Assert.That(PluginOf136($"name: check\n    kind: list\n    accepts: attribute\n    since: 1.0.0\n    description: x\n    {extra}")
 			.Expect<PackageManifestFailure>().Issues.Select(issue => issue.Path)).Contains($"slots[0].{extra.Split(':')[0]}");
 
 	[Test]

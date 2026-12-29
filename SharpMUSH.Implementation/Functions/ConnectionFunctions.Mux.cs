@@ -29,7 +29,7 @@ public partial class Functions
 		=> ConnectionStatisticAsync(parser, (record, open) => Math.Max(record.LongestSeconds, open.Longest));
 
 	/// <summary><c>connlast(&lt;player&gt;)</c>: how many seconds the last session to end lasted.</summary>
-	[SharpFunction(Name = "connlast", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
+	[SharpFunction(Name = "connlast", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi,
 		ParameterNames = ["player"])]
 	public ValueTask<CallState> ConnLast(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> ConnectionStatisticAsync(parser, (record, _) => record.LastSeconds);
@@ -41,7 +41,7 @@ public partial class Functions
 		=> ConnectionStatisticAsync(parser, (record, open) => record.Sessions + open.Count);
 
 	/// <summary><c>connleft(&lt;player&gt;)</c>: when the player's last session ended, in seconds since the epoch; 0 for never.</summary>
-	[SharpFunction(Name = "connleft", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
+	[SharpFunction(Name = "connleft", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi,
 		ParameterNames = ["player"])]
 	public ValueTask<CallState> ConnLeft(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> ConnectionStatisticAsync(parser, (record, _) => record.LastLogout);

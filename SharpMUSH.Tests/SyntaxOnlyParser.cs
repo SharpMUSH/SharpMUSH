@@ -57,7 +57,9 @@ public static class SyntaxOnlyParser
 		var arguments = constructor.GetParameters()
 			.Select(parameter => parameter.ParameterType == typeof(IOptionsWrapper<SharpMUSHOptions>)
 				? options
-				: Substitute.For([parameter.ParameterType], []))
+				: parameter.ParameterType.IsSealed
+					? Activator.CreateInstance(parameter.ParameterType)!
+					: Substitute.For([parameter.ParameterType], []))
 			.ToArray();
 
 		return ((BuiltInFunctionProvider)constructor.Invoke(arguments)).Get();

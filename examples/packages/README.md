@@ -47,7 +47,7 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`info/`](info/) | Files and notes: `+info` and `+pinfo` keep public and private files on the character under trees flagged `wizard` and `no_command` on first write, and `+journal` shares entries one by one; staff (`+config info/kinds`) or a package (the `info/kinds` slot) add more kinds of file, such as `+spell`, held by a character or by another object; long texts are written a line at a time through `@input`, lists come in pages, and settings register with `+config` |
 | [`health/`](health/) | Staff numbers counted from poses and scenes, drawn from `activity()`: `+health` sums up a window against the one before, `/drifting` lists regulars who slowed down, `/cohorts` how each approval month stayed, `/rooms` busy and dead rooms, `/when` a weekday-by-hour map. Settings through `+config health` |
 | [`health-jobs/`](health-jobs/) | Joins health and jobs: a Staff load section in `+health` and `+health/staff`, open jobs and the oldest waiting on staff per staffer, attached as a summary filter and an `` INC`VIEW`STAFF `` view (requires health and jobs) |
-| [`census/`](census/) | `+census`: counts and lists the characters by dimensions from a `+config` table (an attribute such as ``APP`THEME``, a role, how long since last on or since made, how many characters share the account), with filters and breakdowns joined by `/`, worked out in parts like `+who` so a big game stays under the invocation limit; a package adds a kind of dimension with ``KIND`<NAME>``. [`census-finger`](census-finger/) counts by `+finger` fields (requires census and finger) |
+| [`census/`](census/) | `+census`: counts and lists the characters by dimensions from a `+config` table (an attribute such as ``APP`THEME``, a role, how long since last on or since made, how many characters share the account), with filters and breakdowns joined by `/`, worked out in parts like `+who` so a big game stays under the invocation limit; a package adds a kind of dimension with ``KIND`<NAME>``. [`census-finger`](census-finger/) counts by `+finger` fields (requires census and finger); [`census-profile`](census-profile/) shows the portal's Characters page by the dimensions staff choose (requires census and profile-handler) |
 | [`multidescer/`](multidescer/) + [`multidescer-app/`](multidescer-app/) | `+desc`, `+wear` and `+remove`: whole descriptions and pieces kept on the character under a `wizard`-flagged ``MULTIDESC`` tree, pieces put together into `DESCRIBE` in the order of the player's slots (each with its paragraph, the slots it covers and how many may be worn), which start as a `+config` table and which each player can change, `<slot>` markers in a whole description, outfits as saved sets of pieces, typed text stored as `decompose()` so `look` shows it as typed, and `+shortdesc`, and a portal page at `/apps/descs` that runs the same routines as the commands |
 | [`achievements/`](achievements/) | `+achievements`: plaques staff award, kept on a store of its own keyed by a number that never changes and by objid, so renames change nothing else; each drawn with `box()` in the colour, border and theme staff set. A character features a few with `/feature`, read back filtered to what they hold, which [`achievements-finger`](achievements-finger/) shows on `+oocfinger`; [`achievements-app`](achievements-app/) is the staff page and [`achievements-profile`](achievements-profile/) the profile widget |
 | [`staff/`](staff/) | `+staff`: every character holding a staff role, found with a role lock search rather than a list kept by hand, and the duties each holds from a `+config` table whose entries name their holder by objid; `+staff/on` and `/off` say who is on duty, and packages that fill the slot `staff/status` change that column. [`staff-status`](staff-status/) adds each staff member's `+status` there (requires staff and status) |
@@ -61,6 +61,9 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`discord/`](discord/) | The game's side of the Discord plugin: declares the `discord.admin` permission and the Discord Admin role that allows it, and defines the `discord` feed kind, so every line sent on `discord/<channel id>` is posted in that linked Discord channel |
 | [`discord-scenes/`](discord-scenes/) | Scheduled scenes in the Discord server's Events tab: through the Scene plugin's ``SCENE`STATUS`` and ``SCENE`CHANGE`` events, a scene with a time still to come is published with `@discord/event`, moved when it is rescheduled, shown as happening when it starts and ended when it finishes or is cancelled. Settings through `+config discord-scenes` (requires discord, scene and both plugins) |
 | [`notifications/`](notifications/) + [`notifications-app/`](notifications-app/) | The rules behind push notifications: subscriptions to the ``PAGE`MESSAGE`` and ``MAIL`RECEIVED`` events on the event handler call `@push` when the player wants that kind, the same settings are a `+notify` command and a portal form, and other packages add a kind and send it with ``@trigger/args`` on ``API`SEND`` |
+| [`groups/`](groups/) | Guilds, factions, crews and clubs: `+group` keeps members, ranks, OOC roles, titles, logos, invitations, applications and subgroups. A group is a role, and each permission a member can have is one of the game's own, so locks ask for `role^group-<key>` or `perm^group.<key>.<permission>`; a group's chat channels are locked to its role. Its slots take more switches, card lines, and code that runs when a member joins or leaves |
+| [`groups-bboards/`](groups-bboards/) | `+group/board` gives a group a bulletin board only its members can read and post on (requires groups and bboards) |
+| [`groups-profile/`](groups-profile/) | Shows the portal's Characters page by group, with each group's logo and description and its members by rank, once staff set `+config groups/page=yes` (requires groups and profile-handler) |
 | [`roster/`](roster/) | A character roster: `+roster` lists the characters that can be played, staff add and remove them and give them to accounts with `account()`, `accountchars()` and `@account/link`, and the `player`link`/`player`unlink` events keep it right when an account is changed some other way. It defines no way to apply; a game adds one by setting a ``DATA`ROUTE`<SWITCH>`` on the Roster |
 | [`roster-jobs/`](roster-jobs/) | `+roster/apply` through the job queue: an application is a job in a Roster bucket, and approving it gives the character to the applicant's account (requires roster and jobs) |
 | [`availability/`](availability/) | When characters are free: `+avail/busy` and `+avail/free` keep dates, ranges and repeating patterns (weekly, every 2 weeks, the 2nd Tuesday, until a date, with dates skipped) in the player's own zone, on a store of its own rather than on the characters so notes stay private, and `+avail/find` lists the times a group is all free; another package adds a switch with a ``DATA`ROUTE`` leaf and a footer line through the slot `availability/find` (requires time) |
@@ -80,7 +83,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 a plugin's slots that take softcode)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only, 1.36 a plugin's slots that take softcode)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -742,7 +745,7 @@ numbers do not read it as 1.1; below 1.10 `category:` is ignored with a warning.
 
 `function_invocation_limit:` on an object the package creates gives the code that
 object runs its own budget of function calls per command, in place of the game's
-`function_invocation_limit` (25000 by default). It is what `@livewire/funceval`
+`function_invocation_limit` (100000 by default). It is what `@livewire/funceval`
 and `/funcover` set by hand: a number from 1 to 1000000000, which applies whether
 it is above or below the game's.
 
@@ -752,7 +755,7 @@ objects:
   - ref: core
     type: thing
     name: PF2e Core
-    function_invocation_limit: 100000
+    function_invocation_limit: 200000
 ```
 
 The count of calls is shared by the whole command. When code on one object calls
@@ -948,9 +951,9 @@ the `interface` a contribution implements, from the plugin's Abstractions
 assembly. `accepts: type` may be written out.
 
 A plugin's slot can take softcode instead, with `accepts: attribute` (format
-1.35). It has no `object`, `attribute` or `interface`: the server keeps the
+1.36). It has no `object`, `attribute` or `interface`: the server keeps the
 list, on the package manager, and the plugin runs it. A game whose server is
-older than format 1.35 refuses such a package.
+older than format 1.36 refuses such a package.
 
 `contributes:` lists what a package puts in slots, one entry per slot.
 

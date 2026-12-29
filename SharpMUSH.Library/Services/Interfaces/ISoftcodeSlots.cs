@@ -4,7 +4,7 @@ namespace SharpMUSH.Library.Services.Interfaces;
 
 /// <summary>
 /// Runs softcode for a plugin that lets packages, or an object of the game, decide something: what fills one of the plugin's slots
-/// that accepts attributes (<c>slots:</c> with <c>accepts: attribute</c>, package format 1.35), or one attribute of an object. Added in
+/// that accepts attributes (<c>slots:</c> with <c>accepts: attribute</c>, package format 1.36), or one attribute of an object. Added in
 /// plugin contract 4.4.0.
 /// </summary>
 /// <remarks>

@@ -271,9 +271,9 @@ public sealed class SchemaFormModel
 	public static int ColumnWidth(int columns, int span)
 		=> Math.Clamp(12 / Math.Max(1, columns) * Math.Max(1, span), 1, 12);
 
-	private void Set(string key, object? value)
-	{
-		_values[key] = value;
-		_errors.Remove(key);
-	}
+	/// <remarks>
+	/// A field's error stays until the form is sent again. A text field reports its value when it loses focus, which is
+	/// when a button below it is pressed: taking the error line away then moves the button, and the click misses it.
+	/// </remarks>
+	private void Set(string key, object? value) => _values[key] = value;
 }

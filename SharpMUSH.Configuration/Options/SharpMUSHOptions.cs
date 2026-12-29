@@ -226,9 +226,10 @@ public record SharpMUSHOptions
 			CallLimit: 1000,
 			ChunkMigrate: 150,
 			ConnectFailLimit: 10,
-			// PennMUSH's shipped game/mushcnf.dst: function_invocation_limit 25000,
-			// function_recursion_limit 50, max_named_qregs 50.
-			FunctionInvocationLimit: 25000,
+			// PennMUSH ships 25000. Listings written in softcode, such as a hundred bulletin boards, need more.
+			// queue_entry_cpu_time still stops a command that runs too long.
+			FunctionInvocationLimit: 100000,
+			// PennMUSH's shipped game/mushcnf.dst: function_recursion_limit 50, max_named_qregs 50.
 			FunctionRecursionLimit: 50,
 			GuestPaycheck: 0,
 			IdleTimeout: 0,

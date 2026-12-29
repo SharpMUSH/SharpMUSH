@@ -80,6 +80,24 @@ public class MemoFunctionTests
 		await Assert.That(await Evaluate($"[memo({thing}/TOTAL,5)]")).IsEqualTo("25");
 	}
 
+	/// <summary>
+	/// Kept answers that share a read check it once in a queue entry. A write in between makes the next
+	/// call check again.
+	/// </summary>
+	[Test]
+	public async Task AChangeWithinOneEntryDropsEveryAnswerThatReadIt()
+	{
+		var thing = await Thing("MemoShared");
+		await Command($"&BONUS {thing}=10");
+		await Command($"&TOTAL {thing}=add(%0,v(BONUS))");
+		var both = $"[memo({thing}/TOTAL,1)] [memo({thing}/TOTAL,2)]";
+		using var budget = new ExecutionBudget(TimeSpan.FromMinutes(5));
+		using var entry = budget.Enter();
+		await Assert.That(await Evaluate(both)).IsEqualTo("11 12");
+
+		await Assert.That(await Evaluate($"{both}[attrib_set({thing}/BONUS,20)] {both}")).IsEqualTo("11 12 21 22");
+	}
+
 	[Test]
 	public async Task AnAttributeThatAppearsDropsTheAnswer()
 	{
@@ -175,6 +193,13 @@ public class MemoFunctionTests
 	[Arguments("[idle(me)]")]
 	[Arguments("[conn(me)]")]
 	[Arguments("[pid()]")]
+	[Arguments("[lwho()]")]
+	[Arguments("[mwho()]")]
+	[Arguments("[nwho()]")]
+	[Arguments("[cwho(Public)]")]
+	[Arguments("[ports(me)]")]
+	[Arguments("[doing(me)]")]
+	[Arguments("[width(me)]")]
 	[Arguments("[strlen(%c)]")]
 	[Arguments("[strlen(%u)]")]
 	public async Task AFunctionWhoseAnswerVariesIsRefused(string code)

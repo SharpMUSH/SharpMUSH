@@ -258,20 +258,20 @@ class Map3D {
 		const made = {
 			...given, types: new Set(given.types), roofed: new Map(Object.entries(given.roofed)), regions: new Set(given.regions),
 			pictures: sheets.filter(one => one.bitmap).map(one => {
-				const sheet = dyer.sheet(one.bitmap);
+				const sheet = dyer.sheet(one.bitmap, given.palette.pages);
 				one.bitmap.close();
 				return {
 					sheet, frames: frames(sheet), cloth: null, lit: null,
 					box: [(x + one.x * side * across) / UNIT, (y + one.y * side * down) / UNIT, side * across / UNIT, side * down / UNIT],
 				};
 			}),
-			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
+			standing: standing ? { sheet: dyer.sheet(standing, given.palette.pages), cloths: null } : null,
 			things: standing ? this.standing(given) : [],
 			solid: standing ? this.solid(given, over) : [],
 			blocks: standing ? this.blocks(given) : [],
 			walls: this.walls(given),
-			rock: rock ? { sheet: dyer.sheet(rock), cloth: null, cuts: given.cliffs.cuts, types: given.cliffs.types, falls: new Map(chunks(given.cliffs.falls ?? [], 5).map(([x, y, toX, toY, cut]) => [`${x},${y},${toX},${toY}`, given.cliffs.cuts[cut]])) } : null,
-			air: sky ? { sheet: dyer.sheet(sky), cloth: null } : null,
+			rock: rock ? { sheet: dyer.sheet(rock, given.palette.pages), cloth: null, cuts: given.cliffs.cuts, types: given.cliffs.types, falls: new Map(chunks(given.cliffs.falls ?? [], 5).map(([x, y, toX, toY, cut]) => [`${x},${y},${toX},${toY}`, given.cliffs.cuts[cut]])) } : null,
+			air: sky ? { sheet: dyer.sheet(sky, given.palette.pages), cloth: null } : null,
 			over,
 			// Ground past the places, as far as it goes: the pictures are empty outside it.
 			edge: given.edge && {

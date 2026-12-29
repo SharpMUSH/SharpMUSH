@@ -199,7 +199,7 @@ public class SchemaFormModelTests
 	}
 
 	[Test]
-	public async Task ValidateRequired_FlagsEmptyRequiredFields_AndEditingClearsTheFieldError()
+	public async Task ValidateRequired_FlagsEmptyRequiredFields_AndKeepsTheErrorUntilTheNextCheck()
 	{
 		var model = Loaded(Form(Page("one", 1, Field("name", required: true)), Page("two", 2, Field("email", required: true), Field("bio"))));
 		model.SetString("email", "  ");
@@ -213,10 +213,11 @@ public class SchemaFormModelTests
 		await Assert.That(model.GlobalError).IsEqualTo("fill them in");
 
 		model.SetString("name", "Ada");
-		await Assert.That(model.Error("name")).IsNull();
+		await Assert.That(model.Error("name")).IsEqualTo("need NAME");
 
 		model.SetString("email", "ada@example.com");
 		await Assert.That(model.ValidateRequired(_ => "x", "y")).IsTrue();
+		await Assert.That(model.Error("name")).IsNull();
 		await Assert.That(model.GlobalError).IsNull();
 	}
 

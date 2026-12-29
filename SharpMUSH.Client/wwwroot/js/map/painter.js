@@ -5,7 +5,7 @@
 
 import { AIR, setAir } from './air.js';
 import { dyer } from './dye.js';
-import { only, program, release, target, texture } from './gl.js';
+import { only, program, release, target, texture, upload } from './gl.js';
 import { EFFECTS, bare, fields } from './effects.js';
 import { DRAWN, NUMBERS, STEPS, coloured, stacked } from './palette.js';
 import { particles } from './particles.js';
@@ -193,19 +193,19 @@ export function shaded(canvas) {
     return {
         moves: true,
         restart: start,
-        make(bitmap, { side, smooth }) {
+        make(bitmap, { side, smooth, palette }) {
             const made = { texture: texture(gl, { filter: smooth ? gl.LINEAR : gl.NEAREST }), frames: bitmap.width / side * (bitmap.height / side) };
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+            upload(gl, bitmap, { smooth, pages: palette.pages });
             return made;
         },
         free: made => gl.deleteTexture(made.texture),
         /** What is in the air is cut from this sheet; null for none. */
-        sheet(bitmap, { smooth }) {
+        sheet(bitmap, { smooth, palette }) {
             const made = (bitmap || flyers) && flying(smooth);
             if (!made) return;
             const dye = made.dyers[smooth];
             for (const one of [made.sheet, made.cloth]) if (one) dye.free(one);
-            made.sheet = bitmap && dye.sheet(bitmap);
+            made.sheet = bitmap && dye.sheet(bitmap, palette.pages);
             made.cloth = bitmap && dye.cut(made.sheet);
             made.stamp = null;
         },

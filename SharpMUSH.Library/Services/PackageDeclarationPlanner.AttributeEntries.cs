@@ -38,12 +38,13 @@ public static partial class PackageDeclarationPlanner
 	private static string ShowFlags(IEnumerable<string> flags)
 		=> string.Join(' ', flags.Select(f => f.ToUpperInvariant()).Distinct()) is { Length: > 0 } shown ? shown : "none";
 
-	/// <summary>What a new entry is made with: its default flags, its limit or enum, and its watch, when it has them.</summary>
+	/// <summary>What a new entry is made with: its default flags, its limit or enum, its watch, and whether it stores object IDs only.</summary>
 	private static string Declares(PackageAttributeEntrySpec entry)
 		=> (Restriction.Of(entry) is { Limit: null, Choices: null }
 			? $"Default flags {ShowFlags(entry.Flags)}."
 			: $"Default flags {ShowFlags(entry.Flags)}; {Restriction.Of(entry)}.")
-			+ (entry.Watch is { } watch ? $" Watched: every change runs the event handler's {watch}." : string.Empty);
+			+ (entry.Watch is { } watch ? $" Watched: every change runs the event handler's {watch}." : string.Empty)
+			+ (entry.Objids ? " Stores object IDs only." : string.Empty);
 
 	/// <summary>A watch pattern as the review screen shows it.</summary>
 	private static string ShowWatch(string? watch) => watch is null ? "no watch" : $"watch {watch}";
@@ -93,6 +94,12 @@ public static partial class PackageDeclarationPlanner
 				continue;
 			}
 
+			if (ObjidsRefusal(merged, current, live) is { } refusal)
+			{
+				changes.Add(new(PackageDeclarationKind.Attribute, spec.Name, PackageDeclarationAction.Blocked, refusal));
+				continue;
+			}
+
 			keep.Add(spec);
 			if (current is null)
 			{
@@ -108,9 +115,10 @@ public static partial class PackageDeclarationPlanner
 			var restrictionChange = Restriction.Of(merged) != Restriction.Of(current);
 			var indexChange = merged.Index != current.Index?.Options;
 			var watchChange = merged.Watch != current.Watch;
+			var objidsChange = merged.Objids != current.ObjidList;
 			// A version that turns retroactive on gives the existing copies the flags even when the table is unchanged.
 			var retroactive = spec.Retroactive && (flagsChange || baseline is { Retroactive: false });
-			if (!flagsChange && !restrictionChange && !indexChange && !watchChange && !retroactive)
+			if (!flagsChange && !restrictionChange && !indexChange && !watchChange && !objidsChange && !retroactive)
 			{
 				changes.Add(new(PackageDeclarationKind.Attribute, spec.Name, PackageDeclarationAction.NoChange));
 				continue;
@@ -123,7 +131,8 @@ public static partial class PackageDeclarationPlanner
 				.. flagsChange ? [$"Default flags {ShowFlags(current.DefaultFlags)} become {ShowFlags(merged.Flags)}."] : Array.Empty<string>(),
 				.. restrictionChange ? [$"Its {Restriction.Of(current)} becomes {Restriction.Of(merged)}."] : Array.Empty<string>(),
 				.. indexChange && merged.Index is null ? ["Its index is taken off."] : Array.Empty<string>(),
-				.. watchChange ? [$"Its {ShowWatch(current.Watch)} becomes {ShowWatch(merged.Watch)}."] : Array.Empty<string>()
+				.. watchChange ? [$"Its {ShowWatch(current.Watch)} becomes {ShowWatch(merged.Watch)}."] : Array.Empty<string>(),
+				.. objidsChange ? [merged.Objids ? "It stores object IDs only from now on." : "It no longer stores object IDs only."] : Array.Empty<string>()
 			];
 			var updated = new PackageDeclarationChange(PackageDeclarationKind.Attribute, spec.Name, PackageDeclarationAction.Update,
 				string.Join(" ", what) is { Length: > 0 } said ? said : null);
@@ -143,6 +152,34 @@ public static partial class PackageDeclarationPlanner
 		}
 
 		return (writes, removals, keep);
+	}
+
+	/// <summary>
+	/// Why the entry cannot store object IDs only, or null when it can or does not: it would have an enum, or copies
+	/// already on objects hold something else (<see cref="PackageDeclarationLiveState.ObjidConflicts"/>).
+	/// </summary>
+	private static string? ObjidsRefusal(PackageAttributeEntrySpec merged, SharpAttributeEntry? current, PackageDeclarationLiveState live)
+	{
+		if (!merged.Objids)
+		{
+			return null;
+		}
+
+		if (merged.Enum is { Count: > 0 })
+		{
+			return current?.ObjidList == true
+				? $"The game's entry stores object IDs only, and the package needs it to have an enum. Turn that off with @attribute/objids {merged.Name}=off to install."
+				: $"The game's entry has an enum, and the package needs it to store object IDs only. Take the enum off with @attribute/enum {merged.Name}= to install.";
+		}
+
+		if (current?.ObjidList == true)
+		{
+			return null;
+		}
+
+		return live.ObjidConflicts?.GetValueOrDefault(merged.Name) is { Total: > 0 } conflicts
+			? $"The package needs it to store object IDs only, and {conflicts.Total} existing {(conflicts.Total == 1 ? "copy holds" : "copies hold")} something else, such as \"{conflicts.Copies[0].Word}\" on #{conflicts.Copies[0].Holder.Number}. Correct or clear them to install."
+			: null;
 	}
 
 	/// <summary>An entry the game already has: used as it is, unless its limit or enum contradicts the manifest's.</summary>
@@ -170,6 +207,13 @@ public static partial class PackageDeclarationPlanner
 		{
 			return new(PackageDeclarationKind.Attribute, spec.Name, PackageDeclarationAction.Blocked,
 				$"The game's entry has {ShowWatch(current.Watch)}, and the package needs {ShowWatch(watch)}. Watch it with @attribute/watch {spec.Name}={watch}, or delete it with @attribute/delete, to install.");
+		}
+
+		// The package's code relies on every value being objids of objects that exist.
+		if (spec.Objids && !current.ObjidList)
+		{
+			return new(PackageDeclarationKind.Attribute, spec.Name, PackageDeclarationAction.Blocked,
+				$"The package needs the game's entry to store object IDs only. Set that with @attribute/objids {spec.Name}, or delete the entry with @attribute/delete, to install.");
 		}
 
 		var detail = "The game already has this entry; it is left as it is.";
@@ -239,7 +283,9 @@ public static partial class PackageDeclarationPlanner
 			Enum = restriction.Item2,
 			EnumDelimiter = restriction.Item3,
 			Index = index,
-			Watch = watch
+			Watch = watch,
+			// And storing object IDs only.
+			Objids = spec.Objids == baseline.Objids ? current.ObjidList : spec.Objids
 		};
 	}
 }

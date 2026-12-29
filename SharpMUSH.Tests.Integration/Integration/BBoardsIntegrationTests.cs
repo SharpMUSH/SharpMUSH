@@ -452,6 +452,51 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
+	/// A category's lock counts for its boards that set none of that kind, and for the boards inside those. A board's own
+	/// lock replaces it.
+	/// </summary>
+	[Test]
+	public async Task ACategorysLocksCountForItsBoardsWithNoneOfTheirOwn()
+	{
+		var admin = await Player("BbCatA", "bboard-admin");
+		var mira = await Player("BbCatM");
+		var board = await Board(admin, "BbCatOne");
+		var other = await Board(admin, "BbCatTwo");
+		var below = TestIsolationHelpers.GenerateUniqueName("BbCatIn");
+		var category = TestIsolationHelpers.GenerateUniqueName("BbCat");
+		await As(admin, $"+bbnewgroup {board}/{below}");
+		await As(admin, $"+bbcategory/create {category}");
+		await As(admin, $"+bbcategory {board}={category}");
+		await As(admin, $"+bbcategory {other}={category}");
+
+		await Assert.That(await As(mira, $"+bbcategory/lock {category}/post=#true")).Contains("Only board admins may do that.");
+		await Assert.That(await As(admin, $"+bbcategory/lock {category}/post=role^^&")).Contains("didn't take");
+		await Assert.That(await As(admin, $"+bbcategory/lock {category}/post=role^approved")).Contains("post lock set");
+		await Assert.That(await As(mira, $"+bbpost {board}/Nope=No.")).Contains("needs the approved role.");
+		await Assert.That(await As(mira, $"+bbpost {board}/{below}/Nope=No.")).Contains("needs the approved role.")
+			.Because("a board inside takes the lock of the category above it");
+		await As(admin, $"+bblock {board}/post=#{mira.DbRef.Number}");
+		await Assert.That(await As(mira, $"+bbpost {board}/Yes=Allowed.")).Contains("Posted")
+			.Because("the board's own lock replaces its category's");
+
+		await As(admin, $"+bbcategory/lock {category}/moderate=#{mira.DbRef.Number}");
+		var post = await Post(admin, other, "Hello", "For staff to tidy.");
+		await Assert.That(await As(mira, $"+bbclose {post}")).Contains($"Closed {post} to comments.");
+
+		await As(admin, $"+bbcategory/lock {category}=role^approved");
+		await Assert.That(await As(mira, $"+bbread {other}")).Contains("you can read");
+		await Assert.That(await As(mira, $"+bbread {board}/{below}")).Contains("you can read");
+		await As(admin, $"+bblock {board}/read=#true");
+		await Assert.That(await As(mira, $"+bbread {board}/{below}")).DoesNotContain("you can read");
+		await Assert.That(await As(admin, $"+bbcategory/info {category}")).Contains("(its own read and post locks)")
+			.And.Contains("ROLE^approved");
+
+		await As(admin, $"+bbcategory/delete {category}");
+		await Assert.That(await As(mira, $"+bbread {other}")).DoesNotContain("you can read")
+			.Because("a category's locks go with it");
+	}
+
+	/// <summary>
 	/// A refusal says what the board's lock asks for, and a draft is refused before it starts, not when
 	/// it is posted.
 	/// </summary>

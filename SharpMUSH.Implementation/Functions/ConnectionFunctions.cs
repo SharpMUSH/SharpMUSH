@@ -27,7 +27,7 @@ public partial class Functions
 	private static readonly string[] SeeAllScopes =
 		[PortalPermission.GameWizard, PortalPermission.GameRoyalty, PortalPermission.GamePower("See_All")];
 
-	[SharpFunction(Name = "addrlog", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["object"])]
+	[SharpFunction(Name = "addrlog", MinArgs = 2, MaxArgs = 4, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, ParameterNames = ["object"])]
 	public async ValueTask<CallState> AddressLog(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -114,7 +114,7 @@ public partial class Functions
 	/// function could not answer at all.
 	/// </para>
 	/// </summary>
-	[SharpFunction(Name = "cmds", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
+	[SharpFunction(Name = "cmds", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi,
 		ParameterNames = ["object"])]
 	public async ValueTask<CallState> Commands(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
@@ -143,7 +143,7 @@ public partial class Functions
 	/// <remarks>With one or two arguments it is TinyMUX's <c>connlog(&lt;player&gt;[, &lt;limit&gt;])</c>
 	/// (<see cref="PlayerConnectionLogAsync"/>).</remarks>
 	[SharpFunction(Name = "connlog", MinArgs = 1, MaxArgs = int.MaxValue,
-		Flags = FunctionFlags.Regular, Restrict = [PortalPermission.PlayersModerate], ParameterNames = ["object"])]
+		Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, Restrict = [PortalPermission.PlayersModerate], ParameterNames = ["object"])]
 	public async ValueTask<CallState> ConnectionLog(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		if (!Configuration.CurrentValue.Log.UseConnLog)
@@ -255,7 +255,7 @@ public partial class Functions
 	}
 
 	[SharpFunction(Name = "connrecord", MinArgs = 1, MaxArgs = 2,
-		Flags = FunctionFlags.Regular, Restrict = [PortalPermission.PlayersModerate], ParameterNames = ["object"])]
+		Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, Restrict = [PortalPermission.PlayersModerate], ParameterNames = ["object"])]
 	public async ValueTask<CallState> ConnectionRecord(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		if (!Configuration.CurrentValue.Log.UseConnLog)
@@ -328,7 +328,7 @@ public partial class Functions
 			_ => true
 		};
 
-	[SharpFunction(Name = "doing", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "doing", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Doing(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -347,7 +347,7 @@ public partial class Functions
 			new Dictionary<string, CallState>(), MarkupText.Empty));
 	}
 
-	[SharpFunction(Name = "host", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "host", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public ValueTask<CallState> HostName(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> DescriptorAddressAsync(parser, descriptor => descriptor.HostName);
 
@@ -427,11 +427,11 @@ public partial class Functions
 		return new CallState(FormatIdle(descriptor?.Idle, precision));
 	}
 
-	[SharpFunction(Name = "ipaddr", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "ipaddr", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public ValueTask<CallState> IpAddress(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> DescriptorAddressAsync(parser, descriptor => descriptor.InternetProtocolAddress);
 
-	[SharpFunction(Name = "lports", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "lports", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> ListPorts(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -485,7 +485,7 @@ public partial class Functions
 	}
 
 	/// <remarks>Under <c>mux_arguments</c>, one argument is TinyMUX's: true lists <see cref="MuxPortListAsync"/>.</remarks>
-	[SharpFunction(Name = "lwho", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["flag"])]
+	[SharpFunction(Name = "lwho", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["flag"])]
 	public async ValueTask<CallState> ListWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> parser.CurrentState.ArgumentsOrdered is { Count: 1 } args
 			&& args["0"].Message.ToPlainText().Length > 0
@@ -512,7 +512,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await entries.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "lwhoid", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
+	[SharpFunction(Name = "lwhoid", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
 	public async ValueTask<CallState> ListWhoObjectIds(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> await ListWhoCore(parser, objectIds: true);
 
@@ -710,7 +710,7 @@ public partial class Functions
 		}
 	}
 
-	[SharpFunction(Name = "mwho", MinArgs = 0, MaxArgs = 0, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = [])]
+	[SharpFunction(Name = "mwho", MinArgs = 0, MaxArgs = 0, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = [])]
 	public async ValueTask<CallState> MortalWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var nonHiddenPlayers = MortalWhoPlayers().Select(player => $"#{player.Object().DBRef.Number}");
@@ -718,7 +718,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await nonHiddenPlayers.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "mwhoid", MinArgs = 0, MaxArgs = 0, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = [])]
+	[SharpFunction(Name = "mwhoid", MinArgs = 0, MaxArgs = 0, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = [])]
 	public async ValueTask<CallState> MortalWhoObjectIds(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var nonHiddenPlayerObjIds = MortalWhoPlayers().Select(x => x.Object().DBRef);
@@ -726,7 +726,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await nonHiddenPlayerObjIds.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "nmwho", MinArgs = 0, MaxArgs = 0, Flags = FunctionFlags.Regular, ParameterNames = [])]
+	[SharpFunction(Name = "nmwho", MinArgs = 0, MaxArgs = 0, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic, ParameterNames = [])]
 	public async ValueTask<CallState> NumberMortalWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var count = await MortalWhoPlayers().CountAsync();
@@ -734,7 +734,7 @@ public partial class Functions
 		return new CallState(count.ToString(CultureInfo.InvariantCulture));
 	}
 
-	[SharpFunction(Name = "nwho", MinArgs = 0, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
+	[SharpFunction(Name = "nwho", MinArgs = 0, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
 	public async ValueTask<CallState> NumberWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -752,7 +752,7 @@ public partial class Functions
 		return new CallState(count.ToString(CultureInfo.InvariantCulture));
 	}
 
-	[SharpFunction(Name = "pueblo", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "pueblo", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Pueblo(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -763,7 +763,7 @@ public partial class Functions
 			: new CallState(descriptor.Metadata.GetValueOrDefault("PUEBLO", "0"));
 	}
 
-	[SharpFunction(Name = "recv", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "recv", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Received(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		// fun_recv counts as an integer and fails as one: "-1" for a player who is not connected and for a
@@ -776,7 +776,7 @@ public partial class Functions
 			: new CallState("-1");
 	}
 
-	[SharpFunction(Name = "sent", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "sent", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Sent(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		// fun_sent counts as an integer and fails as one: "-1" for a player who is not connected and for a
@@ -794,7 +794,7 @@ public partial class Functions
 	/// when it reported none. A SharpMUSH function, failing as <c>ssl()</c> does: no descriptor is
 	/// <c>#-1 NOT CONNECTED</c>, one the caller may not read a permission error.
 	/// </summary>
-	[SharpFunction(Name = "clientzone", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "clientzone", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> ClientZone(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -810,7 +810,7 @@ public partial class Functions
 			: PermissionRefusal.Needs(SeeAllScopes).Return;
 	}
 
-	[SharpFunction(Name = "ssl", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "ssl", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> SecureSocketLayer(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		// fun_ssl separates the two failures where fun_hostname folds them: no descriptor is
@@ -832,7 +832,7 @@ public partial class Functions
 	/// <remarks>TinyMUX reads everything between the parentheses as the one argument, commas included, so a call with
 	/// several looks up their text joined by commas.</remarks>
 	[SharpFunction(Name = "terminfo", MinArgs = 1, MaxArgs = int.MaxValue,
-		Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["player"])]
+		Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["player"])]
 	public async ValueTask<CallState> TerminalInformation(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -861,7 +861,7 @@ public partial class Functions
 	/// (a plain or highlight-only connection), 4 for sixteen colours, 8 for 256 and 24 for full colour. It reads
 	/// the connection the way <c>terminfo()</c> does, and only the player on it and See_All may ask.
 	/// </summary>
-	[SharpFunction(Name = "colordepth", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
+	[SharpFunction(Name = "colordepth", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi,
 		ParameterNames = ["player|port"])]
 	public async ValueTask<CallState> ColorDepth(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
@@ -889,7 +889,7 @@ public partial class Functions
 		});
 	}
 
-	[SharpFunction(Name = "width", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "width", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Width(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> await DescriptorDimensionAsync(parser, "WIDTH",
 			ArgHelpers.NoParseDefaultNoParseArgument(parser.CurrentState.ArgumentsOrdered, 1, "78"));
@@ -904,7 +904,7 @@ public partial class Functions
 		return ArgHelpers.TryStrictInteger(startText, out start) && ArgHelpers.TryStrictInteger(countText, out count);
 	}
 
-	[SharpFunction(Name = "xmwho", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["start", "count"])]
+	[SharpFunction(Name = "xmwho", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["start", "count"])]
 	public async ValueTask<CallState> NumberRangeMortalWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var arg0 = parser.CurrentState.ArgumentList[0].Message.ToPlainText();
@@ -926,7 +926,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await result.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "xmwhoid", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
+	[SharpFunction(Name = "xmwhoid", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
 	public async ValueTask<CallState> NumberRangeMortalWhoObjectId(IMUSHCodeParser parser,
 		SharpFunctionAttribute _2)
 	{
@@ -949,7 +949,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await result.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "xwho", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
+	[SharpFunction(Name = "xwho", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
 	public async ValueTask<CallState> NumberRangeWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -994,7 +994,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await result.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "xwhoid", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
+	[SharpFunction(Name = "xwhoid", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["flags"])]
 	public async ValueTask<CallState> NumberRangeWhoObjectId(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -1039,11 +1039,11 @@ public partial class Functions
 		return new CallState(string.Join(" ", await result.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "zmwho", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["zone"])]
+	[SharpFunction(Name = "zmwho", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["zone"])]
 	public async ValueTask<CallState> ZoneMortalWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> await ZoneWhoCore(parser, mortal: true);
 
-	[SharpFunction(Name = "zwho", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["zone", "viewer"])]
+	[SharpFunction(Name = "zwho", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["zone", "viewer"])]
 	public async ValueTask<CallState> ZoneWho(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		=> await ZoneWhoCore(parser, mortal: false);
 
@@ -1121,7 +1121,7 @@ public partial class Functions
 		return new CallState(string.Join(" ", await playersInZone.ToArrayAsync()));
 	}
 
-	[SharpFunction(Name = "ports", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "ports", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Ports(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -1159,7 +1159,7 @@ public partial class Functions
 	/// that player has a connection the caller can see. Every other case, and a connection still at the
 	/// login screen, is <c>#-1</c>.
 	/// </summary>
-	[SharpFunction(Name = "player", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["descriptor"])]
+	[SharpFunction(Name = "player", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["descriptor"])]
 	public async ValueTask<CallState> Player(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
@@ -1167,13 +1167,13 @@ public partial class Functions
 		return new CallState(descriptor?.Ref is { } who ? $"#{who.Number}" : ErrorMessages.Returns.Nothing);
 	}
 
-	[SharpFunction(Name = "height", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "height", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Height(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 		// 24, not 78: fun_height's fallback is a screen's worth of rows, and only fun_width's is 78.
 		=> await DescriptorDimensionAsync(parser, "HEIGHT",
 			ArgHelpers.NoParseDefaultNoParseArgument(parser.CurrentState.ArgumentsOrdered, 1, "24"));
 
-	[SharpFunction(Name = "hidden", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
+	[SharpFunction(Name = "hidden", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> Hidden(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);

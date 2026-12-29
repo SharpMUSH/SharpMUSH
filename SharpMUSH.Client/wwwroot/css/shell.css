@@ -1398,6 +1398,9 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
    a growing description keeps the spare width. Preserve emergency wrapping in cells. */
 .ms-table { word-break: normal; overflow-wrap: break-word; }
 .ms-table .ms-text { overflow-wrap: break-word; }
+/* An empty cell's text box is as tall as a line and has no baseline of its own, so its bottom sat on the row's
+   baseline and made the row taller than one whose cells are all filled. */
+.ms-table :is(th, td) > .ms-text:only-child { vertical-align: top; }
 
 /* Command links (xch_cmd) — clickable, run a MUSH command. Distinct from URL links.
    The package's .ms-cmd-link sets the cursor and dotted underline; the portal colours it. */
@@ -2542,6 +2545,9 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 	.kit-row, .kit-capsule, .kit-chip { min-height: 44px; }
 	.kit-capsule--icon { min-width: 44px; }
 	.kit-portrait, .kit-tile { min-height: 44px; }
+	/* The Characters page's chosen filters and the groups inside a card. */
+	.char-pill, .char-card-inner { min-height: 44px; align-items: center; }
+	.char-pill-x { width: 44px; height: 44px; }
 	/* The wiki sidebar's members button and the help sidebar's symbol chips (scoped CSS takes no media query). */
 	.wiki-side-members { width: 44px; height: 44px; }
 	.help-side-symbol { display: grid; place-items: center; min-width: 44px; min-height: 44px; }

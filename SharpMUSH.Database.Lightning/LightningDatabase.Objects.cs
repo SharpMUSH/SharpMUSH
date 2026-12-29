@@ -915,16 +915,21 @@ public partial class LightningDatabase
 
 	public async ValueTask SetObjectTimestampsAsync(DBRef target, long creationTime, long? modifiedTime = null,
 		CancellationToken cancellationToken = default)
+		=> await SetObjectTimestampsInListsAsync(target, creationTime, modifiedTime, cancellationToken);
+
+	public async ValueTask<ObjidListChanges> SetObjectTimestampsInListsAsync(DBRef target, long creationTime, long? modifiedTime = null,
+		CancellationToken cancellationToken = default)
 	{
 		var dbref = (long)target.Number;
 
-		await WriteCredentialsAsync(tx =>
+		return await WriteCredentialsAsync(tx =>
 		{
 			var found = ReadObject(tx, dbref) ?? throw new InvalidOperationException($"Object #{dbref} not found");
 			// A stamp at or before GoneCreationTime keeps the one the object has, as Timestamps refuses it.
 			var created = creationTime > GoneCreationTime ? creationTime : found.Record.CreationTime;
 			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref),
 				found.Record with { CreationTime = created, ModifiedTime = modifiedTime ?? created });
+			return new ObjidListChanges(created == found.Record.CreationTime ? [] : RestampInLists(tx, dbref, created));
 		}, cancellationToken, character: target);
 	}
 
@@ -981,35 +986,15 @@ public partial class LightningDatabase
 	#region Object Deletion
 
 	public async ValueTask<bool> DeleteObjectAsync(DBRef dbref, CancellationToken cancellationToken = default)
-	{
-		return await WriteCredentialsAsync(tx =>
-		{
-			var n = (long)dbref.Number;
-
-			var found = ReadObject(tx, n);
-			if (found is null)
-			{
-				return false;
-			}
-
-			if (dbref.CreationMilliseconds is not null && found.Value.Record.CreationTime != dbref.CreationMilliseconds)
-			{
-				return false;
-			}
-
-			TearDownObject(tx, n, found.Value.Record, keepContent: false);
-
-			_logger.LogInformation("Deleted object #{DbRef} ({Name}) from the database", n, found.Value.Record.Name);
-			return true;
-		}, cancellationToken, character: dbref);
-	}
+		=> await DeleteObjectFromListsAsync(dbref, cancellationToken) is ObjidListChanges;
 
 	/// <summary>
 	/// Everything a destroy removes: the object's row, its name and type index entries, every edge to or from it, its
 	/// mail, page log, memberships and counts. With <paramref name="keepContent"/> its attributes and expanded data
 	/// stay under its number, for the recover list; they leave every index all the same.
+	/// Its objid leaves every list of object IDs; the answer is those lists.
 	/// </summary>
-	private void TearDownObject(ITx tx, long n, ObjectRecord record, bool keepContent)
+	private List<ObjidListChange> TearDownObject(ITx tx, long n, ObjectRecord record, bool keepContent)
 	{
 		var key = Keys.Dbref(n);
 		if (tx.TryGet(Tables.AccountChar.Reverse, key, out var heldBy))
@@ -1025,6 +1010,8 @@ public partial class LightningDatabase
 		// Attributes: metadata and values live under the same dbref-prefixed key range, and so do their index entries.
 		// A retired object keeps its attributes and expanded data under its number, out of every index.
 		UnindexCopies(tx, n, Keys.AttrPrefix(n));
+		UnlistCopies(tx, n);
+		var lists = TakeOutOfLists(tx, n);
 		if (!keepContent)
 		{
 			DeleteObjectContent(tx, n);
@@ -1106,6 +1093,7 @@ public partial class LightningDatabase
 
 		tx.Delete(Tables.ObjType, ObjTypeKey(record.Type), key);
 		tx.Delete(Tables.Obj, key);
+		return lists;
 	}
 
 	/// <summary>An object's attributes, their count and its expanded data (dbref + 0x00 + type).</summary>

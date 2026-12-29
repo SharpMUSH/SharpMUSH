@@ -1,7 +1,7 @@
 // Puts a tile set's pictures into their colours: they come from the game as palette numbers, or as colours for a palette to
 // grade, with the lamp light beside them, and what they look like depends on the palette, on their frame and on the lamps.
 
-import { exactly, program, release, texture } from './gl.js';
+import { exactly, program, release, texture, upload } from './gl.js';
 import { DRAWN, NUMBERS, STEPS, stacked } from './palette.js';
 
 const WHOLE = `#version 300 es
@@ -42,8 +42,8 @@ void main() {
 /**
  * Puts pictures into their colours: `smooth` as MapPicturesDto.Smooth. Null when the browser cannot.
  *
- * - `sheet(bitmap)` is a picture as the game sent it, from createImageBitmap with premultiplyAlpha and
- *   colorSpaceConversion 'none'.
+ * - `sheet(bitmap, pages)` is a picture as the game sent it, from createImageBitmap with premultiplyAlpha and
+ *   colorSpaceConversion 'none'; `pages` is its palette's other pages.
  * - `cut(sheet, copies)` is a cloth for a sheet of things cut out, which a smooth set's has beside them how solid each pixel is.
  * - `cloth(width, height, copies)` is a texture to dye, with that many smaller copies of itself at the most.
  * - `palette(before, after)` takes two palettes' rows, from paletteRows(palette, smooth).
@@ -63,9 +63,9 @@ export function dyer(gl, smooth) {
     gl.uniform1i(made.colours, 1);
 
     return {
-        sheet(bitmap) {
+        sheet(bitmap, pages) {
             const one = texture(gl, { filter: gl.NEAREST });
-            exactly(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bitmap));
+            exactly(gl, () => upload(gl, bitmap, { smooth, pages }));
             return { texture: one, width: bitmap.width, height: bitmap.height };
         },
         cut(sheet, copies = 3) {

@@ -51,6 +51,9 @@ public static class Tables
 	/// <summary>An indexed copy's own key (<c>Keys.Attr</c>) → the value parts it is listed under in <see cref="AttrIdx"/>,
 	/// so a rewrite or a delete finds its old entries with one read, and a wipe or a destroy with the prefix its attributes use.</summary>
 	public static readonly TableDef AttrIdxOf = TableDef.Node("attr.idx.of");
+	/// <summary>An object's number → the keys (<c>Keys.Attr</c>) of the attributes that list its objid, for attributes that
+	/// store object IDs only. See <c>LightningDatabase.ObjidLists.cs</c>.</summary>
+	public static readonly TableDef AttrObjid = TableDef.Index("attr.objid", duplicates: true);
 	/// <summary>Account buckets as development builds before account attributes wrote them: account key + 0x00 + name →
 	/// the JSON as UTF-8. Read only by the migration that moves them onto the accounts' holders
 	/// (<c>LightningDatabase.AccountBucketMigration.cs</c>); a row it could not move stays.</summary>

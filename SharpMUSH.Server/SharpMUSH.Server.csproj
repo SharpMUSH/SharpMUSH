@@ -716,6 +716,10 @@
       <Link>BundledPackages\finger-profile.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.finger-profile.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\census-profile\package.yaml">
+      <Link>BundledPackages\census-profile.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.census-profile.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\finger-picture\package.yaml">
       <Link>BundledPackages\finger-picture.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.finger-picture.package.yaml</LogicalName>
@@ -831,6 +835,26 @@
     <EmbeddedResource Include="..\examples\packages\notifications-app\package.yaml">
       <Link>BundledPackages\notifications-app.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.notifications-app.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups\package.yaml">
+      <Link>BundledPackages\groups.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-help\package.yaml">
+      <Link>BundledPackages\groups-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-config\package.yaml">
+      <Link>BundledPackages\groups-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-config.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-bboards\package.yaml">
+      <Link>BundledPackages\groups-bboards.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-bboards.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-profile\package.yaml">
+      <Link>BundledPackages\groups-profile.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-profile.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\roster\package.yaml">
       <Link>BundledPackages\roster.package.yaml</Link>

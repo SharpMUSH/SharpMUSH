@@ -13,7 +13,7 @@ using SharpMUSH.Tests.Plugins;
 namespace SharpMUSH.Tests.Packages;
 
 /// <summary>
-/// A plugin's slot that softcode packages fill (package format 1.35): the server keeps the list, the administrator orders it, and the
+/// A plugin's slot that softcode packages fill (package format 1.36): the server keeps the list, the administrator orders it, and the
 /// plugin runs it through <see cref="ISoftcodeSlots"/>.
 /// </summary>
 public class SoftcodeSlotTests
@@ -41,7 +41,7 @@ public class SoftcodeSlotTests
 	private async Task<string> HostAsync()
 	{
 		var host = NewId("table");
-		var manifest = Parse("format: \"1.35\"\n" + PluginPackageFixture.Yaml(host, relations: """
+		var manifest = Parse("format: \"1.36\"\n" + PluginPackageFixture.Yaml(host, relations: """
 			title: Table of slots
 			slots:
 			  - name: check

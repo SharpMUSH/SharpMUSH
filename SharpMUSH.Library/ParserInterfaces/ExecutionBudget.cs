@@ -19,6 +19,9 @@ public sealed class ExecutionBudget : IDisposable
 	private readonly long _expiresAt;
 	// 0 while running, 1 once ended within the deadline, 2 once ended past it.
 	private int _ended;
+	private static long _lastId;
+	/// <summary>Tells this budget from every other one of this process.</summary>
+	internal long Id { get; } = Interlocked.Increment(ref _lastId);
 	public const string Error = "#-1 EXECUTION TIME LIMIT EXCEEDED";
 	public static ExecutionBudget? Current => Ambient.Value;
 	public static CancellationToken CurrentToken => Current?.Token ?? CancellationToken.None;

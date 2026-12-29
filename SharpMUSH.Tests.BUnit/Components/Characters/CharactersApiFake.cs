@@ -74,6 +74,7 @@ public sealed class CharactersApiFake : HttpMessageHandler
 			.AddMudServices()
 			.AddSingleton(factory)
 			.AddSingleton(sp => new CharacterDirectoryService(factory, NullLogger<CharacterDirectoryService>.Instance))
+			.AddSingleton(sp => new CharacterViewsService(factory, NullLogger<CharacterViewsService>.Instance))
 			.AddSingleton(sp => new CharacterProfileService(factory, sp.GetRequiredService<CharacterDirectoryService>()))
 			.AddSingleton(sp => new SceneService(factory, TestAccountAuth.Of(sp)))
 			.AddSingleton(sp => new GalleryService(factory, sp.GetRequiredService<CharacterDirectoryService>()))
