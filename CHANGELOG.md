@@ -24,6 +24,9 @@ Two version numbers matter:
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
+- Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
+  player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
+  without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
 - The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
