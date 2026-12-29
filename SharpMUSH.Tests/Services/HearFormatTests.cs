@@ -73,6 +73,12 @@ public class HearFormatTests : ServerTestBase
 		=> await Assert.That(await Hear((await Reader("if(0,x)")).DbRef) is Suppressed).IsTrue();
 
 	[Test]
+	[Arguments("get(#1/HEARFORMAT_MISSING/X)")]
+	[Arguments("[nosuchfunction(%0)]")]
+	public async Task CodeThatFails_KeepsTheLine(string code)
+		=> await Assert.That(await Hear((await Reader(code)).DbRef) is None).IsTrue();
+
+	[Test]
 	public async Task AnAnnouncement_IsNotSpeech()
 		=> await Assert.That(await Hear((await Reader("changed")).DbRef, null, INotifyService.NotificationType.Announce) is None).IsTrue();
 

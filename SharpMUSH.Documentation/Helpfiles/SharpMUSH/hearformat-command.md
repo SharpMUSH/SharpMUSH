@@ -30,7 +30,7 @@ Changes how a line somebody says, poses or emits looks to `<object>`. The attrib
 ```
 Output: when Walker says Hello., you see `[20:15] Walker says, "Hello."`
 
-If the result is empty, the object sees nothing. If the code fails or runs too long, the object sees the line as it was sent. `@hearformat <object>` with no `=` removes the attribute.
+If the result is empty, the object sees nothing. If the code fails, gives an error (`#-1 ...`) or runs too long, the object sees the line as it was sent. `@hearformat <object>` with no `=` removes the attribute.
 
 It covers `say`, `pose`, `semipose`, `@emit` and its relatives, whispers, and your own lines as the game shows them to you. Channel messages use [@chatformat] and pages use [@pageformat]. `@pemit` is never changed. Objects that listen, and the owner of a puppet, hear the line as it was sent.
 

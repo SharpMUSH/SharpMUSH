@@ -527,6 +527,14 @@
       <Link>BundledPackages\who-where-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.who-where-config.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\colors\package.yaml">
+      <Link>BundledPackages\colors.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.colors.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\colors-help\package.yaml">
+      <Link>BundledPackages\colors-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.colors-help.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\status\package.yaml">
       <Link>BundledPackages\status.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.status.package.yaml</LogicalName>

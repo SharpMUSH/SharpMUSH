@@ -14,6 +14,12 @@ Two version numbers matter:
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
   every player without one of their own.
+- `+color`, for the colours a player sees names in: choose a colour for one person, for your own name, for whoever is
+  speaking, for everyone else, and for quoted words, in what people around you say, pose and emit. Colours are picked by
+  name, such as `green` or `highlight`, and are drawn from your own theme. They change your screen only, and every
+  character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
+  The `colors` package is bundled and not installed by default.
+- A package can name the Ancestor Player as `{{$ancestor_player}}`.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

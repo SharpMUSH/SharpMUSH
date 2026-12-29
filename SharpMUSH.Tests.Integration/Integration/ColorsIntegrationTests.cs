@@ -1,0 +1,280 @@
+using Mediator;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.Common;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Controllers;
+using SharpMUSH.Server.Services;
+
+namespace SharpMUSH.Tests.Integration;
+
+/// <summary>
+/// The bundled colors package, installed from the catalogue and driven with typed commands. A line is read the way
+/// the notifier reads it, through the HEARFORMAT the package puts on the Ancestor Player. Not in parallel: that
+/// attribute reaches every player of the shared world.
+/// </summary>
+[NotInParallel]
+public class ColorsIntegrationTests
+{
+	[ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
+	public required ServerWebAppFactory WebAppFactoryArg { get; init; }
+
+	private T Get<T>() where T : notnull => WebAppFactoryArg.Services.GetRequiredService<T>();
+	private IMUSHCodeParser Parser => WebAppFactoryArg.CommandParser;
+	private IConnectionService ConnectionService => Get<IConnectionService>();
+	private TestHelpers.NotificationRecorder Notifications => WebAppFactoryArg.Notifications;
+
+	private sealed record Person(TestIsolationHelpers.TestPlayer Player, string Name)
+	{
+		public DBRef DbRef => Player.DbRef;
+	}
+
+	private async Task<string> God(string command) =>
+		(await Parser.CommandParse(1, ConnectionService, MarkupText.Plain(command))).Message.ToPlainText()?.Trim() ?? string.Empty;
+
+	private async Task<string> As(Person who, string command)
+	{
+		var before = Notifications.CountFor(who.DbRef);
+		await Parser.CommandParse(who.Player.Handle, ConnectionService, MarkupText.Plain(command));
+		await WebAppFactoryArg.QueueBarrierAsync();
+		return string.Join("\n", Notifications.For(who.DbRef).Skip(before));
+	}
+
+	private async Task<DBRef> Room()
+	{
+		var god = (await Get<IMediator>().Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>().Expect<SharpPlayer>();
+		return await Get<IMediator>().Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName("ColorRoom"), god));
+	}
+
+	/// <summary>A connected player in <paramref name="room"/> named <paramref name="first"/> and a word of its own.</summary>
+	private async Task<Person> Player(DBRef room, string first)
+	{
+		var player = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Get<IMediator>(), ConnectionService, first, room);
+		return new Person(player, await God($"think name(#{player.DbRef.Number})"));
+	}
+
+	/// <summary>
+	/// <paramref name="line"/> as <paramref name="reader"/> sees it, each coloured stretch written
+	/// <c>{colour:text}</c>.
+	/// </summary>
+	private async Task<string> Sees(Person reader, string line, Person? speaker = null,
+		INotifyService.NotificationType type = INotifyService.NotificationType.Pose)
+		=> await Get<IHearFormatService>().FormatAsync(reader.DbRef, MarkupText.Plain(line), speaker?.DbRef, type) switch
+		{
+			MString seen => Marked(seen),
+			None => "(as sent)",
+			Suppressed => "(nothing)"
+		};
+
+	private static string Marked(MString text) => System.Text.RegularExpressions.Regex.Replace(
+		text.Render(MarkupFormat.Html).Replace("&quot;", "\""), "<span class=\"tone tone-([a-z]+)\"[^>]*>|</span>",
+		match => match.Groups[1].Success ? $"{{{match.Groups[1].Value}:" : "}");
+
+	private async Task ApplyAsync(string package)
+	{
+		var controller = new PackagesController(Get<IPackageRegistryService>(), Get<IPackageSourceService>(),
+			Get<IPackageManifestService>(), Get<IPackageInstallService>(), Get<IPackageAuthoringService>(),
+			Get<IPackageOperationRunner>(), Get<PluginUploadStore>(), Get<PackageManifestResolver>(), Get<IAuditLog>(),
+			Get<EngineVersion>(), Get<IBundledPackageBootstrap>());
+		var applied = await controller.Apply(new ApplyRequest(BundledPackages.RemoteName, package, null, null, null), CancellationToken.None);
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue");
+		await WebAppFactoryArg.QueueBarrierAsync();
+	}
+
+	private async Task Installed(Func<Task> test)
+	{
+		await ApplyAsync("colors");
+		try
+		{
+			await test();
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("colors");
+		}
+	}
+
+	[Test]
+	public Task WithNoColours_ALineIsTheSame() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		await Assert.That(await Sees(ann, $"{ann.Name} waves. \"Hello.\"", ann)).IsEqualTo($"{ann.Name} waves. \"Hello.\"");
+	});
+
+	[Test]
+	public Task EachNameTakesTheFirstColourThatFits() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		var cy = await Player(room, "Cy");
+		var dee = await Player(room, "Dee");
+		var line = $"{bo.Name} waves to {ann.Name}, {cy.Name} and {dee.Name}.";
+
+		await Assert.That(await As(ann, "+color/others blue")).Contains("Everybody else is blue on your screen now.");
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"{{blue:{bo.Name}}} waves to {{blue:{ann.Name}}}, {{blue:{cy.Name}}} and {{blue:{dee.Name}}}.");
+
+		await As(ann, "+color/speaker orange");
+		await As(ann, "+colour/me yellow");
+		await Assert.That(await As(ann, $"+color {cy.Name}=green")).Contains($"{cy.Name} is green on your screen now.");
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"{{orange:{bo.Name}}} waves to {{yellow:{ann.Name}}}, {{green:{cy.Name}}} and {{blue:{dee.Name}}}.");
+		await Assert.That(await Sees(ann, $"{cy.Name} nods.", cy)).IsEqualTo($"{{green:{cy.Name}}} nods.")
+			.Because("a person's own colour comes before the speaker's");
+
+		await Assert.That(await Sees(bo, line, bo)).IsEqualTo(line).Because("colours are the reader's own");
+
+		await As(ann, $"+color {cy.Name}=none");
+		await As(ann, "+color/others none");
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"{{orange:{bo.Name}}} waves to {{yellow:{ann.Name}}}, {cy.Name} and {dee.Name}.");
+	});
+
+	[Test]
+	public Task QuotedWordsAreColoured_AndANameInsideKeepsItsOwn() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		await As(ann, "+color/quotes cyan");
+		await Assert.That(await Sees(ann, "He says, \"Hello.\" Then, \"Bye.\"", bo))
+			.IsEqualTo("He says, {cyan:\"Hello.\"} Then, {cyan:\"Bye.\"}");
+
+		await As(ann, $"+color {bo.Name}=pink");
+		await Assert.That(await Sees(ann, $"\"Ask {bo.Name} first.\"", ann)).Contains($"{{pink:{bo.Name}}}").And.StartsWith("{cyan:\"Ask ");
+	});
+
+	[Test]
+	public Task SomebodyElsewhereOrHidden_IsNotColoured() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		var away = await Player(await Room(), "Away");
+		await As(ann, "+color/others red");
+		await God($"@set #{bo.DbRef.Number}=DARK");
+		var line = $"The wind calls {bo.Name} and {away.Name}.";
+		await Assert.That(await Sees(ann, line)).IsEqualTo(line);
+	});
+
+	[Test]
+	public Task FirstWordsAndOtherNamesAreColoured_WholeWordsOnly() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var wren = await Player(room, "Wren");
+		var vale = (await Get<IMediator>().Send(new GetObjectNodeQuery(wren.DbRef))).Expect<AnySharpObject>();
+		await Get<IMediator>().Send(new SetNameCommand(vale, MarkupText.Plain($"{wren.Name} Vale")));
+		await Assert.That(await As(wren, "+color/aliases Birdie|Captain  Vale")).Contains("People also call you Birdie, Captain Vale.");
+		await As(ann, $"+color {wren.Name}=green");
+
+		await Assert.That(await Sees(ann, $"{wren.Name} Vale, {wren.Name.ToLowerInvariant()}, birdie, Captain Vale and Birdies.", ann))
+			.IsEqualTo($"{{green:{wren.Name} Vale}}, {{green:{wren.Name.ToLowerInvariant()}}}, {{green:birdie}}, {{green:Captain Vale}} and Birdies.");
+
+		await Assert.That(await As(wren, $"+color/aliases {ann.Name}")).Contains("is another player's name");
+		await Assert.That(await As(wren, "+color/aliases the")).Contains("cannot be one of your names");
+		await Assert.That(await As(wren, "+color/aliases (a+)+$")).Contains("cannot be one of your names");
+		await Assert.That(await As(wren, "+color/aliases none")).Contains("cleared");
+		await Assert.That(await Sees(ann, "Birdie sings.", wren)).IsEqualTo("Birdie sings.");
+	});
+
+	[Test]
+	public Task MistakesSayWhatToType() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		await Assert.That(await As(ann, "+color/me plaid")).Contains("There is no colour called 'plaid'.").And.Contains("red, orange,");
+		await Assert.That(await As(ann, "+color/me p")).Contains("There is no colour called 'p'.");
+		await Assert.That(await As(ann, "+color/me pur")).Contains("Your name is purple");
+		await Assert.That(await As(ann, "+color/me grey")).Contains("Your name is muted");
+		await Assert.That(await As(ann, "+color/me")).Contains("Your name: muted");
+		await Assert.That(await As(ann, "+color Nobodyatall=red")).Contains("There is no player called 'Nobodyatall'.");
+		await Assert.That(await As(ann, "+color red")).Contains("Say whose name to colour: +color <person>=red");
+		await Assert.That(await As(ann, "+color/wibble red")).Contains("+color has no /wibble switch. It has /me, /speaker,");
+		await Assert.That(await As(ann, "+color/s red")).Contains("+color/s could be").And.Contains("/speaker").And.Contains("/speech");
+		await Assert.That(await As(ann, "+color/oth red")).Contains("Everybody else is red");
+	});
+
+	[Test]
+	public Task TheScreensShowEveryColour_AndClearAsksFirst() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		await Assert.That(await As(ann, "+color")).Contains("Whoever is speaking").And.Contains("not set")
+			.And.Contains("Nobody has a colour of their own yet.");
+		await As(ann, $"+color {bo.Name}=pink");
+		await As(ann, "+color/quotes cyan");
+		await Assert.That(await As(ann, "+color")).Contains(bo.Name).And.Contains("pink").And.Contains("cyan");
+		await Assert.That(await As(ann, "+color/list Good evening")).Contains("subtle").And.Contains("Good evening");
+
+		await Assert.That(await As(ann, "+color/clear")).Contains("Type +color/clear yes");
+		await Assert.That(await As(ann, "+color")).Contains("pink");
+		await Assert.That(await As(ann, "+color/clear yes")).Contains("Your colours are cleared.");
+		await Assert.That(await As(ann, "+color")).DoesNotContain("pink").And.DoesNotContain("cyan");
+	});
+
+	/// <summary>
+	/// The colours belong to the account: another character on it sees them too. A value written there by hand that is
+	/// no colour counts as none.
+	/// </summary>
+	[Test]
+	public Task CharactersOnOneAccountShareColours() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var alt = await Player(room, "Alt");
+		var accounts = Get<IAccountService>();
+		var name = TestIsolationHelpers.GenerateUniqueName("coloracct");
+		var account = (await accounts.CreateAccountAsync(name, $"{name}@example.com", "correct-horse-battery")).Expect<SharpAccount>();
+		await accounts.LinkCharacterAsync(account.Id!, ann.DbRef);
+		await accounts.LinkCharacterAsync(account.Id!, alt.DbRef);
+
+		await As(ann, "+color/quotes cyan");
+		await Assert.That(await God($"think get(account(#{ann.DbRef.Number})/PREF`COLORS`NAMES`QUOTES)")).IsEqualTo("cyan");
+		await Assert.That(await Sees(alt, "\"Hi.\"", ann)).IsEqualTo("{cyan:\"Hi.\"}");
+
+		await God($"&PREF`COLORS`NAMES`QUOTES account(#{ann.DbRef.Number})=[lit(plaid)]");
+		await Assert.That(await Sees(alt, "\"Hi.\"", ann)).IsEqualTo("\"Hi.\"");
+	});
+
+	[Test]
+	public Task AGuestKeepsNoColours() => Installed(async () =>
+	{
+		var guest = await Player(await Room(), "Guest");
+		await God($"@power #{guest.DbRef.Number}=Guest");
+		await Assert.That(await As(guest, "+color/me red")).Contains("Guests share their character");
+	});
+
+	/// <summary>A line in a crowded room, for a reader who coloured everybody, stays well inside one line's time.</summary>
+	[Test]
+	public Task ACrowdedRoomIsStillColoured() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var crowd = new List<Person>();
+		for (var index = 0; index < 40; index++) crowd.Add(await Player(room, $"Crowd{index}x"));
+		await As(ann, "+color/others blue");
+		foreach (var person in crowd.Take(20)) await As(ann, $"+color {person.Name}=green");
+
+		var line = $"{crowd[0].Name} looks at {crowd[39].Name}.";
+		for (var warm = 0; warm < 5; warm++) await Sees(ann, line, crowd[0]);
+		var none = System.Diagnostics.Stopwatch.StartNew();
+		for (var index = 1; index <= 20; index++) await Sees(crowd[index], line, crowd[0]);
+		Console.WriteLine($"20 readers without colours: {none.ElapsedMilliseconds} ms");
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		var seen = await Sees(ann, $"{crowd[0].Name} looks at {crowd[39].Name}.", crowd[0]);
+		Console.WriteLine($"crowded room: {clock.ElapsedMilliseconds} ms");
+		await Assert.That(seen).IsEqualTo($"{{green:{crowd[0].Name}}} looks at {{blue:{crowd[39].Name}}}.");
+	});
+}

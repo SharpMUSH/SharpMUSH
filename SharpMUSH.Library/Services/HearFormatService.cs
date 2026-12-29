@@ -66,7 +66,8 @@ public sealed class HearFormatService(
 			ignorePermissions: true);
 
 		// Code that fails leaves the line as it was sent, so a mistake in it never costs its owner what was said.
-		if (result.HadErrors || budget.IsExceeded) return new None();
+		if (result.HadErrors || budget.IsExceeded || result.Message.ToPlainText().StartsWith("#-1 ", StringComparison.Ordinal))
+			return new None();
 		return result.Message is { Length: > 0 } formatted ? formatted : new Suppressed();
 	}
 

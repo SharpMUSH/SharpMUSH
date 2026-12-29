@@ -1,0 +1,473 @@
+format: "1.28"
+package: colors
+title: "Name colours"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "+color: choose how names and quoted words look on your own screen in poses, says and emits, one colour for each person or one for everybody. Colours follow each reader's theme."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [color, colour, names, pose, roleplay]
+category: Community
+requires_server: ">=1.3.1"
+
+# Each player's choice, for their own screen only. The colours are tone() names, so a colour is drawn from the
+# reader's own @theme on telnet and from their portal theme in the browser, and nobody types a colour code.
+#
+# The Ancestor Player's HEARFORMAT (help @hearformat) hands each line a player hears to namecolors(), a global
+# function this package adds, which paints the names of the people in the room and the quoted words. A player's own
+# @hearformat replaces it, and may call namecolors() itself.
+#
+# Kept on the player's account, so every character on it shares them; on the character when it is on no account:
+#   PREF`COLORS`NAMES`ME, SPEAKER, OTHERS, QUOTES   a tone name each (also on the portal's Game preferences page)
+#   COLORS`PERSON`<key>                            a tone name for one person; the key is their objid, 12_1790888816538
+# Kept on the character:
+#   COLORS`NAMES                                   other names people call them, separated by |
+
+commands:
+  - name: "+color"
+    object: colors
+    attribute: CMD`COLOR
+  - name: "+colors"
+    object: colors
+    attribute: CMD`COLOR
+  - name: "+colour"
+    object: colors
+    attribute: CMD`COLOR
+  - name: "+colours"
+    object: colors
+    attribute: CMD`COLOR
+
+attributes:
+  # Only this package writes them: every reader's screen looks for a character's other names, and the object that
+  # reads a person's colour trusts it to be one.
+  COLORS:
+    flags: [no_command, wizard]
+
+preferences:
+  names:
+    scope: account
+    label: Name colours
+    description: How names and quoted words look on your own screen in poses, says and emits. +color/<person> colours in the game are kept apart from these.
+    keys:
+      me:
+        type: choice
+        values: &tones [none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, highlight, strong, muted, subtle, link, success, warning, error, info]
+        default: none
+        label: Your own name
+      speaker:
+        type: choice
+        values: *tones
+        default: none
+        label: Whoever is speaking
+      others:
+        type: choice
+        values: *tones
+        default: none
+        label: Everybody else in the room
+      quotes:
+        type: choice
+        values: *tones
+        default: none
+        label: Words in double quotes
+
+slots:
+  - name: hints
+    kind: list
+    since: 1.0.0
+    object: colors
+    attribute: SLOT`HINTS
+    description: "A line added to one of this package's messages. The contribution is HINT`<MESSAGE>: <MESSAGE> names the message, and the attribute's value is the line, given %1 and on."
+
+objects:
+  # Every player who has no @hearformat of their own hears lines through this one. It runs as that player, who may
+  # neither read a ref kept on the Ancestor Player nor run code on an admin object, so it calls a global function.
+  - ref: ancestor
+    target: "{{$ancestor_player}}"
+    attributes:
+      HEARFORMAT:
+        value: |-
+          namecolors(%<default>,%<speaker>)
+        flags: [no_command, funsyntax]
+
+  # privilege: admin because it reads and writes attributes on every player's account.
+  - ref: colors
+    type: thing
+    name: Colors
+    location: "{{$master_room}}"
+    privilege: admin
+    attributes:
+      DATA: |-
+        The colours, and what each switch does.
+      # The colours on offer, in the order +color/list shows them. Each is a tone() name.
+      DATA`TONES: |-
+        red orange yellow green cyan blue purple pink primary secondary tertiary highlight strong muted subtle link success warning error info
+      # Other words for a colour.
+      DATA`SAME: |-
+        Other words for a colour. One leaf per word.
+      DATA`SAME`GREY: |-
+        muted
+      DATA`SAME`GRAY: |-
+        muted
+      DATA`SAME`WHITE: |-
+        strong
+      DATA`SAME`BOLD: |-
+        strong
+      DATA`SAME`GOLD: |-
+        yellow
+      DATA`SAME`TEAL: |-
+        cyan
+      DATA`SAME`AQUA: |-
+        cyan
+      DATA`SAME`MAGENTA: |-
+        pink
+      DATA`SAME`VIOLET: |-
+        purple
+      # The characters that have other names, kept by INC`NAMED.
+      DATA`NAMED: ""
+      # Words of a name that are never coloured on their own.
+      DATA`SMALLWORDS: |-
+        the of and a an
+      # The most other names a character may have, and the shortest and longest one.
+      DATA`NAMES`MOST: |-
+        10
+      DATA`NAMES`SHORTEST: |-
+        2
+      DATA`NAMES`LONGEST: |-
+        40
+
+      # What each switch does: DATA`SWITCH`COLOR`<switch> holds the routine under INC` and what it is given. A switch
+      # may be shortened as long as only one routine fits. Another word for a switch is a leaf of its own.
+      DATA`SWITCH: |-
+        What each switch does. One leaf per switch.
+      DATA`SWITCH`COLOR`PERSON: |-
+        PERSON
+      DATA`SWITCH`COLOR`NAME: |-
+        PERSON
+      DATA`SWITCH`COLOR`ME: |-
+        GROUP me
+      DATA`SWITCH`COLOR`SELF: |-
+        GROUP me
+      DATA`SWITCH`COLOR`SPEAKER: |-
+        GROUP speaker
+      DATA`SWITCH`COLOR`OTHERS: |-
+        GROUP others
+      DATA`SWITCH`COLOR`EVERYONE: |-
+        GROUP others
+      DATA`SWITCH`COLOR`QUOTES: |-
+        GROUP quotes
+      DATA`SWITCH`COLOR`SPEECH: |-
+        GROUP quotes
+      DATA`SWITCH`COLOR`LIST: |-
+        LIST
+      DATA`SWITCH`COLOR`TEST: |-
+        LIST
+      DATA`SWITCH`COLOR`DEMO: |-
+        LIST
+      DATA`SWITCH`COLOR`ALIASES: |-
+        ALIASES
+      DATA`SWITCH`COLOR`CLEAR: |-
+        CLEAR
+      # The switches named when one is not known, and what each general colour covers.
+      DATA`SHOWN: |-
+        /me /speaker /others /quotes /list /aliases /clear
+      DATA`GROUPS: |-
+        me speaker others quotes
+      DATA`GROUPS`ME: |-
+        Your name
+      DATA`GROUPS`SPEAKER: |-
+        Whoever is speaking
+      DATA`GROUPS`OTHERS: |-
+        Everybody else
+      DATA`GROUPS`QUOTES: |-
+        Words in quotes
+
+      # ---- the command ------------------------------------------------------------
+      # %1 the switches and %2 what follows, exactly as typed.
+      CMD`COLOR:
+        value: |-
+          $(?is)^\+colou?rs?(/\S*)?(?\: +(.*))?$:@include/args %!/INC`COMMAND`RUN=switches,%1,argument,%2
+        flags: [regexp, cmdsyntax]
+      # A line a package adds to one of this object's messages: HINT`<message>, filling the colors/hints slot, as
+      # colors-help does. Nothing when no package adds one, so the message stands without it.
+      FUN`HINT: |-
+        iter(setunion(v(SLOT`HINTS),iter(lattr(%!/HINT`*),%!/%i0),,keep),iter(if(words(lattr(%i0`*)),iter(lattr(%i0`*),before(%i1,/)/%i0),%i0),if(strmatch(last(%i0,`),%0),%b[u(%i0,%1,%2)]),%b,),%b,)
+      # Reads the command into registers, checks that the player may have colours and that the switch is known, and
+      # runs the switch's routine.
+      INC`COMMAND`RUN:
+        value: |-
+          @assert cand(hastype(%#,player),not(haspower(%#,Guest)))=@pemit %#=notice(COLOR,Guests share their character%, so it keeps no colours.,warn); think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switches>),1)=@pemit %#=notice(COLOR,Use one switch at a time.,warn); @assert words(%q<cmd_routines>,|)=@pemit %#=notice(COLOR,+color has no /%q<cmd_switches> switch. It has [u(%!/FUN`LISTED,v(DATA`SHOWN),and)].[u(%!/FUN`HINT,SWITCHES)],warn); @assert eq(words(%q<cmd_routines>,|),1)=@pemit %#=notice(COLOR,+color/%q<cmd_switches> could be [u(%!/FUN`LISTED,iter(u(%!/FUN`SWITCH`LIKE,%q<cmd_switches>),/[lcstr(last(%i0,`))]),or)].,warn); @include/args %!/INC`[first(%q<cmd_routines>)]=group,rest(%q<cmd_routines>)
+        flags: [cmdsyntax]
+      # %0 the switches and %1 the argument, as typed. Sets cmd_switches, cmd_argument, cmd_routines (what the switch
+      # does; two or more, split by |, when it is short for two), and home (where the player's colours are kept).
+      FUN`COMMAND`PARSE:
+        value: |-
+          setqm(cmd_switches,lcstr(trim(edit(%0,/,%b))),
+          cmd_argument,trim(%1),
+          cmd_routines,if(strlen(%q<cmd_switches>),u(%!/FUN`SWITCH`ROUTINES,%q<cmd_switches>),if(strlen(%q<cmd_argument>),PERSON,SHOW)),
+          home,u(%!/FUN`HOME,%#))
+        flags: [funsyntax]
+      # %0 a switch as typed: what it does. A switch written in full is only itself; a short one is every routine
+      # that a switch beginning with it runs.
+      FUN`SWITCH`ROUTINES:
+        value: |-
+          case(1,not(regmatch(%0,^\[a-z\]+$)),,hasattr(%!,DATA`SWITCH`COLOR`%0),v(DATA`SWITCH`COLOR`%0),setunion(iter(u(%!/FUN`SWITCH`LIKE,%0),v(%i0),%b,|),,|))
+        flags: [funsyntax]
+      # %0 the start of a switch: the attributes of the switches that begin with it.
+      FUN`SWITCH`LIKE:
+        value: |-
+          lattr(%!/DATA`SWITCH`COLOR`%0*)
+        flags: [funsyntax]
+      # %0 a list, %1 the word before the last: a, b and c.
+      FUN`LISTED:
+        value: |-
+          itemize(%0,,%1,%,)
+        flags: [funsyntax]
+
+      # ---- shared reads -----------------------------------------------------------
+      # %0 a player: where their colours are kept, their account or, on no account, the character.
+      FUN`HOME:
+        value: |-
+          firstof(account(%0),%0)
+        flags: [funsyntax]
+      # %0 a player: the key their colour is filed under. An attribute name cannot hold the : of an objid.
+      FUN`PERSON`KEY:
+        value: |-
+          edit(objid(%0),#,,:,_)
+        flags: [funsyntax]
+      # %0 such a key: the player's dbref, or nothing when that player is gone.
+      FUN`PERSON`OF:
+        value: |-
+          if(isobjid(#[edit(%0,_,:)]),#[before(%0,_)])
+        flags: [funsyntax]
+      # %0 where colours are kept: the keys of the people coloured there.
+      FUN`PEOPLE:
+        value: |-
+          iter(lattr(%0/COLORS`PERSON`*),last(%i0,`))
+        flags: [funsyntax]
+      # %0 where colours are kept, %1 a group (me, speaker, others or quotes): its colour, or nothing. A player can
+      # change their own account's preferences by hand, so a value that is no colour counts as none.
+      FUN`GROUP`TONE:
+        value: |-
+          u(%!/FUN`TONE`VALID,get(%0/PREF`COLORS`NAMES`%1))
+        flags: [funsyntax]
+      # %0 a stored colour: itself when it is one on offer, else nothing.
+      FUN`TONE`VALID:
+        value: |-
+          if(member(v(DATA`TONES),%0),%0)
+        flags: [funsyntax]
+      # %0 a colour as typed: none, a colour's name, or nothing when it is neither. It may be shortened as long as
+      # one colour fits.
+      FUN`TONE`FIND:
+        value: |-
+          setq(tone_typed,lcstr(trim(%0)))[case(1,not(regmatch(%q<tone_typed>,^\[a-z\]+$)),,t(member(none n off clear normal,%q<tone_typed>)),none,t(member(v(DATA`TONES),%q<tone_typed>)),%q<tone_typed>,hasattr(%!,DATA`SAME`%q<tone_typed>),v(DATA`SAME`%q<tone_typed>),eq(words(graball(v(DATA`TONES),%q<tone_typed>*)),1),graball(v(DATA`TONES),%q<tone_typed>*))]
+        flags: [funsyntax]
+      # %0 a colour or nothing, %1 text: the text in that colour.
+      FUN`PAINT:
+        value: |-
+          if(strlen(%0),tone(%0,%1),%1)
+        flags: [funsyntax]
+      # %0 a character: their other names, split by |.
+      FUN`NAMES`OF:
+        value: |-
+          get(%0/COLORS`NAMES)
+        flags: [funsyntax]
+
+      # ---- colouring a line ---------------------------------------------------------
+      # A @function lasts until a restart, so STARTUP adds it on every boot.
+      AINSTALL: |-
+        @trigger %!/STARTUP
+      AUPDATE: |-
+        @trigger %!/STARTUP
+      STARTUP: |-
+        @function/privileged namecolors=%!,FUN`HEAR,1,2,localize; @include %!/INC`NAMED
+      # namecolors(<line>[,<who sent it>]): the line as the caller sees it. The reader is %@, whoever called it, so
+      # nobody can read another player's colours with it.
+      FUN`HEAR:
+        value: |-
+          setqm(home,u(%!/FUN`HOME,%@),reader,num(%@),speaker,num(%1),
+          tone_me,u(%!/FUN`GROUP`TONE,%q<home>,ME),
+          tone_speaker,u(%!/FUN`GROUP`TONE,%q<home>,SPEAKER),
+          tone_others,u(%!/FUN`GROUP`TONE,%q<home>,OTHERS),
+          tone_quotes,u(%!/FUN`GROUP`TONE,%q<home>,QUOTES),
+          people,u(%!/FUN`PEOPLE,%q<home>))[if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%0,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%0))]
+        flags: [funsyntax]
+      # %0 a player: 1 when the reader can see them. The name of somebody hidden is not coloured, since that would say
+      # they are there.
+      FUN`HEAR`SEEN:
+        value: |-
+          cor(member(%q<reader> %q<speaker>,%0),not(hasflag(%0,DARK)),orflags(%q<reader>,Wr),haspower(%q<reader>,See_All))
+        flags: [funsyntax]
+      # %0 a player: the colour of their name for the reader. Their own comes first, then the reader's own name, then
+      # whoever is speaking, then everybody else.
+      FUN`HEAR`TONE:
+        value: |-
+          firstof(if(words(%q<people>),u(%!/FUN`TONE`VALID,get(%q<home>/COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%0)]))),if(strmatch(%0,%q<reader>),%q<tone_me>),if(strmatch(%0,%q<speaker>),%q<tone_speaker>),%q<tone_others>)
+        flags: [funsyntax]
+      # %0 a line, %1 the players whose names are looked for: the line with those names coloured, then their other names.
+      # Whether a player is seen, and in what colour, is worked out only for a name the line has.
+      FUN`HEAR`NAMES:
+        value: |-
+          fold(%!/FUN`HEAR`OTHERNAMES,setinter(v(DATA`NAMED),%1),renderplayers(%!/FUN`HEAR`NAME,%0,0,%1,,first))
+        flags: [funsyntax]
+      # %0 a player and %1 their name as written in the line.
+      FUN`HEAR`NAME:
+        value: |-
+          if(cand(not(member(v(DATA`SMALLWORDS),lcstr(%1))),u(%!/FUN`HEAR`SEEN,%0)),u(%!/FUN`PAINT,u(%!/FUN`HEAR`TONE,%0),%1),%1)
+        flags: [funsyntax]
+      # %0 a line, %1 a player with other names: the line with those coloured, whole words, longest first. The names
+      # hold only letters, digits, spaces and ' . _ -, of which a pattern reads only the . (as any one character).
+      FUN`HEAR`OTHERNAMES:
+        value: |-
+          setq(other_tone,if(u(%!/FUN`HEAR`SEEN,num(%1)),u(%!/FUN`HEAR`TONE,num(%1))))[regeditalli(%0,iter(sortby(%!/FUN`NAMES`LONGER,u(%!/FUN`NAMES`OF,%1),|),\\b%i0\\b,|,|),u(%!/FUN`PAINT,%q<other_tone>,$0))]
+        flags: [funsyntax]
+      FUN`NAMES`LONGER:
+        value: |-
+          sub(strlen(%1),strlen(%0))
+        flags: [funsyntax]
+      # %0 a line: the words in double quotes coloured, with their marks. A name inside keeps its own colour.
+      FUN`HEAR`QUOTES:
+        value: |-
+          if(cand(strlen(%q<tone_quotes>),strmatch(%0,*"*")),regeditall(%0,"\[^"\]+",tone(%q<tone_quotes>,$0)),%0)
+        flags: [funsyntax]
+
+      # ---- screens ------------------------------------------------------------------
+      DATA`TEMPLATE`FRAME: |-
+        {"side":"","corner":"","teel":"","teer":"","pad":0}
+      # Screens have no sides, so a line copied from a terminal is only its text.
+      FUN`SCREEN: |-
+        box(%0,%1,,v(DATA`TEMPLATE`FRAME))
+      INC`SHOW:
+        value: |-
+          @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`SHOW`GROUPS)%r[rule(People)]%r[u(%!/FUN`SHOW`PEOPLE,u(%!/FUN`PEOPLE,%q<home>))][if(u(%!/FUN`NAMES`OF,%#),%r[rule(Your other names)]%r[u(%!/FUN`SHOW`NAMES,%#)])]%r[rule()]%r[tone(muted,+color <person>=<colour> · +color/speaker <colour> · +color/list shows the colours)],Name colours)
+        flags: [cmdsyntax]
+      # The four general colours, each drawn in itself, with what it covers.
+      FUN`SHOW`GROUPS:
+        value: |-
+          lfields(,iter(v(DATA`GROUPS),v(DATA`GROUPS`%i0),,%*<|>),iter(v(DATA`GROUPS),u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%i0),%i0),,%*<|>),%*<|>)
+        flags: [funsyntax]
+      # %0 a colour or nothing, %1 its group: the colour's name in the colour, or how to set one.
+      FUN`SHOW`TONE:
+        value: |-
+          if(strlen(%0),tone(%0,%0),tone(muted,not set · +color/%1 <colour>))
+        flags: [funsyntax]
+      # %0 the keys of the people coloured: their names in their colours, by name.
+      FUN`SHOW`PEOPLE:
+        value: |-
+          if(words(setr(show_people,squish(iter(%0,u(%!/FUN`PERSON`OF,%i0))))),lfields(,iter(setr(show_people,sort(%q<show_people>,name)),name(%i0),,%*<|>),iter(%q<show_people>,u(%!/FUN`SHOW`PERSON,%i0),,%*<|>),%*<|>),tone(muted,Nobody has a colour of their own yet.))
+        flags: [funsyntax]
+      # %0 a player: their colour's name in the colour.
+      FUN`SHOW`PERSON:
+        value: |-
+          setq(show_tone,u(%!/FUN`TONE`VALID,get(%q<home>/COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%0)])))[u(%!/FUN`PAINT,%q<show_tone>,firstof(%q<show_tone>,none))]
+        flags: [funsyntax]
+      # %0 a character: their other names, with commas.
+      FUN`SHOW`NAMES:
+        value: |-
+          edit(u(%!/FUN`NAMES`OF,%0),|,%,%b)
+        flags: [funsyntax]
+
+      # +color/list [<text>]: every colour, on the text or on the player's name.
+      INC`LIST:
+        value: |-
+          @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`LIST`ROWS,firstof(%q<cmd_argument>,name(%#) says%, "Hello."))%r[rule()]%r[tone(muted,The shades come from your theme: @theme on telnet%, or the portal's theme.)],Colours)
+        flags: [cmdsyntax]
+      FUN`LIST`ROWS:
+        value: |-
+          lfields(,edit(v(DATA`TONES),%b,%*<|>),iter(v(DATA`TONES),tone(%i0,unmark(%0)),,%*<|>),%*<|>)
+        flags: [funsyntax]
+
+      # ---- changing colours -----------------------------------------------------------
+      # Stops the command unless %<typed> names a colour, or none. Sets tone.
+      INC`NEED`TONE:
+        value: |-
+          think setq(tone,u(%!/FUN`TONE`FIND,%<typed>)); @assert strlen(%q<tone>)=@pemit %#=notice(COLOR,There is no colour called '%<typed>'. The colours are [u(%!/FUN`LISTED,v(DATA`TONES),and)]%, and none.,warn)
+        flags: [cmdsyntax]
+      # %<group>: +color/me <colour> and the others like it. With no colour, says what it is now.
+      INC`GROUP:
+        value: |-
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%<group>),%<group>)],info); @include/args %!/INC`NEED`TONE=typed,%q<cmd_argument>; @include/args %!/INC`WRITE=name,PREF`COLORS`NAMES`[ucstr(%<group>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[v(DATA`GROUPS`%<group>)] has no colour now.,[v(DATA`GROUPS`%<group>)] is [tone(%q<tone>,%q<tone>)] on your screen now.),ok)
+        flags: [cmdsyntax]
+      # +color <person>=<colour>, also +color/person and +color/name. With no =, says what that person's colour is.
+      INC`PERSON:
+        value: |-
+          @assert strlen(%q<cmd_argument>)={@include %!/INC`SHOW}; think setq(person_typed,trim(before(%q<cmd_argument>,=)),person_colour,trim(after(%q<cmd_argument>,=))); think setq(person,if(strmatch(%q<person_typed>,me),%#,pmatch(%q<person_typed>))); @assert isdbref(%q<person>)=@pemit %#=notice(COLOR,if(u(%!/FUN`TONE`FIND,%q<person_typed>),Say whose name to colour: +color <person>=%q<person_typed>%, or +color/others %q<person_typed> for everybody.,There is no player called '%q<person_typed>'.),warn); @break strmatch(%q<person>,%#)={think setq(cmd_argument,%q<person_colour>); @include/args %!/INC`GROUP=group,me}; @assert strlen(%q<person_colour>)=@pemit %#=notice(COLOR,[name(%q<person>)]: [if(hasattr(%q<home>,setr(person_attr,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)])),u(%!/FUN`SHOW`PERSON,%q<person>),no colour of their own)]. +color [name(%q<person>)]=<colour> sets one.,info); @include/args %!/INC`NEED`TONE=typed,%q<person_colour>; @assert cor(strmatch(%q<tone>,none),lt(nattr(%q<home>/**),dec(config(max_attrs_per_obj))))=@pemit %#=notice(COLOR,There is no room to keep another colour.,warn); @include/args %!/INC`WRITE=name,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[name(%q<person>)] has no colour of their own now.,[tone(%q<tone>,name(%q<person>))] is %q<tone> on your screen now.),ok)
+        flags: [cmdsyntax]
+      # %<name> an attribute and %<tone> a colour, or none to clear it, on %q<home>. Stops the command when the write
+      # did not take.
+      INC`WRITE:
+        value: |-
+          @if strmatch(%<tone>,none)={&%<name> %q<home>},{&%<name> %q<home>=%<tone>}; @assert strmatch(get(%q<home>/%<name>),if(strmatch(%<tone>,none),,%<tone>))=@pemit %#=notice(COLOR,Your colours could not be saved. Ask staff for help.,error)
+        flags: [cmdsyntax]
+
+      # +color/aliases <name>|<name>: other names people call this character. With no names, lists them.
+      INC`ALIASES:
+        value: |-
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,if(u(%!/FUN`NAMES`OF,%#),People also call you [u(%!/FUN`SHOW`NAMES,%#)].,You have no other names. +color/aliases <name>|<name> adds them.),info); @break strmatch(%q<cmd_argument>,none)={&COLORS`NAMES %#; @include %!/INC`NAMED; @pemit %#=notice(COLOR,Your other names are cleared.,ok)}; think setq(names,setunion(iter(%q<cmd_argument>,trim(squish(%i0)),|,|),,|,,|)); @assert lte(words(%q<names>,|),v(DATA`NAMES`MOST))=@pemit %#=notice(COLOR,Give at most [v(DATA`NAMES`MOST)] names.,warn); @assert every(%!/FUN`NAMES`SHAPED,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' cannot be one of your names. A name has [v(DATA`NAMES`SHORTEST)] to [v(DATA`NAMES`LONGEST)] letters%, digits%, spaces or any of ' . _ -%, and starts and ends with a letter or digit.,warn); @assert every(%!/FUN`NAMES`FREE,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' is another player's name.,warn); &COLORS`NAMES %#=%q<names>; @include %!/INC`NAMED; @pemit %#=notice(COLOR,People also call you [u(%!/FUN`SHOW`NAMES,%#)]. Anyone who colours your name sees these coloured too.,ok)
+        flags: [cmdsyntax]
+      # Keeps the list of characters that have other names, DATA`NAMED, so a line asks nothing of the rest.
+      INC`NAMED:
+        value: |-
+          &DATA`NAMED %!=iter(lsearch(all,type,player,elock,COLORS`NAMES:*),objid(%i0))
+        flags: [cmdsyntax]
+      # %0 a name: 1 when it may be somebody's other name.
+      FUN`NAMES`SHAPED:
+        value: |-
+          cand(gte(strlen(%0),v(DATA`NAMES`SHORTEST)),lte(strlen(%0),v(DATA`NAMES`LONGEST)),not(member(v(DATA`SMALLWORDS),lcstr(%0))),regmatch(%0,^\[\\p\{L\}\\p\{N\}\]\[\\p\{L\}\\p\{N\} '._-\]*\[\\p\{L\}\\p\{N\}\]$))
+        flags: [funsyntax]
+      # %0 a name: 1 when no other player goes by it.
+      FUN`NAMES`FREE:
+        value: |-
+          setq(names_owner,pmatch(%0))[cor(not(isdbref(%q<names_owner>)),strmatch(%q<names_owner>,%#),not(cor(strmatch(name(%q<names_owner>),%0),member(lcstr(fullalias(%q<names_owner>)),lcstr(%0),;))))]
+        flags: [funsyntax]
+
+      # +color/clear: says what it would remove. +color/clear yes removes it. Other names stay.
+      INC`CLEAR:
+        value: |-
+          @assert strmatch(%q<cmd_argument>,yes)=@pemit %#=notice(COLOR,This removes every colour you have set%, for [words(u(%!/FUN`PEOPLE,%q<home>))] people and for your general colours. Type +color/clear yes to do it.,warn); @dolist/inline lattr(%q<home>/COLORS`PERSON`*)={&%i0 %q<home>}; @dolist/inline v(DATA`GROUPS)={&PREF`COLORS`NAMES`%i0 %q<home>}; @pemit %#=notice(COLOR,Your colours are cleared. Names look as they were sent.,ok)
+        flags: [cmdsyntax]
+
+  - ref: colors_help
+    type: thing
+    name: Colors Help
+    location: "{{colors}}"
+    attributes:
+      HELP: |-
+        Colours for names and quoted words on your own screen: +color.
+      SEE: |-
+        Cross-references. One leaf per topic; subtopics come from the tree, not from here.
+      SEE`COLOR: |-
+        finger
+      HELP`COLOR: |-
+        `+color` chooses how names and quoted words look on your own screen when somebody poses, speaks or emits. Nobody else sees your colours, and you do not see theirs.
+
+        - `+color` shows your colours.
+        - `+color <person>=<colour>` colours one person's name: `+color Wren=green`.
+        - `+color/me <colour>` colours your own name.
+        - `+color/speaker <colour>` colours the name of whoever is speaking.
+        - `+color/others <colour>` colours the name of everybody else in the room.
+        - `+color/quotes <colour>` colours words in double quotes.
+        - `+color/list` shows every colour. `+color/list <text>` shows them on your own text.
+
+        `none` in place of a colour takes it away: `+color Wren=none`. `+color/clear yes` takes all of them away.
+
+        A person's own colour comes first. After that come `/me`, `/speaker` and `/others`, in that order.
+
+        ## Colours
+
+        A colour is a name, such as `red`, `green` or `highlight`. The shade comes from your theme: `@theme` on telnet, or the portal's theme in the browser. If you change your theme, the colours change with it.
+
+        Your colours are kept on your account, so all your characters share them. The general ones are also on the portal's Game preferences page. A character that is on no account keeps its own.
+
+        ## What is coloured
+
+        The names of the people in the room with you and of whoever is speaking: the full name, its first word, and their `@alias`. A name that staff gave colours of its own keeps them. Channels, pages and `@pemit` are left as they are.
+
+        If you set your own `@hearformat`, it takes the place of these colours. To keep them, call `namecolors()` in it: ``@hearformat me=%[[timefmt($H:$M)]%] namecolors(%<default>,%<speaker>)``.
+      HELP`COLOR`ALIASES: |-
+        `+color/aliases` lists other names people call your character, such as a nickname or a title. When somebody colours your name, these are coloured too.
+
+        - `+color/aliases Birdie|Captain Vale` sets them, with `|` between two names.
+        - `+color/aliases` shows them.
+        - `+color/aliases none` clears them.
+
+        You can have ten. A name another player uses is refused.
