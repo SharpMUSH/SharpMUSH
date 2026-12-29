@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -222,6 +222,19 @@ objects:
         Which side of the description a group's logo is on, at the top of +group <group>.
       DATA`CONFIG`LOGO-SIDE`EXAMPLE: |-
         left
+
+      DATA`CONFIG`PAGE: |-
+        0
+      DATA`CONFIG`PAGE`TYPE: |-
+        boolean
+      DATA`CONFIG`PAGE`DEFAULT: |-
+        0
+      DATA`CONFIG`PAGE`LABEL: |-
+        On the Characters page
+      DATA`CONFIG`PAGE`DESCRIPTION: |-
+        Whether the portal's Characters page can show characters by group. Needs the groups-profile package.
+      DATA`CONFIG`PAGE`EXAMPLE: |-
+        yes
 
       # How wide and how high a group's logo is, in characters.
       DATA`LOGO: |-
@@ -2297,6 +2310,7 @@ objects:
         - `leader-channels`: `yes` lets members with the `manage` permission make channels for their group. `no` by default.
         - `show-second`: `yes` adds a column to the lists of groups and subgroups with who is at rank 2. `no` by default. Screens narrower than 60 characters leave it out.
         - `logo-side`: `right` or `left`, the side of the description a group's logo is on. `right` by default.
+        - `page`: `yes` lets players show the portal's Characters page by group. `no` by default. It needs the `groups-profile` package. Hidden groups and private member lists stay so there.
         - `categories`: the categories a group can be given, with `|` between them, in the order `+group` lists them. Empty by default: a group then takes any category, and they are listed alphabetically.
 
         ## Example

@@ -276,6 +276,8 @@ public static class BundledPackages
 		new("groups-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("groups-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("groups-bboards", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// Available, not installed: joins groups and profile-handler, so the Characters page can show characters by group.
+		new("groups-profile", BundledPackageHandler.Http, InstallAtFirstBoot: false),
 		// Available, not installed: a roster is for games with characters to hand out, and +roster is a name a
 		// game may already use. roster-jobs adds applying through the job queue, for a game that wants that.
 		new("roster", BundledPackageHandler.Event, InstallAtFirstBoot: false),
