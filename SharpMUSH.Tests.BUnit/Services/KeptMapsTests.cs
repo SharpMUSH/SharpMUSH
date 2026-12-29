@@ -16,6 +16,7 @@ public class KeptMapsTests : TrackingBunitContext
 	private const string Address = "api/maps/50";
 	private readonly IAccountAuthState _auth = Substitute.For<IAccountAuthState>();
 	private readonly List<string> _asked = [];
+	private readonly TaskCompletionSource _firstAsked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private TaskCompletionSource<HttpResponseMessage> _answer = new();
 	private int _changed;
 
@@ -38,6 +39,7 @@ public class KeptMapsTests : TrackingBunitContext
 		factory.CreateClient("api").Returns(Track(new HttpClient(new Handler(path =>
 		{
 			_asked.Add(path);
+			_firstAsked.TrySetResult();
 			return _answer.Task;
 		}))
 		{ BaseAddress = new Uri("https://localhost:8081/") }));
@@ -62,7 +64,9 @@ public class KeptMapsTests : TrackingBunitContext
 		var shown = (await maps.GetAsync(50, keep: true)).Expect<MapDto>();
 
 		await Assert.That(shown.Here).IsEqualTo("#10");
-		await Assert.That(_asked).IsEquivalentTo([Address]).Because("the game is asked at the same time");
+		// The question goes out just after the kept map is handed over, and nothing has answered it yet.
+		await _firstAsked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+		await Assert.That(_asked).IsEquivalentTo([Address]);
 		Answer(Old);
 		await maps.CheckedAsync();
 		await Assert.That(_changed).IsEqualTo(0);
