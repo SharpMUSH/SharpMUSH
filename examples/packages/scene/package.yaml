@@ -130,6 +130,12 @@ slots:
     object: logger
     attribute: SLOT`HELP
     description: "The command list +scene/help shows. %0 the list so far; returns the list."
+  - name: summary
+    kind: pipeline
+    since: 1.33.0
+    object: logger
+    attribute: SLOT`SUMMARY
+    description: "The line the room is told for +summary. %0 the line so far, %1 the player, %2 the summary; returns the line."
   - name: details
     kind: list
     since: 1.31.0
@@ -551,6 +557,7 @@ objects:
       #   POSE`RULE    %0 the right side of the rule under a pose, plain text; %1 the scene, %2 the pose
       #   DETAIL`SHOW  %0 a scene's value for a detail, as shown everywhere it is shown; %1 the scene, %2 the detail
       #   JOIN         %0 what a player is told when they join; %1 the scene, %2 the player
+      #   SUMMARY      %0 the line the room is told for +summary; %1 the player, %2 the summary
       #   HELP         %0 the body of +scene/help, the command list; scene-help adds where to read more
       FUN`FILTER: |-
         chain(u(%!/FUN`TRANSFORMS,%0),%1,%2,%3)
@@ -1230,7 +1237,7 @@ objects:
         You are not in a scene, and none is running here. Join one with +scene/join <id>, or see what is running with +scene.
       # Player %1's last pose in scene %0, by its id; empty with none. Deleted poses and out-of-character lines do
       # not count. The latest 20 are looked at first, and all of them only when none of those counts. Other packages
-      # may call it: the pose is also where a summary of it is kept, as its key `summary`.
+      # may call it.
       API`LASTPOSE: |-
         firstof(u(%!/FUN`LASTPOSE`IN,%0,sceneposes(%0,%1,20)),u(%!/FUN`LASTPOSE`IN,%0,sceneposes(%0,%1)))
       # The last of the poses %1 of scene %0 that is in character and not deleted.
@@ -1245,7 +1252,7 @@ objects:
 
       # ---- pose order (+pot) --------------------------------------------------------
       # Rebuilt from the recorded poses each time it is asked for. The scene's players come oldest pose first, so the
-      # one who has waited longest is at the top, marked up next. Under them: members who are observing, who are
+      # one who has waited longest is at the top, marked next. Under them: members who are observing, who are
       # inactive, or who only sent an RSVP, and then the others in the room, who are not in the scene.
       #
       # Each row is one word, <group>~<when>~<kind>~<who>~<pose>: the group from FUN`POT`GROUP, when the last pose
@@ -1284,9 +1291,9 @@ objects:
       # How long the row's player has been idle, as WHO shows it; %1 the players WHO lists.
       FUN`POT`IDLE: |-
         cond(strmatch(setr(pot_who,u(%!/FUN`POT`WHO,%0)),gm),,member(%1,%q<pot_who>),trim(etime(idle(%q<pot_who>),4)),offline)
-      # %1 is the row that is up next.
+      # The badge in the Turn column for row %0, or nothing for someone taking turns. %1 is the row that is next.
       FUN`POT`TURN: |-
-        if(strmatch(%0,%1),tone(strong,<- up next),tone(muted,switch(first(%0,~),1,observing,2,inactive,3,RSVP,4,not in scene,)))
+        if(strmatch(%0,%1),badge(next),if(strlen(setr(pot_turn,switch(first(%0,~),1,observing,2,inactive,3,RSVP,4,not in scene,))),badge(%q<pot_turn>,muted)))
       FUN`POT`SUMMARY: |-
         if(strlen(setr(pot_pose,extract(%1,5,1,~))),u(%!/FUN`POSE`SUMMARY,%0,%q<pot_pose>))
       # %0 the scene, %1 its rows, %2 1 to leave the summaries out. The Summary column shows only when someone has one.
@@ -1328,6 +1335,36 @@ objects:
       INC`POT`GM: |-
         @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert cor(strmatch(scenefocus(%#),%<scene>),u(%!/FUN`OWNS,%#,%<scene>))=@pemit %#=notice(SCENE,You are not in scene %<scene>. +scene/join %<scene> joins it.,warn); @assert strmatch(scene(%<scene>,status),active)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTRUNNING),warn); @dolist/inline lattr(%!/DATA`GM`*)={@if match(finished cancelled,scene(last(##,`),status))={&DATA`GM`[last(##,`)] %!}}; &DATA`GM`%<scene> %!=max(mul(secs(),1000),u(%!/FUN`CAPTURE`LASTPOSE,%<scene>)); @pemit/list setunion(num(%#),u(%!/FUN`ANNOUNCE`HEARERS,%<scene>,scene(%<scene>,room),%#))=notice(SCENE,[name(%#)] marked a GM pose in scene %<scene>. +pot shows who has posed since.,info)
 
+      # ---- summaries (+summary) --------------------------------------------------------
+      # +summary <text> tells the player's room a line that sums up their last pose, in a scene or not. @remit is not
+      # hooked, so no scene records that line as a pose. In a running scene the player is focused on, the text is also
+      # kept with their last pose there, as its key `summary`: their next pose starts without one, and a deleted pose
+      # takes its summary with it.
+      DATA`CONFIG`SUMMARY-LENGTH: |-
+        200
+      DATA`CONFIG`SUMMARY-LENGTH`TYPE: |-
+        integer
+      DATA`CONFIG`SUMMARY-LENGTH`DEFAULT: |-
+        200
+      DATA`CONFIG`SUMMARY-LENGTH`MIN: |-
+        20
+      DATA`CONFIG`SUMMARY-LENGTH`MAX: |-
+        2000
+      DATA`CONFIG`SUMMARY-LENGTH`DESCRIPTION: |-
+        The longest +summary, in characters. A longer one is refused, not cut.
+      DATA`CONFIG`SUMMARY-LENGTH`LABEL: |-
+        Longest summary
+      DATA`CONFIG`SUMMARY-LENGTH`EXAMPLE: |-
+        300
+      CMD`SUMMARY:
+        value: |-
+          $(?is)^\+summary(/\S*)?(?\: +(.*))?$: @include/args %!/INC`SUMMARY=switches,%1,text,trim(%2)
+        flags: [REGEXP]
+      # Checks the summary, tells the room, and keeps it. %<text> was evaluated as the player when typed and is only
+      # substituted here, never evaluated again.
+      INC`SUMMARY: |-
+        @assert not(strlen(%<switches>))=@pemit %#=notice(SUMMARY,+summary takes no switches. +summary <text> sums up your last pose.,warn); @assert strlen(%<text>)=@pemit %#=notice(SUMMARY,What happened? +summary <text> sums up your last pose in a line for the room.,warn); think setq(summary_max,v(DATA`CONFIG`SUMMARY-LENGTH)); @assert lte(strlen(%<text>),%q<summary_max>)=@pemit %#=notice(SUMMARY,Keep a summary to %q<summary_max> characters. That one is [strlen(%<text>)].,warn); @assert isdbref(setr(summary_room,loc(%#)))=@pemit %#=notice(SUMMARY,You are nowhere to sum anything up.,warn); @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SUMMARY,You cannot speak while gagged.,error); @assert elock(%q<summary_room>/Speech,%#)=@pemit %#=notice(SUMMARY,You may not speak there.,error); @remit/spoof/silent %q<summary_room>=u(%!/FUN`FILTER,SUMMARY,notice(SUMMARY,[tone(strong,name(%#))]: %<text>),num(%#),%<text>); @assert strmatch(scene(setr(summary_scene,scenefocus(%#)),status),active); @assert strlen(setr(summary_pose,u(%!/API`LASTPOSE,%q<summary_scene>,%#)))=@pemit %#=notice(SUMMARY,You have not posed in scene %q<summary_scene> yet\, so your summary is not kept with a pose.,info); @scene/setpose %q<summary_pose>/summary=%<text>
+
       # ---- everyone's last pose (+scene/last) -----------------------------------------
       # The last pose of each member, oldest first, or of the one named, drawn as recall draws it with who wrote it, how
       # long ago, and its summary under it.
@@ -1363,7 +1400,11 @@ objects:
       # A scene's title in a table is a link to its card: a client that can click a command runs +scene <id>,
       # and every other client sees the title. cmdlink() needs Send_OOB, which this WIZARD object has.
       FUN`LIST`LINK: |-
-        cmdlink(edit(u(%!/FUN`LIST`TITLE,%0),%r,%b),+scene %0,+scene %0) [u(%!/FUN`PARTICIPATION`TAGS,%0)]
+        cmdlink(edit(u(%!/FUN`LIST`TITLE,%0),%r,%b),+scene %0,+scene %0)[u(%!/FUN`LIST`JOINING,%0)]
+      # What limits joining scene %0, for a table: invite-only, and the most players it holds. Nothing for a scene anyone
+      # may join, or one that has ended. The scene's card always names the policy.
+      FUN`LIST`JOINING: |-
+        if(not(match(finished cancelled,scene(%0,status))),[if(strmatch(scene(%0,joinpolicy),invite-only),%b[badge(invite-only,warn)])][if(gt(firstof(scene(%0,playercap),0),0),%b[badge(cap [scene(%0,playercap)],muted)])])
       FUN`LIST`TABLE: |-
         datacolumns(u(%!/FUN`TABLE`OPTS,1|3|4|5,|12,1|1|3|2|2,|1),>[tone(strong,ID)]%r[iter(%0,%i0,,%r)],tone(strong,Title)%r[iter(%0,u(%!/FUN`FILTER,LIST`TITLE,u(%!/FUN`LIST`LINK,%i0)[u(%!/FUN`DETAIL`TAGS,%i0)],%i0),,%r)],tone(strong,Where)%r[iter(%0,u(%!/FUN`LIST`WHERE,%i0),,%r)],>[tone(strong,Cast)]%r[iter(%0,words(scenemembers(%i0)),,%r)],tone(strong,Status)%r[iter(%0,scene(%i0,status),,%r)])
       # Where a scene is, in a table. A running scene's room is a link that runs +scene/go <id>; any other scene's is text.
@@ -1804,7 +1845,9 @@ objects:
       SEE`SCENE`FILTERS: |-
         scene details|scene types
       SEE`POT: |-
-        scene pose|scene join
+        scene pose|scene join|summary
+      SEE`SUMMARY: |-
+        pot|scene pose
       SEE`SCENE`PERMISSIONS: |-
         scene join|scene pose
       HELP`SCENE: |-
@@ -1878,7 +1921,8 @@ objects:
         joined do not. Joining uses an invitation, and only when a seat is free. A player who leaves and comes
         back keeps their role and seat.
 
-        Scene cards and lists show the policy and the limit.
+        A scene's card shows its policy and its limit. In a list, a scene that has not ended shows
+        `\[invite-only\]` or its limit, such as `\[cap 5\]`, beside its title. A scene anyone may join shows neither.
       HELP`SCENE`LIMIT: |-
         See `+help scene policy` for joining policy and player limits.
       HELP`SCENE`INVITE: |-
@@ -2158,6 +2202,7 @@ objects:
         - `scene/pose-rule` — the right side of the line under a pose, plain text. `%%1` is the scene, `%%2` the pose
         - `scene/detail-show` — a scene's value for a detail, wherever it is shown. `%%1` the scene, `%%2` the detail
         - `scene/join` — what a player is told when they join. `%%1` is the scene, `%%2` the player
+        - `scene/summary` — the line the room is told for `+summary`. `%%1` is the player, `%%2` the summary
         - `scene/help` — the command list `+scene/help` shows
 
         A contribution runs as the object it is on, with `%%#` the player reading. `@package/slot
@@ -2193,18 +2238,41 @@ objects:
 
         Output:
         `1`
+      HELP`SUMMARY: |-
+        `+summary <text>` sums up your last pose in a line, for the people in the room with you. Use it after a
+        long pose, so someone who arrives late or reads quickly can follow.
+
+        In a scene it is also kept with your last pose, so someone who missed it can read it later:
+
+        - `+pot` shows it beside your name
+        - `+scene/last` shows it under your pose
+
+        A new summary replaces the one before. Your next pose starts without one. Before your first pose in
+        a scene, a summary is told to the room and not kept.
+
+        It is not a pose, so it is not in the scene's log. What you type is evaluated as you, as `say` is. A
+        summary can be up to 200 characters, or as many as staff set with `+config scene/summary-length`.
+
+        Example:
+
+        ```
+        > +summary Bars the door and will not let anyone leave.
+        \[SUMMARY\] Mira: Bars the door and will not let anyone leave.
+        ```
+
+        Output: the one line, told to everyone in the room, you included.
       HELP`POT: |-
         `+pot` shows the pose order of your scene: who is in it, how long ago each of them last posed, and
-        whose turn it is. The one who posed longest ago is at the top, marked `<- up next`.
+        whose turn it is. The one who posed longest ago is at the top, marked `\[next\]`.
 
         It shows the scene you are focused on, or the one running in the room when you are not in one.
 
         - **Last pose** is green for the first 20 minutes, yellow up to an hour, and red after that. A
           deleted pose or an out-of-character line does not count.
         - **Idle** is how long they have been idle, or `offline`.
-        - **Turn** is blank for someone taking turns. `observing`, `inactive` \(their poses are not being recorded\) and `RSVP`
-          are listed below them, and then the others in the room, as `not in scene`.
-        - **Summary** sums up their last pose, when they wrote one. It needs `+summary`.
+        - **Turn** is blank for the others taking turns. `\[observing\]`, `\[inactive\]` \(their poses are not being
+          recorded\) and `\[RSVP\]` are listed below them, and then the others in the room, as `\[not in scene\]`.
+        - **Summary** sums up their last pose, when they wrote one with `+summary`.
 
         ## Switches
 
@@ -2223,10 +2291,10 @@ objects:
         ```
         > +pot
         Name[space(14)]Last pose[space(2)]Idle[space(2)]Turn
-        Wren[space(14)]1h 5m ago[space(3)]12m[space(2)]<- up next
+        Wren[space(14)]1h 5m ago[space(3)]12m[space(2)]\[next\]
         GM pose[space(13)]20m ago
         Mira \(The Baron\)[space(5)]4m ago[space(4)]1m
-        Tam[space(17)]not yet[space(4)]3m[space(2)]observing
+        Tam[space(17)]not yet[space(4)]3m[space(2)]\[observing\]
         ```
 
-        Output: Wren is up next and has not posed since the GM did. Mira has. Tam is watching.
+        Output: Wren is next and has not posed since the GM did. Mira has. Tam is watching.

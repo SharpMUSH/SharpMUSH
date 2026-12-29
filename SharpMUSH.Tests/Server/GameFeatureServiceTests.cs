@@ -137,13 +137,13 @@ public class GameFeatureServiceTests
 	[Test]
 	public async Task ABridgeLeftOut_IsTurnedOff_UnlessItsHalfGoesToo()
 	{
-		var game = new Game("plus-help", "plus-config", "summary", "summary-help", "jobs", "jobs-help");
+		var game = new Game("plus-help", "plus-config", "finger", "finger-help", "jobs", "jobs-help");
 
-		await game.Features().ApplyPackagesAsync(["plus-help", "plus-config", "summary"], CancellationToken.None);
+		await game.Features().ApplyPackagesAsync(["plus-help", "plus-config", "finger"], CancellationToken.None);
 
 		var declined = (await game.ServerData.GetExpandedServerDataAsync<DeclinedBundledPackages>())?.PackageIds ?? [];
-		await Assert.That(declined).Contains("summary-help");
-		await Assert.That(declined).Contains("summary-config");
+		await Assert.That(declined).Contains("finger-help");
+		await Assert.That(declined).Contains("finger-config");
 		await Assert.That(declined).DoesNotContain("jobs-help").Because("jobs went, and jobs-help with it");
 		await Assert.That(game.Installed).DoesNotContain("jobs-help");
 	}
@@ -162,10 +162,10 @@ public class GameFeatureServiceTests
 				&& !p.Id.StartsWith("world-grid", StringComparison.Ordinal)).Select(p => p.Id))
 			.IsEquivalentTo(["scene", "scene-help", "scene-config", "scene-safety", "scene-safety-help", "scene-safety-config",
 				"timeline", "timeline-help", "timeline-config", "highlights", "highlights-app", "highlights-config",
-				"scene-availability", "scene-here", "scene-map", "relationships-scene", "scene-rooms", "scene-rooms-config", "casefiles-scene", "typing-scene", "summary-scene"])
+				"scene-availability", "scene-here", "scene-map", "relationships-scene", "scene-rooms", "scene-rooms-config", "casefiles-scene", "typing-scene"])
 			.Because("highlights-app and the scene bridges call no plugin themselves, but the packages they join do");
 		await Assert.That(new Game().Features().PackagesOver("scene"))
-			.IsEquivalentTo(["scene", "scene-safety", "timeline", "highlights", "relationships-scene", "discord-scenes", "scene-availability", "scene-rooms", "scene-map", "casefiles-scene", "typing-scene", "summary-scene"]);
+			.IsEquivalentTo(["scene", "scene-safety", "timeline", "highlights", "relationships-scene", "discord-scenes", "scene-availability", "scene-rooms", "scene-map", "casefiles-scene", "typing-scene"]);
 	}
 
 	/// <summary>

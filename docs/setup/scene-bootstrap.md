@@ -113,6 +113,7 @@ line no verb matches answers with the switch's usage line instead of `Huh?`.
 | `+scene/reschedule <id>=<when>` · `/unschedule <id>` (`/cancel`) · `/upcoming [<days>\|all]` (`+scenes`, `+events`) | manage / list scheduled, grouped by day, 30 days ahead unless told (``DATA`CONFIG`SCHEDULE-DAYS``); rescheduling a running scene pauses it, cancelling marks a scene that has not started `cancelled` |
 | `+scene/last [<name>]` | the last pose of each member, oldest first, or of the one named, with its summary |
 | `+scene/with[/<page>] <name>[=<name>]` | the scenes you and that player are both in, or two other players |
+| `+summary <text>` | tell the room a line that sums up your last pose, and keep it with that pose in a scene (limit: ``DATA`CONFIG`SUMMARY-LENGTH``) |
 | `+pot` | pose order for the focused scene, or the one running in the room: when each member last posed, idle time, whose turn it is, and the summary of each last pose |
 | `+pot/observe` · `/gm` · `/brief` · `/list` | sit out of the order until your next pose · mark a GM pose, so the order shows who has posed since · the order without summaries · the same as `+pot` |
 

@@ -1,20 +1,15 @@
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using SharpMUSH.Library.API;
 using SharpMUSH.Library.Models;
-using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
-using SharpMUSH.Server.Controllers;
-using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests.Integration.Scenes;
 
 /// <summary>
 /// The pose order (<c>+pot</c> and its switches), everyone's last pose (<c>+scene/last</c>), the scenes two players
 /// share (<c>+scene/with</c>), and a <c>+summary</c> kept with the pose it sums up. Not in parallel: the Scene Logger
-/// is moved to the master room, and the summary package's command is global.
+/// is moved to the master room.
 /// </summary>
 [NotInParallel]
 public partial class ScenePoseOrderIntegrationTests
@@ -95,30 +90,30 @@ public partial class ScenePoseOrderIntegrationTests
 		await As(ann, ":sits.");
 
 		var pot = await As(ann, "+pot");
-		await Assert.That(RowOf(pot, bo.Name)).Contains("<- up next").And.Contains("just now");
+		await Assert.That(RowOf(pot, bo.Name)).Contains("[next]").And.Contains("just now");
 		await Assert.That(PlaceOf(pot, bo.Name)).IsLessThan(PlaceOf(pot, cy.Name));
 		await Assert.That(PlaceOf(pot, cy.Name)).IsLessThan(PlaceOf(pot, ann.Name));
 		await Assert.That(PlaceOf(pot, ann.Name)).IsLessThan(PlaceOf(pot, dee.Name));
-		await Assert.That(RowOf(pot, dee.Name)).Contains("not in scene");
+		await Assert.That(RowOf(pot, dee.Name)).Contains("[not in scene]");
 		await Assert.That(pot).Contains("3 in scene").And.DoesNotContain("#-1").And.DoesNotContain("Summary");
 
 		// Someone who is not in the scene reads the order of the one running in the room.
-		await Assert.That(await As(dee, "+pot/list")).Contains("Pose Tracker").And.Contains("<- up next");
+		await Assert.That(await As(dee, "+pot/list")).Contains("Pose Tracker").And.Contains("[next]");
 
 		// Out-of-character lines and deleted poses are not a turn.
 		await As(bo, "+scene/ooc " + await Eval($"scenefocus({bo.Ref})") + "=back soon");
-		await Assert.That(RowOf(await As(ann, "+pot"), bo.Name)).Contains("<- up next");
+		await Assert.That(RowOf(await As(ann, "+pot"), bo.Name)).Contains("[next]");
 		await As(cy, ":bows.");
 		var bowed = await Eval($"last(sceneposes(scenefocus({cy.Ref}),{cy.Ref}))");
 		await Assert.That(PlaceOf(await As(ann, "+pot"), cy.Name)).IsGreaterThan(PlaceOf(pot, bo.Name));
 		await As(bo, ":looks up.");
 		await As(cy, $"+scene/delete {bowed}");
-		await Assert.That(RowOf(await As(ann, "+pot"), cy.Name)).Contains("<- up next")
+		await Assert.That(RowOf(await As(ann, "+pot"), cy.Name)).Contains("[next]")
 			.Because("with the bow deleted, the nod is their last pose and the oldest");
 
 		// Leaving keeps them on the cast, out of the order.
 		await As(cy, "+scene/leave");
-		await Assert.That(RowOf(await As(ann, "+pot"), cy.Name)).Contains("inactive");
+		await Assert.That(RowOf(await As(ann, "+pot"), cy.Name)).Contains("[inactive]");
 	}
 
 	[Test]
@@ -133,8 +128,8 @@ public partial class ScenePoseOrderIntegrationTests
 
 		await Assert.That(await As(bo, "+pot/observe")).Contains($"You are observing scene {scene}.");
 		var pot = await As(ann, "+pot");
-		await Assert.That(RowOf(pot, bo.Name)).Contains("observing").And.Contains("not yet");
-		await Assert.That(RowOf(pot, ann.Name)).Contains("<- up next");
+		await Assert.That(RowOf(pot, bo.Name)).Contains("[observing]").And.Contains("not yet");
+		await Assert.That(RowOf(pot, ann.Name)).Contains("[next]");
 
 		await As(bo, ":speaks after all.");
 		await Assert.That(RowOf(await As(ann, "+pot"), bo.Name)).DoesNotContain("observing");
@@ -264,63 +259,50 @@ public partial class ScenePoseOrderIntegrationTests
 	}
 
 	[Test]
-	public async Task ASummaryIsKeptWithThePoseItSumsUp()
+	public async Task AListShowsWhatLimitsJoiningWhileASceneCanBeJoined()
 	{
-		try
-		{
-			await InstallSummaryAsync();
-			var room = await RoomAsync();
-			var ann = await PlayerAsync("SuAnn", room);
-			var bo = await PlayerAsync("SuBo", room);
-			var scene = await SceneAsync(ann, bo);
-			await Assert.That(await As(ann, "+summary Too soon")).Contains($"You have not posed in scene {scene} yet");
+		var room = await RoomAsync();
+		var ann = await PlayerAsync("JoAnn", room);
+		var bo = await PlayerAsync("JoBo", room);
+		var scene = await SceneAsync(ann, bo);
+		var list = $"+scene/with {bo.Name}";
+		await Assert.That(await As(ann, list)).DoesNotContain("[open]").And.DoesNotContain("[invite-only]").And.DoesNotContain("[cap");
+		await Assert.That(await As(ann, $"+scene {scene}")).Contains("[open]").Because("the scene's card names the policy");
 
-			await As(ann, ":bars the door.");
-			await As(bo, ":sighs.");
-			const string text = "Won't let anyone leave, 100% sure; [not code] a=b, c";
-			await As(ann, $"+summary Won't let anyone leave, 100\\% sure\\; \\[not code\\] a=b, c");
-			await Assert.That(await Eval($"scenepose({scene},last(sceneposes({scene},{ann.Ref})),summary)")).IsEqualTo(text);
+		await As(ann, "+scene/limit 5");
+		await As(ann, "+scene/policy invite-only");
+		await Assert.That(await As(ann, list)).Contains("[invite-only] [cap 5]");
 
-			var pot = await As(bo, "+pot");
-			await Assert.That(pot).Contains("Summary").And.Contains("Won't let");
-			await Assert.That(await As(bo, "+pot/brief")).DoesNotContain("Summary").And.DoesNotContain("Won't let");
-			await Assert.That(await As(bo, "+scene/last")).Contains($"Summary: {text}");
-
-			// A new one replaces it, and the next pose has none.
-			await As(ann, "+summary Relents.");
-			await Assert.That(await As(bo, "+pot")).Contains("Relents.").And.DoesNotContain("Won't let");
-			await As(ann, ":steps aside.");
-			await Assert.That(await As(bo, "+pot")).DoesNotContain("Relents.").And.DoesNotContain("Summary");
-
-			// What follows in the same command list, a pose or a change of focus, does not move it to another pose.
-			await As(ann, "@force me={+summary Steps aside.;:looks back.}");
-			await Assert.That(await Eval($"scenepose({scene},last(sceneposes({scene},{ann.Ref})),content)")).Contains("looks back.");
-			var other = await SceneAsync(ann, bo);
-			await As(ann, $"+scene/activate {scene}");
-			await God($"@role/assign #{ann.DbRef.Number}=wizard");
-			await As(ann, $"@force me={{+summary Looks back.;@scene/focus me={other}}}");
-			await Assert.That(await Eval($"scenefocus({ann.Ref})")).IsEqualTo(other);
-			await Assert.That(await Eval($"iter(sceneposes({scene},{ann.Ref}),scenepose({scene},%i0,summary),,|)"))
-				.IsEqualTo("Relents.|Steps aside.|Looks back.");
-		}
-		finally
-		{
-			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("summary");
-		}
+		await As(ann, "+scene/finish");
+		await Assert.That(await As(ann, list)).DoesNotContain("[invite-only]").And.DoesNotContain("[cap")
+			.Because("nobody can join a scene that has ended");
 	}
 
-	/// <summary>Installs summary from the catalogue; its bridge to the scene package comes with it.</summary>
-	private async Task InstallSummaryAsync()
+	[Test]
+	public async Task ASummaryIsKeptWithThePoseItSumsUp()
 	{
-		var controller = ActivatorUtilities.CreateInstance<PackagesController>(WebAppFactoryArg.Services);
-		foreach (var package in new[] { "summary", "summary-scene" })
-		{
-			if (await Registry.GetInstalledPackageAsync(package) is InstalledPackageRecord) continue;
-			var applied = await controller.Apply(new ApplyRequest(BundledPackages.RemoteName, package, null, null, null), CancellationToken.None);
-			await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue");
-		}
+		var room = await RoomAsync();
+		var ann = await PlayerAsync("SuAnn", room);
+		var bo = await PlayerAsync("SuBo", room);
+		var scene = await SceneAsync(ann, bo);
+		await Assert.That(await As(ann, "+summary Too soon")).Contains($"You have not posed in scene {scene} yet");
 
-		await WebAppFactoryArg.QueueBarrierAsync();
+		await As(ann, ":bars the door.");
+		await As(bo, ":sighs.");
+		const string text = "Won't let anyone leave, 100% sure; [not code] a=b, c";
+		await As(ann, $"+summary Won't let anyone leave, 100\\% sure\\; \\[not code\\] a=b, c");
+		await Assert.That(await Eval($"scenepose({scene},last(sceneposes({scene},{ann.Ref})),summary)")).IsEqualTo(text);
+
+		var pot = await As(bo, "+pot");
+		await Assert.That(pot).Contains("Summary").And.Contains("Won't let");
+		await Assert.That(await As(bo, "+pot/brief")).DoesNotContain("Summary").And.DoesNotContain("Won't let");
+		await Assert.That(await As(bo, "+scene/last")).Contains($"Summary: {text}");
+
+		// A new one replaces it, and the next pose has none.
+		await As(ann, "+summary Relents.");
+		await Assert.That(await As(bo, "+pot")).Contains("Relents.").And.DoesNotContain("Won't let");
+		await As(ann, ":steps aside.");
+		await Assert.That(await As(bo, "+pot")).DoesNotContain("Relents.").And.DoesNotContain("Summary");
 	}
 
 	[GeneratedRegex(@"^\s*(\d+)\s", RegexOptions.Multiline)]

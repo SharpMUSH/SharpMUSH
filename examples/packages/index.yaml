@@ -279,26 +279,6 @@ packages:
     package: finger-picture
     version: 1.1.0
     description: "A character's picture in the top right of their +finger and +oocfinger, for readers whose client draws pictures there (requires finger)"
-  - path: summary/
-    name: Summary
-    package: summary
-    version: 1.6.0
-    description: +summary — a line summing up your last pose, told to your room
-  - path: summary-help/
-    name: Pose summaries help
-    package: summary-help
-    version: 1.1.0
-    description: Registers the summary topics with +help (requires summary and plus-help)
-  - path: summary-scene/
-    name: Pose summaries in scenes
-    package: summary-scene
-    version: 1.0.0
-    description: Keeps a +summary with the scene pose it sums up, so +pot and +scene/last show it (requires summary and scene)
-  - path: summary-config/
-    name: Pose summaries settings
-    package: summary-config
-    version: 1.1.0
-    description: Registers the summary settings with +config (requires summary and plus-config)
   - path: casefiles/
     name: Case files
     package: casefiles

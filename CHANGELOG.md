@@ -21,8 +21,9 @@ Two version numbers matter:
 - `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
   room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
   since. `+pot/brief` leaves the summaries out.
-- `+summary` keeps its line with your last pose in a scene, and `+pot` and `+scene/last` show it. The `summary-scene`
-  package does this. It is installed with `summary` when the game has the Scene System.
+- `+summary` is part of the Scene System now, and keeps its line with your last pose in a scene, where `+pot` and
+  `+scene/last` show it. Its length limit is `+config scene/summary-length`, and its slot is `scene/summary`. The `summary`
+  package and its bridges are gone: if your game has `summary`, uninstall it, or its older `+summary` answers first.
 - `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
   lists the scenes you and that character were both in.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
@@ -72,6 +73,8 @@ Two version numbers matter:
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite-only]` or its player
+  limit.
 - `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
   roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
   an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.
