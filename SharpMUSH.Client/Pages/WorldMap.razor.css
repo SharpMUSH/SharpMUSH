@@ -233,7 +233,7 @@
 }
 
 /* An overlay's tools stand over the map: the two fit in the window together. */
-@media (min-width: 701px) {
+@container page not (max-width: 48rem) {
 	.map-overlay-bar:not(:empty) ~ .map-stage {
 		--map-height: clamp(20rem, 100dvh - 26.5rem, 70vh);
 	}
