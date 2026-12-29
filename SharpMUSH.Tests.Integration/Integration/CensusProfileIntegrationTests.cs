@@ -94,8 +94,8 @@ public class CensusProfileIntegrationTests
 		{
 			await ApplyAsync("census");
 			await ApplyAsync("census-profile");
-			var store = await God("think first(lsearch(all,name,Census Store))");
-			var census = await God("think loc(first(lsearch(all,name,Census Store)))");
+			// Another test's store may still be waiting to be purged.
+			var store = await God("think first(squish(iter(lsearch(all,name,Census Store),if(not(hasflag(%i0,GOING)),%i0))))");
 			var players = new List<(string Ref, string Objid)>();
 			foreach (var value in new[] { "Oz, \"the\" city", "oz, \"the\" city", "Camelot", "" })
 			{
@@ -129,10 +129,13 @@ public class CensusProfileIntegrationTests
 			await Assert.That(cards["(not set)"]).Contains(players[2].Objid);
 			await God($"@set {players[2].Ref}/{attribute}=!mortal_dark");
 
-			// A value the census keeps off its lists has no card.
-			await God($"&API`LISTED {census}=not(strmatch(%1,camelot))");
+			// A value staff unlist has no card until they list it again.
+			await God($"+census/unlist {key}=Camelot");
+			await WebAppFactoryArg.QueueBarrierAsync();
 			await Assert.That(Cards(await GetJsonAsync($"http/characters/view?key={key}")).ContainsKey("Camelot")).IsFalse();
-			await God($"&API`LISTED {census}");
+			await God($"+census/list {key}=Camelot");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(Cards(await GetJsonAsync($"http/characters/view?key={key}"))["Camelot"]).IsEquivalentTo([players[2].Objid]);
 
 			// Staff-only dimensions are for staff.
 			await God($"&DIM`{key}`ACCESS {store}=staff");

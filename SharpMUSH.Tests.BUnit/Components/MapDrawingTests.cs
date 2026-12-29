@@ -221,7 +221,7 @@ public class MapDrawingTests
 
 		var drawn = MapDrawing.Pictures(new MapViewPictures(pictures, 48, -48, 3, 3));
 
-		await Assert.That((drawn.X, drawn.Y, drawn.Across, drawn.Down, drawn.Side, drawn.Smooth)).IsEqualTo((48, -48, 3, 3, 512, true));
+		await Assert.That((drawn.X, drawn.Y, drawn.Across, drawn.Down, drawn.Side, drawn.Smooth)).IsEqualTo((48, -48, 3, 3, MapPicturesDto.PictureSide, true));
 		await Assert.That(drawn.Palette.Id).IsEqualTo("night");
 		await Assert.That(drawn.Effects).IsEqualTo(pictures.Effects);
 		await Assert.That(drawn.Edge!).IsEquivalentTo([-16, -16, 48, 16]);

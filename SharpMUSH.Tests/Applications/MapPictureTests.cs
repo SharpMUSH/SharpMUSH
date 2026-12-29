@@ -561,10 +561,10 @@ public sealed class MapPictureTests : IDisposable
 
 		var list = await ListAsync(scene, scene.Viewer);
 
-		await Assert.That((list.Set, list.Side, list.Frames)).IsEqualTo(("small-land/land", 512, 2));
+		await Assert.That((list.Set, list.Side, list.Frames)).IsEqualTo(("small-land/land", MapPictureService.Side, 2));
 		await Assert.That(list.Types).IsEquivalentTo(["grass"]).Because("the set has nothing to draw that type as");
-		await Assert.That(list.Pictures.Select(picture => (picture.X, picture.Y)).ToHashSet().IsSupersetOf([(0, -1), (1, -1), (2, -1), (0, -3), (2, -3)])).IsTrue();
-		await Assert.That(list.Pictures.Any(picture => picture.X is -2 or 3 || picture.Y is -4 or 1)).IsFalse();
+		await Assert.That(list.Pictures.Select(picture => (picture.X, picture.Y)).ToHashSet().IsSupersetOf([(0, -1), (2, -1), (4, -1), (0, -5), (4, -5)])).IsTrue();
+		await Assert.That(list.Pictures.Any(picture => picture.X is < -1 or > 4 || picture.Y is < -5 or > 0)).IsFalse();
 	}
 
 	[Test]
@@ -604,7 +604,7 @@ public sealed class MapPictureTests : IDisposable
 		var bytes = (await scene.Pictures.PictureAsync(Name(picture), default)).Expect<byte[]>();
 
 		var sheet = new TilePictureCodec().Read(bytes).Expect<TilePicture>();
-		await Assert.That((sheet.Width, sheet.Height)).IsEqualTo((1024, 512)).Because("two frames stand side by side");
+		await Assert.That((sheet.Width, sheet.Height)).IsEqualTo((2 * MapPictureService.Side, MapPictureService.Side)).Because("two frames stand side by side");
 		await Assert.That(await scene.Pictures.PictureAsync(new string('0', 64), default) is NotFound).IsTrue();
 		await Assert.That(await scene.Pictures.PictureAsync("../key", default) is NotFound).IsTrue();
 	}
@@ -819,12 +819,12 @@ public sealed class MapPictureTests : IDisposable
 		var viewer = (await ListAsync(scene, scene.Viewer)).Pictures.ToDictionary(picture => (picture.X, picture.Y), picture => picture.Address);
 		var told = await ListAsync(scene, scene.Builder);
 
-		// Place (60, 60) falls in picture (1, -2).
+		// Place (60, 60) falls in picture (3, -4).
 		await Assert.That(told.Types).Contains("village");
 		foreach (var picture in told.Pictures)
 		{
 			if ((picture.X, picture.Y) == (0, -1)) await Assert.That(picture.Address).IsEqualTo(viewer[(0, -1)]);
-			if ((picture.X, picture.Y) == (1, -2)) await Assert.That(picture.Address).IsNotEqualTo(viewer[(1, -2)]);
+			if ((picture.X, picture.Y) == (3, -4)) await Assert.That(picture.Address).IsNotEqualTo(viewer[(3, -4)]);
 		}
 	}
 
@@ -870,8 +870,8 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(apart.Standing.Cuts[apart.Standing.Things[0]].Width).IsEqualTo(14);
 		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(apart.Standing.Address), default)) is byte[]).IsTrue();
 		await Assert.That((await ListAsync(scene, scene.Viewer, apart: true)).Standing).IsNull().Because("this viewer is not told of the village");
-		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address)
-			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
+		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (3, -4)).Address)
+			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (3, -4)).Address);
 	}
 
 	[Test]
@@ -1084,7 +1084,7 @@ public sealed class MapPictureTests : IDisposable
 		var plain = await NamesAsync(scene.Builder, "");
 		var named = await NamesAsync(scene.Builder, "water");
 
-		await Assert.That(plain.Except(named).Count()).IsEqualTo(1);
+		await Assert.That(plain.Except(named).Count()).IsEqualTo(4).Because("four pictures meet near the place");
 		await Assert.That(await NamesAsync(scene.Builder, "", water)).IsEquivalentTo(named);
 		await Assert.That(await NamesAsync(scene.Builder, "nonsense")).IsEquivalentTo(plain).Because("the set has no such ground");
 		await Assert.That(await NamesAsync(scene.Builder, "water", water with { Details = Painted(MapDetail.Ground, (10, 10, null)) })).IsEquivalentTo(plain);
@@ -1105,7 +1105,7 @@ public sealed class MapPictureTests : IDisposable
 		var raised = await NamesAsync(scene.Builder, 3);
 		var tried = new MapLook(null, null, Details: Painted(MapDetail.Height, (12, 12, "3")));
 
-		await Assert.That(level.Except(raised).Count()).IsEqualTo(1);
+		await Assert.That(level.Except(raised).Count()).IsEqualTo(4).Because("four pictures meet near the place");
 		await Assert.That(await NamesAsync(scene.Builder, 0)).IsEquivalentTo(level);
 		await Assert.That(await NamesAsync(scene.Builder, null, tried)).IsEquivalentTo(raised);
 		await Assert.That(await NamesAsync(scene.Builder, 3, tried with { Details = Painted(MapDetail.Height, (12, 12, null)) })).IsEquivalentTo(level).Because("its type decides again");
@@ -1420,7 +1420,7 @@ public sealed class MapPictureTests : IDisposable
 		var (level, high) = (await DrawnAsync("0"), await DrawnAsync("5"));
 
 		// The land they know goes to column 15. Three places in from the edge at the west and south, nothing of the high ground there shows.
-		const int west = 3 * 16, known = 16 * 16 + 8 - west;
+		const int west = 3 * 16, known = MapPictureService.Side - west;
 		await Assert.That(Enumerable.Range(0, MapPictureService.Side - 3 * 16).All(y =>
 			high.Pixels.AsSpan((y * high.Width + west) * 4, known * 4).SequenceEqual(level.Pixels.AsSpan((y * level.Width + west) * 4, known * 4)))).IsTrue();
 	}

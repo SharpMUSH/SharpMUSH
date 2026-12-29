@@ -25,7 +25,7 @@ const FADE_MS = 900;
 // How far past the view the canvas reaches, in CSS pixels: a short scroll shows what is already drawn.
 const MARGIN = 200;
 // The most pictures kept once out of view, for scrolling back.
-const KEPT = 24;
+const KEPT = 48;
 const TRIES = 3;
 // How often what is in the air moves on, over pixel art and over a smooth set.
 const FLY_MS = 60, GLIDE_MS = 33;

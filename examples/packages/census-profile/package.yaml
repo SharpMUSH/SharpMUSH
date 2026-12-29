@@ -62,9 +62,6 @@ objects:
         lcstr(first(%0,%t))
       # %1 a card's lines, as a JSON array, %2 its key: the card, titled as its first character wrote it.
       FUN`CENSUS`PROFILE`ENTRY: |-
-        if(u(me/FUN`CENSUS`PROFILE`LISTED,%q<by_dimension>,setr(by_label,first(json_query(%1,extract,$%[0%]),%t))),json(object,key,json(string,%2),label,json(string,if(strlen(%2),%q<by_label>,%(not set%))),members,json_array(json_map(me/FUN`CENSUS`PROFILE`MEMBER,%1,%r),%r)))
-      # %0 a dimension, %1 a value: 0 when the census keeps it off its lists.
-      FUN`CENSUS`PROFILE`LISTED: |-
-        if(cand(strlen(%1),hasattr({{census/census}},API`LISTED)),u({{census/census}}/API`LISTED,%0,%1),1)
+        setq(by_label,first(json_query(%1,extract,$%[0%]),%t))[if(cor(not(strlen(%2)),u({{census/census}}/API`LISTED,%q<by_dimension>,%q<by_label>)),json(object,key,json(string,%2),label,json(string,if(strlen(%2),%q<by_label>,%(not set%))),members,json_array(json_map(me/FUN`CENSUS`PROFILE`MEMBER,%1,%r),%r)))]
       FUN`CENSUS`PROFILE`MEMBER: |-
         json(array,json(string,last(%1,%t)),json(string,))

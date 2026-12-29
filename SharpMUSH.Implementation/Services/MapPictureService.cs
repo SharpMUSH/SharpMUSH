@@ -37,10 +37,10 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 26;
+	private const int DrawingVersion = 27;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
-	private const int MaxRecipes = 4096;
+	private const int MaxRecipes = 16384;
 
 	/// <summary>How many places past the edge of the land a viewer has seen their ground is still drawn, under the cover of unexplored land. A shore is never wider than this.</summary>
 	private const int Onward = 2;
@@ -534,8 +534,8 @@ public sealed partial class MapPictureService(
 		{
 			var box = lattice.Pictures(window, Side);
 			var smaller = set.At(set.Side / 2);
-			// With room for one more on each side but the south, for what stands out past the land.
-			if (((long)box.Right - box.Left + 3) * ((long)box.Bottom - box.Top + 2) <= MapPicturesDto.MaxPictures || smaller == set) return (set, lattice, box);
+			// With room for two more on each side but the south, for what stands out past the land.
+			if (((long)box.Right - box.Left + 5) * ((long)box.Bottom - box.Top + 3) <= MapPicturesDto.MaxPictures || smaller == set) return (set, lattice, box);
 			set = smaller;
 		}
 
