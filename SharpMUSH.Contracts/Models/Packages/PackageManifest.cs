@@ -514,7 +514,27 @@ public sealed record PackageDependencySpec(
 /// <param name="Repo">Git repo URL (https or ssh).</param>
 /// <param name="Path">Directory of the package within the repo (for monorepos), or null for the repo root.</param>
 /// <param name="Branch">Branch to install from, or null for the remote's default branch.</param>
-public sealed record PackageSourceHint(string Repo, string? Path, string? Branch);
+public sealed record PackageSourceHint(string Repo, string? Path, string? Branch)
+{
+	/// <summary>
+	/// The one of <paramref name="remotes"/> this hint names, or null when none does or several could. A remote on the
+	/// hinted branch comes first; one that names no branch follows its repository's default one, and serves the hint too,
+	/// since the version constraint still decides.
+	/// </summary>
+	public PackageRemoteRecord? RemoteAmong(IEnumerable<PackageRemoteRecord> remotes)
+	{
+		var repository = remotes.Where(r => IsRepository(r.Url)).ToArray();
+		if (Branch is null) return repository is [var only] ? only : null;
+		var onBranch = repository.Where(r => Same(r.Branch ?? "", Branch)).ToArray();
+		var matching = onBranch.Length > 0 ? onBranch : repository.Where(r => string.IsNullOrEmpty(r.Branch)).ToArray();
+		return matching is [var match] ? match : null;
+	}
+
+	private bool IsRepository(string url)
+		=> Same(url, Repo) || OfficialPackageRemote.IsLibrary(url) && OfficialPackageRemote.IsLibrary(Repo);
+
+	private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>
 /// Declares a <c>{{?configure}}</c> parameter: a value the installing admin

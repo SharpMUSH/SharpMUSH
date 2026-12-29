@@ -470,7 +470,54 @@ public class PackageBatchExecutionTests
 		var plan = (await f.Service.PlanAsync(new([Install("theme")]), Actor)).Expect<PackageBatchPlanResponse>();
 		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(
 			offered ? new PackageBatchSource?[] { new("test", "pack") } : []);
-		await Assert.That(plan.Blockers.Any(b => b.Code == "missing-source")).IsEqualTo(!offered);
+		await Assert.That(plan.Blockers.Any(b => b.Code == "missing-source" && b.Message.Contains("https://example.test/repo"))).IsEqualTo(!offered);
+	}
+
+	/// <summary>A dependency comes from its newest release that fits, and from the branch only when no release does.</summary>
+	[Test]
+	[Arguments("2.0.0-beta.1 1.2.0 1.0.0", "1.2.0")]
+	[Arguments("0.9.0", null)]
+	[Arguments("", null)]
+	public async Task ADependencyIsOfferedAtItsNewestFittingRelease(string released, string? offered)
+	{
+		using var f = new Fixture();
+		f.Released["pack"] = released.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		f.Add("pack");
+		f.Manifests["theme"] = HintedAt("https://example.test/repo");
+		var plan = (await f.Service.PlanAsync(new([Install("theme")]), Actor)).Expect<PackageBatchPlanResponse>();
+		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(new PackageBatchSource?[] { new("test", "pack", offered) });
+	}
+
+	/// <summary>Two packages that need the same one get a release both accept, whichever is read first.</summary>
+	[Test]
+	[Arguments("theme", "world")]
+	[Arguments("world", "theme")]
+	public async Task ASharedDependencyIsOfferedAtAReleaseThatFitsBoth(string first, string second)
+	{
+		using var f = new Fixture();
+		f.Released["pack"] = ["2.0.0", "1.5.0"];
+		f.Add("pack");
+		f.Manifests["pack"] = f.Manifests["pack"].Replace("version: 1.0.0", "version: 1.5.0");
+		f.Manifests["theme"] = HintedAt("https://example.test/repo");
+		f.Manifests["world"] = HintedAt("https://example.test/repo").Replace("package: theme", "package: world").Replace("'>=1.0'", "'>=1.0 <2.0'");
+		var plan = (await f.Service.PlanAsync(new([Install(first), Install(second)]), Actor)).Expect<PackageBatchPlanResponse>();
+		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(new PackageBatchSource?[] { new("test", "pack", "1.5.0") });
+		await Assert.That(plan.Blockers.Any(b => b.Code is "missing-source" or "incompatible-version")).IsFalse();
+	}
+
+	/// <summary>A remote that cannot be read is named, and nothing is taken from its branch instead.</summary>
+	[Test]
+	public async Task ADependencyWhoseRemoteCannotBeReadIsReported()
+	{
+		using var f = new Fixture();
+		f.Add("pack");
+		f.Manifests["theme"] = HintedAt("https://example.test/repo");
+		var reads = 0;
+		f.Source.RefreshAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<CancellationToken>()).Returns(_ => ++reads == 1
+			? new PackageRepoSnapshot("test", f.Remote.Url, f.Commit, []) : new Error<string>("offline"));
+		var plan = (await f.Service.PlanAsync(new([Install("theme")]), Actor)).Expect<PackageBatchPlanResponse>();
+		await Assert.That(plan.Proposals).IsEmpty();
+		await Assert.That(plan.Blockers.Where(b => b.TargetId == "pack").Select(b => b.Message)).Contains("The remote test could not be read.");
 	}
 
 	/// <summary>The library's own address, however the game's remote writes it, is the library.</summary>
@@ -554,6 +601,7 @@ public class PackageBatchExecutionTests
 		public Dictionary<string, PluginRegistration> Registrations { get; } = [];
 		public Dictionary<string, IPackageFileSource> Files { get; } = [];
 		public Dictionary<string, string> Manifests { get; } = [];
+		public Dictionary<string, string[]> Released { get; } = [];
 		public Func<PackageManifest, PackageChangeset> PlanFor = Changes;
 		public Action<string>? AfterApply;
 		public IPluginAdministration Plugins { get; } = Substitute.For<IPluginAdministration>();
@@ -579,7 +627,8 @@ public class PackageBatchExecutionTests
 			registry.GetAllPackageDependenciesAsync().Returns(Array.Empty<PackageDependencyRecord>());
 			registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(info => Installed.FirstOrDefault(p => p.Id == info.Arg<string>())
 				is { } found ? new Found<InstalledPackageRecord>(found) : new NotFound());
-			source.RefreshAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<CancellationToken>()).Returns(_ => new PackageRepoSnapshot("test", Remote.Url, Commit, []));
+			source.RefreshAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<CancellationToken>()).Returns(_ => new PackageRepoSnapshot("test", Remote.Url, Commit,
+				[.. Released.Select(r => new PackageRepoEntry(r.Key, r.Key, null, null, [.. r.Value.Select(v => new PackageVersionTag(v, $"{r.Key}/v{v}", Commit))]))]));
 			source.GetManifestAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
 				.Returns(info => new PackageManifestSource(Manifests[info.ArgAt<string>(1)], Commit, null));
 			source.GetFileSourceAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())

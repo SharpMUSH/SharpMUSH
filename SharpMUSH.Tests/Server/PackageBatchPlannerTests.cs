@@ -12,6 +12,7 @@ public class PackageBatchPlannerTests
 		var plan = Plan([Install("a")], [], [], [Candidate("a", "b"), Candidate("b")]);
 		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["a"]);
 		await Assert.That(plan.Proposals.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b"]);
+		await Assert.That(plan.Needs["a"]).IsEquivalentTo(["b"]);
 		await Assert.That(plan.Blockers.Select(s => s.Code)).Contains("prerequisite-not-accepted");
 	}
 
@@ -22,6 +23,23 @@ public class PackageBatchPlannerTests
 			[Candidate("a", "b", "c"), Candidate("b", "d"), Candidate("c", "d"), Candidate("d")]);
 		await Assert.That(plan.Blockers).IsEmpty();
 		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["d", "b", "c", "a"],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task APackageTwoOthersNeed_IsNamedForBoth()
+	{
+		var plan = Plan([Install("a"), Install("c")], [], [], [Candidate("a", "b"), Candidate("c", "b"), Candidate("b")]);
+		await Assert.That(plan.Proposals.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b"]);
+		await Assert.That(plan.Needs.Where(n => n.Value.Contains("b")).Select(n => n.Key)).IsEquivalentTo(["a", "c"]);
+	}
+
+	[Test]
+	public async Task AnInstalledPackageThatFits_IsNotNeeded_EvenWhenItsUpdateIsQueued()
+	{
+		var plan = Plan([Install("a"), Install("b")], [Installed("b")], [], [Candidate("a", "b"), Candidate("b")]);
+		await Assert.That(plan.Needs["a"]).IsEmpty();
+		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b", "a"],
 			TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
@@ -110,6 +128,37 @@ public class PackageBatchPlannerTests
 		var pluginBefore = Plan([Install("a")], [], [], [candidate], [Plugin("p")]);
 		var pluginAfter = Plan([Install("a")], [], [], [candidate], [Plugin("p") with { Enabled = true, Pending = PluginPendingChange.Starts }]);
 		await Assert.That(pluginBefore.Steps[0].StepId).IsNotEqualTo(pluginAfter.Steps[0].StepId);
+	}
+
+	[Test]
+	public async Task StepConsentIdentity_ChangesWithWhatTheSourceSupplied()
+	{
+		var candidate = Candidate("a") with { Fingerprint = "one picture" };
+		var first = Plan([Install("a")], [], [], [candidate]);
+		var changed = Plan([Install("a")], [], [], [candidate with { Fingerprint = "another picture" }]);
+		await Assert.That(first.Steps[0].StepId).IsNotEqualTo(changed.Steps[0].StepId);
+	}
+
+	/// <summary>A server with little memory must be able to review several tile sets at once (they hold megabytes of pictures each).</summary>
+	[Test]
+	public async Task PlanningTileSets_DoesNotCopyTheirPictures()
+	{
+		var candidates = Enumerable.Range(0, 6).Select(i => Candidate($"tiles-{i}") with
+		{
+			Manifest = Manifest($"tiles-{i}") with
+			{
+				Kind = PackageKind.TileMap,
+				TileMaps = [new PackageTileMapSpec($"set-{i}", $"Set {i}", []) { Files = [new("tiles/all.png", new byte[4 * 1024 * 1024])] }]
+			}
+		}).ToArray();
+		var intents = candidates.Select(c => Install(c.Manifest.Name)).ToArray();
+
+		var before = GC.GetAllocatedBytesForCurrentThread();
+		var plan = Plan(intents, [], [], candidates);
+		var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		await Assert.That(plan.Steps.Count).IsEqualTo(6);
+		await Assert.That(allocated).IsLessThan(4L * 1024 * 1024);
 	}
 
 	[Test]

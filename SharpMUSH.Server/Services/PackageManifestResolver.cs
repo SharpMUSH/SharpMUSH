@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
@@ -33,6 +32,10 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 
 	/// <summary>Finds the pictures a README names; the pipeline is immutable, so one serves every resolution.</summary>
 	private static readonly WikiMarkdigPipeline Readmes = new();
+
+	/// <summary>What <paramref name="remote"/> lists now.</summary>
+	public Task<Result<PackageRepoSnapshot>> ListAsync(PackageRemoteRecord remote, CancellationToken cancellationToken)
+		=> source.RefreshAsync(remote, cancellationToken);
 
 	/// <summary>Batch reviews refresh remote refs; ordinary operations may use their existing fetched snapshot.</summary>
 	public async Task<PackageManifestResolution> ResolveAsync(PackageBatchSource requested, bool refresh, CancellationToken cancellationToken)
@@ -182,7 +185,7 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		}
 		var applyPath = catalogue ? manifest.Name : requested.Path;
 		using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-		Add(JsonSerializer.Serialize(new { Remote = remote, Path = applyPath, fetched.Commit, fetched.ManifestYaml, Manifest = manifest, Readme = readme }));
+		JsonDigest.Append(hash, new { Remote = remote, Path = applyPath, fetched.Commit, fetched.ManifestYaml, Manifest = manifest, Readme = readme });
 		foreach (var pair in binaries.OrderBy(p => p.Key, StringComparer.Ordinal))
 		{
 			Add(pair.Key);

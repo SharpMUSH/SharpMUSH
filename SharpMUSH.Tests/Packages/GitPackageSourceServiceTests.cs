@@ -178,6 +178,26 @@ public class GitPackageSourceServiceTests
 		await Assert.That(missing.Value).Contains("who-where/v9.9.9");
 	}
 
+	/// <summary>A release tagged <c>v3.1</c> is listed as 3.1.0, and is read by that version.</summary>
+	/// <remarks>It runs last: the service's clone keeps the extra tag after the repository drops it.</remarks>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests), Order = int.MaxValue)]
+	public async Task GetManifest_ReadsAReleaseWhoseTagIsShort()
+	{
+		Git("tag", "who-where/v3.1", "who-where/v1.0.0");
+		try
+		{
+			var service = NewService();
+			var listed = (await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>().Packages.Single(p => p.PackageId == "who-where");
+			await Assert.That(listed.Versions[0].Version).IsEqualTo("3.1.0");
+			var release = (await service.GetManifestAsync(Remote, "who-where", "3.1.0")).Expect<PackageManifestSource>();
+			await Assert.That(release.Commit).IsEqualTo(RevParse("who-where/v1.0.0"));
+		}
+		finally
+		{
+			Git("tag", "-d", "who-where/v3.1");
+		}
+	}
+
 	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
 	public async Task CommunityListings_ParsedSkippedAndErrored()
 	{
