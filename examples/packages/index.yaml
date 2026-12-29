@@ -527,7 +527,7 @@ packages:
   - path: discord/
     name: Discord
     package: discord
-    version: 1.2.5
+    version: 1.2.6
     description: The discord feed kind, the discord.admin permission and the Discord Admin role, for the Discord plugin's linked channels (@discord/link)
   - path: discord-channels/
     name: Discord Channels
