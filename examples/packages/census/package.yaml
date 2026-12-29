@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.1.1
+version: 1.2.0
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -21,7 +21,7 @@ categories:
 permissions:
   - name: softcode.census.staff
     category: Census
-    description: See the census dimensions only staff see, and count every character with +census/all.
+    description: See the census dimensions only staff see, count every character with +census/all, and choose which values are listed.
 grants:
   wizard: [softcode.census.staff]
   royalty: [softcode.census.staff]
@@ -32,7 +32,7 @@ slots:
     since: 1.1.0
     object: census
     attribute: SLOT`KINDS
-    description: "A kind of value a census dimension reads. The contribution is KIND`<NAME>: given %0 the characters and %1 the dimension's path, it returns one value per character, one per line; FIND and TEST leaves under it may narrow a search."
+    description: "A kind of value a census dimension reads. The contribution is KIND`<NAME>: given %0 the characters, %1 the dimension's path and %2 the reader, it returns one value per character, one per line; FIND and TEST leaves under it may narrow a search."
   - name: topics
     kind: list
     since: 1.1.0
@@ -56,7 +56,7 @@ objects:
   # back, draws the screen and deletes them.
   #
   # Trees: CMD` the command, INC` its steps, FUN`COMMAND` the switches, FUN`QUERY` reading terms,
-  # FUN`DIMENSION` the table, FUN`RUN` and FUN`PART` the parts, FUN`TERM` and FUN`FILTER` filters, FUN`GROUP`
+  # FUN`DIMENSION` the table, FUN`VALUE` the values staff list and unlist, FUN`RUN` and FUN`PART` the parts, FUN`TERM` and FUN`FILTER` filters, FUN`GROUP`
   # breakdowns, FUN`DISPLAY` the screens, FUN`CONFIG` the setting checks, KIND` the kinds. DATA`CONFIG` the
   # settings +config census shows.
   - ref: census
@@ -105,7 +105,7 @@ objects:
       DATA`CONFIG`DIMENSIONS`ENTRY: |-
         label
       DATA`CONFIG`DIMENSIONS`FIELDS: |-
-        label kind path compare access order
+        label kind path compare access order new unlisted
       DATA`CONFIG`DIMENSIONS`KEYPATTERN: |-
         ^[A-Za-z][A-Za-z0-9_]{0,19}$
       DATA`CONFIG`DIMENSIONS`FIELD`LABEL`TYPE: |-
@@ -178,6 +178,26 @@ objects:
         Order
       DATA`CONFIG`DIMENSIONS`FIELD`ORDER`DESCRIPTION: |-
         Where +census lists it, lowest first.
+      DATA`CONFIG`DIMENSIONS`FIELD`NEW`TYPE: |-
+        choice
+      DATA`CONFIG`DIMENSIONS`FIELD`NEW`CHOICES: |-
+        listed unlisted
+      DATA`CONFIG`DIMENSIONS`FIELD`NEW`DEFAULT: |-
+        listed
+      DATA`CONFIG`DIMENSIONS`FIELD`NEW`LABEL: |-
+        New values are
+      DATA`CONFIG`DIMENSIONS`FIELD`NEW`DESCRIPTION: |-
+        For words: unlisted leaves a value out of the counts until staff list it with +census/list.
+      DATA`CONFIG`DIMENSIONS`FIELD`UNLISTED`TYPE: |-
+        choice
+      DATA`CONFIG`DIMENSIONS`FIELD`UNLISTED`CHOICES: |-
+        everyone staff
+      DATA`CONFIG`DIMENSIONS`FIELD`UNLISTED`DEFAULT: |-
+        staff
+      DATA`CONFIG`DIMENSIONS`FIELD`UNLISTED`LABEL: |-
+        Unlisted seen by
+      DATA`CONFIG`DIMENSIONS`FIELD`UNLISTED`DESCRIPTION: |-
+        Who sees the values staff unlisted, with +census/unlisted. New values that wait are only for staff.
       # %0 a scope as typed: why it cannot be read, or nothing.
       FUN`CONFIG`CHECK`SCOPE: |-
         setqm(census_error,,
@@ -219,12 +239,18 @@ objects:
         query_filters,,
         query_groups,,
         census_scope,,
-        census_online,mwho())[u(%!/FUN`COMMAND`SWITCHES)][if(strlen(%q<census_error>),,u(%!/FUN`QUERY`READ,%q<cmd_query>,0))][if(strlen(%q<census_error>),,u(%!/FUN`QUERY`SCOPE))][if(strlen(%q<census_error>),,u(%!/FUN`RUN`BEGIN))]
-      # The page is the last switch, a number; /all is the only other. Sets cmd_page and cmd_all.
+        census_guarded,,
+        census_left,0,
+        census_online,mwho())[u(%!/FUN`COMMAND`SWITCHES)][if(strlen(%q<census_error>),,if(strlen(%q<cmd_verb>),u(%!/FUN`QUERY`VALUES),u(%!/FUN`QUERY`READ,%q<cmd_query>,0)))][if(strlen(%q<census_error>),,u(%!/FUN`QUERY`SCOPE))][if(strlen(%q<census_error>),,u(%!/FUN`RUN`BEGIN))]
+      # The page is the last switch, a number; the others are /all, /unlisted, /list and /unlist. Sets cmd_page,
+      # cmd_verb (list, unlist or unlisted, or nothing) and cmd_all, which those three count as.
       FUN`COMMAND`SWITCHES: |-
         setqm(cmd_page,if(isint(last(%q<cmd_switch_list>)),last(%q<cmd_switch_list>),1),
-        cmd_named,if(isint(last(%q<cmd_switch_list>)),ldelete(%q<cmd_switch_list>,words(%q<cmd_switch_list>)),%q<cmd_switch_list>))[setqm(cmd_all,t(member(%q<cmd_named>,all)),
-        cmd_unknown,first(setdiff(%q<cmd_named>,all)))][setq(census_error,if(strlen(%q<cmd_unknown>),+census has no /%q<cmd_unknown> switch. +census/all counts every character and a number is a page%, such as +census/2 theme.,if(cand(%q<cmd_all>,not(%q<viewer_staff>)),Only staff count every character with +census/all.,if(lt(%q<cmd_page>,1),There is no page %q<cmd_page>.))))]
+        cmd_named,if(isint(last(%q<cmd_switch_list>)),ldelete(%q<cmd_switch_list>,words(%q<cmd_switch_list>)),%q<cmd_switch_list>))[setqm(cmd_verb,first(setinter(%q<cmd_named>,list unlist unlisted)),
+        cmd_unknown,first(setdiff(%q<cmd_named>,all list unlist unlisted)))][setq(cmd_all,cor(member(%q<cmd_named>,all),strlen(%q<cmd_verb>)))][setq(census_error,u(%!/FUN`COMMAND`REFUSED))]
+      # Why the switches will not do, or nothing.
+      FUN`COMMAND`REFUSED: |-
+        cond(strlen(%q<cmd_unknown>),+census has no /%q<cmd_unknown> switch. See +help census.,gt(words(%q<cmd_named>),1),+census takes one switch at a time.,cand(member(list unlist,%q<cmd_verb>),not(%q<viewer_staff>)),Only staff choose which values are listed.,cand(%q<cmd_all>,not(strlen(%q<cmd_verb>)),not(%q<viewer_staff>)),Only staff count every character with +census/all.,lt(%q<cmd_page>,1),There is no page %q<cmd_page>.)
 
       # ---- reading a query ------------------------------------------------------------
       # %0 terms split by /, %1 1 for the scope setting: each term added to query_filters or query_groups, or
@@ -237,6 +263,10 @@ objects:
       # %0 a term, %1 1 for the scope: a filter, such as theme=Marvel, or a dimension to count by, such as gender.
       FUN`QUERY`TERM: |-
         if(regmatchi(%0,^%(%[A-Za-z0-9_%]+%) *%(!=|>=|<=|=|>|<%) *%(.*%)$,-1 term_dim term_op term_operand),u(%!/FUN`QUERY`FILTER,%1),if(regmatch(%0,^%[A-Za-z0-9_%]+$),u(%!/FUN`QUERY`GROUP,%0,%1),setq(census_error,'%0' is not a census term. A term is a dimension%, such as gender%, or a dimension%, a comparison and a value%, such as gender=female or offline>30d.)))
+      # The query of /unlisted, a dimension, and of /list and /unlist, a dimension and a value, which may hold a /.
+      # The values are counted by that dimension.
+      FUN`QUERY`VALUES: |-
+        if(strmatch(%q<cmd_verb>,unlisted),if(regmatch(%q<cmd_query>,^%[A-Za-z0-9_%]+$),setq(term_dim,lcstr(%q<cmd_query>)),setq(census_error,Name one dimension: +census/unlisted <dimension>.)),if(regmatch(%q<cmd_query>,^%(%[A-Za-z0-9_%]+%) *%(=%) *%(.*%[^ %].*%)$,-1 term_dim term_op term_operand),u(%!/FUN`QUERY`FILTER,0),setq(census_error,Name a dimension and a value: +census/%q<cmd_verb> <dimension>=<value>.)))[if(strlen(%q<census_error>),,u(%!/FUN`QUERY`GROUP,%q<term_dim>,0))][if(strlen(%q<census_error>),,setq(census_error,u(%!/FUN`VALUE`REFUSED,%q<term_dim>)))]
       # %1 1 for the scope; term_dim, term_op and term_operand as typed: the filter added to query_filters as
       # dimension, comparison, value to compare with, kind, path, how it compares and the value as typed, split by tabs.
       FUN`QUERY`FILTER: |-
@@ -277,6 +307,53 @@ objects:
       FUN`DIMENSION`LABEL: |-
         firstof(get({{store}}/DIM`%0),%0)
 
+      # ---- listed and unlisted values -------------------------------------------------------
+      # Staff list or unlist a value of a dimension that counts words. An unlisted one is left out where its
+      # dimension is counted and where a filter with * or ? or != finds it; its exact name still finds it. What
+      # staff chose is VALUE`<DIM>`<KEY> on the store: the value as written, with LISTED (1 or 0), BY and AT
+      # beneath. A value with no choice follows the dimension's NEW.
+      # %0 a dimension, %1 a value: where that choice is kept. The key is made from the value as it is counted, so
+      # any text has one.
+      FUN`VALUE`PATH: |-
+        {{store}}/VALUE`%0`V[left(digest(sha1,lcstr(u(%!/FUN`VALUE`TIDY,%1))),20)]
+      # %0 a value: as a census counts it, up to 40 characters, without | or tabs.
+      FUN`VALUE`TIDY: |-
+        trim(left(squish(edit(%0,%t,%b,|,/)),40))
+      # %0 a dimension: 1 when its new values wait for staff.
+      FUN`VALUE`WAITS: |-
+        strmatch(get({{store}}/DIM`%0`NEW),unlisted)
+      # %0 a dimension, %1 a value: 1 when it is unlisted.
+      FUN`VALUE`HIDDEN: |-
+        if(strlen(setr(value_listed,get(u(%!/FUN`VALUE`PATH,%0,%1)`LISTED))),not(%q<value_listed>),u(%!/FUN`VALUE`WAITS,%0))
+      # %0 a dimension: 1 when it counts words and may have unlisted values.
+      FUN`VALUE`GUARDED: |-
+        cand(strmatch(last(u(%!/FUN`DIMENSION`SPEC,%0),%t),TEXT),cor(u(%!/FUN`VALUE`WAITS,%0),words(lattr({{store}}/VALUE`%0`*))))
+      # %0 a dimension: why the values switches will not take it, or nothing.
+      FUN`VALUE`REFUSED: |-
+        cond(not(strmatch(last(u(%!/FUN`DIMENSION`SPEC,%0),%t),TEXT)),%0 doesn't count words%, so its values are always listed.,cand(strmatch(%q<cmd_verb>,unlisted),not(u(%!/FUN`VALUE`SHOWN,%0))),Only staff see the unlisted values of %0.)
+      # %0 a dimension: 1 when the reader may see its unlisted values.
+      FUN`VALUE`SHOWN: |-
+        cor(%q<viewer_staff>,strmatch(get({{store}}/DIM`%0`UNLISTED),everyone))
+      # Sets census_guarded, the dimensions the reader's query names that may have unlisted values, and
+      # census_broad, the reader's filters on them that name no one value. A dimension with an = filter that does
+      # name one is left alone: the reader asked for that value.
+      FUN`VALUE`GUARD: |-
+        setqm(census_own,extract(%q<query_filters>,1,%q<query_own>,|),
+        census_broad,,
+        census_exact,)[null(iter(%q<census_own>,if(cand(strmatch(extract(%i0,2,1,%t),=),not(regmatch(extract(%i0,3,1,%t),%[*?%]))),setq(census_exact,%q<census_exact> [first(%i0,%t)])),|))][setq(census_guarded,iter(setunion(%q<query_groups>,iter(%q<census_own>,first(%i0,%t),|,%b)),if(cand(not(member(%q<census_exact>,%i0)),u(%!/FUN`VALUE`GUARDED,%i0)),%i0)))][setq(census_broad,trim(iter(%q<census_own>,if(member(%q<census_guarded>,first(%i0,%t)),%i0|),|,),|,r))]
+      # %0 characters: those with an unlisted value where one of the reader's broad filters looks.
+      FUN`VALUE`LEFTOUT: |-
+        setunion(iter(%q<census_broad>,[u(%!/FUN`TERM`LOAD,%i0)][iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>,%#),if(strlen(%i0),if(u(%!/FUN`VALUE`HIDDEN,%q<term_dim>,%i0),extract(%0,inum(0),1))),%r,%b)],|,%b),)
+      # %0 a value as counted, |-split when two dimensions are: 1 when a guarded one is unlisted.
+      FUN`VALUE`OUT: |-
+        t(strlen(squish(iter(%q<query_groups>,if(cand(member(%q<census_guarded>,%i0),comp(extract(%0,inum(0),1,|),~),u(%!/FUN`VALUE`HIDDEN,%i0,extract(%0,inum(0),1,|))),1)))))
+      # %0 lines the parts kept, each a character's values, %1 1 for those with an unlisted value and 0 for the rest.
+      FUN`VALUE`LINES: |-
+        setq(value_out,squish(iter(unique(sort(regeditall(%0,%t.*,),a,%r),a,%r),if(u(%!/FUN`VALUE`OUT,%i0),%i0),%r,%r),%r))[if(strlen(%q<value_out>),squish(iter(%0,if(eq(t(member(%q<value_out>,first(%i0,%t),%r)),%1),%i0),%r,%r),%r),if(%1,,%0))]
+      # %0 a dimension, %1 a value: staff's choice, %2 1 or 0, kept.
+      FUN`VALUE`KEEP: |-
+        null(attrib_set(setr(value_path,u(%!/FUN`VALUE`PATH,%0,%1)),%1)[attrib_set(%q<value_path>`LISTED,%2)][attrib_set(%q<value_path>`BY,%:)][attrib_set(%q<value_path>`AT,secs())])
+
       # ---- kinds -----------------------------------------------------------------------
       # %0 a kind: 1 when this object has it.
       # Every kind, as <object>/KIND`<NAME>: the packages that fill census/kinds, in the admin's order, then each
@@ -294,12 +371,12 @@ objects:
       # Every kind, in lower case.
       FUN`KIND`ALL: |-
         lcstr(iter(u(%!/FUN`KIND`ITEMS),last(%i0,`)))
-      # A kind is KIND`<NAME>: %0 characters, %1 the dimension's path, and %# the reader; returns each
+      # A kind is KIND`<NAME>: %0 characters, %1 the dimension's path and %2 the reader; returns each
       # character's value as the reader may see it, plain text or nothing, one line each in the same order, so a
       # value never holds a new line. KIND`<NAME>`TEST, when there is one, decides a filter itself: %0 the
-      # characters, %1 the path, %2 the comparison and %3 the value, returning the characters it keeps.
+      # characters, %1 the path, %2 the comparison, %3 the value and %4 the reader, returning the characters it keeps.
       # KIND`<NAME>`FIND, when there is one, may return the only characters a filter can match, from an index: %0
-      # the path, %1 the comparison and %2 the value, or #-1 to look at everyone.
+      # the path, %1 the comparison, %2 the value and %3 the reader, or #-1 to look at everyone.
       #
       # attribute: the attribute the path names, as the census reads it. One flagged mortal_dark is read only
       # for a reader who sees everything.
@@ -329,19 +406,21 @@ objects:
       # Picks the screen, finds every character the census may count (no guests, God or the package manager),
       # narrows them through any index a filter can use, and splits them into parts.
       FUN`RUN`BEGIN: |-
-        setqm(query_mode,if(words(%q<query_groups>),group,if(%q<query_own>,list,overview)),
+        setqm(query_mode,if(strlen(%q<cmd_verb>),if(strmatch(%q<cmd_verb>,unlisted),unlisted,change),if(words(%q<query_groups>),group,if(%q<query_own>,list,overview))),
         census_key,after(%#,#)_[rand(1000000000)],
-        census_candidates,setdiff(lsearch(all,type,player,elock,!power^guest),#1 [num(config(package_manager))]))[null(iter(%q<query_filters>,u(%!/FUN`RUN`NARROW,%i0),|))][null(iter(%q<query_groups>,setq(group_spec_[inum(0)],u(%!/FUN`DIMENSION`SPEC,%i0))))][setq(census_parts,u(%!/FUN`PART`SPLIT,%q<census_candidates>,u(%!/FUN`PART`SIZE)))]
+        census_candidates,setdiff(lsearch(all,type,player,elock,!power^guest),#1 [num(config(package_manager))]))[if(cor(not(%q<cmd_all>),strmatch(%q<query_mode>,unlisted)),u(%!/FUN`VALUE`GUARD))][null(iter(%q<query_filters>,u(%!/FUN`RUN`NARROW,%i0),|))][null(iter(%q<query_groups>,setq(group_spec_[inum(0)],u(%!/FUN`DIMENSION`SPEC,%i0))))][setq(census_parts,u(%!/FUN`PART`SPLIT,%q<census_candidates>,u(%!/FUN`PART`SIZE)))]
       # %0 a filter: the candidates narrowed to what its kind's FIND returns, when it returns anything but #-1.
       FUN`RUN`NARROW: |-
-        u(%!/FUN`TERM`LOAD,%0)[if(u(%!/FUN`KIND`HAS,%q<term_kind>,FIND),if(not(strmatch(setr(term_found,u(u(%!/FUN`KIND`ITEM,%q<term_kind>)`FIND,%q<term_path>,%q<term_op>,%q<term_operand>)),#-*)),setq(census_candidates,setinter(%q<census_candidates>,%q<term_found>))))]
+        u(%!/FUN`TERM`LOAD,%0)[if(u(%!/FUN`KIND`HAS,%q<term_kind>,FIND),if(not(strmatch(setr(term_found,u(u(%!/FUN`KIND`ITEM,%q<term_kind>)`FIND,%q<term_path>,%q<term_op>,%q<term_operand>,%#)),#-*)),setq(census_candidates,setinter(%q<census_candidates>,%q<term_found>))))]
       # %0 a part, or - after the last: a part is counted and kept; - draws the screen.
       FUN`RUN`STEP: |-
         if(strmatch(%0,-),u(%!/FUN`DISPLAY`SCREEN,u(%!/FUN`RUN`COLLECT)),null(u(%!/FUN`RUN`PART,%0)))
       # %0 a part's characters: those every filter keeps, written as RUN`<key>`<n> on the store. A census by
-      # dimension keeps a line per character, its values; a list keeps its name and dbref; the overview the dbrefs.
+      # dimension keeps a line per character, its values; a list keeps its name and dbref; the overview the dbrefs. A line that starts with | holds the
+      # characters left out for an unlisted value.
       FUN`RUN`PART: |-
-        setq(run_matches,%0)[null(iter(%q<query_filters>,[u(%!/FUN`TERM`LOAD,%i0)][setq(run_matches,u(%!/FUN`FILTER`%q<term_filter>,%q<run_matches>))],|))][if(words(%q<run_matches>),attrib_set({{store}}/RUN`%q<census_key>`[after(first(%0),#)],case(%q<query_mode>,group,u(%!/FUN`GROUP`LINES,%q<run_matches>),list,iter(%q<run_matches>,lcstr(name(%i0))%t%i0,,%r),%q<run_matches>)))]
+        setq(run_matches,%0)[null(iter(%q<query_filters>,[u(%!/FUN`TERM`LOAD,%i0)][setq(run_matches,u(%!/FUN`FILTER`%q<term_filter>,%q<run_matches>))],|))][if(strlen(%q<census_broad>),setqm(run_left,u(%!/FUN`VALUE`LEFTOUT,%q<run_matches>),
+        run_matches,setdiff(%q<run_matches>,%q<run_left>)),setq(run_left,))][if(cor(words(%q<run_matches>),words(%q<run_left>)),attrib_set({{store}}/RUN`%q<census_key>`[after(first(%0),#)],[if(words(%q<run_left>),|%q<run_left>%r)][case(%q<query_mode>,group,u(%!/FUN`GROUP`LINES,%q<run_matches>),unlisted,u(%!/FUN`GROUP`LINES,%q<run_matches>),change,u(%!/FUN`GROUP`LINES,%q<run_matches>),list,iter(%q<run_matches>,lcstr(name(%i0))%t%i0,,%r),%q<run_matches>)]))]
       # What every part kept, joined, then deleted from the store.
       FUN`RUN`COLLECT: |-
         iter(setr(run_attributes,lattr({{store}}/RUN`%q<census_key>`*)),xget({{store}},%i0),,if(strmatch(%q<query_mode>,overview),%b,%r))[null(iter(%q<run_attributes>,attrib_set({{store}}/%i0)))][null(attrib_set({{store}}/RUN`%q<census_key>))]
@@ -371,15 +450,15 @@ objects:
         term_test,if(u(%!/FUN`KIND`HAS,%q<term_kind>,TEST),u(%!/FUN`KIND`ITEM,%q<term_kind>)`TEST))][setq(term_filter,if(strlen(%q<term_test>),TEST,%q<term_compare>))]
       # %0 characters: those the loaded filter keeps. TEST asks the kind's own KIND`<NAME>`TEST.
       FUN`FILTER`TEST: |-
-        u(%q<term_test>,%0,%q<term_path>,%q<term_op>,%q<term_operand>)
+        u(%q<term_test>,%0,%q<term_path>,%q<term_op>,%q<term_operand>,%#)
       # Words compare without case, and * and ? match anything. With no value to compare with, = keeps those
       # with no value and != those with one.
       FUN`FILTER`TEXT: |-
-        squish(iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>),if(xor(%q<term_negate>,if(strlen(%q<term_operand>),strmatch(%i0,%q<term_operand>),not(strlen(%i0)))),extract(%0,inum(0),1)),%r,%b))
+        squish(iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>,%#),if(xor(%q<term_negate>,if(strlen(%q<term_operand>),strmatch(%i0,%q<term_operand>),not(strlen(%i0)))),extract(%0,inum(0),1)),%r,%b))
       # Compared as numbers; a value that is not a number matches only !=. With no value to compare with, =
       # keeps those with no number and != those with one.
       FUN`FILTER`NUMBER: |-
-        squish(iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>),if(if(strlen(%q<term_operand>),if(%q<term_negate>,not(cand(isnum(%i0),eq(%i0,%q<term_operand>))),cand(isnum(%i0),case(%q<term_op>,=,eq(%i0,%q<term_operand>),>,gt(%i0,%q<term_operand>),>=,gte(%i0,%q<term_operand>),<,lt(%i0,%q<term_operand>),<=,lte(%i0,%q<term_operand>)))),xor(%q<term_negate>,not(isnum(%i0)))),extract(%0,inum(0),1)),%r,%b))
+        squish(iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>,%#),if(if(strlen(%q<term_operand>),if(%q<term_negate>,not(cand(isnum(%i0),eq(%i0,%q<term_operand>))),cand(isnum(%i0),case(%q<term_op>,=,eq(%i0,%q<term_operand>),>,gt(%i0,%q<term_operand>),>=,gte(%i0,%q<term_operand>),<,lt(%i0,%q<term_operand>),<=,lte(%i0,%q<term_operand>)))),xor(%q<term_negate>,not(isnum(%i0)))),extract(%0,inum(0),1)),%r,%b))
       # Seconds, compared as numbers.
       FUN`FILTER`DURATION: |-
         u(%!/FUN`FILTER`NUMBER,%0)
@@ -396,12 +475,12 @@ objects:
         group_spans,v(DATA`SPAN`FROM))[u(%!/FUN`GROUP`[extract(r(group_spec_%1),3,1,%t)],%0)]
       # Up to 40 characters of each value, without | or tabs.
       FUN`GROUP`TEXT: |-
-        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>),if(strlen(setr(group_text,trim(left(squish(edit(%i0,%t,%b,|,/)),40)))),%q<group_text>,~),%r,%r)
+        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>,%#),if(strlen(setr(group_text,trim(left(squish(edit(%i0,%t,%b,|,/)),40)))),%q<group_text>,~),%r,%r)
       FUN`GROUP`NUMBER: |-
-        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>),if(isnum(%i0),%i0,~),%r,%r)
+        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>,%#),if(isnum(%i0),%i0,~),%r,%r)
       # Which span of DATA`SPAN`FROM each falls in, 00 for the first.
       FUN`GROUP`DURATION: |-
-        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>),if(isnum(%i0),rjust(dec(words(iter(%q<group_spans>,if(gte(%i1,%i0),x)))),2,0),~),%r,%r)
+        iter(u(u(%!/FUN`KIND`ITEM,%q<group_kind>),%0,%q<group_path>,%#),if(isnum(%i0),rjust(dec(words(iter(%q<group_spans>,if(gte(%i1,%i0),x)))),2,0),~),%r,%r)
       # A duration is counted in spans: each starts at a number of seconds, with its name below.
       DATA`SPAN`FROM: |-
         0 1 86400 604800 2592000 7776000 31536000
@@ -411,10 +490,19 @@ objects:
       DATA`LIMIT`VALUES: |-
         400
 
+      # ---- for other packages ----------------------------------------------------------
+      # %0 a dimension, %1 a value: 1 when +census lists that value, 0 when staff unlisted it or it waits for them.
+      # The answer is the same for every reader, and 1 for a dimension that doesn't count words.
+      API`LISTED:
+        value: |-
+          localize(not(cand(u(%!/FUN`VALUE`GUARDED,%0),u(%!/FUN`VALUE`HIDDEN,%0,%1))))
+        flags: [funsyntax]
+
       # ---- display ---------------------------------------------------------------------
       # %0 what the parts kept: the screen the query asked for.
       FUN`DISPLAY`SCREEN: |-
-        u(%!/FUN`DISPLAY`[ucstr(%q<query_mode>)],%0)
+        if(strlen(regraball(%0,^%[|%],%r)),setqm(census_left,words(iter(regraball(%0,^%[|%],%r),after(%i0,|),%r,%b)),
+        census_kept,trim(regeditall(%r%0,%r%[|%]%[^%r%]*,),%r)),setq(census_kept,%0))[u(%!/FUN`DISPLAY`[ucstr(%q<query_mode>)],%q<census_kept>)]
       # %0 a key: there is no such dimension.
       FUN`DISPLAY`UNKNOWN: |-
         There is no census dimension called '%0'. +census lists them.
@@ -426,10 +514,13 @@ objects:
         if(isnum(%0),if(lt(%0,1),now,trim(etime(%0,3)) ago))
       # %0 a key, %1 a character: their value, as a list shows it.
       FUN`DISPLAY`CELL: |-
-        setq(cell_spec,u(%!/FUN`DIMENSION`SPEC,%0))[setq(cell_value,u(u(%!/FUN`KIND`ITEM,extract(%q<cell_spec>,1,1,%t)),%1,extract(%q<cell_spec>,2,1,%t)))][case(last(%q<cell_spec>,%t),DURATION,u(%!/FUN`DISPLAY`AGO,%q<cell_value>),left(squish(edit(%q<cell_value>,%t,%b)),40))]
+        setq(cell_spec,u(%!/FUN`DIMENSION`SPEC,%0))[setq(cell_value,u(u(%!/FUN`KIND`ITEM,extract(%q<cell_spec>,1,1,%t)),%1,extract(%q<cell_spec>,2,1,%t),%#))][case(last(%q<cell_spec>,%t),DURATION,u(%!/FUN`DISPLAY`AGO,%q<cell_value>),left(squish(edit(%q<cell_value>,%t,%b)),40))]
       # The footer's lines about who was counted: the reader's filters, and the scope or /all.
       FUN`DISPLAY`COUNTED: |-
-        [if(%q<query_own>,%rFiltered by [u(%!/FUN`DISPLAY`FILTERS)].)][if(strlen(%q<census_scope>),%rCounting only %q<census_scope>.,if(%q<cmd_all>,%rCounting every character.))]
+        [if(%q<query_own>,%rFiltered by [u(%!/FUN`DISPLAY`FILTERS)].)][if(strlen(%q<census_scope>),%rCounting only %q<census_scope>.,if(%q<cmd_all>,%rCounting every character.))][if(%q<census_left>,%r[u(%!/FUN`DISPLAY`LEFTOUT)])]
+      # How many characters were left out for an unlisted value, and how to see which values those are.
+      FUN`DISPLAY`LEFTOUT: |-
+        %q<census_left> more [if(eq(%q<census_left>,1),character has,characters have)] [itemize(iter(%q<census_guarded>,art(%i0) %i0,,|),|,or)] that isn't listed.[if(strlen(setr(left_shown,first(iter(%q<census_guarded>,if(cand(u(%!/FUN`VALUE`SHOWN,%i0),cor(%q<viewer_staff>,not(u(%!/FUN`VALUE`WAITS,%i0)))),%i0))))),%b+census/unlisted %q<left_shown> shows which.)]
       # The reader's filters, as typed.
       FUN`DISPLAY`FILTERS: |-
         itemize(iter(extract(%q<query_filters>,1,%q<query_own>,|),u(%!/FUN`DISPLAY`FILTER,%i0),|,|),|)
@@ -474,9 +565,13 @@ objects:
       # %0 the lines the parts kept, each a character's values: how many characters hold each value, most first,
       # or in order when one number or time dimension is counted.
       FUN`DISPLAY`GROUP: |-
+        if(words(%q<census_guarded>),setqm(display_lines,u(%!/FUN`VALUE`LINES,%0,0),
+        census_left,add(%q<census_left>,sub(words(%0,%r),words(%q<display_lines>,%r)))),setq(display_lines,%0))[u(%!/FUN`DISPLAY`TALLY,%q<display_lines>)][if(gt(words(%q<display_values>,%r),v(DATA`LIMIT`VALUES)),notice(CENSUS,There are [words(%q<display_values>,%r)] different values to count. Add a filter to narrow them%, such as [first(%q<query_groups>)]=a*.,warn),u(%!/FUN`DISPLAY`GROUPPAGE,u(%!/FUN`DISPLAY`GROUPROWS)))]
+      # %0 lines, each a character's values: sorted and counted into the display_ registers GROUPROWS reads.
+      FUN`DISPLAY`TALLY: |-
         setqm(display_sorted,sort(%0,a,%r),
         display_total,words(%0,%r))[setqm(display_keys,regeditall(%q<display_sorted>,%t.*,),
-        display_size,u(%!/FUN`DISPLAY`PAGESIZE))][setq(display_values,unique(%q<display_keys>,a,%r))][if(gt(words(%q<display_values>,%r),v(DATA`LIMIT`VALUES)),notice(CENSUS,There are [words(%q<display_values>,%r)] different values to count. Add a filter to narrow them%, such as [first(%q<query_groups>)]=a*.,warn),u(%!/FUN`DISPLAY`GROUPPAGE,u(%!/FUN`DISPLAY`GROUPROWS)))]
+        display_size,u(%!/FUN`DISPLAY`PAGESIZE))][setq(display_values,unique(%q<display_keys>,a,%r))]
       # The values, each as sort key, count and value as written, split by tabs; lines split by new lines, in order.
       FUN`DISPLAY`GROUPROWS: |-
         setq(display_count,words(%q<display_values>,%r))[setq(display_rows,iter(%q<display_values>,u(%!/FUN`DISPLAY`GROUPROW,%i0,inum(0)),%r,%r))][if(cand(eq(words(%q<query_groups>),1),member(NUMBER DURATION,extract(%q<group_spec_1>,3,1,%t))),sortkey(%!/FUN`DISPLAY`VALUEKEY,%q<display_rows>,f,%r,%r),sort(%q<display_rows>,a,%r,%r))]
@@ -501,6 +596,30 @@ objects:
       # %0 a value as counted, %1 its dimension's place: a span's name for a time, (not set) for ~.
       FUN`DISPLAY`GROUPVALUE: |-
         if(not(comp(%0,~)),tone(muted,\(not set\)),if(strmatch(extract(r(group_spec_%1),3,1,%t),DURATION),extract(v(DATA`SPAN`NAME),inc(%0),1,|),%0))
+
+      # %0 every character's line: the unlisted values the reader may see, those characters hold and those nobody
+      # does, with how many characters hold each and what staff chose.
+      FUN`DISPLAY`UNLISTED: |-
+        [u(%!/FUN`DISPLAY`TALLY,u(%!/FUN`VALUE`LINES,%0,1))][setqm(display_dim,%q<query_groups>,
+        display_rows,u(%!/FUN`DISPLAY`GROUPROWS))][setq(display_rows,squish(sort([iter(%q<display_rows>,if(cor(%q<viewer_staff>,strlen(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,last(%i0,%t))`LISTED))),%i0),%r,%r)]%r[iter(lattr({{store}}/VALUE`%q<display_dim>`*),u(%!/FUN`DISPLAY`UNHELD,%i0),,%r)],a,%r,%r),%r))][u(%!/FUN`DISPLAY`UNLISTEDPAGE,%q<display_rows>)]
+      # %0 a VALUE` attribute: its row, when it is unlisted and no character counted holds it.
+      FUN`DISPLAY`UNHELD: |-
+        if(cand(strmatch(get({{store}}/%0`LISTED),0),not(member(%q<display_values>,lcstr(get({{store}}/%0)),%r))),09999999[lcstr(get({{store}}/%0))]%t0%t[get({{store}}/%0)])
+      # %0 the rows: a page of them in a table.
+      FUN`DISPLAY`UNLISTEDPAGE: |-
+        setq(display_rowcount,words(%0,%r))[u(%!/FUN`DISPLAY`PASTEND,%q<display_rowcount>,%q<display_size>)][if(lte(%q<cmd_page>,max(1,ceil(fdiv(%q<display_rowcount>,%q<display_size>)))),box(if(%q<display_rowcount>,ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`OVERVIEW),/delim,%r,/nowrap,2%r3,/grow,1%r%r),tone(strong,u(%!/FUN`DIMENSION`LABEL,%q<display_dim>))%r>[tone(strong,Characters)]%r[tone(strong,Unlisted)],iter(extract(%0,inc(mul(dec(%q<cmd_page>),%q<display_size>)),%q<display_size>,%r),u(%!/FUN`DISPLAY`UNLISTEDCELLS,%i0),%r,%*<|>),%*<|>),tone(muted,if(%q<viewer_staff>,Every value of %q<display_dim> is listed.,No value of %q<display_dim> has been taken off the list.)))[if(%q<display_rowcount>,%r[rule()]%r[tone(muted,%q<display_rowcount> [if(eq(%q<display_rowcount>,1),value,values)][u(%!/FUN`DISPLAY`PAGEOF,%q<display_rowcount>,%q<display_size>)].[if(%q<viewer_staff>,%b+census/list %q<display_dim>=<value> lists one.)][if(gt(%q<display_rowcount>,mul(%q<cmd_page>,%q<display_size>)),%r+census/unlisted/[inc(%q<cmd_page>)] %q<cmd_query> shows the next page.)])])],Census))]
+      # %0 a row: the value, how many characters hold it, and when staff unlisted it, or new.
+      FUN`DISPLAY`UNLISTEDCELLS: |-
+        last(%0,%t)%r[extract(%0,2,1,%t)]%r[setq(cell_path,u(%!/FUN`VALUE`PATH,%q<display_dim>,last(%0,%t)))][if(strlen(get(%q<cell_path>`LISTED)),timefmt($Y-$m-$d,get(%q<cell_path>`AT)),tone(warning,new))]
+      # %0 a line for each character who holds a value /list or /unlist names: staff's choice kept for each value
+      # that is not so already, and what became of it.
+      FUN`DISPLAY`CHANGE: |-
+        [u(%!/FUN`DISPLAY`TALLY,%0)][setqm(display_dim,%q<query_groups>,
+        change_listed,strmatch(%q<cmd_verb>,list),
+        change_name,u(%!/FUN`VALUE`TIDY,extract(%q<query_filters>,7,1,%t)),
+        change_values,squish(iter(u(%!/FUN`DISPLAY`GROUPROWS),if(strmatch(last(%i0,%t),%q<change_name>),last(%i0,%t)),%r,%r),%r))][setq(change_broad,regmatch(%q<change_name>,%[*?%]))][if(cand(not(%q<change_broad>),not(strlen(%q<change_values>)),cor(%q<change_listed>,strlen(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%q<change_name>))))),setq(change_values,%q<change_name>))][setq(change_due,squish(iter(%q<change_values>,if(if(%q<change_listed>,u(%!/FUN`VALUE`HIDDEN,%q<display_dim>,%i0),not(strmatch(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%i0)`LISTED),0))),%i0),%r,%r),%r))][null(iter(%q<change_due>,u(%!/FUN`VALUE`KEEP,%q<display_dim>,%i0,%q<change_listed>),%r))][u(%!/FUN`DISPLAY`CHANGED)]
+      FUN`DISPLAY`CHANGED: |-
+        cond(not(strlen(%q<change_values>)),notice(CENSUS,Nobody has the %q<display_dim> '%q<change_name>'.,warn),not(strlen(%q<change_due>)),notice(CENSUS,if(%q<change_broad>,Those values are,%q<change_values> is) %q<cmd_verb>ed already.,warn),notice(CENSUS,[itemize(edit(%q<change_due>,%r,|),|)] [if(eq(words(%q<change_due>,%r),1),is,are)] %q<cmd_verb>ed now.[if(%q<change_listed>,,%b+census leaves [if(eq(words(%q<change_due>,%r),1),it,them)] out%, and an exact name still finds [if(eq(words(%q<change_due>,%r),1),it,them)].)],ok))
 
   # The dimensions, one branch each, named as staff typed it, and the parts of a census while it is worked out.
   # Inside the Census, so no player can reach it, and no_command, so nothing kept on it is ever matched as a
@@ -603,6 +722,7 @@ objects:
         - Terms join with `/`, and every filter must match: `+census theme=Marvel/gender` counts the Marvel
           characters by gender. See [census queries].
         - A long answer comes in pages. The page is the last switch: `+census/2 theme=Marvel`.
+        - Staff may take a value off the list. See [census listed].
 
         Example:
 
@@ -636,6 +756,33 @@ objects:
 
         Output: the first lists the Marvel characters not on for a month. The second counts the approved
         characters by gender, and the third counts every pair of theme and gender.
+      HELP`CENSUS`LISTED: |-
+        Staff can take a value off the list, such as a theme the game no longer accepts. `+census` then leaves
+        out the characters who hold it, and a line under the box says how many. The characters keep the value.
+
+        - `+census theme` and `+census theme=star*` leave unlisted values out.
+        - `+census theme=Marvel`, an exact name with no `*` or `?`, finds the characters even when it is unlisted.
+        - `+census/unlisted <dimension>` shows its unlisted values, if staff let everyone see them.
+
+        Staff \(the softcode.census.staff permission\) also have:
+
+        - `+census/unlist <dimension>=<value>` takes a value off the list. `*` and `?` match several of the
+          values characters hold.
+        - `+census/list <dimension>=<value>` puts it back.
+        - `+census/all <query>` counts every character, whatever is listed.
+
+        Only a dimension that compares as `text` has unlisted values.
+
+        Example:
+
+        ```
+        > +census/unlist theme=Marvel
+        > +census/unlisted theme
+        ```
+
+        Output: a line saying Marvel is unlisted, then a box with a row per unlisted value: how many
+        characters hold it and the day staff unlisted it. `new` marks a value that waits for staff, see
+        [census dimensions].
       LOCK`CENSUS`DIMENSIONS: |-
         perm^config.admin
       HELP`CENSUS`DIMENSIONS: |-
@@ -650,6 +797,11 @@ objects:
 
         A new dimension is seen only by staff \(the softcode.census.staff permission\) until its access is
         `everyone`. Everyone then sees its values, as the census reads them, unless an attribute is mortal_dark.
+
+        Two more settings decide which values are listed, see [census listed]:
+
+        - `new`: `listed` counts a new value at once. `unlisted` leaves it out until staff run `+census/list`.
+        - `unlisted`: whether `everyone` or only `staff` may see the unlisted values with `+census/unlisted`.
 
         Example:
 
@@ -682,10 +834,10 @@ objects:
         perm^packages.admin
       HELP`CENSUS`KINDS: |-
         A package adds a kind of dimension by putting an attribute named `` KIND`<NAME> `` on the Census. It
-        gets a list of characters as `%%0` and the dimension's path as `%%1`, with the reader as `%%#`, and
+        gets a list of characters as `%%0`, the dimension's path as `%%1` and the reader as `%%2`, and
         returns each one's value as the reader may see it, one line each, in the same order.
 
         Two more attributes are optional. `` KIND`<NAME>`TEST `` decides a filter itself: it gets the
-        characters, the path, the comparison and the value, and returns the characters it keeps.
-        `` KIND`<NAME>`FIND `` gets the path, the comparison and the value, and returns the only characters
+        characters, the path, the comparison, the value and the reader, and returns the characters it keeps.
+        `` KIND`<NAME>`FIND `` gets the path, the comparison, the value and the reader, and returns the only characters
         that can match, such as an index lists them, or `#-1` to look at everyone.

@@ -28,6 +28,9 @@ Two version numbers matter:
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
   views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
+- Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts and
+  wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
+  `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
 
 ### Changed
 
@@ -54,6 +57,9 @@ Two version numbers matter:
 - The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says, and every
   CPU core. Docker used to stop it at 768 MB, however much the machine had free. The one-click installer sets the limit to half
   of the machine's memory. The limits of NATS and Caddy are 512 MB each.
+- Maps with tile pictures take less graphics memory: in a test, a map of 12,000 places took 36 MB instead of 100 as a flat map,
+  and 71 MB instead of 146 in 3D. A tile set of smooth, full-colour pictures saves about a quarter. Zoomed in, a map also appears
+  sooner on a slow connection, because less of the land out of view is loaded.
 
 ### Fixed
 
