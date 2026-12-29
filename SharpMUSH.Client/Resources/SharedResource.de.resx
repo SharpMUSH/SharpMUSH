@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Das Spiel hat diese Änderung nicht vorgenommen.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>{0} durchsuchen</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Suche in {0} beenden</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Sie sind hier noch nirgends beigetreten.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>{0} beitreten</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>{0} stummschalten</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Stummgeschaltet: Sie bleiben dabei, hören aber nichts. Auswählen, um wieder zuzuhören.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Stummschalten: dabeibleiben, aber nichts hören.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Noch keine Pages. Geben Sie `page &lt;Name&gt;=&lt;Nachricht&gt;` ein, um jemandem privat zu schreiben.</value>
   </data>

@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Spelet gjorde inte den ändringen.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Bläddra i {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Klar med att bläddra i {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Du är inte med i någon av dem än.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Gå med i {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Tysta {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Tystad: du är kvar men hör ingenting. Välj för att höra den igen.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Tysta: stanna kvar men hör ingenting.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Inga meddelanden än. Skriv `page &lt;namn&gt;=&lt;meddelande&gt;` för att skicka ett privat meddelande.</value>
   </data>

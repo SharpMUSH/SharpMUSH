@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Игра не внесла это изменение.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Обзор: {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Закончить обзор: {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Вы ещё ни к чему здесь не присоединились.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Вступить в {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Заглушить {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Заглушено: вы остаётесь участником, но ничего не слышите. Выберите, чтобы снова слышать.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Заглушить: остаться участником, ничего не слыша.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Личных сообщений пока нет. Введите `page &lt;имя&gt;=&lt;сообщение&gt;`, чтобы написать кому-то лично.</value>
   </data>

@@ -8,20 +8,21 @@
 @* The Play drawer's channel browser, as Discord's channel toggles: every channel the comm-feed package's
    comm.channels lists (the ones the character may see, joined or not), a switch to be on it or not, and a
    bell to gag one they are on. Each change is the @channel command a player would type, so the game's join
-   rules and messages apply; the push that follows updates the list. *@
-<div class="chan-browse" role="group" aria-label="@Loc["NavPlayChannelsBrowse"]">
-    @if (Feed.Channels.Count == 0)
+   rules and messages apply; the push that follows updates the list. Given a Source it lists that package's rows
+   instead, and a switch or a bell runs the package's own command; one it names no command for is not drawn. *@
+<div class="chan-browse" role="group" aria-label="@(Source is null ? Loc["NavPlayChannelsBrowse"] : Loc["NavPlaySourceBrowse", Source.Title])">
+    @if (Source is null && Listed.Count == 0)
     {
         <EmptyState Compact="true" Class="chan-browse-none" Icon="@Icons.Material.Outlined.Forum">@Loc["NavPlayChannelsNone"]</EmptyState>
     }
-    @foreach (var listed in Feed.Channels)
+    @foreach (var listed in Listed)
     {
         var channel = Shown(listed);
-        var name = channel.Name;
-        var busy = _busy == name;
-        <div class="chan-browse-row @(channel.Joined ? "chan-browse-row--on" : null)" data-channel="@name">
+        var name = channel.DisplayName;
+        var busy = _busy == channel.Name;
+        <div class="chan-browse-row @(channel.Joined ? "chan-browse-row--on" : null)" data-channel="@channel.Name">
             <div class="chan-browse-text">
-                <span class="chan-browse-name">#@name</span>
+                <span class="chan-browse-name">@name</span>
                 @if (!string.IsNullOrWhiteSpace(channel.Description))
                 {
                     <span class="chan-browse-desc">@channel.Description</span>
@@ -31,18 +32,21 @@
                     <span class="chan-browse-count">@Loc.Plural("NavPlayChannelsMembers", "count", members)</span>
                 }
             </div>
-            @if (channel.Joined)
+            @if (channel.Joined && CanGag(channel))
             {
                 <button type="button" class="chan-browse-gag" aria-pressed="@(channel.Gagged ? "true" : "false")"
-                        aria-label="@Loc["NavPlayChannelsGag", name]" title="@(channel.Gagged ? Loc["NavPlayChannelsGagged"] : Loc["NavPlayChannelsGagHint"])"
+                        aria-label="@(Source is null ? Loc["NavPlayChannelsGag", channel.Name] : Loc["NavPlaySourceGag", name])" title="@GagTitle(channel)"
                         disabled="@busy" @onclick="() => GagAsync(channel)">
                     <MudIcon Icon="@(channel.Gagged ? Icons.Material.Outlined.NotificationsOff : Icons.Material.Outlined.Notifications)" Size="Size.Small" />
                 </button>
             }
-            <button type="button" role="switch" class="chan-browse-switch" aria-checked="@(channel.Joined ? "true" : "false")"
-                    aria-label="@Loc["NavPlayChannelsJoin", name]" disabled="@busy" @onclick="() => ToggleAsync(channel)">
-                <span class="chan-browse-thumb"></span>
-            </button>
+            @if (CanSwitch(channel))
+            {
+                <button type="button" role="switch" class="chan-browse-switch" aria-checked="@(channel.Joined ? "true" : "false")"
+                        aria-label="@(Source is null ? Loc["NavPlayChannelsJoin", channel.Name] : Loc["NavPlaySourceJoin", name])" disabled="@busy" @onclick="() => ToggleAsync(channel)">
+                    <span class="chan-browse-thumb"></span>
+                </button>
+            }
         </div>
     }
     @if (_error is not null)
@@ -52,6 +56,25 @@
 </div>
 
 @code {
+    /// <summary>The package whose rows to list, or null for the game's channels.</summary>
+    [Parameter] public CommSource? Source { get; set; }
+
+    private IReadOnlyList<CommChannel> Listed => Feed.Channels.Where(c => c.Source?.Kind == Source?.Kind).ToList();
+
+    private static bool CanGag(CommChannel channel) =>
+        channel.Source is null || (channel.Gagged ? channel.Source.Commands.Ungag : channel.Source.Commands.Gag) is not null;
+
+    private static bool CanSwitch(CommChannel channel) =>
+        channel.Source is null || (channel.Joined ? channel.Source.Commands.Leave : channel.Source.Commands.Join) is not null;
+
+    private string GagTitle(CommChannel channel) => (channel.Source, channel.Gagged) switch
+    {
+        (null, true) => Loc["NavPlayChannelsGagged"],
+        (null, false) => Loc["NavPlayChannelsGagHint"],
+        (_, true) => Loc["NavPlaySourceGagged"],
+        (_, false) => Loc["NavPlaySourceGagHint"],
+    };
+
     private string? _error;
 
     /// <summary>The channel a command is running for; its controls wait for it.</summary>
@@ -82,18 +105,18 @@
     });
 
     private Task ToggleAsync(CommChannel channel) =>
-        RunAsync(channel, channel.Joined ? Commands.LeaveAsync(channel.Name, PlayCharacter) : Commands.JoinAsync(channel.Name, PlayCharacter),
+        RunAsync(channel, Commands.JoinAsync(channel, !channel.Joined, PlayCharacter),
             standing => standing.Joined != channel.Joined);
 
     private Task GagAsync(CommChannel channel) =>
-        RunAsync(channel, Commands.GagAsync(channel.Name, !channel.Gagged, PlayCharacter), standing => standing.Gagged != channel.Gagged);
+        RunAsync(channel, Commands.GagAsync(channel, !channel.Gagged, PlayCharacter), standing => standing.Gagged != channel.Gagged);
 
     /// <summary>
     /// Runs the command and reads the character's standing straight after it. A standing that did not change
     /// is a refusal, and what the command said is why (a join lock, a channel that will not take them).
     /// </summary>
-    private async Task RunAsync(CommChannel channel, Task<ApiResult<PortalCommandResponse>> command,
-        Func<(bool Joined, bool Gagged), bool> changed)
+    private async Task RunAsync(CommChannel channel, Task<ApiResult<ChannelBrowserService.Answer>> command,
+        Func<ChannelBrowserService.Answer, bool> changed)
     {
         _busy = channel.Name;
         _error = null;
@@ -104,14 +127,14 @@
                 case ApiFailure failure:
                     _error = failure.Message;
                     break;
-                case PortalCommandResponse response when ChannelBrowserService.ReadStanding(response.Result) is var standing:
+                case ChannelBrowserService.Answer standing:
                     if (changed(standing))
                     {
-                        _made[channel.Name] = standing;
+                        _made[channel.Name] = (standing.Joined, standing.Gagged);
                     }
                     else
                     {
-                        _error = response.Output.Count > 0 ? string.Join(" ", response.Output) : Loc["NavPlayChannelsUnchanged"];
+                        _error = standing.Output.Count > 0 ? string.Join(" ", standing.Output) : Loc["NavPlayChannelsUnchanged"];
                     }
                     break;
             }

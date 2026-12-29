@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Jocul nu a făcut această schimbare.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Răsfoiește {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Termină de răsfoit {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Nu v-ați alăturat încă niciunuia.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Alătură-te {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Amuțește {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Amuțit: rămâneți înăuntru, dar nu auziți nimic. Selectați ca să auziți din nou.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Amuțire: rămâneți înăuntru, dar nu auziți nimic.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Încă nu aveți mesaje private. Scrieți `page &lt;nume&gt;=&lt;mesaj&gt;` ca să-i scrieți cuiva în privat.</value>
   </data>

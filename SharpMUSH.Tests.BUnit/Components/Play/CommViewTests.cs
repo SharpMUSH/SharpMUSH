@@ -545,6 +545,29 @@ public class CommViewTests : TrackingBunitContext
 		await Assert.That(cut.Find(".comm-compose textarea").GetAttribute("value")).IsEqualTo(string.Empty);
 	}
 
+	/// <summary>A package's feed is shown under its own name, and a line to it runs the package's command.</summary>
+	[Test]
+	public async Task AListedFeed_ShowsItsName_AndSendsByThePackagesCommand_ShowingARefusal()
+	{
+		const string key = "feed radio/3";
+		var radio = new CommSource("radio", "Radio", new CommSourceCommands(Send: "+radio {channel}={text}"));
+		_feed.ChannelList = [new CommChannel(key, 0) { Label = "Police Band", Source = radio }];
+		_feed.Lines[key] = [new CommMessage("channel", key, [], "Sgt Vance", null, "Copy", Now.AddMinutes(-5))];
+		_server.Who[key] = [new("Wren", "#12:1")];
+		_api.Extra["POST /api/commands"] = "{\"output\":[\"RADIO: You are restricted.\"],\"result\":null,\"truncated\":false}";
+		var cut = RenderView(key);
+
+		await Assert.That(cut.Find(".comm-title").TextContent).IsEqualTo("Police Band");
+		await Assert.That(cut.Find(".comm-sub").TextContent).IsEqualTo("Radio");
+		await Assert.That(cut.Find(".comm-compose textarea").GetAttribute("placeholder")).Contains("Police Band");
+		await Assert.That(cut.FindAll(".comm-member").Count).IsEqualTo(1);
+		await cut.Find(".comm-compose textarea").InputAsync("hello");
+		await cut.Instance.SendFromEnter();
+
+		await Assert.That(_sent).IsEquivalentTo(new[] { "+radio Police Band=hello" });
+		await Assert.That(cut.Find(".comm-notice-text").TextContent).Contains("You are restricted.");
+	}
+
 	/// <summary>A page that got through and was told nothing else adds no notice: the page itself comes through the feed.</summary>
 	[Test]
 	public async Task APageThatGotThrough_AddsNoNotice()

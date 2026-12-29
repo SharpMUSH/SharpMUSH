@@ -4691,6 +4691,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Le jeu n'a pas effectué ce changement.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Parcourir {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Terminer le parcours de {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Vous n'en avez encore rejoint aucun.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Rejoindre {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Mettre {0} en sourdine</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>En sourdine : vous restez présent mais n'entendez rien. Sélectionnez pour entendre à nouveau.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Mettre en sourdine : rester présent sans rien entendre.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Aucun message privé pour l'instant. Tapez `page &lt;nom&gt;=&lt;message&gt;` pour écrire à quelqu'un en privé.</value>
   </data>

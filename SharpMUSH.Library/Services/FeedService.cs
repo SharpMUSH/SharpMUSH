@@ -11,6 +11,7 @@ using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Messaging.Messages;
 
 namespace SharpMUSH.Library.Services;
 
@@ -191,6 +192,8 @@ public class FeedService(
 		}
 
 		var format = await TieInAsync(owner, message.Kind, "FORMAT") is not null;
+		// A kind whose lines the portal files in a view of their own marks them as a channel's are marked.
+		var comm = await TieInAsync(owner, message.Kind, FeedPortalTieIns.Message) is not null ? CommOutput.Channel : CommOutput.None;
 		var type = message.Style switch
 		{
 			FeedStyles.Pose => INotifyService.NotificationType.Pose,
@@ -217,7 +220,7 @@ public class FeedService(
 
 			// Every listener hears the speaker from where the line was sent, found once in SendAsync, and has
 			// just passed the hearing check, which the listener pass would otherwise make again.
-			var context = new NotificationContext(recipient.Object().DBRef, message.Location, []) { HearingChecked = true };
+			var context = new NotificationContext(recipient.Object().DBRef, message.Location, []) { HearingChecked = true, Comm = comm };
 			await notifyService.NotifyWithContextAsync(context, line, message.ExternalIdentity is null ? speaker : null, type, target: recipient);
 			delivered.Add(recipient.Object().DBRef);
 		}

@@ -3,6 +3,7 @@ using SharpMUSH.Library;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Notifications;
 using SharpMUSH.Library.Queries.Database;
 
 namespace SharpMUSH.Implementation.Handlers.Database;
@@ -31,31 +32,75 @@ public class SetFeedCommandHandler(IFeedStore store) : ICommandHandler<SetFeedCo
 	}
 }
 
-public class DeleteFeedCommandHandler(IFeedStore store) : ICommandHandler<DeleteFeedCommand, bool>
+public class DeleteFeedCommandHandler(IFeedStore store, IPublisher publisher) : ICommandHandler<DeleteFeedCommand, bool>
 {
-	public ValueTask<bool> Handle(DeleteFeedCommand command, CancellationToken cancellationToken)
-		=> store.DeleteFeedAsync(command.Kind, command.Key, cancellationToken);
+	public async ValueTask<bool> Handle(DeleteFeedCommand command, CancellationToken cancellationToken)
+	{
+		var members = await store.GetFeedMembersAsync(command.Kind, command.Key, cancellationToken);
+		if (!await store.DeleteFeedAsync(command.Kind, command.Key, cancellationToken)) return false;
+
+		foreach (var member in members)
+		{
+			await publisher.Publish(
+				new FeedMembershipChangedNotification(member.Member, command.Kind, command.Key, FeedMembershipCauses.Delete),
+				cancellationToken);
+		}
+
+		return true;
+	}
 }
 
-public class RenameFeedCommandHandler(IFeedStore store) : ICommandHandler<RenameFeedCommand, bool>
+public class RenameFeedCommandHandler(IFeedStore store, IPublisher publisher) : ICommandHandler<RenameFeedCommand, bool>
 {
-	public ValueTask<bool> Handle(RenameFeedCommand command, CancellationToken cancellationToken)
-		=> store.RenameFeedAsync(command.Kind, command.From, command.To, cancellationToken);
+	public async ValueTask<bool> Handle(RenameFeedCommand command, CancellationToken cancellationToken)
+	{
+		var moved = await store.GetFeedMembersAsync(command.Kind, command.From, cancellationToken);
+		if (!await store.RenameFeedAsync(command.Kind, command.From, command.To, cancellationToken)) return false;
+
+		foreach (var member in moved)
+		{
+			await publisher.Publish(
+				new FeedMembershipChangedNotification(member.Member, command.Kind, command.To, FeedMembershipCauses.Rename),
+				cancellationToken);
+		}
+
+		return true;
+	}
 }
 
-public class SetFeedMemberCommandHandler(IFeedStore store) : ICommandHandler<SetFeedMemberCommand>
+/// <summary>Writes a membership, and publishes a join or a change of gag. A moved last-seen mark is neither.</summary>
+public class SetFeedMemberCommandHandler(IFeedStore store, IPublisher publisher) : ICommandHandler<SetFeedMemberCommand>
 {
 	public async ValueTask<Unit> Handle(SetFeedMemberCommand command, CancellationToken cancellationToken)
 	{
-		await store.SetFeedMemberAsync(command.Kind, command.Key, command.Member, cancellationToken);
+		var (kind, key, member) = command;
+		var cause = await store.GetFeedMemberAsync(kind, key, member.Member, cancellationToken) switch
+		{
+			SharpFeedMember before when before.Gag == member.Gag => null,
+			SharpFeedMember => FeedMembershipCauses.Status,
+			_ => FeedMembershipCauses.Join
+		};
+		await store.SetFeedMemberAsync(kind, key, member, cancellationToken);
+		if (cause is not null)
+		{
+			await publisher.Publish(new FeedMembershipChangedNotification(member.Member, kind, key, cause), cancellationToken);
+		}
+
 		return Unit.Value;
 	}
 }
 
-public class RemoveFeedMemberCommandHandler(IFeedStore store) : ICommandHandler<RemoveFeedMemberCommand, bool>
+public class RemoveFeedMemberCommandHandler(IFeedStore store, IPublisher publisher) : ICommandHandler<RemoveFeedMemberCommand, bool>
 {
-	public ValueTask<bool> Handle(RemoveFeedMemberCommand command, CancellationToken cancellationToken)
-		=> store.RemoveFeedMemberAsync(command.Kind, command.Key, command.Member, cancellationToken);
+	public async ValueTask<bool> Handle(RemoveFeedMemberCommand command, CancellationToken cancellationToken)
+	{
+		if (!await store.RemoveFeedMemberAsync(command.Kind, command.Key, command.Member, cancellationToken)) return false;
+
+		await publisher.Publish(
+			new FeedMembershipChangedNotification(command.Member, command.Kind, command.Key, FeedMembershipCauses.Leave),
+			cancellationToken);
+		return true;
+	}
 }
 
 public class AppendFeedMessageCommandHandler(IFeedStore store) : ICommandHandler<AppendFeedMessageCommand>

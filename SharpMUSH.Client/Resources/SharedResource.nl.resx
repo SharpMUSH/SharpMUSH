@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Het spel heeft die wijziging niet doorgevoerd.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>{0} bekijken</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Klaar met {0} bekijken</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Je volgt er hier nog geen.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>{0} volgen</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>{0} dempen</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Gedempt: je blijft erin maar hoort niets. Kies om het weer te horen.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Dempen: erin blijven maar niets horen.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Nog geen pages. Typ `page &lt;naam&gt;=&lt;bericht&gt;` om iemand een privébericht te sturen.</value>
   </data>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharpMUSH.Client.Models;
+using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Client.Services;
 
@@ -57,6 +58,8 @@ public static class CommPayloadParser
 					serverUnread[channel.Name] = unread;
 			}
 
+			channels.AddRange(Sources(root));
+
 			return new CommChannelList(Participant(root, "viewer"), channels, serverUnread);
 		}
 	}
@@ -80,8 +83,8 @@ public static class CommPayloadParser
 			switch (kind)
 			{
 				case ChannelKind:
-					if (Text(root, "channel") is not { } name) return null;
-					channel = name;
+					channel = Text(root, "channel") ?? FeedKey(Text(root, "feed"));
+					if (channel is null) return null;
 					break;
 				case PageKind:
 					channel = null;
@@ -141,6 +144,44 @@ public static class CommPayloadParser
 		return new CommChannel(name, Count(row, "unread") ?? 0, joined, gagged, Count(row, "members"),
 			Text(row, "description") ?? string.Empty);
 	}
+
+	/// <summary>
+	/// The feeds in <c>sources</c>, each package's in the order it sent them. A source with no kind or no list is
+	/// left out, as is a row with no key or no name.
+	/// </summary>
+	private static IEnumerable<CommChannel> Sources(JsonElement root)
+	{
+		if (!root.TryGetProperty("sources", out var sources) || sources.ValueKind != JsonValueKind.Array) yield break;
+
+		foreach (var item in sources.EnumerateArray())
+		{
+			if (item.ValueKind != JsonValueKind.Object
+				|| Text(item, "kind")?.ToLowerInvariant() is not { } kind
+				|| !item.TryGetProperty("channels", out var rows)
+				|| rows.ValueKind != JsonValueKind.Array)
+				continue;
+
+			var source = new CommSource(kind, Text(item, "title") ?? kind, Commands(item), Text(item, "icon"));
+			foreach (var row in rows.EnumerateArray())
+			{
+				if (ReadChannel(row) is { } listed
+					&& row.ValueKind == JsonValueKind.Object
+					&& Text(row, "key") is { } key
+					&& FeedKey($"{kind}/{key}") is { } name)
+					yield return listed with { Name = name, Label = listed.Name, Argument = Text(row, "arg") ?? listed.Name, Source = source };
+			}
+		}
+	}
+
+	private static CommSourceCommands Commands(JsonElement source) =>
+		source.TryGetProperty("commands", out var commands) && commands.ValueKind == JsonValueKind.Object
+			? new CommSourceCommands(Text(commands, "send"), Text(commands, "join"), Text(commands, "leave"),
+				Text(commands, "gag"), Text(commands, "ungag"), Text(commands, "who"))
+			: new CommSourceCommands();
+
+	/// <summary>The key a feed's lines are filed under, or null when <paramref name="feed"/> is not a <c>kind/key</c>.</summary>
+	private static string? FeedKey(string? feed) =>
+		feed is not null && CommFeedKey.For(feed.ToLowerInvariant()) is var key && CommFeedKey.Read(key) is not null ? key : null;
 
 	/// <summary>
 	/// <c>to</c>, each name paired with the objid at the same place in <c>toObjids</c> — but only when the

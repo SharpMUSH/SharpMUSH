@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Spillet gjorde ikke den endringen.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Bla gjennom {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Ferdig med å bla gjennom {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Du er ikke med i noen av dem ennå.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Bli med i {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Demp {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Dempet: du er fortsatt med, men hører ingenting. Velg for å høre den igjen.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Demp: bli med videre, men hør ingenting.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Ingen meldinger ennå. Skriv `page &lt;navn&gt;=&lt;melding&gt;` for å sende noen en privat melding.</value>
   </data>

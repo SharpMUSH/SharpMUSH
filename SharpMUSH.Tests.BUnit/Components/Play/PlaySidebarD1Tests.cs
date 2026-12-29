@@ -16,6 +16,7 @@ namespace SharpMUSH.Tests.BUnit.Components.Play;
 public class PlaySidebarD1Tests : TrackingBunitContext
 {
 	private readonly TestCommFeed _feed = new();
+	private readonly FakeCommHistory _server = new();
 	private readonly TestCommGroupStore _groupStore = new();
 	private readonly CharactersApiFake _api;
 
@@ -26,6 +27,7 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 		Services.AddSingleton<ICommGroupStore>(_groupStore);
 		Services.AddSingleton<CommGroups>();
 		Services.AddSingleton<ChannelBrowserService>();
+		Services.AddSingleton<ICommHistory>(_server);
 		Services.AddSingleton(new ApplicationRegistryClient(factory, Microsoft.Extensions.Logging.Abstractions.NullLogger<ApplicationRegistryClient>.Instance));
 		_api.Extra["/api/applications"] = "[]";
 	}
@@ -370,6 +372,7 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 	{
 		Services.AddSingleton<GameCommandService>();
 		Services.AddSingleton<ChannelBrowserService>();
+		Services.AddSingleton<ICommHistory>(_server);
 		var sent = new List<(string, string?)>();
 		_api.Extra["POST /api/commands"] = System.Text.Json.JsonSerializer.Serialize(
 			new { output, result = standing, truncated = false });
@@ -496,6 +499,61 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 		await Assert.That(sent.Select(s => s.Command)).IsEquivalentTo(["@channel/gag Public=yes"]);
 		await Assert.That(cut.Find(".chan-browse-error").TextContent).Contains("You can't do that.");
 		await Assert.That(cut.Find(".chan-browse-gag").GetAttribute("aria-pressed")).IsEqualTo("false");
+	}
+
+	private static readonly CommSource Radio = new("radio", "Radio", new CommSourceCommands(
+		"+radio {channel}={text}", "+radio/join {channel}", "+radio/leave {channel}", "+radio/gag {channel}", "+radio/ungag {channel}"), "radio");
+
+	private static CommChannel Frequency(string key, string name, bool joined, int unread = 0) =>
+		new($"feed radio/{key}", unread, joined, Members: 4) { Label = name, Source = Radio };
+
+	/// <summary>A package's feeds are in a section of their own, named by it, and not under Channels.</summary>
+	[Test]
+	public async Task AListedFeed_HasASectionOfItsOwn_AndOpensByItsKey()
+	{
+		_feed.ChannelList = [new CommChannel("Public", 0), Frequency("3", "Police Band", true, 2), Frequency("4", "Harbour", false)];
+		string? opened = null;
+		var cut = RenderSidebar(onOpen: key => opened = key);
+
+		await Assert.That(cut.FindAll("nav.play-side-channels").Count).IsEqualTo(2);
+		await Assert.That(cut.Find("nav.play-side-channels:not([data-source])").TextContent).DoesNotContain("Police Band");
+		var rows = cut.FindAll("nav[data-source=radio] .kit-row");
+		await Assert.That(rows.Count).IsEqualTo(1).Because("only the one they are on is a row");
+		await Assert.That(rows[0].QuerySelector(".kit-row-label")!.TextContent).IsEqualTo("Police Band");
+		await Assert.That(rows[0].QuerySelector(".kit-row-unread")!.TextContent).IsEqualTo("2");
+		await rows[0].ClickAsync();
+		await Assert.That(opened).IsEqualTo("feed radio/3");
+	}
+
+	[Test]
+	public async Task AListedFeedsBrowser_RunsThePackagesCommand_AndShowsARefusal()
+	{
+		var sent = CaptureCommands("", "RADIO: Harbour is locked.");
+		_feed.ChannelList = [Frequency("3", "Police Band", false), Frequency("4", "Harbour", false)];
+		_server.Standings["feed radio/3"] = new(true, false);
+		_server.Standings["feed radio/4"] = new(false, false);
+		var cut = RenderSidebar();
+		await Assert.That(cut.FindAll(".play-side-source-empty").Count).IsEqualTo(1);
+		await cut.Find(".play-side-browse[data-source=radio]").ClickAsync();
+		await Assert.That(cut.FindAll(".chan-browse-name").Select(n => n.TextContent)).IsEquivalentTo(["Police Band", "Harbour"]);
+
+		await cut.Find("[data-channel='feed radio/3'] [role=switch]").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("[data-channel='feed radio/3'] .chan-browse-gag"), TimeSpan.FromSeconds(5));
+		await cut.Find("[data-channel='feed radio/4'] [role=switch]").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".chan-browse-error"), TimeSpan.FromSeconds(5));
+
+		await Assert.That(sent.Select(s => s.Command)).IsEquivalentTo(["+radio/join Police Band", "+radio/join Harbour"]);
+		await Assert.That(cut.Find(".chan-browse-error").TextContent).Contains("Harbour is locked.");
+		await Assert.That(cut.Find("[data-channel='feed radio/4'] [role=switch]").GetAttribute("aria-checked")).IsEqualTo("false");
+	}
+
+	/// <summary>The name and the text are each one literal argument, whatever is in them.</summary>
+	[Test]
+	public async Task ASourcesCommand_IsFilledWithLiteralArguments()
+	{
+		var channel = Frequency("3", "A=B", true);
+		await Assert.That(CommSourceCommands.Fill("+radio {channel}={text}", channel, "hi {channel}"))
+			.IsEqualTo($@"+radio A\=B={MushComposeEncoder.Encode("hi {channel}")}");
 	}
 
 	[Test]

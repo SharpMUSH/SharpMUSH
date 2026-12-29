@@ -24,7 +24,8 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET /api/comm/channels/{channel}/recall?lines=N&amp;after=ID — the channel's recall buffer (the last N lines, or
 ///                                                    all; with after, also every line after that id)
 ///   GET /api/comm/channels/{channel}/who             — who is on the channel now, as @channel/who lists them
-///   GET /api/comm/markers                            — the character's read markers
+///   GET /api/comm/markers                            — the character's read markers, those on the feeds
+///                                                    CommFeedsController serves among them
 ///   PUT /api/comm/markers/channels/{channel}         — move a channel's marker on
 ///   PUT /api/comm/markers/conversations              — move a page conversation's marker on
 ///   GET /api/comm/conversations                      — the character's logged page conversations
@@ -64,6 +65,7 @@ public class CommController(
 	INotifyService notifyService,
 	IVisibleWorldProjection projection,
 	CommTextComposer textComposer,
+	FeedPortalReader feeds,
 	IChannelMessageIdSource messageIds,
 	IConnectionService connectionService,
 	IOptionsWrapper<SharpMUSHOptions> options) : ControllerBase
@@ -311,6 +313,8 @@ public class CommController(
 				channels.Add(new ChannelReadMarker(channel.Name.ToPlainText(), marker.LastReadId, marker.LastReadAt));
 			}
 		}
+
+		channels.AddRange(await feeds.MarkersAsync(character, ct));
 
 		var conversations = markers
 			.Select(marker => ReadMarkerScope.IsConversation(marker.Scope, out var others)

@@ -11,6 +11,11 @@ Two version numbers matter:
 
 ### Added
 
+- A package can list its system's feeds on the Play page in a section of their own, used as channels are: unread counts,
+  history, who is listening, a box to talk in, and a list to join, leave and gag them from. The `radio-play` package does
+  this for `+radio`. The bundled `comm-feed` package has a slot for it, `comm-feed/sources`; see `help @feed play`.
+- Event `` PLAYER`FEEDS ``: a connected player joined, left, gagged or ungagged a feed, or one they are on was renamed or
+  deleted.
 - `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you
   want on the wiki, such as `jobs-help-wiki`. Every bundled system with topics in `+help` has one. The pages are in the wiki
   category "+help files", where staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no`

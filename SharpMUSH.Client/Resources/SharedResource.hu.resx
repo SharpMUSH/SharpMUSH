@@ -5377,6 +5377,27 @@
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>A játék nem hajtotta végre ezt a változtatást.</value>
   </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Böngészés: {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Böngészés befejezése: {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Még egyikhez sem csatlakozott.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Csatlakozás: {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Némítás: {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Némítva: bent marad, de semmit sem hall. Válassza ki, hogy újra hallja.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Némítás: maradjon bent, de ne halljon semmit.</value>
+  </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Még nincs privát üzenet. Írja be: `page &lt;név&gt;=&lt;üzenet&gt;`, ha privátban írnál valakinek.</value>
   </data>
