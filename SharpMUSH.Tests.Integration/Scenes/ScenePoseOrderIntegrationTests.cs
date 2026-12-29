@@ -291,6 +291,17 @@ public partial class ScenePoseOrderIntegrationTests
 			await Assert.That(await As(bo, "+pot")).Contains("Relents.").And.DoesNotContain("Won't let");
 			await As(ann, ":steps aside.");
 			await Assert.That(await As(bo, "+pot")).DoesNotContain("Relents.").And.DoesNotContain("Summary");
+
+			// What follows in the same command list, a pose or a change of focus, does not move it to another pose.
+			await As(ann, "@force me={+summary Steps aside.;:looks back.}");
+			await Assert.That(await Eval($"scenepose({scene},last(sceneposes({scene},{ann.Ref})),content)")).Contains("looks back.");
+			var other = await SceneAsync(ann, bo);
+			await As(ann, $"+scene/activate {scene}");
+			await God($"@role/assign #{ann.DbRef.Number}=wizard");
+			await As(ann, $"@force me={{+summary Looks back.;@scene/focus me={other}}}");
+			await Assert.That(await Eval($"scenefocus({ann.Ref})")).IsEqualTo(other);
+			await Assert.That(await Eval($"iter(sceneposes({scene},{ann.Ref}),scenepose({scene},%i0,summary),,|)"))
+				.IsEqualTo("Relents.|Steps aside.|Looks back.");
 		}
 		finally
 		{

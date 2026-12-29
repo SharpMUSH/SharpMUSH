@@ -31,7 +31,7 @@ slots:
     since: 1.6.0
     object: summary
     attribute: SLOT`GIVEN
-    description: "Runs after the room is told a summary. The contribution is an attribute triggered with player and text as named arguments, and the same as %0 and %1."
+    description: "Runs after the room is told a summary, before the next command in the same list. The contribution is an attribute triggered with player and text as named arguments, and the same as %0 and %1."
 
 objects:
   # The command object, in the master room. WIZARD because it tells any room the summary with @remit/spoof,
@@ -90,7 +90,7 @@ objects:
       # substituted here, never evaluated again.
       INC`SUMMARY:
         value: |-
-          @assert not(strlen(%<switches>))=@pemit %#=notice(SUMMARY,+summary takes no switches. +summary <text> sums up your last pose.,warn); @assert strlen(%<text>)=@pemit %#=notice(SUMMARY,What happened? +summary <text> sums up your last pose in a line for the room.,warn); think setq(summary_max,v(DATA`CONFIG`MAX-LENGTH)); @assert lte(strlen(%<text>),%q<summary_max>)=@pemit %#=notice(SUMMARY,Keep a summary to %q<summary_max> characters. That one is [strlen(%<text>)].,warn); @assert isdbref(setr(summary_room,loc(%#)))=@pemit %#=notice(SUMMARY,You are nowhere to sum anything up.,warn); @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SUMMARY,You cannot speak while gagged.,error); @assert elock(%q<summary_room>/Speech,%#)=@pemit %#=notice(SUMMARY,You may not speak there.,error); @remit/spoof/silent %q<summary_room>=uargs(%!/FUN`LINE,player,%#,text,%<text>); @dolist/inline u(%!/FUN`TRANSFORMS,GIVEN)={@trigger/args ##=0,%#,1,%<text>,player,%#,text,%<text>}
+          @assert not(strlen(%<switches>))=@pemit %#=notice(SUMMARY,+summary takes no switches. +summary <text> sums up your last pose.,warn); @assert strlen(%<text>)=@pemit %#=notice(SUMMARY,What happened? +summary <text> sums up your last pose in a line for the room.,warn); think setq(summary_max,v(DATA`CONFIG`MAX-LENGTH)); @assert lte(strlen(%<text>),%q<summary_max>)=@pemit %#=notice(SUMMARY,Keep a summary to %q<summary_max> characters. That one is [strlen(%<text>)].,warn); @assert isdbref(setr(summary_room,loc(%#)))=@pemit %#=notice(SUMMARY,You are nowhere to sum anything up.,warn); @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SUMMARY,You cannot speak while gagged.,error); @assert elock(%q<summary_room>/Speech,%#)=@pemit %#=notice(SUMMARY,You may not speak there.,error); @remit/spoof/silent %q<summary_room>=uargs(%!/FUN`LINE,player,%#,text,%<text>); @dolist/inline u(%!/FUN`TRANSFORMS,GIVEN)={@trigger/inplace/quiet/args ##=0,%#,1,%<text>,player,%#,text,%<text>}
         flags: [cmdsyntax]
       # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
