@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -11,7 +12,8 @@ namespace SharpMUSH.Library.Services;
 /// <summary>
 /// Re-resolves each package object's <c>privilege:</c> when the game's staff roles change, and the HTTP and event
 /// handlers with them: a handler at the top staff level is an admin object as the packages built on it are, so it
-/// keeps the reach to <c>@force</c> them.
+/// keeps the reach to <c>@force</c> them. The Package Manager moves the same way, since it writes the locks of the
+/// objects it owns and must control the ones at the top staff level.
 /// </summary>
 public partial class PackageInstallService : IPackagePrivilegeService
 {
@@ -21,6 +23,7 @@ public partial class PackageInstallService : IPackagePrivilegeService
 	private async Task<IReadOnlyList<string>> ReconcilePrivilegesExclusiveAsync(CancellationToken cancellationToken)
 	{
 		var notes = new List<string>();
+		await ReconcileManagerAsync(notes, cancellationToken);
 		var stale = new List<(ManagedStructureRecord Record, PackageStructureBaseline Baseline, PackagePrivilege Privilege)>();
 		foreach (var package in await registry.GetInstalledPackagesAsync())
 		{
@@ -42,7 +45,7 @@ public partial class PackageInstallService : IPackagePrivilegeService
 		var set = await StaffLevels.CurrentSetAsync(mediator, Roles, cancellationToken);
 		var known = (await Roles.GetRolesAsync(cancellationToken)).Select(role => role.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		await using var writes = await BeginWritesAsync(cancellationToken);
-		var changed = await ReconcileHandlersAsync(writes, handlers, set, known, notes, cancellationToken);
+		var changed = await ReconcileAdminObjectsAsync(writes, "Handler", handlers, set, known, notes, cancellationToken);
 		foreach (var (record, baseline, privilege) in stale)
 		{
 			var want = PackagePrivileges.RoleFor(privilege, set);
@@ -89,13 +92,49 @@ public partial class PackageInstallService : IPackagePrivilegeService
 		return notes;
 	}
 
+	/// <summary>
+	/// Moves the Package Manager to the top staff role of the game's set when it holds the other set's. It has a
+	/// transaction of its own, so the ones after it write with the new role.
+	/// </summary>
+	private async Task ReconcileManagerAsync(List<string> notes, CancellationToken cancellationToken)
+	{
+		var number = DatabaseOptions.PackageManagerOrSeeded(configuration.CurrentValue.Database.PackageManager);
+		var manager = await AdminObjectsAsync([number], cancellationToken);
+		if (manager.Count == 0)
+		{
+			return;
+		}
+
+		var set = await StaffLevels.CurrentSetAsync(mediator, Roles, cancellationToken);
+		var want = PackagePrivileges.RoleFor(PackagePrivilege.Admin, set);
+		if (manager[0].Roles.Contains(want, StringComparer.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		var known = (await Roles.GetRolesAsync(cancellationToken)).Select(role => role.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		await using var writes = await OpenWritesAsync(cancellationToken);
+		if (await ReconcileAdminObjectsAsync(writes, "Package Manager", manager, set, known, notes, cancellationToken))
+		{
+			writes.Commit();
+		}
+	}
+
 	/// <summary>The configured handlers holding the top staff role of either set, with the roles they hold.</summary>
-	private async Task<List<(AnySharpObject Node, List<string> Roles)>> AdminHandlersAsync(CancellationToken cancellationToken)
+	private Task<List<(AnySharpObject Node, List<string> Roles)>> AdminHandlersAsync(CancellationToken cancellationToken)
 	{
 		var database = configuration.CurrentValue.Database;
+		return AdminObjectsAsync(new[] { database.HttpHandler, database.EventHandler }.OfType<uint>().Where(number => number != 0).Distinct(),
+			cancellationToken);
+	}
+
+	/// <summary>Those of the objects holding the top staff role of either set, with the roles they hold.</summary>
+	private async Task<List<(AnySharpObject Node, List<string> Roles)>> AdminObjectsAsync(IEnumerable<uint> numbers,
+		CancellationToken cancellationToken)
+	{
 		var admin = PackagePrivileges.RolesOf(PackagePrivilege.Admin);
-		var handlers = new List<(AnySharpObject, List<string>)>();
-		foreach (var number in new[] { database.HttpHandler, database.EventHandler }.OfType<uint>().Where(number => number != 0).Distinct())
+		var found = new List<(AnySharpObject, List<string>)>();
+		foreach (var number in numbers)
 		{
 			if (await mediator.Send(new GetObjectNodeQuery(new DBRef((int)number)), cancellationToken) is not AnySharpObject node)
 			{
@@ -108,20 +147,20 @@ public partial class PackageInstallService : IPackagePrivilegeService
 				.ToList();
 			if (roles.Any(role => admin.Contains(role, StringComparer.OrdinalIgnoreCase)))
 			{
-				handlers.Add((node, roles));
+				found.Add((node, roles));
 			}
 		}
 
-		return handlers;
+		return found;
 	}
 
-	private async Task<bool> ReconcileHandlersAsync(PackageWriteTransaction writes,
-		List<(AnySharpObject Node, List<string> Roles)> handlers, string set, HashSet<string> known, List<string> notes,
+	private async Task<bool> ReconcileAdminObjectsAsync(PackageWriteTransaction writes, string label,
+		List<(AnySharpObject Node, List<string> Roles)> objects, string set, HashSet<string> known, List<string> notes,
 		CancellationToken cancellationToken)
 	{
 		var changed = false;
 		var want = PackagePrivileges.RoleFor(PackagePrivilege.Admin, set);
-		foreach (var (node, roles) in handlers)
+		foreach (var (node, roles) in objects)
 		{
 			var target = $"#{node.Object().Key}";
 			var drop = roles.Where(role => PackagePrivileges.RolesOf(PackagePrivilege.Admin).Contains(role, StringComparer.OrdinalIgnoreCase)
@@ -131,20 +170,20 @@ public partial class PackageInstallService : IPackagePrivilegeService
 				continue;
 			}
 
-			await ApplyRoleChangeAsync(writes, node, HandlerRoleChange(target, want, PackageStructureAction.Add), true, notes, cancellationToken);
+			await ApplyRoleChangeAsync(writes, node, AdminRoleChange(target, want, PackageStructureAction.Add), true, notes, cancellationToken);
 			foreach (var role in drop)
 			{
-				await ApplyRoleChangeAsync(writes, node, HandlerRoleChange(target, role, PackageStructureAction.Remove), false, notes, cancellationToken);
+				await ApplyRoleChangeAsync(writes, node, AdminRoleChange(target, role, PackageStructureAction.Remove), false, notes, cancellationToken);
 			}
 
-			notes.Add($"Handler {target}: admin is now the {want} role.");
+			notes.Add($"{label} {target}: admin is now the {want} role.");
 			changed = true;
 		}
 
 		return changed;
 	}
 
-	private static PackageStructureChange HandlerRoleChange(string target, string role, PackageStructureAction action)
+	private static PackageStructureChange AdminRoleChange(string target, string role, PackageStructureAction action)
 		=> new(target, target, PackageStructureKind.ObjectRole, role, action) { Privilege = PackagePrivilege.Admin };
 
 	private static PackageStructureChange RoleChange(ManagedStructureRecord record, string role, PackagePrivilege privilege,

@@ -293,7 +293,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			(channelsConverted, channelMembersConverted) = await ImportChannelsAsync(pennDatabase, context, cancellationToken);
 			ReportProgress("Channels imported", 0.97);
 
-			await RetireRecoverListedAsync(pennDatabase, context, cancellationToken);
+			var onRecoverList = await RetireRecoverListedAsync(pennDatabase, context, cancellationToken);
 			await QuarantineSourceGarbageAsync(context, cancellationToken);
 			await ReinstallPackagesAsync(context);
 			await EnableSourceOptionsAsync(pennDatabase, context, cancellationToken);
@@ -308,6 +308,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 				RoomsConverted = roomsConverted,
 				ThingsConverted = thingsConverted,
 				ExitsConverted = exitsConverted,
+				ObjectsOnRecoverList = onRecoverList,
 				AttributesConverted = attributesConverted,
 				LocksConverted = locksConverted,
 				MailAliasesConverted = mailAliasesConverted,
@@ -342,7 +343,8 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 	/// the recover list here rather than coming back to life, with the RECOVER flag taken off. One that something is
 	/// still inside is left as it is and reported, since retiring it would leave its contents nowhere.
 	/// </summary>
-	private async Task RetireRecoverListedAsync(PennMUSHDatabase pennDatabase, PennMUSHConversionContext context,
+	/// <returns>How many objects went onto the recover list.</returns>
+	private async Task<int> RetireRecoverListedAsync(PennMUSHDatabase pennDatabase, PennMUSHConversionContext context,
 		CancellationToken cancellationToken)
 	{
 		var recoverFlag = await _mediator.Send(new GetObjectFlagQuery("RECOVER"), cancellationToken);
@@ -373,6 +375,8 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 				? "1 object on RhostMUSH's recover list was put on the recover list; @recover lists it."
 				: $"{retired} objects on RhostMUSH's recover list were put on the recover list; @recover lists them.");
 		}
+
+		return retired;
 	}
 
 	/// <summary>
@@ -965,6 +969,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 
 			if (!known.Add(definition.Name))
 			{
+				await SetWriteKeyAsync(definition, cancellationToken);
 				kept.Add(definition.Name);
 				continue;
 			}
@@ -998,10 +1003,12 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			// promise it makes about definitions this server already has.
 			if (await _mediator.Send(new CreateAttributeEntryIfAbsentCommand(definition.Name, flags), cancellationToken) is null)
 			{
+				await SetWriteKeyAsync(definition, cancellationToken);
 				kept.Add(definition.Name);
 				continue;
 			}
 
+			await SetWriteKeyAsync(definition, cancellationToken);
 			created++;
 		}
 
@@ -1014,6 +1021,19 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 
 		_logger.LogInformation("Imported {Created} standard attribute definitions, keeping SharpMUSH's for {Kept}",
 			created, kept.Count);
+	}
+
+	/// <summary>
+	/// Gives the attribute the write key the source calls for. A standard attribute this server already has takes it too,
+	/// unless it has a key of its own.
+	/// </summary>
+	private async Task SetWriteKeyAsync(PennMUSHAttributeDefinition definition, CancellationToken cancellationToken)
+	{
+		if (definition.WriteKey is { } key
+			&& await _mediator.Send(new GetAttributeEntryQuery(definition.Name.ToUpperInvariant()), cancellationToken) is { WriteLock: null } entry)
+		{
+			await _mediator.Send(new SetAttributeEntryLockCommand(entry.Name, AttributeLockKind.Write, key), cancellationToken);
+		}
 	}
 
 	/// <summary>A definition this server already has, reduced to what an imported one is checked against.</summary>
@@ -2542,7 +2562,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			? new PennMUSHAttributeDefinition
 			{
 				Name = names.Name(definition.Name), Flags = definition.Flags, Creator = definition.Creator, Data = definition.Data,
-				Aliases = definition.Aliases
+				WriteKey = definition.WriteKey, Aliases = definition.Aliases
 			}
 			: definition)];
 

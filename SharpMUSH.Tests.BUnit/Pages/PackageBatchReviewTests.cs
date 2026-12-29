@@ -129,6 +129,66 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 		await Assert.That(host.FindAll("button").Single(b => b.TextContent.Trim() == "PkgBatchApply").HasAttribute("disabled")).IsEqualTo(settingsChange);
 	}
 
+	/// <summary>An update, say, can need a package its installed version did not; a plugin it needs running still waits to be added.</summary>
+	[Test]
+	public async Task The_review_queues_the_installs_a_queued_package_needs()
+	{
+		packages.Batch.Queue(new("land", PackageBatchAction.Install, new("official", "land")));
+		var rooms = new PackageBatchProposal(new("rooms", PackageBatchAction.Install, new("library", "rooms")), "land requires rooms");
+		var plugin = new PackageBatchProposal(new("world", PackageBatchAction.PluginOn), "land requires plugin world running.");
+		handler.Plan = request => new([.. request.Intents.Select(i => new PackageBatchStep(i.TargetId, i, "Explicitly requested"))],
+			request.Intents.Any(i => i.TargetId == "rooms") ? [plugin] : [rooms, plugin], [], null, null)
+		{ Needs = new Dictionary<string, IReadOnlyList<string>> { ["land"] = ["rooms"] } };
+		var host = Render<MudHarness>(p => p.AddChildContent<PackageBatchReview>());
+		host.WaitForAssertion(() => host.FindAll("button").Single(b => b.TextContent.Contains("PkgBatchAddChange")));
+
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["land", "rooms"]);
+		await Assert.That(host.FindAll(".pkg-batch-steps .pkg-batch-meta").Select(meta => meta.QuerySelector("span")!.TextContent))
+			.IsEquivalentTo(["Explicitly requested", "PkgBatchNeededBy(land)"]);
+	}
+
+	/// <summary>The page queues from what a remote lists; the release that is queued has the last word on what it needs.</summary>
+	[Test]
+	public async Task The_review_corrects_what_was_queued_for_others()
+	{
+		packages.Batch.Queue(new("east", PackageBatchAction.Install, new("official", "east")));
+		packages.Batch.Queue(new("west", PackageBatchAction.Install, new("official", "west")));
+		packages.Batch.QueueNeeded(new("tiles", PackageBatchAction.Install, new("official", "tiles")), "east");
+		packages.Batch.QueueNeeded(new("unneeded", PackageBatchAction.Install, new("official", "unneeded")), "east");
+		handler.Plan = request => new([.. request.Intents.Select(i => new PackageBatchStep(i.TargetId, i, "Explicitly requested"))], [], [], null, null)
+		{ Needs = new Dictionary<string, IReadOnlyList<string>> { ["east"] = ["tiles"], ["west"] = ["tiles"], ["tiles"] = [] } };
+		var host = Render<MudHarness>(p => p.AddChildContent<PackageBatchReview>());
+		host.WaitForAssertion(() => host.FindAll(".pkg-batch-steps .pkg-batch-meta"));
+
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["east", "west", "tiles"]);
+		packages.Batch.Remove(packages.Batch.Intents.Single(i => i.TargetId == "east").ClientIntentId!);
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["west", "tiles"]);
+		packages.Batch.Remove(packages.Batch.Intents.Single(i => i.TargetId == "west").ClientIntentId!);
+		await Assert.That(packages.Batch.Intents).IsEmpty();
+	}
+
+	[Test]
+	public async Task Packages_that_need_each_other_leave_with_the_last_one_asked_for()
+	{
+		packages.Batch.Queue(new("land", PackageBatchAction.Install, new("official", "land")));
+		packages.Batch.QueueNeeded(new("rooms", PackageBatchAction.Install, new("official", "rooms")), "land");
+		packages.Batch.QueueNeeded(new("doors", PackageBatchAction.Install, new("official", "doors")), "rooms");
+		packages.Batch.QueueNeeded(packages.Batch.Intents[1], "doors");
+		packages.Batch.Remove(packages.Batch.Intents[0].ClientIntentId!);
+		await Assert.That(packages.Batch.Intents).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_needed_package_somebody_then_chooses_stays()
+	{
+		var tiles = new PackageBatchIntent("tiles", PackageBatchAction.Install, new("official", "tiles", "1.0.0"));
+		packages.Batch.Queue(new("land", PackageBatchAction.Install, new("official", "land")));
+		packages.Batch.QueueNeeded(tiles, "land");
+		packages.Batch.Queue(tiles);
+		packages.Batch.Remove(packages.Batch.Intents[0].ClientIntentId!);
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["tiles"]);
+	}
+
 	[Test]
 	public async Task Proposed_prerequisite_is_added_only_after_the_admin_selects_it()
 	{

@@ -54,6 +54,8 @@ public static class ImportWorker
 				source.ConfiguredAliases = [.. configuration.Aliases.Where(alias => alias.Kind is AliasKind.Flag or AliasKind.Power)];
 				RhostDatabaseTranslator.MapTotems(source, configuration.Totems);
 			}
+			if (source.Dialect == DatabaseDialect.RhostMUSH)
+				RhostDatabaseTranslator.ProtectAttributes(source, configuration?.AttributePermissions ?? AttributePermissionDirectives.Default);
 			ConfiguredAliases? aliases = null;
 			ConversionResult result;
 			var host = await new IsolatedImportHostFactory().CreateAsync(session, deadline.Token);
@@ -115,7 +117,8 @@ public static class ImportWorker
 					current.Compatibility.Dialect, current.Chat.ChatTokenAlias, result, deadline.Token);
 				if (configuration is not null) ReportConfiguration(configuration, aliases, result);
 				journal.Save(session with { State = ImportSessionState.Validating, Result = result });
-				if (await mediator.Send(new GetObjectCountQuery(), deadline.Token) < result.TotalObjects)
+				var expected = result.TotalObjects - result.ObjectsOnRecoverList;
+				if (await mediator.Send(new GetObjectCountQuery(), deadline.Token) < expected)
 					throw new IOException("The staged object count is below the conversion's reported count.");
 				// Walk the real written objects through this host's mediator, exercising its own node cache.
 				var count = 0;
@@ -124,7 +127,7 @@ public static class ImportWorker
 					if (obj.DBRef.Number < 0) throw new IOException("The staged world contains an invalid object reference.");
 					count++;
 				}
-				if (count < result.TotalObjects) throw new IOException("The staged object scan is incomplete.");
+				if (count < expected) throw new IOException("The staged object scan is incomplete.");
 			}
 			finally
 			{

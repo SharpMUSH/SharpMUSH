@@ -63,7 +63,13 @@ public partial class PackageInstallService(
 	private DBRef PackageManagerRef =>
 		new((int)DatabaseOptions.PackageManagerOrSeeded(configuration.CurrentValue.Database.PackageManager));
 
-	private ValueTask<PackageWriteTransaction> BeginWritesAsync(CancellationToken cancellationToken)
+	private async ValueTask<PackageWriteTransaction> BeginWritesAsync(CancellationToken cancellationToken)
+	{
+		await ReconcileManagerAsync([], cancellationToken);
+		return await OpenWritesAsync(cancellationToken);
+	}
+
+	private ValueTask<PackageWriteTransaction> OpenWritesAsync(CancellationToken cancellationToken)
 	{
 		if (transactions is not PackageWriteTransactionFactory origin)
 		{

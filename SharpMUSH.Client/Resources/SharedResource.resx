@@ -10486,7 +10486,10 @@
     <value>Review again</value>
   </data>
   <data name="PkgBatchNeededBy" xml:space="preserve">
-    <value>needed by {0}</value>
+    <value>Needed by {0}</value>
+  </data>
+  <data name="PkgBrowseFindingNeeded" xml:space="preserve">
+    <value>Looking for the packages this one needs…</value>
   </data>
   <data name="PkgGraphHint" xml:space="preserve">
     <value>Select a package to trace what it needs and what needs it.</value>

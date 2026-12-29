@@ -177,6 +177,45 @@ public class RhostImportTests
 		await Assert.That(grants.HoldsRole("totem-dull")).IsFalse();
 	}
 
+	/// <summary>
+	/// The attributes RhostMUSH keeps from players arrive kept from them: the owner cannot see or change an imported
+	/// copy, nor set one on an object that had none, and a name no rule covers is theirs as before.
+	/// </summary>
+	[Test]
+	public async Task StaffOnlyAttributesStayStaffOnly()
+	{
+		await using var world = await IsolatedImportWorld.CreateAsync();
+		var database = await RhostDatabaseTranslator.ReadAsync(RhostFlatfileReaderTests.FlatfilePath, null, null);
+		var staff = database.Objects.Where(o => o.Type == PennMUSHObjectType.Player && o.DBRef != database.GodPlayer).ToArray();
+		foreach (var player in staff.Take(2))
+		{
+			player.Roles.Clear();
+			player.Flags.RemoveAll(flag => flag is "WIZARD" or "ROYALTY" || flag.Contains("COUNCILOR") || flag.Contains("ARCHITECT"));
+			player.Powers.Clear();
+		}
+		var (approved, applicant) = (staff[0], staff[1]);
+		foreach (var name in new[] { "SHEET.APPROVED", "_SECRET", "NOTES", "STARTUP" })
+		{
+			approved.Attributes.Add(new PennMUSHAttribute { Name = name, Value = "yes" });
+			database.Objects.First(o => o.DBRef == database.GodPlayer).Attributes.Add(new PennMUSHAttribute { Name = name, Value = "yes" });
+		}
+		RhostDatabaseTranslator.ProtectAttributes(database, AttributePermissionDirectives.Read([("atrperms", "SHEET.:6:0 STARTUP:6:0")]));
+
+		var result = await world.Converter.ConvertDatabaseAsync(database);
+		await Assert.That(result.Errors).IsEmpty();
+
+		var attributes = world.Services.GetRequiredService<IAttributeService>();
+		var holder = await FindAsync(world, approved.Name);
+		var other = await FindAsync(world, applicant.Name);
+		await Assert.That(await attributes.SetAttributeAsync(holder, holder, "SHEET.APPROVED", MarkupString.MarkupText.Plain("no")) is Error<string>).IsTrue();
+		await Assert.That(await attributes.SetAttributeAsync(other, other, "SHEET.APPROVED", MarkupString.MarkupText.Plain("yes")) is Error<string>).IsTrue();
+		await Assert.That(await attributes.SetAttributeAsync(other, other, "_SECRET", MarkupString.MarkupText.Plain("yes")) is Error<string>).IsTrue();
+		await Assert.That(await attributes.SetAttributeAsync(holder, holder, "STARTUP", MarkupString.MarkupText.Plain("yes")) is Error<string>).IsTrue();
+		await Assert.That(await attributes.SetAttributeAsync(other, other, "NOTES", MarkupString.MarkupText.Plain("yes")) is Success).IsTrue();
+		await Assert.That(await attributes.GetAttributeAsync(holder, holder, "SHEET.APPROVED", IAttributeService.AttributeMode.Read) is SharpAttribute[]).IsTrue();
+		await Assert.That(await attributes.GetAttributeAsync(holder, holder, "_SECRET", IAttributeService.AttributeMode.Read) is SharpAttribute[]).IsFalse();
+	}
+
 	/// <summary>A role the world already has under a totem's slug, in another category, is kept and flagged for an admin.</summary>
 	[Test]
 	public async Task ATotemNamingAnotherRoleIsFlagged()

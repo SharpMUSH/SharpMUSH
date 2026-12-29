@@ -34,8 +34,26 @@ Two version numbers matter:
 
 - World map: in 3D and 2.5D the walls of a map drawn with tile pictures are masonry in the colours of its tile set.
 - World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
+- Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
+  the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
+  adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.
+- The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says, and every
+  CPU core. Docker used to stop it at 768 MB, however much the machine had free. The one-click installer sets the limit to half
+  of the machine's memory. The limits of NATS and Caddy are 512 MB each.
+
+### Fixed
+
+- Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
+  or restarted, on a server with little memory.
+- A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
+  with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
+- A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
+- A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
+- A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.
+- Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
+  Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 
 ## [1.3.1] - 2026-12-28
 

@@ -99,7 +99,7 @@ public class GitPackageSourceService(
 			}
 			else
 			{
-				var tag = repository.Tags[TagNameFor(path, version)];
+				var tag = ReleaseTag(repository, path, version);
 				commit = tag?.PeeledTarget as Commit;
 				if (commit is null)
 				{
@@ -150,7 +150,7 @@ public class GitPackageSourceService(
 
 			// Moved-tag trust check: the tag for the installed version must
 			// still point at the commit we installed from.
-			var installedTag = repository.Tags[TagNameFor(path, installed.Version)];
+			var installedTag = ReleaseTag(repository, path, installed.Version);
 			var installedTagCommit = (installedTag?.PeeledTarget as Commit)?.Sha;
 			var tagMoved = !fromCatalogue && installedTagCommit is not null && installedTagCommit != installed.InstalledCommit;
 
@@ -235,7 +235,7 @@ public class GitPackageSourceService(
 			}
 			else
 			{
-				commit = repository.Tags[TagNameFor(path, version)]?.PeeledTarget as Commit;
+				commit = ReleaseTag(repository, path, version)?.PeeledTarget as Commit;
 			}
 
 			if (commit is null)
@@ -272,7 +272,7 @@ public class GitPackageSourceService(
 		// The README and its pictures come from one commit, so a branch that moves between reads cannot pair them wrongly.
 		var commit = await WithRepoAsync(remote, repository => (version is null
 				? ResolveTip(repository, remote.Branch)
-				: repository.Tags[TagNameFor(path, version)]?.PeeledTarget as Commit) is { } found
+				: ReleaseTag(repository, path, version)?.PeeledTarget as Commit) is { } found
 			? new Result<string>(found.Sha)
 			: new Result<string>(new Error<string>(
 				$"Remote '{remote.Name}': {(version is null ? "branch tip" : $"release tag for {version}")} not found.")), cancellationToken);
@@ -764,6 +764,12 @@ public class GitPackageSourceService(
 
 	private static string ManifestPathFor(string path) =>
 		path.Length == 0 ? "package.yaml" : $"{path.TrimEnd('/')}/package.yaml";
+
+	/// <summary>The tag of a release; one written short, as <c>v1.2</c> for 1.2.0, is found by the version it means.</summary>
+	private static Tag? ReleaseTag(Repository repository, string path, string version)
+		=> repository.Tags[TagNameFor(path, version)]
+			?? (CollectVersionTags(ReadTags(repository), path.TrimEnd('/')).Find(tag => tag.Version == version) is { } release
+				? repository.Tags[release.TagName] : null);
 
 	private static string TagNameFor(string path, string version)
 	{

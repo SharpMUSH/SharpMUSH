@@ -10,6 +10,9 @@ public class PennMUSHAttribute
 	/// </summary>
 	public required string Name { get; init; }
 
+	/// <summary>The name the source game had for it, when the reader gave it another (a <c>/</c> becomes <c>`</c>); else null.</summary>
+	public string? SourceName { get; init; }
+
 	/// <summary>
 	/// Owner DBRef (if different from object owner)
 	/// </summary>

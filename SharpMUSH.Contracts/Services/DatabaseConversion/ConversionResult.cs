@@ -36,6 +36,12 @@ public record ConversionResult
 	public List<SoftcodeRewrite> SoftcodeRewrites { get; init; } = [];
 	public TimeSpan Duration { get; init; }
 
+	/// <summary>
+	/// How many of <see cref="TotalObjects"/> the source game had already destroyed and kept on its recover list, as
+	/// RhostMUSH does. They are on the recover list of the imported world, not among its objects.
+	/// </summary>
+	public int ObjectsOnRecoverList { get; init; }
+
 	public int TotalObjects => PlayersConverted + RoomsConverted + ThingsConverted + ExitsConverted;
 
 	/// <summary>
