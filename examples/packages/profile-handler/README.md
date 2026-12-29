@@ -27,21 +27,16 @@ present. Disable the directory/profile API independently by uninstalling just
 Both list routes build each row through `` FUN`PROFILE`KEPTENTRY ``, which calls
 `` FUN`PROFILE`ENTRY `` through `memo()` (`help memo()`). A route asked again
 answers from the kept rows instead of building each one again: with 1,000
-players, `/http/characters` takes about 11 function calls a player instead of 28.
+players, `/http/characters` makes 2 function calls a player instead of 32.
 
-`memo()` drops a kept row when an attribute the row read changes, such as
-`IMAGE`. A name, the category, flags and whether `IMAGE` is visual (its own
-or one inherited from a parent) are not attribute values, so
-`` FUN`PROFILE`KEPTENTRY `` passes them as arguments, and a change to any of
-them builds the row again.
+`memo()` drops a kept row when anything the row looked at changes: the
+character's name, flags, roles or location, or an attribute the row read, such
+as `IMAGE`.
 
 If you redefine `` FUN`PROFILE`CHARACTERCATEGORY `` or a visibility rule:
 
-- The category is passed as an argument, so a change to it always shows at
-  once. A visibility rule that reads something else, such as a location, is
-  not seen to change
-  until `memo_window` passes. Add it to the arguments in
-  `` FUN`PROFILE`KEPTENTRY ``.
+- One that searches the game, such as `lsearch()`, or asks for the `CONNECTED`
+  flag is not kept, and its rows are built on every request.
 - One that reads the clock or connections, such as `conn()` or `idle()`, is
   refused by `memo()`, and every row reads `#-1 MEMO REFUSES NONDETERMINISTIC
   FUNCTIONS`. Make both routes call `` FUN`PROFILE`ENTRY `` instead.
@@ -127,6 +122,7 @@ A card is an object. Only `key`, `label` and `members` are needed:
 | `parent` | The key of the card it is shown inside |
 | `text` | A sentence or two about it |
 | `picture` | The address of a picture |
+| `page` | The title of a wiki page about it, such as `Lore:The Navy`, or `<page>#<heading>`. The card links to it, and shows its opening paragraph when `text` is empty, for readers who can read that page on the wiki |
 
 Cards under headings keep the order they are returned in. Members are grouped by their note, in the order the notes first
 appear. A character who isn't in `GET /http/characters` is left out.

@@ -1,0 +1,82 @@
+format: "1.28"
+package: watch-alts
+title: "Watch list: public alts"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Adds +watch/alts <name>, which watches someone and the alts on their public +alts list. A private list or a hidden alt is never followed."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [watch, alts, account, bridge]
+category: Community
+bridge: true
+requires_server: ">=1.1.2"
+
+# A bridge: it joins two packages that do not know about each other. watch asks its slot watch/together which
+# characters anyone may know are one person's, and has the code that watches them all; alts keeps whether an
+# account's list is public and who is on it. This package fills the slot, and adds the switch. watch asks again at
+# every connect, so an alt its owner hides, or a list made private, is no longer followed from that moment.
+# Uninstalling it takes the switch away, and everyone is watched on their own again.
+depends:
+  - package: watch
+    version: ">=1.9"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/watch/
+      branch: main
+  - package: alts
+    version: ">=1.8"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/alts/
+      branch: main
+
+contributes:
+  - slot: watch/together
+    object: watch_together
+    attribute: TRANSFORM`TOGETHER`ALTS
+  - slot: watch/hints
+    object: watch_together
+    attribute: HINT`WATCH-ALTS
+
+objects:
+  - ref: watch_together
+    target: "{{watch/watch}}"
+    attributes:
+      # %0 the characters so far and %1 a player: with the characters on the player's public list.
+      TRANSFORM`TOGETHER`ALTS:
+        value: |-
+          setunion(%0,u({{alts/alts}}/API`TOGETHER,%1))
+        flags: [funsyntax]
+      # +watch/alts and +friend/alts.
+      DATA`ROUTE`WATCH`ALTS: |-
+        WATCH`TOGETHER
+      HINT`WATCH-ALTS: |-
+        watch-alts's entries for watch/hints, one leaf each.
+      # %0 the player just added: said only when anyone may already see alts of theirs.
+      HINT`WATCH-ALTS`ADD: |-
+        if(gt(words(u({{alts/alts}}/API`TOGETHER,%0)),1),+watch/alts [name(%0)] watches their public alts too.)
+
+  # The topic, beside the watch topics: +help watch alts, wherever watch's own are in +help.
+  - ref: watch_alts_help
+    target: "{{watch/watch_help}}"
+    attributes:
+      HELP`WATCH`ALTS: |-
+        `+watch/alts <name>` watches someone and every alt on their public list, the one `+alts <name>` shows you.
+
+        `+watch/alts <name>=off` goes back to watching only them.
+
+        When one of their alts connects, the line says whose alt it is:
+
+        `\[WATCH\] Brand has connected. They are an alt of Ariel.`
+
+        `+watch` and `+watch/list` show the alts too. If your account's list has the person, the change is for every character on your account.
+
+        ## What it can't show you
+
+        - An alt they keep off their public list, or a list that is private. You are told only that you can follow none at the moment, whether they have alts or not.
+        - An alt who does not allow being watched, or whose page lock keeps you out.
+        - Any of their alts, while the person you named does not allow being watched or has a page lock that keeps you out.
+
+        ## If your own list is public
+
+        `+watch/watchers` shows everyone who hears of you, and which of your alts they watch. `+alts/hide <name>` takes a character off your public list, and nobody follows them through your other characters after that.

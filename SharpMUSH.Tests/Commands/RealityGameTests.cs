@@ -1,6 +1,7 @@
 ﻿using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library;
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -318,6 +319,13 @@ public class RealityGameTests
 		finally { await policy.SaveConfigurationAsync(original, default); }
 	}
 
+	/// <summary>The message <c>@reality</c> shows <paramref name="player"/>.</summary>
+	private async Task<string> RealityMessage(SharpPlayer player, string operation, string target)
+	{
+		var actor = await Get<IAdministrativeCapabilityService>().GetGameActorAsync(player.Object.DBRef);
+		return (await Get<RealityAdministration>().ExecuteAsync(actor!, operation, target, "")).Expect<string>();
+	}
+
 	[Test, NotInParallel(RealityGameServerFactory.WorldKey)]
 	public async Task GameAdministrationUsesLinkedPlayerCapability()
 	{
@@ -329,11 +337,12 @@ public class RealityGameTests
 		try
 		{
 			var added = await parser.CommandListParse(MarkupText.Plain($"@reality/add {name}"));
-			await Assert.That(added!.Message.ToPlainText()).IsEqualTo("Reality configuration updated.");
+			await Assert.That(added!.Message.ToPlainText()).IsEqualTo("");
 			var listed = await parser.CommandListParse(MarkupText.Plain("@reality/list"));
 			await Assert.That(listed!.Message.ToPlainText()).Contains(name);
 			var inspected = await parser.CommandListParse(MarkupText.Plain($"@reality/inspect {player.Object.DBRef}"));
-			await Assert.That(inspected!.Message.ToPlainText()).Contains("RX: normal");
+			await Assert.That(inspected!.Message.ToPlainText()).IsEqualTo(player.Object.DBRef.ToString());
+			await Assert.That(await RealityMessage(player, "inspect", player.Object.DBRef.ToString())).Contains("RX: normal");
 		}
 		finally { await policy.SaveConfigurationAsync(original, default); }
 	}
@@ -393,7 +402,8 @@ public class RealityGameTests
 		try
 		{
 			await policy.SaveConfigurationAsync(new(1, false, ["normal", "ghost"], new() { ["spirit"] = "ghost" }), default);
-			await Assert.That((await parser.CommandListParse(MarkupText.Plain("@reality/list")))!.Message.ToPlainText()).EndsWith("Aliases: spirit=ghost");
+			await Assert.That((await parser.CommandListParse(MarkupText.Plain("@reality/list")))!.Message.ToPlainText()).IsEqualTo("normal ghost");
+			await Assert.That(await RealityMessage(player, "list", "")).EndsWith("Aliases: spirit=ghost");
 
 			await parser.CommandListParse(MarkupText.Plain($"@rxlevel {target}=spirit"));
 			await parser.CommandListParse(MarkupText.Plain($"@txlevel {target}=!normal ghost"));

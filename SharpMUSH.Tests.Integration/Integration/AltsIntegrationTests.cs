@@ -201,6 +201,64 @@ public class AltsIntegrationTests
 	}
 
 	[Test]
+	public async Task GroupsAreListedApartAndNeverLinked()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("GrAnn");
+			var brand = await Player("GrBrand");
+			var cass = await Player("GrCass");
+			var dov = await Player("GrDov");
+			var bo = await Player("GrBo");
+			var staff = await Player("GrStaff");
+			var account = await Account(ann, brand, cass, dov);
+			await God($"@permission/allow #{staff.DbRef.Number}=players.view");
+
+			// Everyone starts in group 1, and no Group column shows until another is used.
+			await Assert.That(await As(ann, "+alts")).DoesNotContain("Group");
+			await Assert.That(await As(ann, $"+alts/group {cass.Name}")).Contains($"{cass.Name} is in group 1.");
+			await Assert.That(await As(ann, $"+alts/group {cass.Name}=2")).Contains($"{cass.Name} is in group 2 now, alone.");
+			await Assert.That(await As(ann, $"+alts/group {dov.Name}=2")).Contains($"{dov.Name} is in group 2 now, with {cass.Name}.");
+			await Assert.That(await As(ann, $"+alts/group {dov.Name}=2")).Contains($"{dov.Name} is already in group 2.");
+			await Assert.That(await As(ann, $"+alts/group {dov.Name}=0")).Contains("A group is a number from 1 to 999999.");
+			await Assert.That(await As(ann, $"+alts/group {dov.Name}=x")).Contains("A group is a number from 1 to 999999.");
+			await Assert.That(await As(ann, $"+alts/group {bo.Name}=2")).Contains($"{bo.Name} is not on your account.");
+			await Assert.That(await As(ann, "+alts")).Contains("Group").And.Contains(dov.Name).And.Contains(brand.Name);
+			await Assert.That(await As(ann, "+alts 2")).Contains("Your alts in group 2").And.Contains(cass.Name).And.DoesNotContain(brand.Name);
+			await Assert.That(await As(brand, "+alts/group 3")).Contains($"{brand.Name} is in group 3 now, alone.");
+			await Assert.That(await As(brand, "+alts/set 1")).Contains($"{brand.Name} is in group 1 now, with {ann.Name}.");
+			await Assert.That(await As(ann, "+alts 7")).Contains("You have nobody in group 7.");
+
+			// Others see the group of the one they ask about, and nothing that says there is another.
+			await As(ann, "+alts/public on");
+			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains(brand.Name)
+				.And.DoesNotContain(cass.Name).And.DoesNotContain(dov.Name).And.DoesNotContain("roup");
+			await Assert.That(await As(bo, $"+alts {cass.Name}")).Contains(dov.Name)
+				.And.DoesNotContain(ann.Name).And.DoesNotContain(brand.Name).And.DoesNotContain("roup");
+			await Assert.That(await As(staff, $"+alts {ann.Name}")).Contains(dov.Name).And.Contains("Group");
+
+			// A whole group is hidden and shown by its number.
+			await Assert.That(await As(ann, "+alts/hide 2")).Contains("Everyone in group 2 is off your public list:").And.Contains(cass.Name);
+			await Assert.That(await As(bo, $"+alts {cass.Name}")).Contains($"{cass.Name}'s alts are private.");
+			await Assert.That(await As(ann, "+alts/unhide 2")).Contains("Everyone in group 2 is on your public list:");
+			await Assert.That(await As(bo, $"+alts {cass.Name}")).Contains(dov.Name);
+
+			// Leaving the account forgets the group.
+			await Accounts.UnlinkCharacterAsync(account.Id!, dov.DbRef);
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await God($"think words(lattr({Store}/ACCOUNT`{Key(account)}`GROUP`*))")).IsEqualTo("1");
+			await As(ann, $"+alts/group {cass.Name}=1");
+			await Assert.That(await God($"think words(lattr({Store}/ACCOUNT`{Key(account)}`GROUP`*))")).IsEqualTo("0");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task AnAltThatLeavesTheAccountIsForgotten()
 	{
 		try

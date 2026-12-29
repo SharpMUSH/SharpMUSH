@@ -25,7 +25,10 @@ public class StreamQueryCachingBehavior<TRequest, TResponse>(IFusionCache cache,
 		StreamHandlerDelegate<TRequest, TResponse> next,
 		CancellationToken cancellationToken
 	)
-		=> Shaped ? HandleShaped(message, next, cancellationToken) : HandleList(message, next, cancellationToken);
+	{
+		MemoContents.Record(message, versions);
+		return Shaped ? HandleShaped(message, next, cancellationToken) : HandleList(message, next, cancellationToken);
+	}
 
 	private async IAsyncEnumerable<TResponse> HandleShaped(TRequest message, StreamHandlerDelegate<TRequest, TResponse> next,
 		[EnumeratorCancellation] CancellationToken cancellationToken)
@@ -106,6 +109,7 @@ public class StreamQueryCachingBehavior<TRequest, TResponse>(IFusionCache cache,
 			tags: message.CacheTags.Length > 0 ? message.CacheTags : null,
 			token: cancellationToken);
 
+		MemoContents.Record(list.Tags, versions);
 		if (!list.IsCurrent(versions))
 		{
 			await cache.RemoveAsync(message.CacheKey, token: CancellationToken.None);

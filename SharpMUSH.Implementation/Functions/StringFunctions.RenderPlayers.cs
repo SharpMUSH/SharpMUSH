@@ -6,6 +6,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.Queries.Database;
 
 namespace SharpMUSH.Implementation.Functions;
@@ -48,7 +49,13 @@ public partial class Functions
 	private union RenderPlayersOptionsOrRefusal(RenderPlayersOptions, CallState);
 
 	/// <summary>Which names a player answers to, and the text that must come right before one.</summary>
-	private sealed record RenderPlayersOptions(bool Aliases, bool FirstNames, string Prefix);
+	private sealed record RenderPlayersOptions(bool Aliases, bool FirstNames, string Prefix)
+	{
+		/// <summary>The attribute that holds a player's extra names, separated by <c>|</c>, or none.</summary>
+		public string NamesAttribute { get; init; } = string.Empty;
+	}
+
+	private const string RenderPlayersNamesOption = "names=";
 
 	private static RenderPlayersCountOrRefusal RenderPlayersCount(IReadOnlyDictionary<string, CallState> args)
 	{
@@ -75,11 +82,20 @@ public partial class Functions
 			{
 				"noalias" or "noaliases" => options with { Aliases = false },
 				"first" or "firstname" => options with { FirstNames = true },
+				_ when lower.StartsWith(RenderPlayersNamesOption, StringComparison.Ordinal)
+						 && lower.Length > RenderPlayersNamesOption.Length
+					=> options with { NamesAttribute = word[RenderPlayersNamesOption.Length..] },
 				_ => null
 			};
 
 			if (next is null) return new CallState($"{ErrorMessages.Returns.InvalidOption} {word.ToUpperInvariant()}");
 			options = next;
+		}
+
+		// The names of every player are kept in one index; an attribute of each of them is not.
+		if (options.NamesAttribute.Length > 0 && RenderPlayersList(args).Length == 0)
+		{
+			return new CallState(ErrorMessages.Returns.NamesOptionNeedsPlayers);
 		}
 
 		return options;
@@ -110,7 +126,7 @@ public partial class Functions
 	private async ValueTask<CallState> RenderPlayersInAsync(IMUSHCodeParser parser, MString text, int count,
 		RenderPlayersOptions options, Func<Dictionary<string, CallState>, ValueTask<CallState>> call)
 	{
-		var index = await RenderPlayersIndexAsync(parser.CurrentState.ArgumentList, options);
+		var index = await RenderPlayersIndexAsync(parser, options);
 		if (index.IsEmpty) return new CallState(text);
 
 		var plain = text.ToPlainText();
@@ -170,19 +186,29 @@ public partial class Functions
 		return errors.Complete(new CallState(MarkupText.Concat(pieces)));
 	}
 
+	private static string RenderPlayersList(IReadOnlyDictionary<string, CallState> args)
+		=> args.TryGetValue("3", out var argument) ? argument.Message.ToPlainText().Trim() : string.Empty;
+
+	/// <summary>The extra names <paramref name="attribute"/> on <paramref name="player"/> holds, none when the executor cannot read it.</summary>
+	private async ValueTask<string[]> RenderPlayersExtraNamesAsync(AnySharpObject executor, SharpPlayer player, string attribute)
+		=> attribute.Length > 0 && await AttributeService.GetAttributeAsync(executor, player, attribute,
+				IAttributeService.AttributeMode.Read, parent: false) is SharpAttribute[] found
+			? found.Last().Value.ToPlainText().Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			: [];
+
 	/// <summary>
 	/// The names to look for: every player's, from the cached index, or only the players the
 	/// <c>&lt;players&gt;</c> list names by dbref or objid, skipping anything that is not a player.
 	/// </summary>
-	private async ValueTask<PlayerNameIndex> RenderPlayersIndexAsync(IReadOnlyDictionary<string, CallState> args,
-		RenderPlayersOptions options)
+	private async ValueTask<PlayerNameIndex> RenderPlayersIndexAsync(IMUSHCodeParser parser, RenderPlayersOptions options)
 	{
-		var list = args.TryGetValue("3", out var argument) ? argument.Message.ToPlainText().Trim() : string.Empty;
+		var list = RenderPlayersList(parser.CurrentState.ArgumentList);
 		if (list.Length == 0)
 		{
 			return await Mediator.Send(new GetPlayerNameIndexQuery(options.Aliases, options.FirstNames));
 		}
 
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		var players = new Dictionary<int, PlayerNameEntry>();
 		foreach (var entry in list.Split(' ', StringSplitOptions.RemoveEmptyEntries))
 		{
@@ -190,7 +216,10 @@ public partial class Functions
 				&& await Mediator.Send(new GetObjectNodeQuery(parsed)) is AnySharpObject and SharpPlayer player)
 			{
 				players.TryAdd(player.Object.DBRef.Number,
-					new PlayerNameEntry(player.Object.DBRef, player.Object.Name, player.Aliases ?? []));
+					new PlayerNameEntry(player.Object.DBRef, player.Object.Name, player.Aliases ?? [])
+					{
+						ExtraNames = await RenderPlayersExtraNamesAsync(executor, player, options.NamesAttribute)
+					});
 			}
 		}
 

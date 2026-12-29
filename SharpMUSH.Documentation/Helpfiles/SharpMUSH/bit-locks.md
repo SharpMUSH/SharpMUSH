@@ -36,6 +36,8 @@ To test for a role or a permission (see [roles]):
 
 `role^<role>` passes when the object trying the lock holds the role, its own or its account's, as hasrole() reports. `perm^<permission>` passes when it holds the permission, as permission() reports.
 
+Anyone may put such a lock on what they own, and it works for whoever tries it. testlock(), elock() and lockfilter() answer it only about someone whose roles you may see: see [roles seeing].
+
 ```sharp
 > @lock/use Staff Board=role^moderator|perm^players.moderate
 ```

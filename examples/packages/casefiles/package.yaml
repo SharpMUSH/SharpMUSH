@@ -1,14 +1,14 @@
 format: "1.28"
 package: casefiles
 title: "Case files"
-version: 1.2.1
+version: 1.2.2
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [wiki, plot, casefile, private, roleplay]
 category: Roleplay
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
@@ -277,23 +277,19 @@ objects:
         value: |-
           first(iter(u(%!/FUN`CASE`MINE,%1),if(not(comp(wiki(%i0,title),%0)),u(%!/FUN`CASE`KEY,%i0))))
         flags: [funsyntax]
-      WEB`JSON`ARRAY:
-        value: |-
-          if(strlen(%0),json_array(%0,%r),json_array())
-        flags: [funsyntax]
       DATA`TEMPLATE`WEB`DOCUMENT: |-
         {"kind":"form","schema_version":1,"title":"","pages":[{"key":"main","title":"","order":1,"sections":[]}],"actions":{"act":{"transport":"http","method":"POST","route":"/http/casefiles/act","payload":"fields","on_success":{"reset_fields":true},"on_error":{"bind_field_errors":true}}}}
       # A document: title %0, sections %1 (%r-separated).
       WEB`DOCUMENT:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`DOCUMENT),/title,%0,/pages/0/title,%0,/pages/0/sections,u(%!/WEB`JSON`ARRAY,%1))
+          json_fill(v(DATA`TEMPLATE`WEB`DOCUMENT),/title,%0,/pages/0/title,%0,/pages/0/sections,json_array(%1,%r))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`SECTION: |-
         {"name":"","order":0,"columns":1,"elements":null}
       # A section: name %0, order %1, elements %2 (%r-separated), %3 columns.
       WEB`SECTION:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,u(%!/WEB`JSON`ARRAY,%2))
+          json_fill(v(DATA`TEMPLATE`WEB`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,json_array(%2,%r))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`MARKDOWN: |-
         {"kind":"markdown","value":""}
@@ -313,7 +309,7 @@ objects:
       # A select: key %0, label %1, options %2 as value~label, split by |.
       WEB`SELECT:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`SELECT),/key,%0,/label,%1,/options,u(%!/WEB`JSON`ARRAY,iter(%2,json(object,value,json(string,before(%i0,~)),label,json(string,after(%i0,~))),|,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SELECT),/key,%0,/label,%1,/options,json_array(iter(%2,json(object,value,json(string,before(%i0,~)),label,json(string,after(%i0,~))),|,%r),%r))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`BUTTON: |-
         {"kind":"button","label":"","action":"act","values":{"op":"","case":""},"color":"","variant":"","confirm":""}
@@ -377,7 +373,7 @@ objects:
       # %0 the viewer, %1 a key or nothing: the rows the page's tables show.
       WEB`DATA`FOR:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`DATA),/fields/cases/value,if(cand(strlen(%0),not(strlen(%1))),u(%!/WEB`JSON`ARRAY,iter(u(%!/FUN`CASE`MINE,%0),u(%!/WEB`ROW`CASE,%i0,%0),%b,%r)),json_array()),/fields/members/value,if(cand(strlen(%0),strlen(%1),strlen(setr(data_title,u(%!/FUN`CASE`FIND,%1,%0)))),u(%!/WEB`JSON`ARRAY,iter(wikimembers(%q<data_title>),u(%!/WEB`ROW`MEMBER,%i0),%b,%r)),json_array()))
+          json_fill(v(DATA`TEMPLATE`WEB`DATA),/fields/cases/value,if(cand(strlen(%0),not(strlen(%1))),json_array(iter(u(%!/FUN`CASE`MINE,%0),u(%!/WEB`ROW`CASE,%i0,%0),%b,%r),%r),json_array()),/fields/members/value,if(cand(strlen(%0),strlen(%1),strlen(setr(data_title,u(%!/FUN`CASE`FIND,%1,%0)))),json_array(iter(wikimembers(%q<data_title>),u(%!/WEB`ROW`MEMBER,%i0),%b,%r),%r),json_array()))
         flags: [funsyntax]
       # %0 a case file reference, %1 the viewer: its row in the list.
       WEB`ROW`CASE:

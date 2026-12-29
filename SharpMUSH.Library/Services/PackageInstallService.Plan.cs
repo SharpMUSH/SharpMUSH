@@ -371,6 +371,12 @@ public partial class PackageInstallService
 			await AddAsync(WellKnownRefs.EventHandler, options.EventHandler, options.EventHandler.Value);
 		}
 
+		// Optional in the same way: a game may turn its Ancestor Player off.
+		if (options.AncestorPlayer is > 0)
+		{
+			await AddAsync(WellKnownRefs.AncestorPlayer, options.AncestorPlayer, options.AncestorPlayer.Value);
+		}
+
 		return map;
 	}
 }

@@ -1,14 +1,14 @@
 format: "1.28"
 package: relationships
 title: "Relationships"
-version: 1.7.1
+version: 1.7.3
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [relationships, roleplay, character, card, web]
 category: Characters
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 # http-handler carries the verb routers the portal routes hang off, and finger the profile fields the in-game card
 # shows at its top. relationships-help and relationships-config put the topics into +help and the settings into +config.
@@ -727,10 +727,8 @@ objects:
       # a visitor, %<target> the objid the page asks about. Every value is read with get(), never evaluated.
       #
       # The web: a graph of the character and the relationships the viewer may see, and the same as a table.
-      WEB`GRAPH`SCHEMA:
-        value: |-
-          lit({"kind":"view","schema_version":1,"pages":[{"key":"main","order":1,"sections":[{"name":"Relationships","order":1,"elements":[{"kind":"graph","src_field":"web","link":"/character/{label}","empty":"No relationships yet."},{"kind":"table","rows_field":"list","empty":"","columns":[{"key":"name","label":"Name","link":"/character/{name}"},{"key":"type","label":"Relationship","type":"chip","color_key":"color"},{"key":"text","label":"About"},{"key":"since","label":"Since"}]}]}]}]})
-        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`GRAPH`SCHEMA: |-
+        {"kind":"view","schema_version":1,"pages":[{"key":"main","order":1,"sections":[{"name":"Relationships","order":1,"elements":[{"kind":"graph","src_field":"web","link":"/character/{label}","empty":"No relationships yet."},{"kind":"table","rows_field":"list","empty":"","columns":[{"key":"name","label":"Name","link":"/character/{name}"},{"key":"type","label":"Relationship","type":"chip","color_key":"color"},{"key":"text","label":"About"},{"key":"since","label":"Since"}]}]}]}]}
       DATA`TEMPLATE`WEB`GRAPH`DATA: |-
         {"fields":{"web":{"value":null,"visible":true},"list":{"value":null,"visible":true}}}
       WEB`GRAPH`DATA:
@@ -748,7 +746,7 @@ objects:
         flags: [funsyntax]
       FUN`WEB`GRAPH:
         value: |-
-          json(object,nodes,json_array(iter(%q<web_nodes>,u(%!/FUN`WEB`NODE,%i0),,chr(30)),chr(30)),edges,json_array(squish(iter(%q<web_nodes>,u(%!/FUN`WEB`EDGES,%i0),,chr(30)),chr(30)),chr(30)))
+          json(object,nodes,json_array(iter(%q<web_nodes>,u(%!/FUN`WEB`NODE,%i0),,chr(30)),chr(30)),edges,json_array(iter(%q<web_nodes>,u(%!/FUN`WEB`EDGES,%i0),,chr(30)),chr(30)))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`NODE: |-
         {"id":"","label":"","image":"","focus":false}
@@ -825,7 +823,7 @@ objects:
     target: "{{$http_handler}}"
     attributes:
       GET`RELATIONSHIPS`WEB`SCHEMA: |-
-        @respond/type application/json; think u({{relationships}}/WEB`GRAPH`SCHEMA)
+        @respond/type application/json; think get({{relationships}}/DATA`TEMPLATE`WEB`GRAPH`SCHEMA)
       GET`RELATIONSHIPS`WEB`DATA: |-
         think setq(rel_target,u({{relationships}}/FUN`WEB`TARGET,%q<form.objid>)); @assert strlen(%q<rel_target>)={@respond 404 NO SUCH CHARACTER}; @respond/type application/json; think uargs({{relationships}}/WEB`GRAPH`DATA,viewer,%<viewer>,target,%q<rel_target>)
       GET`RELATIONSHIPS`CARD`SCHEMA: |-

@@ -527,6 +527,14 @@
       <Link>BundledPackages\who-where-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.who-where-config.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\colors\package.yaml">
+      <Link>BundledPackages\colors.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.colors.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\colors-help\package.yaml">
+      <Link>BundledPackages\colors-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.colors-help.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\status\package.yaml">
       <Link>BundledPackages\status.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.status.package.yaml</LogicalName>
@@ -542,6 +550,10 @@
     <EmbeddedResource Include="..\examples\packages\watch\package.yaml">
       <Link>BundledPackages\watch.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.watch.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\watch-alts\package.yaml">
+      <Link>BundledPackages\watch-alts.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.watch-alts.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\watch-help\package.yaml">
       <Link>BundledPackages\watch-help.package.yaml</Link>
@@ -562,18 +574,6 @@
     <EmbeddedResource Include="..\examples\packages\finger-config\package.yaml">
       <Link>BundledPackages\finger-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.finger-config.package.yaml</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\summary\package.yaml">
-      <Link>BundledPackages\summary.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.summary.package.yaml</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\summary-help\package.yaml">
-      <Link>BundledPackages\summary-help.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.summary-help.package.yaml</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\summary-config\package.yaml">
-      <Link>BundledPackages\summary-config.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.summary-config.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\multidescer\package.yaml">
       <Link>BundledPackages\multidescer.package.yaml</Link>

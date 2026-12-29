@@ -88,6 +88,10 @@
         {
             <p class="char-about">@about</p>
         }
+        @if (OnlyCard is { PageHref: { } wiki } described && By is null)
+        {
+            <a class="char-wiki" href="@wiki" aria-label="@($"{Loc["NavCharWikiPage"].Value}: {described.Label}")"><MudIcon Icon="@Icons.Material.Outlined.MenuBook" Size="Size.Small" />@Loc["NavCharWikiPage"]</a>
+        }
 
         @if (_cardsFailed)
         {

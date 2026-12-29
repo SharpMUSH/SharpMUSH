@@ -319,6 +319,7 @@ public static partial class ErrorMessages
 		public const string NonNegativeInteger = "#-1 ARGUMENT MUST BE NON-NEGATIVE INTEGER";
 		public const string NotAMember = "#-1 NOT A MEMBER OF THAT CHANNEL";
 		public const string NotAnArray = "#-1 NOT AN ARRAY";
+		public const string NotAnObject = "#-1 NOT AN OBJECT";
 		public const string NotEnoughColumnsForAlign = "#-1 NOT ENOUGH COLUMNS FOR ALIGN";
 		public const string NumberOfWordsMustBeEqual = "#-1 NUMBER OF WORDS MUST BE EQUAL";
 		public const string ObjectHasNoParent = "#-1 OBJECT HAS NO PARENT";
@@ -377,6 +378,7 @@ public static partial class ErrorMessages
 		public const string InvalidLockType = "#-1 INVALID LOCK TYPE";
 		public const string InvalidNumber = "#-1 INVALID NUMBER";
 		public const string InvalidOption = "#-1 INVALID OPTION";
+		public const string NamesOptionNeedsPlayers = "#-1 THE NAMES OPTION NEEDS A LIST OF PLAYERS";
 		public const string InvalidPath = "#-1 INVALID PATH";
 		public const string InvalidPattern = "#-1 INVALID PATTERN";
 		public const string InvalidQregPairs = "#-1 INVALID QREG PAIRS";
