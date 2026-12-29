@@ -189,7 +189,7 @@ objects:
           Patterns, read with v().
         flags: [no_command]
       DATA`REGEX`LINK: |-
-        (?s)```.*?```|`\+help (?<command>[^`<>*?|\[\]]+)`|`[^`]*`|(?<![\[\]\\!])\[(?<name>[^\[\]\r\n]+)\](?![\[(\]:])
+        (?s)(?<!`)`\+help (?<command>[^`<>*?|\[\]]+)`(?!`)|(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|(?<![\[\]\\!])\[(?<name>[^\[\]\r\n]+)\](?![\[(\]:])
       # The list of subtopics at the end of a page from a package. +help leaves it out, because it shows its own.
       DATA`REGEX`SUBTOPICS: |-
         (?m)^\*\*Subtopics:\*\* [^\r\n]*[\r\n]*
@@ -198,10 +198,11 @@ objects:
         value: |-
           regeditall(%0,v(DATA`REGEX`LINK),if(strlen($<name>),u(%!/FUN`TEXT`LINK,$0,$<name>,$<name>),if(strlen($<command>),u(%!/FUN`TEXT`LINK,$0,$<command>,+help $<command>),$0)))
         flags: [funsyntax]
-      # %0 what was typed · %1 a name · %2 the link's text — a wiki link when just one topic has that name, else %0
+      # %0 what was typed · %1 a name · %2 the link's text — a wiki link when just one topic has that name
+      # and it has a page, else %0
       FUN`TEXT`LINK:
         value: |-
-          if(cand(u({{plus-help/librarian}}/FUN`IS`PLAINNAME,setr(link_name,lcstr(trim(%1)))),eq(words(setr(link_records,u({{plus-help/librarian}}/FUN`GET`NAMED,%q<link_name>))),1)),%[%[%2|[u(%!/FUN`ASK`PAGE,%q<link_records>)]%]%],%0)
+          if(cand(u({{plus-help/librarian}}/FUN`IS`PLAINNAME,setr(link_name,lcstr(trim(%1)))),eq(words(setr(link_records,u({{plus-help/librarian}}/FUN`GET`NAMED,%q<link_name>))),1),u(%!/FUN`PAGE`ISTOPIC,setr(link_page,u(%!/FUN`ASK`PAGE,%q<link_records>)))),%[%[%2|%q<link_page>%]%],%0)
         flags: [funsyntax]
 
       # ---- +help/write, /add, /rename, /delete, /restrict and /unrestrict ------

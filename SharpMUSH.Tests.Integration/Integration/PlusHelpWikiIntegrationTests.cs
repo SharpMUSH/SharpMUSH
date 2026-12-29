@@ -233,6 +233,13 @@ public class PlusHelpWikiIntegrationTests
 				$"Read [[{other}|{otherPage}]] or [[+help {other}|{otherPage}]]. Then [[plus-help/search|help:plus-help.search]]. "
 				+ $"Not [nothing here], `[{other}]` or [text](https://example.com).");
 
+			// Code between two backticks stays as typed, and so does the name of a topic that has no page.
+			await As(staff, $"+help/write {topic}=Type ``%[{other}%]`` or `` `+help {other}` ``. Read `+help plus-help/index` and `+help {other}`.");
+			await Assert.That(await God($"think wiki({page},markdown)")).IsEqualTo(
+				$"Type ``[{other}]`` or `` `+help {other}` ``. Read `+help plus-help/index` and [[+help {other}|{otherPage}]].");
+			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains("+help plus-help/index");
+			await As(staff, $"+help/write {topic}=Read %[{other}%] and %[plus-help/search%].");
+
 			// The links are commands, which only the markup carries.
 			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains($"+help game/{other}").And.Contains("+help plus-help/search")
 				.And.DoesNotContain($"@wiki {otherPage}");
