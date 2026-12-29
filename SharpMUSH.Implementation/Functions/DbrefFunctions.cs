@@ -746,6 +746,7 @@ public partial class Functions
 			: new NotFound();
 	}
 
+	/// <summary>A dbref names any live object; a name finds a player wherever they are, as page does.</summary>
 	private async ValueTask<NameListMatch> NameListMatchAsync(IMUSHCodeParser parser, AnySharpObject executor,
 		DbRefOrName item)
 		=> item switch
@@ -753,7 +754,7 @@ public partial class Functions
 			DBRef dbref => (await Mediator.Send(new GetObjectNodeQuery(dbref))).IsNone
 				? new NameListMiss(-1, $"#{dbref.Number}")
 				: dbref,
-			string name => await LocateService.Locate(parser, executor, executor, name, LocateFlags.All) switch
+			string name => await LocateService.LocatePlayer(parser, executor, executor, name) switch
 			{
 				AnySharpObject located => located.Object().DBRef,
 				Error<string> error when error.Value.Contains("ambiguous", StringComparison.OrdinalIgnoreCase)
