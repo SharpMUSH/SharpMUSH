@@ -42,6 +42,8 @@ Two version numbers matter:
 - The portal's page for a new bulletin board post opens on games with dozens of boards. It ran into the limit on function calls.
 - In the portal, text beside a picture at the top of a card keeps its distance from the card's edge.
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
+- Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
+  when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
