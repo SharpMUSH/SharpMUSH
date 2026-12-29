@@ -1,14 +1,14 @@
 format: "1.28"
 package: chargen
 title: "Character applications"
-version: 2.13.1
+version: 2.13.2
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. The routes chargen-app shows in the portal."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [chargen, applications, approval, review, waitlist]
 category: Characters
-requires_server: ">=1.1.6"
+requires_server: ">=1.3.1"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. chargen-help and chargen-config put the
 # topics into +help and the settings into +config.
@@ -1234,7 +1234,7 @@ objects:
       # the schema, data and sidebar through u(), and run WEB`ACT here with @trigger, so writes run as this
       # object and their "Set." lines never reach the response. %<viewer> is the character the portal signed
       # in as; a u() function gets it as an argument. Schemas and data are JSON built with json(); lists of
-      # JSON values go to WEB`JSON`ARRAY, and an object's members to WEB`JSON`OBJECT, %r-separated, since json() never
+      # JSON values go to json_array(), and an object's members to json_merge(), %r-separated, since json() never
       # writes a line break.
       #
       # Pages, by the address after /apps/chargen/: nothing, the viewer's own application; queue, waitlist,
@@ -1244,24 +1244,9 @@ objects:
       # comment_all, private_<section> and private_all (a reviewer's Staff only switch), and message; on the
       # settings page each setting's lower-case name, on the form page sections and form_fields.
       #
-      # %0 %r-separated JSON values: a JSON array of them.
-      WEB`JSON`ARRAY:
-        value: |-
-          if(strlen(%0),json_array(%0,%r),json_array())
-        flags: [funsyntax]
       WEB`JSON`EMPTY:
         value: |-
           json(object)
-        flags: [funsyntax]
-      # %0 %r-separated JSON objects of one member each: one JSON object holding every member.
-      WEB`JSON`OBJECT:
-        value: |-
-          fold(%!/WEB`JSON`MERGE,%0,json(object),%r)
-        flags: [funsyntax]
-      # %0 a JSON object so far, %1 another: the two in one.
-      WEB`JSON`MERGE:
-        value: |-
-          json_mod(%0,patch,%1)
         flags: [funsyntax]
       WEB`JSON`BOOLEAN:
         value: |-
@@ -1272,7 +1257,7 @@ objects:
         value: |-
           json(object,value,if(%1,%0,json(string,)),visible,u(%!/WEB`JSON`BOOLEAN,%1))
         flags: [funsyntax]
-      # %0 a data key, %1 a JSON value, %2 1 to show it: an object of that one member, for WEB`JSON`OBJECT.
+      # %0 a data key, %1 a JSON value, %2 1 to show it: an object of that one member, for json_merge().
       WEB`JSON`MEMBER:
         value: |-
           json(object,%0,u(%!/WEB`JSON`DATUM,%1,%2))
@@ -1290,7 +1275,7 @@ objects:
       # A schema document: kind %0, title %1, sections %2 (%r-separated), actions object %3.
       WEB`SCHEMA`DOCUMENT:
         value: |-
-          json_fill(get(%!/DATA`WEB`DOCUMENT),/kind,%0,/title,%1,/pages/0/title,%1,/pages/0/sections,u(%!/WEB`JSON`ARRAY,%2),/actions,firstof(%3,u(%!/WEB`JSON`EMPTY)))
+          json_fill(get(%!/DATA`WEB`DOCUMENT),/kind,%0,/title,%1,/pages/0/title,%1,/pages/0/sections,json_array(%2,%r),/actions,firstof(%3,u(%!/WEB`JSON`EMPTY)))
         flags: [funsyntax]
       # WEB`SCHEMA`DOCUMENT's template: json_fill() puts the kind, title, sections and actions into it.
       DATA`WEB`DOCUMENT: |-
@@ -1300,7 +1285,7 @@ objects:
       # A section: name %0, order %1, elements %2 (%r-separated).
       WEB`FORM`SECTION:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`FORM`SECTION),/name,%0,/order,%1,/elements,u(%!/WEB`JSON`ARRAY,%2))
+          json_fill(v(DATA`TEMPLATE`WEB`FORM`SECTION),/name,%0,/order,%1,/elements,json_array(%2,%r))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`FORM`MARKDOWN: |-
         {"kind":"markdown","value":""}
@@ -1336,7 +1321,7 @@ objects:
       WEB`FORM`INPUT`SLOT:
         value: |-
           setqm(web_input_field,u(%!/FUN`SLOT`FIELD,%0),
-          web_input_type,u(%!/FUN`FIELD`TYPE,%q<web_input_field>))[u(%!/WEB`FORM`INPUT,field_[lcstr(%0)],u(%!/FUN`SLOT`LABEL,%0),switch(%q<web_input_type>,long,textarea,choice,select,text),if(%1,get({{store}}/FIELD`%q<web_input_field>`HELP)),cand(%1,get({{store}}/FIELD`%q<web_input_field>`REQUIRED)),u(%!/FUN`FIELD`MAX,%q<web_input_field>),if(strmatch(%q<web_input_type>,choice),u(%!/WEB`JSON`ARRAY,iter(get({{store}}/FIELD`%q<web_input_field>`CHOICES),json_fill(v(DATA`TEMPLATE`WEB`FORM`INPUT`SLOT),/value,%i0,/label,%i0),|,%r))))]
+          web_input_type,u(%!/FUN`FIELD`TYPE,%q<web_input_field>))[u(%!/WEB`FORM`INPUT,field_[lcstr(%0)],u(%!/FUN`SLOT`LABEL,%0),switch(%q<web_input_type>,long,textarea,choice,select,text),if(%1,get({{store}}/FIELD`%q<web_input_field>`HELP)),cand(%1,get({{store}}/FIELD`%q<web_input_field>`REQUIRED)),u(%!/FUN`FIELD`MAX,%q<web_input_field>),if(strmatch(%q<web_input_type>,choice),json_array(iter(get({{store}}/FIELD`%q<web_input_field>`CHOICES),json_fill(v(DATA`TEMPLATE`WEB`FORM`INPUT`SLOT),/value,%i0,/label,%i0),|,%r),%r)))]
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`FORM`INPUT`COMMENT: |-
         {"kind":"field","key":"","label":"Staff only","type":"boolean"}
@@ -1369,7 +1354,7 @@ objects:
       # %0 %r-separated objects of one "key":"message" member each: the errors shown on those inputs.
       WEB`RESULT`ERRORS:
         value: |-
-          json(object,ok,json(boolean,false),errors,u(%!/WEB`JSON`OBJECT,%0))
+          json(object,ok,json(boolean,false),errors,json_merge(json_array(%0,%r)))
         flags: [funsyntax]
       # %0 a key: a well-formed application key, or nothing.
       WEB`APP`KEY:
@@ -1521,13 +1506,13 @@ objects:
         value: |-
           setqm(web_data_state,u(%!/FUN`APP`STATE,%0),
           web_data_round,default({{store}}/APP`%0`ROUND,0),
-          web_data_queue,if(cor(%1,get(%!/DATA`CONFIG`SHOW-QUEUE)),u(%!/FUN`QUEUE`TEXT,%0)))[u(%!/WEB`JSON`OBJECT,u(%!/WEB`JSON`MEMBER,State,json(string,u(%!/FUN`STATE`LABEL,%q<web_data_state>)[if(%q<web_data_round>,%b· round %q<web_data_round>)]),1)%r[u(%!/WEB`JSON`MEMBER,Submitted,json(string,u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%0`SUBMITTED))),1)]%r[u(%!/WEB`JSON`MEMBER,Queue,json(string,%q<web_data_queue>),strlen(%q<web_data_queue>))]%r[u(%!/WEB`JSON`MEMBER,comments_all,u(%!/WEB`DATA`COMMENTS,%0,,%1),1)][iter(u(%!/FUN`FORM`SECTIONS),%r[u(%!/WEB`JSON`MEMBER,comments_[lcstr(%i0)],u(%!/WEB`DATA`COMMENTS,%0,%i0,%1),1)][if(cand(%1,gt(%q<web_data_round>,1)),%r[u(%!/WEB`JSON`MEMBER,diff_[lcstr(%i0)],u(%!/WEB`DATA`DIFF,%0,%i0,dec(%q<web_data_round>),%q<web_data_round>),1)])],%b,)][if(%2,iter(u(%!/FUN`APP`ALLSLOTS,%0),%r[u(%!/WEB`JSON`MEMBER,field_[lcstr(%i0)],json(string,u(%!/FUN`SLOT`VALUE,%0,%i0)),1)],%b,))])]
+          web_data_queue,if(cor(%1,get(%!/DATA`CONFIG`SHOW-QUEUE)),u(%!/FUN`QUEUE`TEXT,%0)))[json_merge(json_array(u(%!/WEB`JSON`MEMBER,State,json(string,u(%!/FUN`STATE`LABEL,%q<web_data_state>)[if(%q<web_data_round>,%b· round %q<web_data_round>)]),1)%r[u(%!/WEB`JSON`MEMBER,Submitted,json(string,u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%0`SUBMITTED))),1)]%r[u(%!/WEB`JSON`MEMBER,Queue,json(string,%q<web_data_queue>),strlen(%q<web_data_queue>))]%r[u(%!/WEB`JSON`MEMBER,comments_all,u(%!/WEB`DATA`COMMENTS,%0,,%1),1)][iter(u(%!/FUN`FORM`SECTIONS),%r[u(%!/WEB`JSON`MEMBER,comments_[lcstr(%i0)],u(%!/WEB`DATA`COMMENTS,%0,%i0,%1),1)][if(cand(%1,gt(%q<web_data_round>,1)),%r[u(%!/WEB`JSON`MEMBER,diff_[lcstr(%i0)],u(%!/WEB`DATA`DIFF,%0,%i0,dec(%q<web_data_round>),%q<web_data_round>),1)])],%b,)][if(%2,iter(u(%!/FUN`APP`ALLSLOTS,%0),%r[u(%!/WEB`JSON`MEMBER,field_[lcstr(%i0)],json(string,u(%!/FUN`SLOT`VALUE,%0,%i0)),1)],%b,))],%r))]
         flags: [funsyntax]
       # %0 a key, %1 a section (empty for the whole application), %2 1 for a reviewer: the comments there, as
       # timeline entries.
       WEB`DATA`COMMENTS:
         value: |-
-          u(%!/WEB`JSON`ARRAY,iter(u(%!/FUN`APP`COMMENTS,%0,%1,%2),u(%!/WEB`DATA`COMMENT,%0,%i0),%b,%r))
+          json_array(iter(u(%!/FUN`APP`COMMENTS,%0,%1,%2),u(%!/WEB`DATA`COMMENT,%0,%i0),%b,%r),%r)
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`DATA`COMMENT: |-
         {"author":"","time":0,"body":"","format":"markdown","tag":"","tag_color":""}
@@ -1542,12 +1527,12 @@ objects:
       # %0 a key, %1 a section, %2 and %3 two rounds: a table row for each of the section's fields that differs.
       WEB`DATA`DIFF:
         value: |-
-          u(%!/WEB`JSON`ARRAY,iter(filterbool(%!/FUN`FORM`FIELD`IN,u(%!/FUN`APP`CHANGED,%0,%2,%3),,,%1),json_fill(v(DATA`TEMPLATE`WEB`DATA`DIFF),/field,u(%!/FUN`FIELD`LABEL,%i0),/before,firstof(u(%!/FUN`APP`VALUE,%0,%i0,%2),-),/after,firstof(u(%!/FUN`APP`VALUE,%0,%i0,%3),-)),%b,%r))
+          json_array(iter(filterbool(%!/FUN`FORM`FIELD`IN,u(%!/FUN`APP`CHANGED,%0,%2,%3),,,%1),json_fill(v(DATA`TEMPLATE`WEB`DATA`DIFF),/field,u(%!/FUN`FIELD`LABEL,%i0),/before,firstof(u(%!/FUN`APP`VALUE,%0,%i0,%2),-),/after,firstof(u(%!/FUN`APP`VALUE,%0,%i0,%3),-)),%b,%r),%r)
         flags: [funsyntax]
       # %0 the viewer, %1 the list: its rows, or for someone who is not a reviewer the public queue.
       WEB`DATA`LIST:
         value: |-
-          switch(1,u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`JSON`OBJECT,u(%!/WEB`JSON`MEMBER,rows,u(%!/WEB`DATA`ROWS,u(%!/WEB`LIST`KEYS,%1)),1)),cand(strmatch(%1,queue),get(%!/DATA`CONFIG`SHOW-QUEUE)),u(%!/WEB`DATA`PUBLIC),u(%!/WEB`JSON`EMPTY))
+          switch(1,u(%!/FUN`IS`REVIEWER,%0),json_merge(json_array(u(%!/WEB`JSON`MEMBER,rows,u(%!/WEB`DATA`ROWS,u(%!/WEB`LIST`KEYS,%1)),1),%r)),cand(strmatch(%1,queue),get(%!/DATA`CONFIG`SHOW-QUEUE)),u(%!/WEB`DATA`PUBLIC),u(%!/WEB`JSON`EMPTY))
         flags: [funsyntax]
       WEB`LIST`KEYS:
         value: |-
@@ -1556,7 +1541,7 @@ objects:
       # %0 keys: a table row for each, every list's columns in one.
       WEB`DATA`ROWS:
         value: |-
-          u(%!/WEB`JSON`ARRAY,iter(%0,u(%!/WEB`DATA`ROW,%i0,#@),%b,%r))
+          json_array(iter(%0,u(%!/WEB`DATA`ROW,%i0,#@),%b,%r),%r)
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`DATA`ROW: |-
         {"key":"","place":"","name":"","state":"","state_color":"","round":"","waiting":"","changed":"","waitlisted":"","started":"","decided":"","by":""}
@@ -1570,7 +1555,7 @@ objects:
         value: |-
           setqm(web_public_count,words(u(%!/FUN`LIST`QUEUE)),
           web_public_wait,u(%!/FUN`WAIT`TYPICAL),
-          web_public_cap,default(%!/DATA`CONFIG`CAP,0))[u(%!/WEB`JSON`OBJECT,u(%!/WEB`JSON`MEMBER,Waiting,json(string,%q<web_public_count> application[if(neq(%q<web_public_count>,1),s)]),1)%r[u(%!/WEB`JSON`MEMBER,Typical wait,json(string,if(strlen(%q<web_public_wait>),about [u(%!/FUN`DISPLAY`DURATION,%q<web_public_wait>)],not known yet)),1)]%r[u(%!/WEB`JSON`MEMBER,Places,json(string,if(gt(%q<web_public_cap>,0),u(%!/FUN`PLACES`TAKEN) of %q<web_public_cap> taken%, [words(u(%!/FUN`LIST`WAITLIST))] waiting,no cap)),1)])]
+          web_public_cap,default(%!/DATA`CONFIG`CAP,0))[json_merge(json_array(u(%!/WEB`JSON`MEMBER,Waiting,json(string,%q<web_public_count> application[if(neq(%q<web_public_count>,1),s)]),1)%r[u(%!/WEB`JSON`MEMBER,Typical wait,json(string,if(strlen(%q<web_public_wait>),about [u(%!/FUN`DISPLAY`DURATION,%q<web_public_wait>)],not known yet)),1)]%r[u(%!/WEB`JSON`MEMBER,Places,json(string,if(gt(%q<web_public_cap>,0),u(%!/FUN`PLACES`TAKEN) of %q<web_public_cap> taken%, [words(u(%!/FUN`LIST`WAITLIST))] waiting,no cap)),1)],%r))]
         flags: [funsyntax]
 
       # sidebar: GET /http/chargen/nav
@@ -1579,7 +1564,7 @@ objects:
       # signed in gets no links, and the portal shows the app's own.
       WEB`NAV:
         value: |-
-          json(object,groups,if(strlen(%0),u(%!/WEB`JSON`ARRAY,json(object,label,json(string,),items,u(%!/WEB`JSON`ARRAY,u(%!/WEB`NAV`LINK,My application,/apps/chargen,assignment_ind)[if(cand(not(u(%!/FUN`IS`REVIEWER,%0)),get(%!/DATA`CONFIG`SHOW-QUEUE)),%r[u(%!/WEB`NAV`LINK,Queue,/apps/chargen/queue,hourglass_top)])]))[if(u(%!/FUN`IS`REVIEWER,%0),%r[json(object,label,json(string,Review),items,u(%!/WEB`JSON`ARRAY,u(%!/WEB`NAV`LINK,Waiting,/apps/chargen/queue,inbox,words(u(%!/FUN`LIST`QUEUE)))%r[u(%!/WEB`NAV`LINK,Waitlist,/apps/chargen/waitlist,hourglass_top,words(u(%!/FUN`LIST`WAITLIST)))]%r[u(%!/WEB`NAV`LINK,Open,/apps/chargen/all,view_list)]%r[u(%!/WEB`NAV`LINK,Decided,/apps/chargen/decided,inventory_2)]))])][if(permission(%0,config.admin),%r[json(object,label,json(string,Setup),items,u(%!/WEB`JSON`ARRAY,u(%!/WEB`NAV`LINK,Settings,/apps/chargen/settings,tune)%r[u(%!/WEB`NAV`LINK,Form,/apps/chargen/form,edit_note)]))])]),json_array()))
+          json(object,groups,if(strlen(%0),json_array(json(object,label,json(string,),items,json_array(u(%!/WEB`NAV`LINK,My application,/apps/chargen,assignment_ind)[if(cand(not(u(%!/FUN`IS`REVIEWER,%0)),get(%!/DATA`CONFIG`SHOW-QUEUE)),%r[u(%!/WEB`NAV`LINK,Queue,/apps/chargen/queue,hourglass_top)])],%r))[if(u(%!/FUN`IS`REVIEWER,%0),%r[json(object,label,json(string,Review),items,json_array(u(%!/WEB`NAV`LINK,Waiting,/apps/chargen/queue,inbox,words(u(%!/FUN`LIST`QUEUE)))%r[u(%!/WEB`NAV`LINK,Waitlist,/apps/chargen/waitlist,hourglass_top,words(u(%!/FUN`LIST`WAITLIST)))]%r[u(%!/WEB`NAV`LINK,Open,/apps/chargen/all,view_list)]%r[u(%!/WEB`NAV`LINK,Decided,/apps/chargen/decided,inventory_2)],%r))])][if(permission(%0,config.admin),%r[json(object,label,json(string,Setup),items,json_array(u(%!/WEB`NAV`LINK,Settings,/apps/chargen/settings,tune)%r[u(%!/WEB`NAV`LINK,Form,/apps/chargen/form,edit_note)],%r))])],%r),json_array()))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`NAV`LINK: |-
         {"label":"","path":"","icon":"","count":0}
@@ -1688,7 +1673,7 @@ objects:
       # %0 a key: the draft's slots as input values.
       WEB`RESULT`FIELDS:
         value: |-
-          u(%!/WEB`JSON`OBJECT,iter(u(%!/FUN`APP`ALLSLOTS,%0),json(object,field_[lcstr(%i0)],json(string,u(%!/FUN`SLOT`VALUE,%0,%i0))),%b,%r))
+          json_merge(json_array(iter(u(%!/FUN`APP`ALLSLOTS,%0),json(object,field_[lcstr(%i0)],json(string,u(%!/FUN`SLOT`VALUE,%0,%i0))),%b,%r),%r))
         flags: [funsyntax]
 
       # ---- portal: settings and form, for staff --------------------------------------
@@ -1731,12 +1716,12 @@ objects:
       # The settings page's data: each setting's value.
       WEB`DATA`SETTINGS:
         value: |-
-          u(%!/WEB`JSON`OBJECT,iter(u(%!/FUN`CONFIG`SETTINGS),u(%!/WEB`JSON`MEMBER,%i0,u(%!/WEB`SETTING`JSON,%i0,get(%!/DATA`CONFIG`%i0)),1),%b,%r))
+          json_merge(json_array(iter(u(%!/FUN`CONFIG`SETTINGS),u(%!/WEB`JSON`MEMBER,%i0,u(%!/WEB`SETTING`JSON,%i0,get(%!/DATA`CONFIG`%i0)),1),%b,%r),%r))
         flags: [funsyntax]
       # The settings as input values, after a save.
       WEB`FIELDS`SETTINGS:
         value: |-
-          u(%!/WEB`JSON`OBJECT,iter(u(%!/FUN`CONFIG`SETTINGS),json(object,%i0,u(%!/WEB`SETTING`JSON,%i0,get(%!/DATA`CONFIG`%i0))),%b,%r))
+          json_merge(json_array(iter(u(%!/FUN`CONFIG`SETTINGS),json(object,%i0,u(%!/WEB`SETTING`JSON,%i0,get(%!/DATA`CONFIG`%i0))),%b,%r),%r))
         flags: [funsyntax]
       # %0 a setting: what was posted for it, or nothing.
       WEB`SETTING`POSTED:
@@ -1794,7 +1779,7 @@ objects:
       # The saved sections, as a select's options.
       WEB`FORM`SECTION`OPTIONS:
         value: |-
-          u(%!/WEB`JSON`ARRAY,iter(u(%!/FUN`FORM`SECTIONS),json_fill(v(DATA`TEMPLATE`WEB`FORM`INPUT`SLOT),/value,lcstr(%i0),/label,get({{store}}/SECTION`%i0)),%b,%r))
+          json_array(iter(u(%!/FUN`FORM`SECTIONS),json_fill(v(DATA`TEMPLATE`WEB`FORM`INPUT`SLOT),/value,lcstr(%i0),/label,get({{store}}/SECTION`%i0)),%b,%r),%r)
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`ROW`SECTION: |-
         {"key":"","title":""}
@@ -1803,16 +1788,16 @@ objects:
       # The sections as rows.
       WEB`ROWS`SECTIONS:
         value: |-
-          u(%!/WEB`JSON`ARRAY,iter(u(%!/FUN`FORM`SECTIONS),json_fill(v(DATA`TEMPLATE`WEB`ROW`SECTION),/key,lcstr(%i0),/title,get({{store}}/SECTION`%i0)),%b,%r))
+          json_array(iter(u(%!/FUN`FORM`SECTIONS),json_fill(v(DATA`TEMPLATE`WEB`ROW`SECTION),/key,lcstr(%i0),/title,get({{store}}/SECTION`%i0)),%b,%r),%r)
         flags: [funsyntax]
       # The fields as rows, section by section; what the form leaves unset is empty.
       WEB`ROWS`FIELDS:
         value: |-
-          u(%!/WEB`JSON`ARRAY,iter(u(%!/FUN`FORM`ALLFIELDS),json_fill(v(DATA`TEMPLATE`WEB`ROW`FIELD),/key,lcstr(%i0),/label,get({{store}}/FIELD`%i0),/section,lcstr(get({{store}}/FIELD`%i0`SECTION)),/type,u(%!/FUN`FIELD`TYPE,%i0),/required,t(get({{store}}/FIELD`%i0`REQUIRED)),/choices,get({{store}}/FIELD`%i0`CHOICES),/max,firstof(get({{store}}/FIELD`%i0`MAX),null),/help,get({{store}}/FIELD`%i0`HELP),/attribute,get({{store}}/FIELD`%i0`ATTRIBUTE),/chapters,firstof(get({{store}}/FIELD`%i0`CHAPTERS),null)),%b,%r))
+          json_array(iter(u(%!/FUN`FORM`ALLFIELDS),json_fill(v(DATA`TEMPLATE`WEB`ROW`FIELD),/key,lcstr(%i0),/label,get({{store}}/FIELD`%i0),/section,lcstr(get({{store}}/FIELD`%i0`SECTION)),/type,u(%!/FUN`FIELD`TYPE,%i0),/required,t(get({{store}}/FIELD`%i0`REQUIRED)),/choices,get({{store}}/FIELD`%i0`CHOICES),/max,firstof(get({{store}}/FIELD`%i0`MAX),null),/help,get({{store}}/FIELD`%i0`HELP),/attribute,get({{store}}/FIELD`%i0`ATTRIBUTE),/chapters,firstof(get({{store}}/FIELD`%i0`CHAPTERS),null)),%b,%r),%r)
         flags: [funsyntax]
       WEB`DATA`FORM:
         value: |-
-          u(%!/WEB`JSON`OBJECT,u(%!/WEB`JSON`MEMBER,sections,u(%!/WEB`ROWS`SECTIONS),1)%r[u(%!/WEB`JSON`MEMBER,form_fields,u(%!/WEB`ROWS`FIELDS),1)])
+          json_merge(json_array(u(%!/WEB`JSON`MEMBER,sections,u(%!/WEB`ROWS`SECTIONS),1)%r[u(%!/WEB`JSON`MEMBER,form_fields,u(%!/WEB`ROWS`FIELDS),1)],%r))
         flags: [funsyntax]
       WEB`FIELDS`FORM:
         value: |-

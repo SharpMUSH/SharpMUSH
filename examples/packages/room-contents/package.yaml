@@ -1,14 +1,14 @@
 format: "1.16"
 package: room-contents
 title: "Room feed"
-version: 1.4.3
+version: 1.4.4
 authors: [SharpMUSH]
 description: "Pushes room.info / room.contents / room.exits OOB v2 updates, built per viewer, to a room's connected occupants — the data source for the portal's Play page."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [oob, websocket, portal, play, events]
 category: Web portal
-requires_server: ">=0.1"
+requires_server: ">=1.3.1"
 
 # Attach mode (decision 20.3): manages the ROOM`CONTENTS event handler and its
 # helpers on the existing event_handler object ({{$event_handler}}, #9 by
@@ -122,7 +122,7 @@ objects:
       # anything else — including a value that tries to carry more CSS — is
       # dropped. Brackets are escaped because a bare [...] is evaluated here.
       FUN`ROOMCONTENTS`COLOR: |-
-        if(regmatch(setr(name_color,get(%0/PROFILE`COLOR)),^#\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]$),json(string,%q<name_color>),null)
+        if(regmatch(setr(name_color,get(%0/PROFILE`COLOR)),^#\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]\[0-9a-fA-F\]$),%q<name_color>)
       # An IMAGE`FOCAL value (%0) is two numbers, each 0 to 1. Checked without a
       # regex: a bad value used to reach json(number), whose error made the row,
       # then the payload, invalid — and oob() then rejected the whole
@@ -140,15 +140,15 @@ objects:
       FUN`ROOMCONTENTS`PICTURE: |-
         if(cand(hasflag(%0/%1,visual),cor(not(strmatch(%1,*`*)),hasflag(%0/[before(%1,`)],visual))),get(%0/%1))
       DATA`TEMPLATE`ROOMCONTENTS`IMAGEREFERENCE: |-
-        {"url":"","alt":""}
+        {"url":"","alt":"","focal":null}
       # The image reference of an object (%0) for the URL %1, as
-      # {"url","alt","focal"} from IMAGE`ALT / IMAGE`FOCAL (help IMAGE), or the
-      # word null when %1 is blank — null in a json_mod() patch REMOVES the
-      # key, which is how a row without a picture carries no image key at all.
+      # {"url","alt","focal"} from IMAGE`ALT / IMAGE`FOCAL (help IMAGE), or
+      # nothing when %1 is blank, so a row without a picture carries no image
+      # key at all: the rows below fill it with /image?.
       # alt falls back to the object's name; focal is present only when set
       # and well-formed.
       FUN`ROOMCONTENTS`IMAGEREFERENCE: |-
-        if(%1,json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`IMAGEREFERENCE),/url,%1,/alt,strfirstof(u(me/FUN`ROOMCONTENTS`PICTURE,%0,IMAGE`ALT),name(%0))),patch,json(object,focal,if(u(me/FUN`ROOMCONTENTS`FOCALVALID,setr(focal_point,u(me/FUN`ROOMCONTENTS`PICTURE,%0,IMAGE`FOCAL))),json_array(iter(%q<focal_point>,json(number,%i0))),null))),null)
+        if(%1,json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`IMAGEREFERENCE),/url,%1,/alt,strfirstof(u(me/FUN`ROOMCONTENTS`PICTURE,%0,IMAGE`ALT),name(%0)),/focal?,if(u(me/FUN`ROOMCONTENTS`FOCALVALID,setr(focal_point,u(me/FUN`ROOMCONTENTS`PICTURE,%0,IMAGE`FOCAL))),json_array(iter(%q<focal_point>,json(number,%i0))))))
       # An object's (%0) thumbnail: IMAGE. Occupant rows and exit destination
       # previews use it.
       FUN`ROOMCONTENTS`IMAGE: |-
@@ -211,43 +211,43 @@ objects:
       FUN`ROOMCONTENTS`EXITSTATE: |-
         switch(1,strmatch(%2,#-1*),closed,not(elock(%0/Basic,%1)),locked,open)
       DATA`TEMPLATE`ROOMCONTENTS`DESTINATION: |-
-        {"name":"","desc":"","here":0}
+        {"name":"","area":"","image":null,"desc":"","here":0}
       # An exit destination (%0): {name, area?, image?, desc, here}. here
       # counts the connected, non-DARK players there. Viewer-independent, so
       # FUN`ROOMCONTENTS`PREPARE computes it once per exit per event.
       FUN`ROOMCONTENTS`DESTINATION: |-
-        json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`DESTINATION),/name,name(%0),/desc,u(me/FUN`ROOMCONTENTS`DESCRIPTION,%0),/here,words(filter(me/FUN`ROOMCONTENTS`ONLINE,lplayers(%0)))),patch,json(object,area,if(setr(area_name,u(me/FUN`ROOMCONTENTS`AREA,%0)),json(string,%q<area_name>),null),image,u(me/FUN`ROOMCONTENTS`IMAGE,%0)))
+        json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`DESTINATION),/name,name(%0),/desc,u(me/FUN`ROOMCONTENTS`DESCRIPTION,%0),/here,words(filter(me/FUN`ROOMCONTENTS`ONLINE,lplayers(%0))),/area?,if(setr(area_name,u(me/FUN`ROOMCONTENTS`AREA,%0)),%q<area_name>),/image?,u(me/FUN`ROOMCONTENTS`IMAGE,%0))
 
       DATA`TEMPLATE`ROOMCONTENTS`WHOBASE: |-
-        {"dbref":"","objid":"","type":"","name":"","cmd":""}
+        {"dbref":"","objid":"","type":"","name":"","cmd":"","image":null,"color":"","status":"","idle":0,"profile":true}
       # ── Base rows (viewer-independent; computed once per event) ──────────
-      # Every row is a base object every viewer gets, json_mod()-patched per
-      # viewer with the keys that differ: a null in the patch removes the key,
-      # so "no image" and "not you" are absent rather than null.
+      # Every row is a base object every viewer gets, merged per viewer with
+      # the keys that differ. A key with no value is left out, so "no image"
+      # and "not you" are absent rather than null.
       #
       # An occupant's base row (%0 = the occupant). v1 keys dbref, name and cmd
       # are unchanged; v2 adds objid, type, and for players image, color
       # (PROFILE`COLOR, validated), status/idle (help idle()) and profile.
       FUN`ROOMCONTENTS`WHOBASE: |-
-        json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`WHOBASE),/dbref,num(%0),/objid,objid(%0),/type,lcstr(type(%0)),/name,name(%0),/cmd,look [num(%0)]),patch,json(object,image,u(me/FUN`ROOMCONTENTS`IMAGE,%0),color,if(hastype(%0,player),u(me/FUN`ROOMCONTENTS`COLOR,%0),null),status,if(hastype(%0,player),json(string,u(me/FUN`ROOMCONTENTS`STATUS,idle(%0))),null),idle,if(hastype(%0,player),json(number,idle(%0)),null),profile,if(hastype(%0,player),true,null)))
+        json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`WHOBASE),/dbref,num(%0),/objid,objid(%0),/type,lcstr(type(%0)),/name,name(%0),/cmd,look [num(%0)],/image?,u(me/FUN`ROOMCONTENTS`IMAGE,%0),/color?,if(hastype(%0,player),u(me/FUN`ROOMCONTENTS`COLOR,%0)),/status?,if(hastype(%0,player),u(me/FUN`ROOMCONTENTS`STATUS,idle(%0))),/idle?,if(hastype(%0,player),idle(%0)),/profile?,if(hastype(%0,player),1))
       DATA`TEMPLATE`ROOMCONTENTS`EXITBASE: |-
-        {"dbref":"","objid":"","name":"","aliases":null,"cmd":""}
+        {"dbref":"","objid":"","name":"","aliases":null,"cmd":"","confirm":""}
       # An exit's base row (%0 = the exit). v1 keys name and cmd are unchanged;
       # v2 adds dbref, objid, aliases and, when set, confirm (a CONFIRM
       # attribute on the exit, plain text). state, hint and dest are per
-      # viewer and patched on by FUN`ROOMCONTENTS`EXITROW.
+      # viewer and added by FUN`ROOMCONTENTS`EXITROW.
       FUN`ROOMCONTENTS`EXITBASE: |-
-        json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`EXITBASE),/dbref,num(%0),/objid,objid(%0),/name,name(%0),/aliases,json_array(iter(fullalias(%0),json(string,%i0))),/cmd,goto [num(%0)]),patch,json(object,confirm,if(setr(exit_confirm,get(%0/CONFIRM)),json(string,%q<exit_confirm>),null)))
+        json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`EXITBASE),/dbref,num(%0),/objid,objid(%0),/name,name(%0),/aliases,json_array(iter(fullalias(%0),json(string,%i0))),/cmd,goto [num(%0)],/confirm?,if(setr(exit_confirm,get(%0/CONFIRM)),%q<exit_confirm>))
       # An exit's destination preview (%0 = the exit), or nothing when it leads
       # nowhere, HOME, or a VARIABLE destination.
       FUN`ROOMCONTENTS`EXITDESTINATION: |-
         if(isdbref(setr(destination_room,loc(%0))),u(me/FUN`ROOMCONTENTS`DESTINATION,%q<destination_room>))
       DATA`TEMPLATE`ROOMCONTENTS`INFOBASE: |-
-        {"v":2,"dbref":"","objid":"","name":"","desc":{"format":"text","text":""}}
+        {"v":2,"dbref":"","objid":"","name":"","area":"","image":null,"desc":{"format":"text","text":""}}
       # The room's own info (%0 = the room) without the per-viewer scene block.
       # Its image is the banner (FUN`ROOMCONTENTS`BANNER), not the thumbnail.
       FUN`ROOMCONTENTS`INFOBASE: |-
-        json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`INFOBASE),/dbref,num(%0),/objid,objid(%0),/name,name(%0),/desc/text,u(me/FUN`ROOMCONTENTS`DESCRIPTION,%0)),patch,json(object,area,if(setr(area_name,u(me/FUN`ROOMCONTENTS`AREA,%0)),json(string,%q<area_name>),null),image,u(me/FUN`ROOMCONTENTS`BANNER,%0)))
+        json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`INFOBASE),/dbref,num(%0),/objid,objid(%0),/name,name(%0),/desc/text,u(me/FUN`ROOMCONTENTS`DESCRIPTION,%0),/area?,if(setr(area_name,u(me/FUN`ROOMCONTENTS`AREA,%0)),%q<area_name>),/image?,u(me/FUN`ROOMCONTENTS`BANNER,%0))
       # Once per event (%0 = the room, %1 = what moved, else the enactor): every base row into a q-register the
       # per-viewer helpers read — occupant_row_<n> for occupant #n, exit_row_<n> and
       # exit_preview_<n> for exit #n and its destination preview, room_info_<n> for
@@ -266,23 +266,25 @@ objects:
         null(setq(mover,strfirstof(%1,%#)),setq(mover,if(cand(strmatch(num(loc(%q<mover>)),num(%0)),u(me/FUN`ROOMCONTENTS`VIEWER,%q<mover>)),num(%q<mover>))),iter(filter(me/FUN`ROOMCONTENTS`WHOVISIBLE,lcon(%0),,,%!),setq(occupant_row_[rest(num(%i0),#)],u(me/FUN`ROOMCONTENTS`WHOBASE,%i0))),iter(u(me/FUN`ROOMCONTENTS`EXITS,%0,%!),setq(exit_row_[rest(num(%i0),#)],u(me/FUN`ROOMCONTENTS`EXITBASE,%i0),exit_preview_[rest(num(%i0),#)],u(me/FUN`ROOMCONTENTS`EXITDESTINATION,%i0))),setq(room_info_[rest(num(%0),#)],u(me/FUN`ROOMCONTENTS`INFOBASE,%0)))
 
       DATA`TEMPLATE`ROOMCONTENTS`WHOROW: |-
-        {"label":"Page","cmd":""}
+        {"actions":[{"label":"Page","cmd":""}]}
       # ── Rows (per viewer) ────────────────────────────────────────────────
       # Each reads its base row from the register FUN`ROOMCONTENTS`PREPARE filled, or builds
       # it on the spot when called outside an event (a game's own query, a
-      # test), and patches on what differs by viewer.
+      # test), and adds what differs by viewer.
       #
       # One occupant row (%0 = the occupant, %1 = the viewer): "you": true on
       # the viewer's own row, and a Page action on everyone else's player rows.
       FUN`ROOMCONTENTS`WHOROW: |-
-        json_mod(strfirstof(r(occupant_row_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`WHOBASE,%0)),patch,json(object,you,if(strmatch(num(%0),num(%1)),true,null),actions,if(cand(hastype(%0,player),not(strmatch(num(%0),num(%1)))),json(array,json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`WHOROW),/cmd,page [num(%0)]=)),null)))
+        json_merge(strfirstof(r(occupant_row_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`WHOBASE,%0)),if(strmatch(num(%0),num(%1)),lit({"you":true}),if(hastype(%0,player),json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`WHOROW),/actions/0/cmd,page [num(%0)]=))))
+      DATA`TEMPLATE`ROOMCONTENTS`EXITROW: |-
+        {"state":"","hint":"","dest":null}
       # One exit row (%0 = the exit, %1 = the viewer): state for this viewer,
       # hint only when locked, and the destination preview only when NOT locked
       # — a locked door does not describe what is behind it. cmd stays on a
       # locked exit: locks are dynamic, and trying one is how a player reads
       # its @fail.
       FUN`ROOMCONTENTS`EXITROW: |-
-        json_mod(strfirstof(r(exit_row_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`EXITBASE,%0)),patch,json(object,state,json(string,setr(exit_state,u(me/FUN`ROOMCONTENTS`EXITSTATE,%0,%1,loc(%0)))),hint,if(cand(strmatch(%q<exit_state>,locked),setr(exit_hint,u(me/FUN`ROOMCONTENTS`EXITHINT,%0))),json(string,%q<exit_hint>),null),dest,if(cand(not(strmatch(%q<exit_state>,locked)),setr(destination_preview,strfirstof(r(exit_preview_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`EXITDESTINATION,%0)))),%q<destination_preview>,null)))
+        json_merge(strfirstof(r(exit_row_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`EXITBASE,%0)),json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`EXITROW),/state,setr(exit_state,u(me/FUN`ROOMCONTENTS`EXITSTATE,%0,%1,loc(%0))),/hint?,if(cand(strmatch(%q<exit_state>,locked),setr(exit_hint,u(me/FUN`ROOMCONTENTS`EXITHINT,%0))),%q<exit_hint>),/dest?,if(cand(not(strmatch(%q<exit_state>,locked)),setr(destination_preview,strfirstof(r(exit_preview_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`EXITDESTINATION,%0)))),%q<destination_preview>)))
 
       # ── Payloads (%0 = the room, %1 = the viewer) ────────────────────────
       # iter()/json_array() use %r as their separator: a row embeds names,
