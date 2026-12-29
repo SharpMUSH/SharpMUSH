@@ -68,7 +68,6 @@ Two version numbers matter:
   `help json_get()`.
 - `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
 - In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
-
 - `+app/approve <name>` approves a character whether or not they have an application, and `+app/unapprove <name>` takes the
   approval back. `+approve` and `+unapprove` are aliases of them. Both take a message, record who decided and when, and tell
   the character and the other reviewers. The character applications page in the portal has the same: **Approve a character**
@@ -77,6 +76,9 @@ Two version numbers matter:
   in `+apps/decided` too.
 - A game can limit how many approved characters one account has: `+config chargen/account-cap=<number>`. At the limit, the
   account's other characters cannot be submitted or approved. It is off by default.
+- When the game refuses to give or take the approved role, `+app/approve`, `+app/unapprove` and the portal say why: a missing
+  permission, a character or role ranked too high, a guarded role, or an account that holds the role. The reviewers are told when
+  a character on the waitlist is refused it.
 
 ### Changed
 

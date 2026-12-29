@@ -1010,11 +1010,28 @@ objects:
         value: |-
           @include/args %!/INC`NEED`ROOM=need,12; @include %!/INC`DO`RECORDWAIT; &APP`%q<app_key>`STATE {{store}}=changes; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`BY {{store}}=%<actor>; @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,%<message>,private,0,kind,return; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,name(%<actor>) asked for changes to your application: %<message> +app shows it.; @include/args %!/INC`ON`RUN=step,RETURN,character,%q<app_objid>,actor,%<actor>,message,%<message>
         flags: [cmdsyntax]
-      # Gives %q<app_objid> the approved role unless %q<approve_full>, and stops the command when the game refuses: a role
-      # ranked above this object, or a character who is.
+      # What someone who may not review applications is told.
+      DATA`TEXT`REVIEWERS: |-
+        Only application reviewers can do that. You need the softcode.chargen.review permission.
+      # %0 what @role answered this object when it did not change the role %2 of the character %1 (an objid): the reason, as
+      # a sentence for staff. @role's own "you" is this object, so the refusals that are likely are said again in full,
+      # and any other is quoted.
+      FUN`ROLE`WHY:
+        value: |-
+          cond(not(permission(%!,roles.admin)),The [name(%!)] object needs the roles.admin permission to change roles. @permission/allow [num(%!)]=roles.admin gives it.,strmatch(%0,*highest role is not below yours*),[name(%1)]'s highest role is not below the [name(%!)] object's. Someone who ranks above [name(%1)] has to do it.,strmatch(%0,*is not below your highest role*),The %2 role is not below the [name(%!)] object's highest role. Choose a lower one with +config chargen/approved-role.,strmatch(%0,*guards its holders*),The %2 role is guarded%, and the [name(%!)] object does not pass its guard. Choose another with +config chargen/approved-role.,strmatch(%0,*no longer holds*),Their account holds it%, which gives it to every character on the account. @role/unassign/account \*[name(%1)]=%2 takes it from the account.,strlen(%0),@role answered: %0,@role gave no reason.)
+        flags: [funsyntax]
+      # Gives %q<app_objid> the approved role when they do not have it. Sets role_problem to why the game refused, or to
+      # nothing when they have the role.
+      INC`TRY`GIVEROLE:
+        value: |-
+          think setqm(role_problem,,
+          role_answer,,
+          admit_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<admit_role>),not(hasrole(%q<app_objid>,%q<admit_role>)))={@role/assign %q<app_objid>=%q<admit_role> ;| think setq(role_answer,%|); @if not(hasrole(%q<app_objid>,%q<admit_role>))={think setq(role_problem,The game refused to give [name(%q<app_objid>)] the %q<admit_role> role%, so they are not approved. [u(%!/FUN`ROLE`WHY,%q<role_answer>,%q<app_objid>,%q<admit_role>)])}}
+        flags: [cmdsyntax]
+      # The same unless %q<approve_full>, and stops the command with the reason when the game refuses.
       INC`DO`GIVEROLE:
         value: |-
-          think setq(admit_role,u(%!/FUN`APPROVED`ROLE)); @if cand(not(%q<approve_full>),strlen(%q<admit_role>),not(hasrole(%q<app_objid>,%q<admit_role>)))={@role/assign %q<app_objid>=%q<admit_role>}; @assert cor(%q<approve_full>,not(strlen(%q<admit_role>)),hasrole(%q<app_objid>,%q<admit_role>))={think setq(role_problem,The game refused to give [name(%q<app_objid>)] the %q<admit_role> role%, so they are not approved. @role/assign \*[name(%q<app_objid>)]=%q<admit_role> gives it by hand.); @pemit %#=notice(APP,%q<role_problem>,error); think setq(web_response,u(%!/WEB`RESULT`ERROR,%q<role_problem>))}
+          think setq(role_problem,); @if not(%q<approve_full>)={@include %!/INC`TRY`GIVEROLE}; @assert not(strlen(%q<role_problem>))={@include/args %!/INC`REFUSE=text,%q<role_problem>,style,error}
         flags: [cmdsyntax]
       # Approves the character, %<actor> who, %<message> what they said, if anything: their submitted application, or
       # the character alone, whose application is started to record it. With the cap reached they go on the waitlist
@@ -1033,10 +1050,10 @@ objects:
         value: |-
           &APP`%q<app_key>`STATE {{store}}=waitlist; &APP`%q<app_key>`WAITLISTED {{store}}=secs(); &APP`%q<app_key>`DECIDED {{store}}=secs(); @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approved. Every place is taken%, so it waits for one.),private,0,kind,waitlist; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,capstr(u(%!/FUN`APPROVED`TEXT,%q<app_key>)) and waiting for a place%, because every place is taken. You get one when it opens.[if(strlen(%<message>),%b[name(%<actor>)] said: %<message>)]; @include/args %!/INC`ON`RUN=step,WAITLIST,character,%q<app_objid>,actor,%<actor>,message,%<message>
         flags: [cmdsyntax]
-      # Approves the character for good: the state, the role, the comment (%<record> 1 to write it) and the hook.
+      # Approves the character, who has the role, for good: the state, the comment (%<record> 1 to write it) and the hook.
       INC`DO`ADMIT:
         value: |-
-          &APP`%q<app_key>`STATE {{store}}=approved; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`WAITLISTED {{store}}; think setq(admit_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<admit_role>),not(hasrole(%q<app_objid>,%q<admit_role>)))={@role/assign %q<app_objid>=%q<admit_role>}; @if %<record>={@include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approved.),private,0,kind,approve}; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,if(%<record>,capstr(u(%!/FUN`APPROVED`TEXT,%q<app_key>)).[if(strlen(%<message>),%b[name(%<actor>)] said: %<message>)],A place opened: [u(%!/FUN`APPROVED`TEXT,%q<app_key>)].); @include/args %!/INC`ON`RUN=step,APPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>,record,%<record>
+          &APP`%q<app_key>`STATE {{store}}=approved; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`WAITLISTED {{store}}; @if %<record>={@include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approved.),private,0,kind,approve}; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,if(%<record>,capstr(u(%!/FUN`APPROVED`TEXT,%q<app_key>)).[if(strlen(%<message>),%b[name(%<actor>)] said: %<message>)],A place opened: [u(%!/FUN`APPROVED`TEXT,%q<app_key>)].); @include/args %!/INC`ON`RUN=step,APPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>,record,%<record>
         flags: [cmdsyntax]
       # Records the character as approved, for one given the approved role outside this package: by @role/assign, an
       # import, or before chargen was installed. Nobody knows who decided it or when, so neither is written.
@@ -1058,11 +1075,12 @@ objects:
           think setqm(record_role,u(%!/FUN`APPROVED`ROLE),
           app_key,u(%!/FUN`APP`KEY,%q<app_objid>)); @if cand(strlen(%q<app_objid>),strlen(%q<record_role>),hasrole(%q<app_objid>,%q<record_role>),u(%!/FUN`IS`UNRECORDED,%q<app_objid>),u(%!/FUN`ROOM,4))={@include %!/INC`DO`RECORD}; think setq(app_state,u(%!/FUN`APP`STATE,%q<app_key>))
         flags: [cmdsyntax]
-      # Admits waitlisted applications, first approved first, while there are places.
+      # Admits waitlisted applications, first approved first, while there are places. One the game refuses the role stays
+      # on the waitlist, and the reviewers are told why.
       INC`DO`ADMITNEXT:
         value: |-
           think setq(admit_list,u(%!/FUN`LIST`WAITLIST)); think setq(admit_cap,default(%!/DATA`CONFIG`CAP,0)); think setq(admit_free,if(gt(%q<admit_cap>,0),max(0,sub(%q<admit_cap>,u(%!/FUN`PLACES`TAKEN))),words(%q<admit_list>))); @dolist/inline extract(%q<admit_list>,1,%q<admit_free>)={think setqm(app_key,##,
-          app_objid,get({{store}}/APP`##)); @include/args %!/INC`DO`ADMIT=actor,get({{store}}/APP`##`BY),message,,record,0}
+          app_objid,get({{store}}/APP`##)); @include %!/INC`TRY`GIVEROLE; @if strlen(%q<role_problem>)={@include/args %!/INC`DO`TELLSTAFF=except,,text,A place is open for [name(%q<app_objid>)]. %q<role_problem>},{@include/args %!/INC`DO`ADMIT=actor,get({{store}}/APP`##`BY),message,,record,0}}
         flags: [cmdsyntax]
       # Retires the approved application, %<actor> who: the role goes, and the place frees.
       INC`DO`RETIRE:
@@ -1075,15 +1093,21 @@ objects:
       # character given the role by hand stays with staff. The other reviewers are told.
       INC`DO`UNAPPROVE:
         value: |-
-          @include/args %!/INC`NEED`ROOM=need,16; think setq(take_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<take_role>),hasrole(%q<app_objid>,%q<take_role>))={@role/unassign %q<app_objid>=%q<take_role>}; @assert cor(not(strlen(%q<take_role>)),not(hasrole(%q<app_objid>,%q<take_role>)))={think setq(role_problem,The game refused to take the %q<take_role> role from [name(%q<app_objid>)]%, so they are still approved. Their account may hold it: @role/player \*[name(%q<app_objid>)] shows where it comes from.); @pemit %#=notice(APP,%q<role_problem>,error); think setq(web_response,u(%!/WEB`RESULT`ERROR,%q<role_problem>))}; @include %!/INC`DO`TOUCH; @if not(strmatch(%q<app_state>,submitted))={&APP`%q<app_key>`STATE {{store}}=unapproved}; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`BY {{store}}=%<actor>; &APP`%q<app_key>`WAITLISTED {{store}}; @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approval taken back.),private,0,kind,unapprove; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your approval,text,name(%<actor>) took your approval back.[if(strlen(%<message>),%bThey said: %<message>)] +app shows your application.; @include/args %!/INC`DO`TELLSTAFF=except,%<actor>,text,name(%<actor>) took [name(%q<app_objid>)]'s approval back.[if(strlen(%<message>),%bThey said: %<message>)]; @include/args %!/INC`ON`RUN=step,UNAPPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>; @include/localize %!/INC`DO`ADMITNEXT
+          @include/args %!/INC`NEED`ROOM=need,16; think setq(take_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<take_role>),hasrole(%q<app_objid>,%q<take_role>))={@role/unassign %q<app_objid>=%q<take_role> ;| think setq(role_answer,%|)}; @assert cor(not(strlen(%q<take_role>)),not(hasrole(%q<app_objid>,%q<take_role>)))={think setq(role_problem,The game refused to take the %q<take_role> role from [name(%q<app_objid>)]%, so they are still approved. [u(%!/FUN`ROLE`WHY,%q<role_answer>,%q<app_objid>,%q<take_role>)]); @include/args %!/INC`REFUSE=text,%q<role_problem>,style,error}; @include %!/INC`DO`TOUCH; @if not(strmatch(%q<app_state>,submitted))={&APP`%q<app_key>`STATE {{store}}=unapproved}; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`BY {{store}}=%<actor>; &APP`%q<app_key>`WAITLISTED {{store}}; @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approval taken back.),private,0,kind,unapprove; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your approval,text,name(%<actor>) took your approval back.[if(strlen(%<message>),%bThey said: %<message>)] +app shows your application.; @include/args %!/INC`DO`TELLSTAFF=except,%<actor>,text,name(%<actor>) took [name(%q<app_objid>)]'s approval back.[if(strlen(%<message>),%bThey said: %<message>)]; @include/args %!/INC`ON`RUN=step,UNAPPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>; @include/localize %!/INC`DO`ADMITNEXT
         flags: [cmdsyntax]
 
       # ---- guards ---------------------------------------------------------------
+      # Says why something was refused, %<text>, where it was asked: in the portal's answer, or to the player who typed the
+      # command, as a notice of style %<style>. A notice sent while the portal waits would end up inside its answer.
+      INC`REFUSE:
+        value: |-
+          @if strlen(%q<web_op>)={think setq(web_response,u(%!/WEB`RESULT`ERROR,%<text>))},{@pemit %#=notice(APP,%<text>,%<style>)}
+        flags: [cmdsyntax]
       # %<need> how many attributes the write ahead may add to the store. Stops it, telling the player and the
       # portal, when they would take the store past max_attrs_per_obj.
       INC`NEED`ROOM:
         value: |-
-          @assert u(%!/FUN`ROOM,%<need>)={@pemit %#=notice(APP,u(%!/FUN`ROOM`TEXT),warn); think setq(web_response,u(%!/WEB`RESULT`ERROR,u(%!/FUN`ROOM`TEXT)))}
+          @assert u(%!/FUN`ROOM,%<need>)={@include/args %!/INC`REFUSE=text,u(%!/FUN`ROOM`TEXT),style,warn}
         flags: [cmdsyntax]
       FUN`ROOM`TEXT:
         value: |-
@@ -1102,7 +1126,7 @@ objects:
       # Stops a command whose player may not review applications.
       INC`NEED`REVIEWER:
         value: |-
-          @assert %q<viewer_staff>=@pemit %#=notice(APP,Only application reviewers can do that.,error)
+          @assert %q<viewer_staff>=@pemit %#=notice(APP,v(DATA`TEXT`REVIEWERS),error)
         flags: [cmdsyntax]
       # Stops a command whose player may not change the form.
       INC`NEED`ADMIN:
@@ -1648,7 +1672,7 @@ objects:
       # /apps/chargen/approve, for reviewer %0: approves a character by name, with or without an application.
       WEB`SCHEMA`APPROVE:
         value: |-
-          if(u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`SCHEMA`DOCUMENT,form,Approve a character,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,Approve a character here when they do not need an application. If they submitted one%, it is approved too. [u(%!/FUN`PLACES`TEXT)])%r[u(%!/WEB`FORM`INPUT,character,Character,text,The character's name.,1,100)]%r[u(%!/WEB`FORM`INPUT`MESSAGE,You can leave it empty.)]%r[u(%!/WEB`FORM`BUTTON,Approve,admit,,success)]),json(object,act,u(%!/WEB`FORM`ACTION))),u(%!/WEB`SCHEMA`SAY,Approve a character,Only application reviewers can approve characters.))
+          if(u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`SCHEMA`DOCUMENT,form,Approve a character,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,Approve a character here when they do not need an application. If they submitted one%, it is approved too. [u(%!/FUN`PLACES`TEXT)])%r[u(%!/WEB`FORM`INPUT,character,Character,text,The character's name.,1,100)]%r[u(%!/WEB`FORM`INPUT`MESSAGE,You can leave it empty.)]%r[u(%!/WEB`FORM`BUTTON,Approve,admit,,success)]),json(object,act,u(%!/WEB`FORM`ACTION))),u(%!/WEB`SCHEMA`SAY,Approve a character,Only application reviewers can approve characters. You need the softcode.chargen.review permission.))
         flags: [funsyntax]
 
       DATA`TEMPLATE`WEB`SCHEMA`LIST: |-
@@ -1804,14 +1828,14 @@ objects:
       # The application the action is about: the posted key's, for a reviewer, else the viewer's own.
       WEB`NEED`APP:
         value: |-
-          @if cand(strlen(%q<web_target>),comp(%q<web_target>,%q<viewer_key>))={@assert %q<viewer_staff>=think setq(web_response,u(%!/WEB`RESULT`ERROR,Only application reviewers can do that.)); @assert cand(strlen(u(%!/WEB`APP`KEY,%q<web_target>)),hasattr({{store}},APP`%q<web_target>),u(%!/FUN`APP`SEEN,%q<web_target>))=think setq(web_response,u(%!/WEB`RESULT`ERROR,There is no such application.)); think setqm(app_key,%q<web_target>,
+          @if cand(strlen(%q<web_target>),comp(%q<web_target>,%q<viewer_key>))={@assert %q<viewer_staff>=think setq(web_response,u(%!/WEB`RESULT`ERROR,v(DATA`TEXT`REVIEWERS))); @assert cand(strlen(u(%!/WEB`APP`KEY,%q<web_target>)),hasattr({{store}},APP`%q<web_target>),u(%!/FUN`APP`SEEN,%q<web_target>))=think setq(web_response,u(%!/WEB`RESULT`ERROR,There is no such application.)); think setqm(app_key,%q<web_target>,
           app_objid,get({{store}}/APP`%q<web_target>))},{think setqm(app_key,%q<viewer_key>,
           app_objid,%q<viewer_objid>)}; think setq(app_state,u(%!/FUN`APP`STATE,%q<app_key>))
         flags: [cmdsyntax]
       # A decision: a reviewer's, on someone else's application.
       WEB`NEED`DECIDER:
         value: |-
-          @include %!/WEB`NEED`APP; @assert %q<viewer_staff>=think setq(web_response,u(%!/WEB`RESULT`ERROR,Only application reviewers can do that.)); @assert comp(%q<app_key>,%q<viewer_key>)=think setq(web_response,u(%!/WEB`RESULT`ERROR,Someone else decides your own application.))
+          @include %!/WEB`NEED`APP; @assert %q<viewer_staff>=think setq(web_response,u(%!/WEB`RESULT`ERROR,v(DATA`TEXT`REVIEWERS))); @assert comp(%q<app_key>,%q<viewer_key>)=think setq(web_response,u(%!/WEB`RESULT`ERROR,Someone else decides your own application.))
         flags: [cmdsyntax]
       # Checks every posted slot (field_<slot>) and saves the ones that changed. A problem is shown on its input.
       WEB`SAVE`FIELDS:
@@ -1874,7 +1898,7 @@ objects:
       # Approves a character: the one whose application %q<web_target> is, or the one named in the character input.
       WEB`ACT`ADMIT:
         value: |-
-          @assert %q<viewer_staff>=think setq(web_response,u(%!/WEB`RESULT`ERROR,Only application reviewers can do that.)); think setqm(web_character,if(strlen(%q<web_target>),u(%!/FUN`APP`NAME,u(%!/WEB`APP`KEY,%q<web_target>)),trim(u(%!/WEB`BODY`GET,character))),
+          @assert %q<viewer_staff>=think setq(web_response,u(%!/WEB`RESULT`ERROR,v(DATA`TEXT`REVIEWERS))); think setqm(web_character,if(strlen(%q<web_target>),u(%!/FUN`APP`NAME,u(%!/WEB`APP`KEY,%q<web_target>)),trim(u(%!/WEB`BODY`GET,character))),
           app_objid,if(strlen(%q<web_target>),get({{store}}/APP`[u(%!/WEB`APP`KEY,%q<web_target>)]),if(strlen(%q<web_character>),u(%!/FUN`FIND`PLAYER,%q<web_character>))),
           app_key,u(%!/FUN`APP`KEY,%q<app_objid>),
           app_state,u(%!/FUN`APP`STATE,%q<app_key>)); @assert not(strlen(setr(decision_problem,u(%!/FUN`APPROVE`PROBLEM,%q<app_objid>,%q<viewer_objid>,%q<web_character>))))=think setq(web_response,if(strlen(%q<web_target>),u(%!/WEB`RESULT`ERROR,%q<decision_problem>),u(%!/WEB`RESULT`ERRORS,json(object,character,json(string,%q<decision_problem>))))); @include %!/WEB`NEED`MESSAGE; @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,%q<web_message>; think setq(web_response,u(%!/WEB`RESULT`DONE,u(%!/FUN`APPROVE`DONE,%q<app_key>)))
@@ -2314,6 +2338,22 @@ objects:
 
         Both need the `softcode.chargen.review` permission. Wizards, royalty and the `application-reviewer` role
         have it. You cannot approve your own character.
+
+        ## When it is refused
+
+        Each refusal says why:
+
+        - The character's account has reached the limit in `chargen/account-cap`.
+        - The character's highest role is not below the Chargen object's, as with a Wizard. Someone who ranks above the
+          character gives or takes the role with `@role/assign` or `@role/unassign`.
+        - The Chargen object does not have the `roles.admin` permission.
+        - The approved role is guarded, or is not below the Chargen object's highest role. Choose another with
+          `+config chargen/approved-role`.
+        - The character's account holds the role, so `+app/unapprove` cannot take it from the character alone. The
+          message gives the command that takes it from the account.
+
+        A character on the waitlist who is refused the role when a place opens stays on the waitlist, and the reviewers
+        who are connected are told why.
 
         ## What happens
 

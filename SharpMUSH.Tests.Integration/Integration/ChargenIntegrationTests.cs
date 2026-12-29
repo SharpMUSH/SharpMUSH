@@ -427,6 +427,88 @@ public class ChargenIntegrationTests
 	}
 
 	[Test]
+	public async Task ARefusedApprovalSaysWhy()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var chargen = await Chargen();
+			var reviewer = await Player("CgWhyR", "application-reviewer");
+			var wizard = await Player("CgWhyW", "wizard");
+			var player = await Player("CgWhyP");
+
+			await Assert.That(await As(player, $"+app/approve {reviewer.Name}")).Contains("You need the softcode.chargen.review permission.");
+			var ranks = $"{wizard.Name}'s highest role is not below the Chargen object's. Someone who ranks above {wizard.Name} has to do it.";
+			await Assert.That(await As(reviewer, $"+app/approve {wizard.Name}"))
+				.Contains($"The game refused to give {wizard.Name} the approved role, so they are not approved.").And.Contains(ranks);
+			var portal = await Http("POST", "/chargen/act", $$"""{"op":"admit","character":"{{wizard.Name}}"}""", reviewer);
+			await Assert.That(portal.GetProperty("errors").GetProperty("_global").GetString()).Contains(ranks);
+
+			await God($"@permission/deny {chargen}=roles.admin");
+			await Assert.That(await As(reviewer, $"+app/approve {player.Name}"))
+				.Contains("The Chargen object needs the roles.admin permission to change roles.");
+			await Assert.That(await HasRole(player, "approved")).IsFalse();
+			await Assert.That(await Stored($"APP`{await Key(player)}")).IsEmpty().Because("nothing is recorded");
+			await God($"@permission/clear {chargen}=roles.admin");
+
+			await God("+config chargen/approved-role=wizard");
+			await Assert.That(await As(reviewer, $"+app/approve {player.Name}")).Contains("The wizard role is not below the Chargen object's highest role.");
+			await God("+config chargen/approved-role=approved");
+
+			// Taking back a role the character's account holds.
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var name = TestIsolationHelpers.GenerateUniqueName("CgWhy");
+			var account = (await accounts.CreateAccountAsync(name, $"{name}@example.com", "password-123")).Expect<SharpAccount>();
+			await accounts.LinkCharacterAsync(account.Id!, player.DbRef);
+			await God($"@role/assign/account *{player.Name}=approved");
+			var held = await As(reviewer, $"+app/unapprove {player.Name}");
+			await Assert.That(held).Contains("so they are still approved. Their account holds it")
+				.And.Contains($"@role/unassign/account *{player.Name}=approved takes it from the account.");
+			await God($"@role/unassign/account *{player.Name}=approved");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task AWaitlistedCharacterTheGameRefusesStaysOnTheWaitlist()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var role = $"cgwref{Guid.NewGuid():N}"[..14];
+			await God($"@role/create {role}=Staff");
+			await God($"+config chargen/approved-role={role}");
+			await God("+config chargen/cap=1");
+			var reviewer = await Player("CgWRefR", "application-reviewer");
+			var first = await Player("CgWRefA");
+			var second = await Player("CgWRefB");
+			await As(reviewer, $"+approve {first.Name}");
+			await As(reviewer, $"+approve {second.Name}");
+			await God($"@role/assign #{second.DbRef.Number}=wizard");
+
+			await SettleCommandsAsync();
+			var told = Notifications.CountFor(reviewer.DbRef);
+			await God("+config chargen/cap=2");
+			await SettleCommandsAsync();
+			await Assert.That(string.Join("\n", Notifications.For(reviewer.DbRef).Skip(told)))
+				.Contains($"A place is open for {second.Name}.").And.Contains($"{second.Name}'s highest role is not below the Chargen object's.");
+			await Assert.That(await HasRole(second, role)).IsFalse();
+			await Assert.That(await As(reviewer, "+apps/waitlist")).Contains(second.Name);
+
+			await God($"@role/unassign #{second.DbRef.Number}=wizard");
+			await God("+config chargen/cap=3");
+			await Assert.That(await HasRole(second, role)).IsTrue();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task ADirectApprovalKeepsToTheCap()
 	{
 		try
@@ -721,7 +803,8 @@ public class ChargenIntegrationTests
 			var self = await Http("POST", "/chargen/act", $$"""{"op":"approve","key":"{{await Key(reviewer)}}"}""", reviewer);
 			await Assert.That(self.GetProperty("errors").GetProperty("_global").GetString()).IsEqualTo("Someone else decides your own application.");
 			var refused = await Http("POST", "/chargen/act", $$"""{"op":"approve","key":"{{key}}"}""", applicant);
-			await Assert.That(refused.GetProperty("errors").GetProperty("_global").GetString()).IsEqualTo("Only application reviewers can do that.");
+			await Assert.That(refused.GetProperty("errors").GetProperty("_global").GetString())
+				.IsEqualTo("Only application reviewers can do that. You need the softcode.chargen.review permission.");
 
 			var approved = await Http("POST", "/chargen/act", $$"""{"op":"approve","key":"{{key}}","message":"Welcome."}""", reviewer);
 			await Assert.That(approved.GetProperty("message").GetString()).IsEqualTo($"Approved {applicant.Name}.");
