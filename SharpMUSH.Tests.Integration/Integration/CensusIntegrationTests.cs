@@ -192,6 +192,13 @@ public class CensusIntegrationTests
 			await Assert.That(await As(viewer, $"+census theme={marvel}")).Contains(cast[0].Name).And.Contains(cast[1].Name);
 			await Assert.That(await As(wizard, $"+census/all theme={both}")).Contains(cast[0].Name).And.Contains(cast[2].Name);
 
+			// Someone left out by two filters is one character, and a role filter names only the value it asks for.
+			await Assert.That(await As(viewer, $"+census theme={both}/theme!=")).Contains("2 more characters have a theme that isn't listed.");
+			await God($"@role/assign #{wizard.DbRef.Number}=approved");
+			await God($"@role/assign #{viewer.DbRef.Number}=approved");
+			await Assert.That(await As(wizard, "+census/unlist role=approved")).Contains("] Done: approved is unlisted now.");
+			await As(wizard, "+census/list role=approved");
+
 			// Staff decide who sees what is unlisted.
 			await Assert.That(await As(viewer, "+census/unlisted theme")).Contains("Only staff see the unlisted values of theme.");
 			await As(manager, "+config census/dimensions/theme/unlisted=everyone");

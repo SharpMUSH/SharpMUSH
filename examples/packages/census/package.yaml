@@ -343,7 +343,7 @@ objects:
         census_exact,)[null(iter(%q<census_own>,if(cand(strmatch(extract(%i0,2,1,%t),=),not(regmatch(extract(%i0,3,1,%t),%[*?%]))),setq(census_exact,%q<census_exact> [first(%i0,%t)])),|))][setq(census_guarded,iter(setunion(%q<query_groups>,iter(%q<census_own>,first(%i0,%t),|,%b)),if(cand(not(member(%q<census_exact>,%i0)),u(%!/FUN`VALUE`GUARDED,%i0)),%i0)))][setq(census_broad,trim(iter(%q<census_own>,if(member(%q<census_guarded>,first(%i0,%t)),%i0|),|,),|,r))]
       # %0 characters: those with an unlisted value where one of the reader's broad filters looks.
       FUN`VALUE`LEFTOUT: |-
-        squish(iter(%q<census_broad>,[u(%!/FUN`TERM`LOAD,%i0)][iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>,%#),if(strlen(%i0),if(u(%!/FUN`VALUE`HIDDEN,%q<term_dim>,%i0),extract(%0,inum(0),1))),%r,%b)],|,%b))
+        setunion(iter(%q<census_broad>,[u(%!/FUN`TERM`LOAD,%i0)][iter(u(u(%!/FUN`KIND`ITEM,%q<term_kind>),%0,%q<term_path>,%#),if(strlen(%i0),if(u(%!/FUN`VALUE`HIDDEN,%q<term_dim>,%i0),extract(%0,inum(0),1))),%r,%b)],|,%b),)
       # %0 a value as counted, |-split when two dimensions are: 1 when a guarded one is unlisted.
       FUN`VALUE`OUT: |-
         t(strlen(squish(iter(%q<query_groups>,if(cand(member(%q<census_guarded>,%i0),comp(extract(%0,inum(0),1,|),~),u(%!/FUN`VALUE`HIDDEN,%i0,extract(%0,inum(0),1,|))),1)))))
@@ -617,7 +617,7 @@ objects:
         [u(%!/FUN`DISPLAY`TALLY,%0)][setqm(display_dim,%q<query_groups>,
         change_listed,strmatch(%q<cmd_verb>,list),
         change_name,u(%!/FUN`VALUE`TIDY,extract(%q<query_filters>,7,1,%t)),
-        change_values,iter(u(%!/FUN`DISPLAY`GROUPROWS),last(%i0,%t),%r,%r))][setq(change_broad,regmatch(%q<change_name>,%[*?%]))][if(cand(not(%q<change_broad>),not(strlen(%q<change_values>)),cor(%q<change_listed>,strlen(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%q<change_name>))))),setq(change_values,%q<change_name>))][setq(change_due,squish(iter(%q<change_values>,if(if(%q<change_listed>,u(%!/FUN`VALUE`HIDDEN,%q<display_dim>,%i0),not(strmatch(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%i0)`LISTED),0))),%i0),%r,%r),%r))][null(iter(%q<change_due>,u(%!/FUN`VALUE`KEEP,%q<display_dim>,%i0,%q<change_listed>),%r))][u(%!/FUN`DISPLAY`CHANGED)]
+        change_values,squish(iter(u(%!/FUN`DISPLAY`GROUPROWS),if(strmatch(last(%i0,%t),%q<change_name>),last(%i0,%t)),%r,%r),%r))][setq(change_broad,regmatch(%q<change_name>,%[*?%]))][if(cand(not(%q<change_broad>),not(strlen(%q<change_values>)),cor(%q<change_listed>,strlen(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%q<change_name>))))),setq(change_values,%q<change_name>))][setq(change_due,squish(iter(%q<change_values>,if(if(%q<change_listed>,u(%!/FUN`VALUE`HIDDEN,%q<display_dim>,%i0),not(strmatch(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%i0)`LISTED),0))),%i0),%r,%r),%r))][null(iter(%q<change_due>,u(%!/FUN`VALUE`KEEP,%q<display_dim>,%i0,%q<change_listed>),%r))][u(%!/FUN`DISPLAY`CHANGED)]
       FUN`DISPLAY`CHANGED: |-
         cond(not(strlen(%q<change_values>)),notice(CENSUS,Nobody has the %q<display_dim> '%q<change_name>'.,warn),not(strlen(%q<change_due>)),notice(CENSUS,if(%q<change_broad>,Those values are,%q<change_values> is) %q<cmd_verb>ed already.,warn),notice(CENSUS,[itemize(edit(%q<change_due>,%r,|),|)] [if(eq(words(%q<change_due>,%r),1),is,are)] %q<cmd_verb>ed now.[if(%q<change_listed>,,%b+census leaves [if(eq(words(%q<change_due>,%r),1),it,them)] out%, and an exact name still finds [if(eq(words(%q<change_due>,%r),1),it,them)].)],ok))
 
