@@ -161,6 +161,66 @@ public class FingerIntegrationTests
 	}
 
 	[Test]
+	public async Task APlayerIsToldWhoReadsTheirProfileWhenStaffAndTheyWantIt()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("NtAnn");
+			var bo = await Player("NtBo");
+			await As(ann, "+finger/set age=32");
+
+			async Task<string> AnnHears(TestIsolationHelpers.TestPlayer reader, string command)
+			{
+				var before = Notifications.CountFor(ann.DbRef);
+				await As(reader, command);
+				return string.Join("\n", Notifications.For(ann.DbRef).Skip(before));
+			}
+
+			// Off for the game: nobody is told, whatever they chose.
+			await Assert.That(await As(ann, "+finger/notify on")).Contains("This game does not tell players who reads their profile.");
+			await God($"&PREF`FINGER`NOTICES`READ #{ann.DbRef.Number}=1");
+			await Assert.That(await AnnHears(bo, $"+finger {ann.Name}")).IsEmpty();
+
+			// On for the game: each player starts with it off, and turns it on for themselves.
+			await God($"&DATA`CONFIG`NOTIFY {Finger}=1");
+			await God($"&PREF`FINGER`NOTICES`READ #{ann.DbRef.Number}");
+			await Assert.That(await AnnHears(bo, $"+finger {ann.Name}")).IsEmpty();
+			await Assert.That(await As(ann, "+finger/notify")).Contains("You are not told who reads your profile.");
+			await Assert.That(await As(ann, "+finger/notify maybe")).Contains("Use +finger/notify on or +finger/notify off.");
+			await Assert.That(await As(ann, "+finger/notify on")).Contains("You will be told when someone you can see online reads your profile.");
+			await Assert.That(await As(ann, "+finger/notify")).Contains("You are told who reads your profile.");
+			await Assert.That(await God($"think get(#{ann.DbRef.Number}/PREF`FINGER`NOTICES`READ)")).IsEqualTo("1");
+
+			await Assert.That(await AnnHears(bo, $"+finger {ann.Name}")).IsEqualTo($"[FINGER] {bo.Name} is reading your +finger.");
+			await Assert.That(await As(bo, $"+finger/silent {ann.Name}")).Contains("32");
+			await Assert.That(await AnnHears(bo, $"+finger/silent {ann.Name}")).IsEmpty();
+			await Assert.That(await AnnHears(bo, $"+finger/quiet {ann.Name}")).IsEmpty();
+			await Assert.That(await AnnHears(bo, $"+finger/si {ann.Name}")).IsEmpty();
+			await Assert.That(await As(ann, "+finger/n")).Contains("You are told who reads your profile.");
+			await Assert.That(await As(ann, "+finger/s age=33")).Contains("+finger has no /s switch.").Because("/set and /silent both start with s");
+			await Assert.That(await As(ann, "+finger")).DoesNotContain("is reading your");
+			await As(ann, "+oocfinger/set timezone=US Eastern");
+			await Assert.That(await AnnHears(bo, $"+oocfinger {ann.Name}")).IsEqualTo($"[FINGER] {bo.Name} is reading your +oocfinger.");
+
+			// Someone the player cannot see online is not named.
+			await God($"@set #{bo.DbRef.Number}=DARK");
+			await God($"@role/assign #{bo.DbRef.Number}=wizard");
+			await Assert.That(await AnnHears(bo, $"+finger {ann.Name}")).IsEmpty();
+			await God($"@role/unassign #{bo.DbRef.Number}=wizard");
+			await God($"@set #{bo.DbRef.Number}=!DARK");
+
+			// And off again.
+			await Assert.That(await As(ann, "+finger/notify off")).Contains("You will not be told who reads your profile.");
+			await Assert.That(await AnnHears(bo, $"+finger {ann.Name}")).IsEmpty();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task AHiddenFieldIsSeenOnlyByItsPlayerAndStaff()
 	{
 		try

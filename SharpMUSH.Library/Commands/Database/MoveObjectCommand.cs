@@ -17,7 +17,7 @@ public record MoveObjectCommand(
 	DBRef? Enactor = null,
 	bool IsSilent = false,
 	string Cause = "move")
-	: ICommand<DBRef>, ICacheInvalidating
+	: ICommand<DBRef>, IPartialObjectWrite
 {
 	public string[] CacheKeys =>
 	[
@@ -26,6 +26,9 @@ public record MoveObjectCommand(
 		Definitions.CacheKeys.Object(Target.Object().DBRef),
 		Definitions.CacheKeys.Object(Destination.Object().DBRef)
 	];
+
+	/// <summary>The destination is named only because the target now refers to it.</summary>
+	public bool ChangesObject(int number) => number == Target.Object().DBRef.Number;
 
 	/// <summary>
 	/// Always invalidates the moved object's location (both the number-keyed and graph-id-keyed location

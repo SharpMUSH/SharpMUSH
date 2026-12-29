@@ -62,6 +62,24 @@ the group's heads and group staff.
 description. The web portal shows it, and so do terminals and MXP clients that draw pictures. Everyone else sees the screen
 without it. `+config groups/logo-side=left` moves every group's logo to the left.
 
+## Description
+
+`+group/set navy/description=Ships and sails.` writes the group's description. It is kept on a wiki page named after the
+group, and `+group navy` shows that page. The page is made the first time a description is written, and only those with the
+`manage` permission in the group can edit it, with the same command or on the wiki. While a group is hidden, its page is
+private to its members.
+
+Writing on the wiki needs the wiki's own permissions, `wiki.create` for a new page and `wiki.edit` after that. For someone
+who can't make pages, the description is kept on the group instead.
+
+`+group/set navy/wiki=Fleets` links a page that is there already, and `Fleets#The Navy` one section of it. The page has to
+exist, and whoever links it has to be able to read it. The wiki decides who may read and edit such a page.
+
+`+config groups/descriptions=group` keeps descriptions on the group. A linked page is then shown only when the group has
+no text of its own. Changing the setting moves nothing: descriptions already written stay where they are.
+
+Deleting a group leaves its wiki page. The wiki's own staff can delete it.
+
 ## Categories
 
 `+group/set navy/category=Military` puts a group under a heading in the list. `+config groups/categories=Military|Guilds|Families`

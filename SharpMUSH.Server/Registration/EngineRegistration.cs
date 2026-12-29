@@ -494,6 +494,8 @@ internal static class EngineRegistration
 		services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(CacheInvalidationBehavior<,>));
 		services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(QueryCachingBehavior<,>));
 		services.AddSingleton(typeof(IStreamPipelineBehavior<,>), typeof(StreamQueryCachingBehavior<,>));
+		services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(UnkeptQueryBehavior<,>));
+		services.AddSingleton(typeof(IStreamPipelineBehavior<,>), typeof(UnkeptStreamQueryBehavior<,>));
 		services.AddSingleton<IMUSHCodeParser, MUSHCodeParser>();
 		// Lazy<T> for the services only reachable through a cycle: the lock service owns the expression
 		// parser, and the locate and attribute services reach the lock service through permissions.

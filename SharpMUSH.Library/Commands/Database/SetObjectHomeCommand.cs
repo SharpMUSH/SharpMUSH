@@ -4,8 +4,12 @@ using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.Library.Commands.Database;
 
-public record SetObjectHomeCommand(AnySharpContent Target, AnySharpContainer Home) : ICommand, ICacheInvalidating
+public record SetObjectHomeCommand(AnySharpContent Target, AnySharpContainer Home) : ICommand, IPartialObjectWrite
 {
 	public string[] CacheKeys => [Definitions.CacheKeys.Object(Target.Object().DBRef), Definitions.CacheKeys.Object(Home.Object().DBRef)];
+
+	/// <summary>The home is named only because the target now refers to it.</summary>
+	public bool ChangesObject(int number) => number == Target.Object().DBRef.Number;
+
 	public string[] CacheTags => [];
 }

@@ -172,6 +172,17 @@ public class PipedOutputSubstitutionTests
 	}
 
 	[Test]
+	public async Task RealityOutputsTheLayersAndTheObjectInspected()
+	{
+		var before = Factory.Notifications.CountFor(_actor.DbRef);
+		await God($"@force/noeval me={{@reality/list;@pemit {_actor.DbRef}=layers %>;@reality/inspect {_room};@pemit {_actor.DbRef}=object %>}}");
+		var heard = Factory.Notifications.For(_actor.DbRef).Skip(before).ToList();
+		await Assert.That(heard.Count).IsEqualTo(2);
+		await Assert.That(heard[0]).StartsWith("layers normal");
+		await Assert.That(heard[1]).IsEqualTo($"object {_room.Trim()}");
+	}
+
+	[Test]
 	public async Task HelpExampleDigThenName()
 	{
 		var name = Unique("pipekitchen");

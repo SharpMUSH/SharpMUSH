@@ -37,30 +37,46 @@ public partial class Commands
 	private static ValueTask<bool> CanMoveInReality(IMUSHCodeParser parser, DBRef mover, DBRef destination)
 		=> parser.ServiceProvider.GetRequiredService<IRealityPolicy>().CanPerceiveAsync(mover, destination);
 
-	[SharpCommand(Name = "@REALITY", Switches = ["LIST", "ENABLE", "DISABLE", "ADD", "REMOVE", "RX", "TX", "DESCRIBE", "RESET", "INSPECT"],
+	[SharpCommand(Name = "@REALITY", Output = CommandOutput.Value, Switches = ["LIST", "ENABLE", "DISABLE", "ADD", "REMOVE", "RX", "TX", "DESCRIBE", "RESET", "INSPECT"],
 		Behavior = CB.Default | CB.EqSplit | CB.Switches | CB.NoGagged, MinArgs = 0, MaxArgs = 2,
 		ParameterNames = ["layer or object", "layers or layer/attribute"])]
 	public async ValueTask<Option<CallState>> Reality(IMUSHCodeParser parser, SharpCommandAttribute command)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		string output;
+		string value;
 		try
 		{
-			output = await RunRealityOperationAsync(parser, executor) switch
+			var result = await RunRealityOperationAsync(parser, executor);
+			output = result switch
 			{
 				string message => message,
 				Error<string> error => "#-1 " + error.Value
 			};
+			value = result is string ? await RealityValueAsync(parser) : output;
 		}
 		catch (InvalidDataException ex)
 		{
 			// The stored reality configuration or profile is damaged.
-			output = "#-1 " + ex.Message;
+			output = value = "#-1 " + ex.Message;
 		}
 
 		await NotifyService.Notify(executor, output);
-		return new CallState(output);
+		return new CallState(value);
 	}
+
+	/// <summary>
+	/// What <c>%></c> holds after an operation that worked: the layers for a list, the object for an inspection,
+	/// and nothing for a change.
+	/// </summary>
+	private static async ValueTask<string> RealityValueAsync(IMUSHCodeParser parser)
+		=> parser.CurrentState.Switches.FirstOrDefault() switch
+		{
+			null or "LIST" => string.Join(' ', (await parser.ServiceProvider.GetRequiredService<RealityPolicy>()
+				.ConfigurationAsync(ExecutionBudget.CurrentToken)).Layers),
+			"INSPECT" => PlainArgument(parser, "0"),
+			_ => ""
+		};
 
 	private static async Task<Result<string>> RunRealityOperationAsync(IMUSHCodeParser parser, AnySharpObject executor)
 	{

@@ -1,14 +1,14 @@
 format: "1.25"
 package: multidescer
 title: "Multi-descer"
-version: 1.2.5
+version: 1.2.6
 authors: [SharpMUSH]
 description: "+desc, +wear and +remove: save whole descriptions and pieces of one, wear them alone or layered by slot, keep outfits, and set a +shortdesc."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [desc, description, outfit, wardrobe, roleplay]
 category: Characters
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 depends:
   - package: http-handler
@@ -1118,7 +1118,7 @@ objects:
         flags: [funsyntax]
       WEB`DATA`SLOTS:
         value: |-
-          json(object,fields,json(object,slot_rows,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(u(%!/FUN`SLOT`NAMES),u(%!/WEB`ROW`SLOT,%i0),%b,%r))),new_slot_after,u(%!/WEB`VALUE,json(string,last(u(%!/FUN`SLOT`NAMES))))))
+          json(object,fields,json(object,slot_rows,u(%!/WEB`VALUE,json_array(iter(u(%!/FUN`SLOT`NAMES),u(%!/WEB`ROW`SLOT,%i0),%b,%r),%r)),new_slot_after,u(%!/WEB`VALUE,json(string,last(u(%!/FUN`SLOT`NAMES))))))
         flags: [funsyntax]
       # A row of the slots table for slot %0. whole is a group of its own, so only the others move.
       WEB`ROW`SLOT:
@@ -1133,12 +1133,12 @@ objects:
         flags: [funsyntax]
       WEB`DATA`SLOT:
         value: |-
-          json(object,fields,json(object,facts,u(%!/WEB`VALUE,u(%!/WEB`FACTS`SLOT,%0)),slot_name,u(%!/WEB`VALUE,json(string,%0)),slot_after,u(%!/WEB`VALUE,json(string,u(%!/WEB`SLOT`NOW,after,%0))),slot_paragraph,u(%!/WEB`VALUE,json(string,u(%!/FUN`SLOT`PARAGRAPHNAME,%0))),slot_hides,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(u(%!/FUN`SLOT`COVERS,%0),json(string,%i0),%b,%r))),slot_max,u(%!/WEB`VALUE,u(%!/FUN`SLOT`MAX,%0))))
+          json(object,fields,json(object,facts,u(%!/WEB`VALUE,u(%!/WEB`FACTS`SLOT,%0)),slot_name,u(%!/WEB`VALUE,json(string,%0)),slot_after,u(%!/WEB`VALUE,json(string,u(%!/WEB`SLOT`NOW,after,%0))),slot_paragraph,u(%!/WEB`VALUE,json(string,u(%!/FUN`SLOT`PARAGRAPHNAME,%0))),slot_hides,u(%!/WEB`VALUE,json_array(iter(u(%!/FUN`SLOT`COVERS,%0),json(string,%i0),%b,%r),%r)),slot_max,u(%!/WEB`VALUE,u(%!/FUN`SLOT`MAX,%0))))
         flags: [funsyntax]
       # Slot %0's tiles: where it comes, its paragraph, and the pieces saved in it.
       WEB`FACTS`SLOT:
         value: |-
-          setq(fs_pieces,filterbool(%!/FUN`PIECE`INSLOT,u(%!/FUN`ENTRY`IDS,PIECE),,,%0))[u(%!/WEB`ARRAY,json(object,label,json(string,Place),value,json(string,match(u(%!/FUN`SLOT`NAMES),%0) of [words(u(%!/FUN`SLOT`NAMES))]),caption,json(string,u(%!/WEB`SLOT`PLACE,%0)),color,json(string,info))%r[json(object,label,json(string,Paragraph),value,json(string,u(%!/FUN`SLOT`PARAGRAPH,%0)),caption,json(string,firstof(itemize(remove(filterbool(%!/WEB`SLOT`SAMEPARAGRAPH,u(%!/FUN`SLOT`NAMES),,,u(%!/FUN`SLOT`PARAGRAPH,%0)),%0)),nothing else) [if(gt(words(filterbool(%!/WEB`SLOT`SAMEPARAGRAPH,u(%!/FUN`SLOT`NAMES),,,u(%!/FUN`SLOT`PARAGRAPH,%0))),1),run on with it,runs on with it)]),color,json(string,default))]%r[json(object,label,json(string,Pieces),value,json(string,words(%q<fs_pieces>)),caption,json(string,firstof(u(%!/FUN`PIECE`NAMES,%q<fs_pieces>),none saved here)),color,json(string,default))])]
+          setq(fs_pieces,filterbool(%!/FUN`PIECE`INSLOT,u(%!/FUN`ENTRY`IDS,PIECE),,,%0))[json_array(json(object,label,json(string,Place),value,json(string,match(u(%!/FUN`SLOT`NAMES),%0) of [words(u(%!/FUN`SLOT`NAMES))]),caption,json(string,u(%!/WEB`SLOT`PLACE,%0)),color,json(string,info))%r[json(object,label,json(string,Paragraph),value,json(string,u(%!/FUN`SLOT`PARAGRAPH,%0)),caption,json(string,firstof(itemize(remove(filterbool(%!/WEB`SLOT`SAMEPARAGRAPH,u(%!/FUN`SLOT`NAMES),,,u(%!/FUN`SLOT`PARAGRAPH,%0)),%0)),nothing else) [if(gt(words(filterbool(%!/WEB`SLOT`SAMEPARAGRAPH,u(%!/FUN`SLOT`NAMES),,,u(%!/FUN`SLOT`PARAGRAPH,%0))),1),run on with it,runs on with it)]),color,json(string,default))]%r[json(object,label,json(string,Pieces),value,json(string,words(%q<fs_pieces>)),caption,json(string,firstof(u(%!/FUN`PIECE`NAMES,%q<fs_pieces>),none saved here)),color,json(string,default))],%r)]
         flags: [funsyntax]
       WEB`SLOT`SAMEPARAGRAPH:
         value: |-
@@ -1149,20 +1149,20 @@ objects:
       # A select of the player's slots, keyed %0, labelled %1 with help %2, leaving out slot %3.
       WEB`SLOT`CHOICE:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`SLOT`CHOICE),/key,%0,/label,%1,/help,%2,/options,u(%!/WEB`ARRAY,iter(remove(u(%!/FUN`SLOT`NAMES),%3),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SLOT`CHOICE),/key,%0,/label,%1,/help,%2,/options,json_array(iter(remove(u(%!/FUN`SLOT`NAMES),%3),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r),%r))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`SLOT`HIDESFIELD: |-
         {"kind":"field","key":"slot_hides","label":"Hides","type":"multiselect","help":"While you wear a piece here, your pieces in these slots drop out of your description.","options":[]}
       # The slots slot %0 may hide: every other one.
       WEB`SLOT`HIDESFIELD:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`SLOT`HIDESFIELD),/options,u(%!/WEB`ARRAY,iter(remove(u(%!/FUN`SLOT`NAMES),%0),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SLOT`HIDESFIELD),/options,json_array(iter(remove(u(%!/FUN`SLOT`NAMES),%0),json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`LABEL,%i0))),%b,%r),%r))
         flags: [funsyntax]
       WEB`DATA`MAIN:
         value: |-
           setqm(list_worn,u(%!/FUN`WORN),
           list_covered,u(%!/FUN`WORN`COVERED,u(%!/FUN`WORN)),
-          list_marked,u(%!/WEB`MARKED,%q<list_worn>,%q<list_covered>))[json(object,fields,json(object,slots,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(u(%!/WEB`BOARD`ORDER),u(%!/WEB`TILE`SLOT,before(%i0,~),after(%i0,~)),%b,%r))),noisy,u(%!/WEB`VALUE,json(boolean,false)),pieces,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(sortkey(%!/FUN`DISPLAY`PIECEKEY,u(%!/FUN`ENTRY`IDS,PIECE)),u(%!/WEB`ROW`PIECE,%i0),%b,%r))),outfits,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(sortkey(%!/FUN`DISPLAY`OUTFITKEY,u(%!/FUN`ENTRY`IDS,OUTFIT)),u(%!/WEB`ROW`OUTFIT,%i0),%b,%r))),new_slot,u(%!/WEB`VALUE,json(string,whole)),shortdesc,u(%!/WEB`VALUE,json(string,get(%q<md_who>/SHORTDESC)))))]
+          list_marked,u(%!/WEB`MARKED,%q<list_worn>,%q<list_covered>))[json(object,fields,json(object,slots,u(%!/WEB`VALUE,json_array(iter(u(%!/WEB`BOARD`ORDER),u(%!/WEB`TILE`SLOT,before(%i0,~),after(%i0,~)),%b,%r),%r)),noisy,u(%!/WEB`VALUE,json(boolean,false)),pieces,u(%!/WEB`VALUE,json_array(iter(sortkey(%!/FUN`DISPLAY`PIECEKEY,u(%!/FUN`ENTRY`IDS,PIECE)),u(%!/WEB`ROW`PIECE,%i0),%b,%r),%r)),outfits,u(%!/WEB`VALUE,json_array(iter(sortkey(%!/FUN`DISPLAY`OUTFITKEY,u(%!/FUN`ENTRY`IDS,OUTFIT)),u(%!/WEB`ROW`OUTFIT,%i0),%b,%r),%r)),new_slot,u(%!/WEB`VALUE,json(string,whole)),shortdesc,u(%!/WEB`VALUE,json(string,get(%q<md_who>/SHORTDESC)))))]
         flags: [funsyntax]
       # A piece's text to edit: what was typed for a TYPED piece, given back by evaluating the decompose()d text as the
       # player; anything else as written, with its code box ticked. A piece without TYPED is code, so nothing written
@@ -1187,11 +1187,11 @@ objects:
       # so what it shows is what this game does.
       WEB`SCHEMA`GUIDE:
         value: |-
-          [u(%!/WEB`GUIDE`SETUP)][json_fill(v(DATA`TEMPLATE`WEB`GUIDE),/pages,u(%!/WEB`ARRAY,u(%!/WEB`GUIDE`PIECES)%r[u(%!/WEB`GUIDE`SLOTS)]%r[u(%!/WEB`GUIDE`HIDING)]%r[u(%!/WEB`GUIDE`WEARING)]))]
+          [u(%!/WEB`GUIDE`SETUP)][json_fill(v(DATA`TEMPLATE`WEB`GUIDE),/pages,json_array(u(%!/WEB`GUIDE`PIECES)%r[u(%!/WEB`GUIDE`SLOTS)]%r[u(%!/WEB`GUIDE`HIDING)]%r[u(%!/WEB`GUIDE`WEARING)],%r))]
         flags: [funsyntax]
       WEB`DATA`GUIDE:
         value: |-
-          [u(%!/WEB`GUIDE`SETUP)][json(object,fields,json(object,guide_example,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(%q<g_base>,json(object,name,json(string,extract(%i0,1,1,~)),slot,json(string,u(%!/WEB`SLOT`LABEL,extract(%i0,2,1,~))),text,json(string,extract(%i0,3,1,~))),|,%r))),guide_slots,u(%!/WEB`VALUE,u(%!/WEB`ARRAY,iter(u(%!/FUN`SLOT`NAMES),json(object,slot,json(string,u(%!/WEB`SLOT`LABEL,%i0)),group,json(string,u(%!/FUN`SLOT`PARAGRAPH,%i0) paragraph),hides,json(string,firstof(itemize(u(%!/FUN`SLOT`COVERS,%i0)),—)),max,json(string,firstof(u(%!/FUN`SLOT`MAX,%i0),none))),%b,%r)))))]
+          [u(%!/WEB`GUIDE`SETUP)][json(object,fields,json(object,guide_example,u(%!/WEB`VALUE,json_array(iter(%q<g_base>,json(object,name,json(string,extract(%i0,1,1,~)),slot,json(string,u(%!/WEB`SLOT`LABEL,extract(%i0,2,1,~))),text,json(string,extract(%i0,3,1,~))),|,%r),%r)),guide_slots,u(%!/WEB`VALUE,json_array(iter(u(%!/FUN`SLOT`NAMES),json(object,slot,json(string,u(%!/WEB`SLOT`LABEL,%i0)),group,json(string,u(%!/FUN`SLOT`PARAGRAPH,%i0) paragraph),hides,json(string,firstof(itemize(u(%!/FUN`SLOT`COVERS,%i0)),—)),max,json(string,firstof(u(%!/FUN`SLOT`MAX,%i0),none))),%b,%r),%r))))]
         flags: [funsyntax]
       # The example as name~slot~text entries, |-separated: g_all every one, in slot order; g_base those in slots that
       # hide nothing; g_tops those in slots that do; g_hidden those g_tops hide; g_shown what is left of g_all.
@@ -1241,7 +1241,7 @@ objects:
       # A step: key %0, title %1, order %2, one section named %3 holding elements %4.
       WEB`GUIDE`PAGE:
         value: |-
-          json(object,key,json(string,%0),title,json(string,%1),order,%2,sections,u(%!/WEB`ARRAY,u(%!/WEB`SECTION,%3,1,%4)))
+          json(object,key,json(string,%0),title,json(string,%1),order,%2,sections,json_array(u(%!/WEB`SECTION,%3,1,%4),%r))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`MD: |-
         {"kind":"markdown","value":""}
@@ -1325,19 +1325,14 @@ objects:
       # A document: title %0, sections %1 (%r-separated).
       WEB`DOCUMENT:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`DOCUMENT),/title,%0,/pages/0/title,%0,/pages/0/sections,u(%!/WEB`ARRAY,%1),/actions,v(DATA`WEB`ACTIONS))
+          json_fill(v(DATA`TEMPLATE`WEB`DOCUMENT),/title,%0,/pages/0/title,%0,/pages/0/sections,json_array(%1,%r),/actions,v(DATA`WEB`ACTIONS))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`SECTION: |-
         {"name":"","order":0,"columns":1,"elements":[]}
       # A section: name %0, order %1, elements %2 (%r-separated), in %3 columns.
       WEB`SECTION:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,u(%!/WEB`ARRAY,%2))
-        flags: [funsyntax]
-      # The JSON values in %0, one per line, as an array.
-      WEB`ARRAY:
-        value: |-
-          if(strlen(%0),json_array(%0,%r),json_array())
+          json_fill(v(DATA`TEMPLATE`WEB`SECTION),/name,%0,/order,%1,/columns,firstof(%3,1),/elements,json_array(%2,%r))
         flags: [funsyntax]
       # One datum, shown.
       WEB`VALUE:
@@ -1371,7 +1366,7 @@ objects:
       # it holds.
       WEB`SLOT`FIELD:
         value: |-
-          json_fill(v(DATA`TEMPLATE`WEB`SLOT`FIELD),/key,%0,/options,u(%!/WEB`ARRAY,iter(whole [remove(u(%!/FUN`SLOT`NAMES),whole)],json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`OPTION,%i0))),%b,%r)))
+          json_fill(v(DATA`TEMPLATE`WEB`SLOT`FIELD),/key,%0,/options,json_array(iter(whole [remove(u(%!/FUN`SLOT`NAMES),whole)],json(object,value,json(string,%i0),label,json(string,u(%!/WEB`SLOT`OPTION,%i0))),%b,%r),%r))
         flags: [funsyntax]
       # %0 a slot: its name as the page shows it.
       WEB`SLOT`LABEL:
@@ -1430,7 +1425,7 @@ objects:
         value: |-
           setqm(fact_slot,u(%!/FUN`PIECE`SLOT,%0),
           fact_state,u(%!/FUN`DISPLAY`STATE,%0),
-          fact_outfits,filterbool(%!/WEB`OUTFIT`HAS,u(%!/FUN`ENTRY`IDS,OUTFIT),,,%0))[u(%!/WEB`ARRAY,json(object,label,json(string,Slot),value,json(string,u(%!/WEB`SLOT`LABEL,%q<fact_slot>)),caption,json(string,u(%!/WEB`DOTS,[u(%!/WEB`SLOT`PLACE,%q<fact_slot>)]|[u(%!/WEB`SLOT`HINTS,%q<fact_slot>)])),color,json(string,info))%r[json(object,label,json(string,Now),value,json(string,u(%!/WEB`STATE`LABEL,%0)),caption,json(string,switch(%q<fact_state>,covered,hidden under [itemize(u(%!/WEB`SLOT`COVEREDBY,%q<fact_slot>))],worn,in your description,not in your description)),color,json(string,u(%!/WEB`STATE`COLOR,%0)))]%r[if(words(setr(fact_marks,u(%!/FUN`PIECE`MARKS,%0))),json(object,label,json(string,Holds),value,json(string,itemize(%q<fact_marks>)),caption,json(string,the pieces you wear there read in their place),color,json(string,info))%r)][json(object,label,json(string,In outfits),value,json(string,words(%q<fact_outfits>)),caption,json(string,if(words(%q<fact_outfits>),itemize(iter(%q<fact_outfits>,u(%!/FUN`ENTRY`NAME,OUTFIT`%i0),%b,|),|),none)),color,json(string,default))])]
+          fact_outfits,filterbool(%!/WEB`OUTFIT`HAS,u(%!/FUN`ENTRY`IDS,OUTFIT),,,%0))[json_array(json(object,label,json(string,Slot),value,json(string,u(%!/WEB`SLOT`LABEL,%q<fact_slot>)),caption,json(string,u(%!/WEB`DOTS,[u(%!/WEB`SLOT`PLACE,%q<fact_slot>)]|[u(%!/WEB`SLOT`HINTS,%q<fact_slot>)])),color,json(string,info))%r[json(object,label,json(string,Now),value,json(string,u(%!/WEB`STATE`LABEL,%0)),caption,json(string,switch(%q<fact_state>,covered,hidden under [itemize(u(%!/WEB`SLOT`COVEREDBY,%q<fact_slot>))],worn,in your description,not in your description)),color,json(string,u(%!/WEB`STATE`COLOR,%0)))]%r[if(words(setr(fact_marks,u(%!/FUN`PIECE`MARKS,%0))),json(object,label,json(string,Holds),value,json(string,itemize(%q<fact_marks>)),caption,json(string,the pieces you wear there read in their place),color,json(string,info))%r)][json(object,label,json(string,In outfits),value,json(string,words(%q<fact_outfits>)),caption,json(string,if(words(%q<fact_outfits>),itemize(iter(%q<fact_outfits>,u(%!/FUN`ENTRY`NAME,OUTFIT`%i0),%b,|),|),none)),color,json(string,default))],%r)]
         flags: [funsyntax]
       # %0 a slot: where it comes, after the slot before it.
       WEB`SLOT`PLACE:
@@ -1459,7 +1454,7 @@ objects:
       # Chips for pieces %0 in slot order; %1 1 to say of each whether it is worn, covered or not worn.
       WEB`CHIPS:
         value: |-
-          u(%!/WEB`ARRAY,iter(sortkey(%!/FUN`DISPLAY`PIECEKEY,%0),if(%1,json(object,text,json(string,u(%!/FUN`PIECE`NAME,%i0)%b·%b[u(%!/WEB`STATE`LABEL,%i0)]),color,json(string,u(%!/WEB`STATE`COLOR,%i0))),json(object,text,json(string,u(%!/FUN`PIECE`NAME,%i0)[if(strmatch(u(%!/FUN`DISPLAY`STATE,%i0),covered),%b· covered)]),color,json(string,u(%!/WEB`STATE`COLOR,%i0)))),%b,%r))
+          json_array(iter(sortkey(%!/FUN`DISPLAY`PIECEKEY,%0),if(%1,json(object,text,json(string,u(%!/FUN`PIECE`NAME,%i0)%b·%b[u(%!/WEB`STATE`LABEL,%i0)]),color,json(string,u(%!/WEB`STATE`COLOR,%i0))),json(object,text,json(string,u(%!/FUN`PIECE`NAME,%i0)[if(strmatch(u(%!/FUN`DISPLAY`STATE,%i0),covered),%b· covered)]),color,json(string,u(%!/WEB`STATE`COLOR,%i0)))),%b,%r),%r)
         flags: [funsyntax]
       WEB`STATE`LABEL:
         value: |-

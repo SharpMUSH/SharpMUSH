@@ -62,6 +62,7 @@ public sealed class AttributeReadLog : IDisposable
 	private readonly bool _suspends;
 	private readonly Lock _gate = new();
 	private readonly List<AttributeReadDependency> _reads = [];
+	private readonly HashSet<ContentVersion> _contents = [];
 
 	private AttributeReadLog(AttributeReadLog? enclosing, bool suspends)
 	{
@@ -100,6 +101,24 @@ public sealed class AttributeReadLog : IDisposable
 		}
 	}
 
+	/// <summary>Adds what was looked at besides attributes to every open log.</summary>
+	public static void Add(ContentVersion content)
+	{
+		for (var log = Ambient.Value; log is not null && !log._suspends; log = log._enclosing)
+		{
+			lock (log._gate) log._contents.Add(content);
+		}
+	}
+
+	/// <summary>Everything looked at besides attributes, each once for every version it was seen at.</summary>
+	public IReadOnlyList<ContentVersion> Contents
+	{
+		get
+		{
+			lock (_gate) return [.. _contents];
+		}
+	}
+
 	private bool _untracked;
 
 	/// <summary>
@@ -122,7 +141,7 @@ public sealed class AttributeReadLog : IDisposable
 		=> listing.Value switch
 		{
 			SharpAttribute[] attributes => "L" + string.Join('\u0002',
-				attributes.Select(attribute => attribute.LongName + '\u0001' + Fingerprint(attribute.Value))),
+				attributes.Select(attribute => attribute.LongName + '\u0001' + Fingerprint(attribute.Value, attribute.Flags))),
 			Error<string> error => "E" + error.Value,
 			_ => Absent
 		};
@@ -139,6 +158,13 @@ public sealed class AttributeReadLog : IDisposable
 	/// <summary>The fingerprint of a value: its text, and its markup when it has any.</summary>
 	public static string Fingerprint(MarkupText value)
 		=> value.Runs.IsDefaultOrEmpty ? "P" + value.Text : "M" + MarkupTextSerializer.Serialize(value);
+
+	/// <summary>The fingerprint of an attribute: its value and its flags.</summary>
+	public static string Fingerprint(MarkupText value, IEnumerable<SharpAttributeFlag> flags)
+	{
+		var names = string.Join(' ', flags.Select(flag => flag.Name).Order(StringComparer.Ordinal));
+		return names.Length == 0 ? Fingerprint(value) : $"F{names}\u0003{Fingerprint(value)}";
+	}
 
 	/// <inheritdoc />
 	public void Dispose() => Ambient.Value = _enclosing;

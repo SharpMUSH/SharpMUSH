@@ -57,6 +57,12 @@
       "lookup": "roles staff"
     },
     {
+      "id": "roles-seeing",
+      "heading": "Who sees which roles someone holds",
+      "lookup": "roles seeing",
+      "since": "unreleased"
+    },
+    {
       "id": "roles-hidden",
       "heading": "Hidden roles",
       "lookup": "roles hidden"
@@ -151,7 +157,7 @@ RhostMUSH's royalty is the `wizard` role. As in RhostMUSH, each level controls w
 
 ## RhostMUSH's totems
 
-RhostMUSH's totems are roles. A RhostMUSH import makes each totem a role named `totem-` and the totem's name (SHINY is `totem-shiny`), in the Totems category, at priority 1, that allows nothing, and gives it to the objects that held the totem. Imported softcode reads `hastotem()` as `hasrole()`, `andtotem()` and `ortotem()` as `and()` and `or()` of `hasrole()`, `ltotems()` from `roles(<object>,Totems)`, and `@totem` as `@role/assign` and `@role/unassign`, which only someone who may assign the role can run.
+RhostMUSH's totems are roles. A RhostMUSH import makes each totem a role named `totem-` and the totem's name (SHINY is `totem-shiny`), in the Totems category, at priority 1, that allows nothing, and gives it to the objects that held the totem. Imported softcode reads `hastotem()` as `hasrole()`, `andtotem()` and `ortotem()` as `and()` and `or()` of `hasrole()`, `ltotems()` from `roles(<object>,Totems)`, and `@totem` as `@role/assign` and `@role/unassign`, which only someone who may assign the role can run. hasrole() and roles() answer only about someone whose roles the asker may see (see [roles seeing]), so an imported object that asks about other players must belong to staff.
 
 ## Roles, flags and powers
 
@@ -217,9 +223,32 @@ These take parts of a wizard's standing over other players' things, so a role or
 
 Each can carry a reach (see [@permission reach]). On `game.noforce` and `game.noboot` a reach names who is kept out: with reach `architect`, nobody ranked at or below architect may force you.
 
+## Who sees which roles someone holds
+
+These may see the roles, overrides and permissions an object holds:
+
+- the object itself
+- whoever controls it, such as a thing's owner
+- staff with `game.see_all`, `players.view` or `roles.admin`: by default helpers, moderators, royalty and wizards
+
+An object may also see what its owner may. A door that staff built can ask about whoever walks up to it, and an object of yours can ask only about you and what you control.
+
+Everyone else is refused by roles(), hasrole(), permission(), isapproved() and `@role/player`, and sees no Roles or Overrides line in `examine`. testlock(), elock() and lockfilter() refuse a `role^` or `perm^` key about someone whose roles you may not see.
+
+```sharp
+> think hasrole(*Ariel,approved)
+#-1 PERMISSION DENIED: NOT CONTROLLED, NEEDS PLAYERS.VIEW
+```
+
+What stays public:
+
+- `@role` lists the game's roles and what each allows, but not who holds them.
+- The WIZARD and ROYALTY flags and the powers, which hasflag() and haspower() show as in PennMUSH.
+- A lock with `role^` on a door, a channel or a board, for the player who tries it: it opens or it does not.
+
 ## Hidden roles
 
-`game.hide.roles` hides your roles from players ranked below you. They see no WIZARD or ROYALTY flag on you in examine, flags(), lflags() or your name, no Roles or Overrides line when they examine you, only `everyone` from roles(), and a refusal from @role/player. hasflag() and hasrole() still answer, so softcode checks work as before. No role allows it.
+`game.hide.roles` hides your roles from players ranked below you, staff included. They see no WIZARD or ROYALTY flag on you in examine, flags(), lflags() or your name, no Roles or Overrides line when they examine you, only `everyone` from roles(), and a refusal from @role/player. hasflag() and hasrole() still answer, so softcode checks work as before. No role allows it.
 
 With a reach it hides from players ranked at or below the reach instead: with reach `wizard`, other wizards do not see your roles either. A RhostMUSH import gives it to players with the HIDEBIT power, at the power's level.
 
@@ -228,7 +257,7 @@ With a reach it hides from players ranked at or below the reach instead: with re
 > think roles(*Ariel)
 everyone
 ```
-Output: what a mortal is told about a wizard who hides their roles. Ariel and God still get `wizard everyone`.
+Output: what royalty are told about a wizard who hides their roles. Ariel and God still get `wizard everyone`.
 
 ## Everyday permissions
 
