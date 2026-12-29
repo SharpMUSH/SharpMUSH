@@ -13,6 +13,7 @@ Colours are names such as `green`, drawn in the shades of the reader's own theme
 - `+color <person>=<colour>` colours one person's name.
 - `+color/me <colour>`, `/speaker <colour>`, `/others <colour>` and `/quotes <colour>` colour your own name, whoever
   is speaking, everybody else in the room, and words in double quotes. The portal's Game preferences page has these too.
+  `+color/set quotes=<colour>` does the same as `+color/quotes <colour>`, and likewise for the others.
 - `+color/aliases <name>|<name>` lists other names people call your character, which are coloured with it.
 - `none` in place of a colour takes it away; `+color/clear yes` takes all of them away.
 

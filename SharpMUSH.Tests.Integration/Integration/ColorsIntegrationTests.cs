@@ -281,6 +281,24 @@ public class ColorsIntegrationTests
 	});
 
 	[Test]
+	public Task SetNamesWhatToColour() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		await Assert.That(await As(ann, "+color/set me=green")).Contains("Your name: now green");
+		await Assert.That(await As(ann, "+color/set Speaker = blue")).Contains("Whoever is speaking: now blue");
+		await Assert.That(await As(ann, "+color/set others=red")).Contains("Everybody else: now red");
+		await Assert.That(await As(ann, "+color/set quotes=cyan")).Contains("Words in quotes: now cyan");
+		await Assert.That(await As(ann, $"+color/set {bo.Name}=pink")).Contains($"{bo.Name} is pink");
+		await Assert.That(await As(ann, "+color/set quotes")).Contains("Words in quotes: cyan");
+		await Assert.That(await As(ann, "+color/set quotes=none")).Contains("Words in quotes: no colour now.");
+		await Assert.That(await As(ann, "+color/set me=plaid")).Contains("There is no colour called 'plaid'.");
+		await Assert.That(await As(ann, "+color/set list=red")).Contains("There is no player called 'list'.");
+		await Assert.That(await As(ann, "+color/set")).Contains("Whoever is speaking");
+	});
+
+	[Test]
 	public Task TheScreensShowEveryColour_AndClearAsksFirst() => Installed(async () =>
 	{
 		var room = await Room();

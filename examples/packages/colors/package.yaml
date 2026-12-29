@@ -143,6 +143,8 @@ objects:
         PERSON
       DATA`SWITCH`COLOR`ME: |-
         GROUP me
+      DATA`SWITCH`COLOR`SET: |-
+        SET
       DATA`SWITCH`COLOR`SELF: |-
         GROUP me
       DATA`SWITCH`COLOR`SPEAKER: |-
@@ -381,6 +383,17 @@ objects:
         value: |-
           @assert strlen(%q<cmd_argument>)={@include %!/INC`SHOW}; think setq(person_typed,trim(before(%q<cmd_argument>,=)),person_colour,trim(after(%q<cmd_argument>,=))); think setq(person,if(strmatch(%q<person_typed>,me),%#,pmatch(%q<person_typed>))); @assert isdbref(%q<person>)=@pemit %#=notice(COLOR,if(u(%!/FUN`TONE`FIND,%q<person_typed>),Say whose name to colour: +color <person>=%q<person_typed>%, or +color/others %q<person_typed> for everybody.,There is no player called '%q<person_typed>'.),warn); @break strmatch(%q<person>,%#)={think setq(cmd_argument,%q<person_colour>); @include/args %!/INC`GROUP=group,me}; @assert strlen(%q<person_colour>)=@pemit %#=notice(COLOR,[name(%q<person>)]: [if(hasattr(%q<home>,setr(person_attr,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)])),u(%!/FUN`SHOW`PERSON,%q<person>),no colour of their own)]. +color [name(%q<person>)]=<colour> sets one.,info); @include/args %!/INC`NEED`TONE=typed,%q<person_colour>; @assert cor(strmatch(%q<tone>,none),lt(nattr(%q<home>/**),dec(config(max_attrs_per_obj))))=@pemit %#=notice(COLOR,There is no room to keep another colour.,warn); @include/args %!/INC`WRITE=name,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[name(%q<person>)] has no colour of their own now.,[tone(%q<tone>,name(%q<person>))] is %q<tone> on your screen now.),ok)
         flags: [cmdsyntax]
+      # +color/set <what>=<colour>: +color/me, /speaker, /others or /quotes when <what> is one of those words in full,
+      # and otherwise +color <person>=<colour>.
+      INC`SET:
+        value: |-
+          think setq(set_what,u(%!/FUN`SET`GROUP,trim(before(%q<cmd_argument>,=)))); @assert strlen(%q<set_what>)={@include %!/INC`PERSON}; think setq(cmd_argument,trim(after(%q<cmd_argument>,=))); @include/args %!/INC`GROUP=group,%q<set_what>
+        flags: [cmdsyntax]
+      # %0 a word: the general colour it names, or nothing.
+      FUN`SET`GROUP:
+        value: |-
+          if(regmatchi(%0,^\[a-z\]+$),if(strmatch(v(DATA`SWITCH`COLOR`%0),GROUP *),rest(v(DATA`SWITCH`COLOR`%0))))
+        flags: [funsyntax]
       # %<name> an attribute and %<tone> a colour, or none to clear it, on %q<home>. Stops the command when the write
       # did not take.
       INC`WRITE:
@@ -430,6 +443,7 @@ objects:
         - `+color/speaker <colour>` colours the name of whoever is speaking.
         - `+color/others <colour>` colours the name of everybody else in the room.
         - `+color/quotes <colour>` colours words in double quotes.
+        - `+color/set <what>=<colour>` does the same as those four: `+color/set quotes=cyan`. `<what>` is `me`, `speaker`, `others`, `quotes` or a person's name.
         - `+color/list` shows every colour. `+color/list <text>` shows them on your own text.
 
         `none` in place of a colour takes it away: `+color Wren=none`. `+color/clear yes` takes all of them away.
