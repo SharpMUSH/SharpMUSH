@@ -222,6 +222,7 @@ public partial class ScenePoseOrderIntegrationTests
 		await Assert.That(last).Contains($"Posed by {bo.Name} · just now").And.DoesNotContain($"Posed by {ann.Name}");
 
 		await Assert.That(await As(ann, "+scene/last the str")).Contains("waits by the door.").And.DoesNotContain("second line.");
+		await Assert.That(await As(ann, "+scene/last stranger")).Contains("waits by the door.");
 		await Assert.That(await As(ann, "+scene/la me")).Contains("second line.").And.DoesNotContain("waits by the door.");
 		await Assert.That(await As(ann, $"+scene/last {cy.Name}")).Contains($"{cy.Name} has not posed in scene {scene} yet.");
 		await Assert.That(await As(ann, $"+scene/last {dee.Name}")).Contains($"Nobody in scene {scene} is called {dee.Name}.");

@@ -1239,9 +1239,9 @@ objects:
       # The summary kept with pose %1 of scene %0 on one line, or empty.
       FUN`POSE`SUMMARY: |-
         if(cand(strlen(%1),not(strmatch(setr(pose_summary,scenepose(%0,%1,summary)),#-1 UNKNOWN*))),edit(%q<pose_summary>,%r,%b))
-      # How long ago UTC milliseconds %0 was: 5m ago.
+      # How long ago UTC milliseconds %0 was: 5m ago, 1h 5m ago.
       FUN`SINCE: |-
-        if(gt(setr(since_secs,max(0,sub(secs(),div(%0,1000)))),59),trim(etime(%q<since_secs>,7)) ago,just now)
+        setq(since_secs,max(0,sub(secs(),div(%0,1000))))[cond(lt(%q<since_secs>,60),just now,lt(%q<since_secs>,3600),[div(%q<since_secs>,60)]m ago,squish(etime(%q<since_secs>,7)) ago)]
 
       # ---- pose order (+pot) --------------------------------------------------------
       # Rebuilt from the recorded poses each time it is asked for. The scene's players come oldest pose first, so the
@@ -1286,7 +1286,7 @@ objects:
         cond(strmatch(setr(pot_who,u(%!/FUN`POT`WHO,%0)),gm),,member(%1,%q<pot_who>),trim(etime(idle(%q<pot_who>),4)),offline)
       # %1 is the row that is up next.
       FUN`POT`TURN: |-
-        if(strmatch(%0,%1),tone(strong,<- up next),switch(first(%0,~),1,observing,2,inactive,3,RSVP,4,not in scene,))
+        if(strmatch(%0,%1),tone(strong,<- up next),tone(muted,switch(first(%0,~),1,observing,2,inactive,3,RSVP,4,not in scene,)))
       FUN`POT`SUMMARY: |-
         if(strlen(setr(pot_pose,extract(%1,5,1,~))),u(%!/FUN`POSE`SUMMARY,%0,%q<pot_pose>))
       # %0 the scene, %1 its rows, %2 1 to leave the summaries out. The Summary column shows only when someone has one.
@@ -1332,9 +1332,9 @@ objects:
       # The last pose of each member, oldest first, or of the one named, drawn as recall draws it with who wrote it, how
       # long ago, and its summary under it.
       # The members of scene %0 that %1 names, by name or the name they pose under: those it is all of, else those it is
-      # the start of.
+      # the start of, else those with a word it is the start of.
       FUN`LAST`NAMED: |-
-        firstof(u(%!/FUN`LAST`MATCH,%0,%1),u(%!/FUN`LAST`MATCH,%0,%1*))
+        firstof(u(%!/FUN`LAST`MATCH,%0,%1),u(%!/FUN`LAST`MATCH,%0,%1*),u(%!/FUN`LAST`MATCH,%0,*%b%1*))
       FUN`LAST`MATCH: |-
         squish(iter(scenemembers(%0),if(cor(strmatch(name(%i0),%1),strmatch(scenemember(%0,%i0,showas),%1)),%i0)))
       # The last poses in scene %0 of players %1, by id, oldest first.
@@ -2222,11 +2222,11 @@ objects:
 
         ```
         > +pot
-        Name                Last pose  Idle  Turn
-        Wren                1h 5m ago   12m  <- up next
-        GM pose               20m ago
-        Mira \(The Baron\)       4m ago    1m
-        Tam                   not yet    3m  observing
+        Name[space(14)]Last pose[space(2)]Idle[space(2)]Turn
+        Wren[space(14)]1h 5m ago[space(3)]12m[space(2)]<- up next
+        GM pose[space(13)]20m ago
+        Mira \(The Baron\)[space(5)]4m ago[space(4)]1m
+        Tam[space(17)]not yet[space(4)]3m[space(2)]observing
         ```
 
         Output: Wren is up next and has not posed since the GM did. Mira has. Tam is watching.
