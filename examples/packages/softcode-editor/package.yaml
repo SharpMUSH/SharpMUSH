@@ -1,7 +1,7 @@
 format: "1.25"
 package: softcode-editor
 title: "Softcode line editor"
-version: 1.3.5
+version: 1.3.7
 authors: [SharpMUSH]
 description: "@editor — an @input-driven line editor for function and command softcode."
 license: MIT
@@ -39,8 +39,12 @@ objects:
       CMD`EDITOR:
         value: |-
           $(?is)^@editor +(?<spec>[^=]+?)(?\:=(?<mode>function|command))? *$: @assert strmatch(%<spec>,*/*)=@pemit/port %j=notice(EDITOR,Usage: @editor <object>/<attribute>%[=function|command%],warn); think setqm(editor_object,locate(%#,trim(before(%<spec>,/)),*),
-          editor_attribute,ucstr(trim(after(%<spec>,/)))); @assert cand(isdbref(%q<editor_object>),valid(attrname,%q<editor_attribute>))=@pemit/port %j=notice(EDITOR,I cannot find that object or attribute name.,warn); @assert controls(%#,%q<editor_object>)=@pemit/port %j=notice(EDITOR,Permission denied. You do not control [name(%q<editor_object>)].,error); think setq(mode,firstof(lcstr(%<mode>),u(%!/FUN`TARGET`MODE,%q<editor_object>/%q<editor_attribute>))); @assert member(function command,%q<mode>)=@pemit/port %j=notice(EDITOR,Use =function or =command for a new or unflagged attribute.,warn); @include %!/INC`SESSION`OPEN
+          editor_attribute,ucstr(trim(after(%<spec>,/)))); @assert cand(isdbref(%q<editor_object>),valid(attrname,%q<editor_attribute>))=@pemit/port %j=notice(EDITOR,I cannot find that object or attribute name.,warn); @assert controls(%#,%q<editor_object>)=@pemit/port %j=notice(EDITOR,Permission denied. You do not control [name(%q<editor_object>)].,error); think setq(mode,firstof(lcstr(%<mode>),u(%!/FUN`TARGET`MODE,%q<editor_object>/%q<editor_attribute>))); @assert member(function command,%q<mode>)=@pemit/port %j=notice(EDITOR,Use =function or =command for a new or unflagged attribute.,warn); @include %!/INC`CHECK`ACTS; @include %!/INC`SESSION`OPEN
         flags: [regexp, cmdsyntax]
+      # A save is a command the player is forced to run, so this forces a harmless one first. It never
+      # runs for God, or for a player whose permissions stop others from forcing them.
+      INC`CHECK`ACTS: |-
+        think setq(can_save,0); @force/inline/noeval %#=think setq(can_save,1); @assert %q<can_save>=@pemit/port %j=notice(EDITOR,The editor cannot save code as [name(%#)]. Use another character%, or set the attribute with &.,error)
       # The syntax an existing attribute %0 (<object>/<attribute>) is flagged with, or nothing.
       FUN`TARGET`MODE:
         value: |-
@@ -117,11 +121,12 @@ objects:
           editor_attribute,get(%!/DATA`%j`ATTRIBUTE)); @assert controls(%#,%q<editor_object>)=@pemit/port %j=notice(EDITOR,Permission denied. You do not control [name(%q<editor_object>)].,error); @assert u(%!/FUN`TARGET`UNCHANGED,%q<editor_object>,%q<editor_attribute>)=@pemit/port %j=notice(EDITOR,%q<editor_attribute> or its syntax flag changed after the editor opened it. Not saved.,warn); @include %!/INC`SAVE`STORE; @assert not(comp(get(%q<editor_object>/%q<editor_attribute>),%q<draft>))=@pemit/port %j=notice(EDITOR,%q<editor_attribute> could not be saved.,error); @include %!/INC`SESSION`BASELINE; think setq(saved,1); @pemit/port %j=notice(EDITOR,%q<editor_attribute> saved.,ok)
         flags: [cmdsyntax]
       # Writes the draft and its syntax flag as the player, so the attribute is theirs and their own
-      # permissions decide whether it may be set.
+      # permissions decide whether it may be set. /noeval leaves %q<draft> for the player's & to read:
+      # a draft put into the command's own text would lose its repeated spaces.
       INC`SAVE`STORE: |-
         think setqm(draft,get(%!/DATA`%j`DRAFT),
         syntax,switch(get(%!/DATA`%j`MODE),command,cmdsyntax,funsyntax),
-        other_syntax_flag,switch(get(%!/DATA`%j`MODE),command,funsyntax,cmdsyntax)); @force/inline %#={&%q<editor_attribute> %q<editor_object>=[escape(%q<draft>)]; @set %q<editor_object>/%q<editor_attribute>=%q<syntax>}; @force/inline %#=@set %q<editor_object>/%q<editor_attribute>=!%q<other_syntax_flag>
+        other_syntax_flag,switch(get(%!/DATA`%j`MODE),command,funsyntax,cmdsyntax)); @force/inline/noeval %#={&%q<editor_attribute> %q<editor_object>=%q<draft>; @set %q<editor_object>/%q<editor_attribute>=%q<syntax>}; @force/inline/noeval %#=@set %q<editor_object>/%q<editor_attribute>=!%q<other_syntax_flag>
       # 1 when attribute %1 on %0 is as INC`SESSION`BASELINE recorded it.
       FUN`TARGET`UNCHANGED:
         value: |-
