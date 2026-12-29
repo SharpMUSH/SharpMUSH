@@ -11,6 +11,14 @@ Two version numbers matter:
 
 ### Added
 
+- A room's list shows each character's `+shortdesc` beside their name, in `look` and on the Play page, on a game with the
+  Multi-descer package. Rooms with a `@conformat` of their own keep it.
+- `+shortdesc <name>=<text>` gives a piece or an outfit a short description of its own, shown while the character wears it.
+  `+shortdesc` on its own lists them all. The Descriptions page in the portal has a field for each.
+- `@conformat` gets the lines of the usual contents list as `%<entries>`, so a format can change the layout and keep the
+  coloured names and their menus.
+- Packages can add to each row of the Play page's list of who is here, through the `room-contents/occupant` slot, and can
+  set attributes on the Ancestor Room with `{{$ancestor_room}}`.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

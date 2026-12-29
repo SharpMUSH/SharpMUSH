@@ -175,6 +175,16 @@ public partial class MultidescerIntegrationTests
 			await Act(fay, new { op = "short", target = "", shortdesc = "Tall, in grey" });
 			await Assert.That(await Eval($"get(#{n}/SHORTDESC)")).IsEqualTo("Tall, in grey");
 			await Assert.That(Value(await Http("GET", "/descs/data?at=", "", fay), "shortdesc")).IsEqualTo("Tall, in grey");
+
+			// An outfit's own: shown while it is worn, and the field above keeps the usual one.
+			await Assert.That(Ok(await Act(fay, new { op = "entryshort", target = $"outfit/{day}", @short = "Dressed for the day" }))).IsTrue();
+			await Assert.That(Value(await Http("GET", $"/descs/data?at=outfit/{day}", "", fay), "short")).IsEqualTo("Dressed for the day");
+			await Act(fay, new { op = "only", target = $"outfit/{day}" });
+			await Assert.That(await Eval($"get(#{n}/SHORTDESC)")).IsEqualTo("Dressed for the day");
+			await Assert.That(Value(await Http("GET", "/descs/data?at=", "", fay), "shortdesc")).IsEqualTo("Tall, in grey");
+			await Assert.That(Ok(await Act(fay, new { op = "entryshort", target = $"outfit/{day}", @short = new string('x', 101) }))).IsFalse();
+			await Act(fay, new { op = "entryshort", target = $"outfit/{day}", @short = "" });
+			await Assert.That(await Eval($"get(#{n}/SHORTDESC)")).IsEqualTo("Tall, in grey");
 		}
 		finally
 		{

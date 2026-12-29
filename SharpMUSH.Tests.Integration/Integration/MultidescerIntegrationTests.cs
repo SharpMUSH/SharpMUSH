@@ -404,7 +404,7 @@ public partial class MultidescerIntegrationTests
 			var look = await As(bo, "look");
 			await Assert.That(look).Matches($@"Contents:\s+{cat.Name} +a small, wet cat");
 			await Assert.That(await Eval($"u(#9/FUN`ROOMCONTENTS`PAYLOAD`CONTENTS,{room},{bo.DbRef})")).Contains("\"short\":\"a small, wet cat");
-			
+
 
 			await God($"&CONFORMAT {room}=OWN [words(%0)]");
 			await Assert.That(await As(bo, "look")).Contains("OWN 1").And.DoesNotContain("a small, wet cat");
