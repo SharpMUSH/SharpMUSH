@@ -47,7 +47,7 @@ The code sees only its arguments: it starts with no q-registers and the ones it 
 ## Refused code
 
 - If the code names a side-effect function anywhere, even in a branch it would not take, memo() returns `#-1 MEMO REFUSES SIDE EFFECTS`. Side-effect functions are the ones the `function_side_effects` option turns off, such as set(), pemit() and create(), and also stopevent(). A function's reading form, such as name() with one argument, is allowed.
-- If the code names a function whose answer varies, such as rand(), shuffle(), roll(), secs(), time(), idle(), conn() or pid(), or timefmt() without a time, memo() returns `#-1 MEMO REFUSES NONDETERMINISTIC FUNCTIONS`. So does a substitution for the running command or the queue, such as %c, %u, %j or %?.
+- If the code names a function whose answer varies, such as rand(), shuffle(), roll(), secs(), time() or pid(), or timefmt() without a time, memo() returns `#-1 MEMO REFUSES NONDETERMINISTIC FUNCTIONS`. So does a function about who is connected or how, such as lwho(), nwho(), cwho(), conn(), idle(), ports(), doing() or width(). So does a substitution for the running command or the queue, such as %c, %u, %j or %?.
 
 Code reached through u() is checked as it runs: there, such a function answers #-1 FUNCTION DISABLED and memo() returns the same errors. Nothing is kept.
 
