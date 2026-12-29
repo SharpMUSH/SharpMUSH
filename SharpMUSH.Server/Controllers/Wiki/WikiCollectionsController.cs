@@ -47,7 +47,10 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		var ambiguous = records.GroupBy(record => record.PageId, StringComparer.Ordinal)
 			.Any(group => group.Select(record => record.PackageId).Distinct(StringComparer.Ordinal).Skip(1).Any());
 		if (ambiguous) throw new InvalidDataException("A wiki page has conflicting package ownership.");
-		var groups = records.GroupBy(record => "package:" + record.PackageId, StringComparer.Ordinal)
+		// A package may list its pages in the collection of one it depends on, as the +help pages of every system are in one.
+		var shared = installed.Where(package => package.WikiCollection is not null)
+			.ToDictionary(package => package.Id, package => package.WikiCollection, StringComparer.Ordinal);
+		var groups = records.GroupBy(record => "package:" + (shared.GetValueOrDefault(record.PackageId) ?? record.PackageId), StringComparer.Ordinal)
 			.ToDictionary(group => group.Key, group => group.Select(record => record.PageId).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
 		var labels = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var package in installed)
@@ -102,7 +105,8 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 			if (count > 0) collections.Add(new(key, CollectionLabel(membership, key), count));
 		}
 		var counts = await Wiki.CountPagesByCategoryAsync(titles);
-		var labels = await Localization.GetCategoryNamesAsync(lang, selected);
+		// A category of the game's own pages may have its page, and so its name, in a collection.
+		var labels = await Localization.GetCategoryNamesAsync(lang, visibility);
 		var categoryPages = await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, selected);
 		var titled = categoryPages.ToDictionary(row => WikiHelpers.CategoryKey(row.Slug), row => row.Title, StringComparer.Ordinal);
 		var pinnedOrder = await Wiki.GetPinnedCategoriesAsync();

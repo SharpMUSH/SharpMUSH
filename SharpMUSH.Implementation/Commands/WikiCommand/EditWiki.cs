@@ -221,8 +221,9 @@ public static class EditWiki
 			return MarkupText.Plain(ErrorMessages.Returns.NoSuchWikiPage);
 		}
 
-		await notifyService.Notify(executor,
-			$"WIKI: {(append ? "Appended to" : "Updated")} '{updated.Title}' (now rev {updated.RevisionNumber}).", executor);
+		if (!WikiCommandHelper.Quiet(parser))
+			await notifyService.Notify(executor,
+				$"WIKI: {(append ? "Appended to" : "Updated")} '{updated.Title}' (now rev {updated.RevisionNumber}).", executor);
 		return MarkupText.Plain(updated.Slug);
 	}
 

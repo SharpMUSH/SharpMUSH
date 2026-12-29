@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.17.0
+version: 1.17.1
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -611,7 +611,7 @@ objects:
       # and makes the starting boards and their locks when the store holds no board yet. Numbers start from 1
       # again then, so sets an earlier install left behind go first.
       AINSTALL: |-
-        @teleport {{bboards}}=#2;@trigger {{bboards}}/STARTUP;@break words(get({{store}}/ORDER));@dolist/inline bboards_posts bboards_comments bboards_seen bboards_followed=@ids/undefine/quiet ##;@include {{bboards}}/INC`SEED`RUN
+        @teleport {{bboards}}=[config(master_room)];@trigger {{bboards}}/STARTUP;@break words(get({{store}}/ORDER));@dolist/inline bboards_posts bboards_comments bboards_seen bboards_followed=@ids/undefine/quiet ##;@include {{bboards}}/INC`SEED`RUN
       # Runs after an update: starts the cleanup pass again, so a pass started by the version before stops at
       # its next turn. Its first turn moves read marks kept in attributes into the id sets (INC`MARKS`CHECK).
       AUPDATE: |-

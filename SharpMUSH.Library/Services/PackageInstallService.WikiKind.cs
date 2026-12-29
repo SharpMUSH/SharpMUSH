@@ -1,20 +1,23 @@
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Queries.Database;
 
 namespace SharpMUSH.Library.Services;
 
 /// <summary>
 /// What format 1.26 asks of a plan and an apply: one <c>kind: wiki</c> package per game, and the members of private
-/// package pages, whose refs resolve to characters and whose roles must exist.
+/// package pages, whose refs resolve to characters and whose roles must exist. Also the refs in the locks a page
+/// requires (format 1.36).
 /// </summary>
 public partial class PackageInstallService
 {
 	/// <summary>
 	/// The issues that stop <paramref name="manifest"/> from applying: another installed wiki package, when this is
 	/// one, and a <c>role:</c> member naming a role the game does not have, or that dropping it from this version
-	/// removes, and the package does not declare.
+	/// removes, and the package does not declare; and a lock a page requires that is not one, or that names an object
+	/// other than by ref.
 	/// </summary>
 	private async Task<IReadOnlyList<PackageManifestIssue>> CheckWikiKindAsync(PackageManifest manifest,
 		IReadOnlyList<PackageDeclarationChange> declarations, CancellationToken cancellationToken)
@@ -48,20 +51,43 @@ public partial class PackageInstallService
 			}
 		}
 
+		foreach (var page in manifest.WikiPages)
+		{
+			foreach (var key in page.Requires.All.Where(WikiRequirementEntry.IsLock))
+			{
+				// Any object stands in for one the apply has yet to create.
+				if (!locks.IsBound(ReplaceRefs(key, _ => "#0")))
+				{
+					issues.Add(PackageManifestIssue.Error($"wiki {page.Label}",
+						$"'{key}' is not a lock a package can set: write it as @lock takes it, with each object as a ref such as {{{{$master_room}}}}."));
+				}
+			}
+		}
+
 		return issues;
 	}
 
+	/// <summary><paramref name="key"/> with each ref replaced by what <paramref name="resolve"/> answers, or kept when that is nothing.</summary>
+	private static string ReplaceRefs(string key, Func<PackageRef, string?> resolve)
+		=> PackageRefScanner.Scan(key).Aggregate(key, (text, token) =>
+			token.Ref is { } reference && resolve(reference) is { Length: > 0 } objid
+				? text.Replace(token.Raw, objid, StringComparison.Ordinal)
+				: text);
+
 	/// <summary>
-	/// <paramref name="manifest"/> with each private page's member refs resolved to the characters they name through
-	/// <paramref name="resolve"/>. A ref that resolves to nothing stays as it is: the plan shows it, and the apply
+	/// <paramref name="manifest"/> with each private page's member refs, and the refs in the locks a page requires, resolved
+	/// to the objects they name through <paramref name="resolve"/>. A ref that resolves to nothing stays as it is: the plan shows it, and the apply
 	/// refuses it.
 	/// </summary>
-	private static PackageManifest ResolveWikiMembers(PackageManifest manifest, Func<PackageRef, string?> resolve)
+	private static PackageManifest ResolveWikiRefs(PackageManifest manifest, Func<PackageRef, string?> resolve)
 	{
-		if (!manifest.WikiPages.Any(page => page.Private is not null))
+		if (!manifest.WikiPages.Any(page => page.Private is not null || page.Requires.All.Any(WikiRequirementEntry.IsLock)))
 		{
 			return manifest;
 		}
+
+		IEnumerable<string> Keys(IReadOnlyList<string> entries)
+			=> entries.Select(entry => WikiRequirementEntry.IsLock(entry) ? ReplaceRefs(entry, resolve) : entry);
 
 		string Resolve(string entry)
 		{
@@ -75,6 +101,10 @@ public partial class PackageInstallService
 		return manifest with
 		{
 			Wiki = manifest.WikiPages
+				.Select(page => page with
+				{
+					Requires = PackageWikiRequires.Of(Keys(page.Requires.View), Keys(page.Requires.Edit), Keys(page.Requires.Delete))
+				})
 				.Select(page => page.Private is { } isPrivate ? page with { ResolvedMembers = isPrivate.Entries.Select(Resolve).ToList() } : page)
 				.ToList()
 		};
@@ -83,10 +113,18 @@ public partial class PackageInstallService
 	/// <summary>
 	/// Why the apply cannot write <paramref name="pages"/>' members, or null: every member that is not a role must have
 	/// resolved to a character, and a private page's lead must be one, so a page declared private is never written
-	/// without its members.
+	/// without its members. Every ref in a lock must have resolved too, so a page is never written without its lock.
 	/// </summary>
-	private async Task<Error<string>?> CheckResolvedMembersAsync(IReadOnlyList<PackageWikiPageSpec> pages, CancellationToken cancellationToken)
+	private async Task<Error<string>?> CheckResolvedWikiRefsAsync(IReadOnlyList<PackageWikiPageSpec> pages, CancellationToken cancellationToken)
 	{
+		foreach (var page in pages)
+		{
+			if (page.Requires.All.FirstOrDefault(entry => WikiRequirementEntry.IsLock(entry) && !locks.IsBound(entry)) is { } unresolved)
+			{
+				return new Error<string>($"Wiki page {page.Label}: its lock {unresolved} names an object the game does not have.");
+			}
+		}
+
 		foreach (var page in pages.Where(page => page.Private is not null))
 		{
 			var entries = page.ResolvedMembers ?? page.Private!.Entries;
@@ -128,7 +166,7 @@ public partial class PackageInstallService
 		};
 
 	/// <summary>
-	/// <paramref name="changes"/> with each character a member line names by objid shown as its name and dbref, so the
+	/// <paramref name="changes"/> with each object a member line or a lock names by objid shown as its name and dbref, so the
 	/// review screen reads <c>Package Manager(#7)/lead</c> rather than an objid.
 	/// </summary>
 	private async Task<IReadOnlyList<PackageWikiChange>> NameMembersAsync(IReadOnlyList<PackageWikiChange> changes,
@@ -156,7 +194,8 @@ public partial class PackageInstallService
 		return named;
 
 		static bool IsMemberLine(string line) => line.StartsWith("private: ", StringComparison.Ordinal)
-			|| line.StartsWith("members: ", StringComparison.Ordinal);
+			|| line.StartsWith("members: ", StringComparison.Ordinal)
+			|| line.StartsWith("requires ", StringComparison.Ordinal);
 	}
 
 	private async Task<string> NameObjidsAsync(string line, Dictionary<string, string> names, CancellationToken cancellationToken)

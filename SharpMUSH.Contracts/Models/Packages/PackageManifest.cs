@@ -83,6 +83,12 @@ public sealed record PackageManifest(
 	public string? WikiCollectionName { get; init; }
 
 	/// <summary>
+	/// The package whose wiki collection lists this package's pages (<c>wiki_collection:</c>, format 1.36), one of
+	/// <see cref="Dependencies"/>, or null when the pages are a collection of their own.
+	/// </summary>
+	public string? WikiCollection { get; init; }
+
+	/// <summary>
 	/// The declared wiki page used as the package collection entrance (<c>wiki_landing_page:</c>, format 1.14),
 	/// or null for no entrance. This authored identity is separate from an installed page binding.
 	/// </summary>
@@ -491,7 +497,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 35);
+	public static PackageFormatVersion Supported { get; } = new(1, 36);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }

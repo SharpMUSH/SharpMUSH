@@ -5825,7 +5825,7 @@
     <value>Zmień</value>
   </data>
   <data name="WikiRequirementsHelp" xml:space="preserve">
-    <value>Wymagane jest każde uprawnienie wymienione przy czynności.</value>
+    <value>Czytelnik musi mieć każde wymienione uprawnienie i przejść każdą blokadę. Blokadę wpisz tak, jak przyjmuje ją @lock, na przykład role^storyteller|flag^wizard.</value>
   </data>
   <data name="WikiRequirementsSaved" xml:space="preserve">
     <value>Uprawnienia zapisane.</value>
@@ -5870,13 +5870,16 @@
     <value>Jedna z twoich ról zezwala na Administratora, więc masz każde uprawnienie.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
-    <value>Dodaj uprawnienie…</value>
+    <value>Dodaj uprawnienie lub blokadę…</value>
   </data>
   <data name="WikiRequirementsNoMatch" xml:space="preserve">
-    <value>Brak pasującego uprawnienia.</value>
+    <value>Brak pasującego uprawnienia. Blokada zawiera znak taki jak ^, | lub #.</value>
   </data>
   <data name="WikiRequirementsDefine" xml:space="preserve">
     <value>Zdefiniuj nowe uprawnienie</value>
+  </data>
+  <data name="WikiRequirementsLock" xml:space="preserve">
+    <value>Blokada: tylko dla tych, którzy ją przejdą</value>
   </data>
   <data name="WikiRequirementsRemove" xml:space="preserve">
     <value>Usuń {0}</value>

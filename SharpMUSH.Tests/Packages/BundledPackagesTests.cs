@@ -30,6 +30,18 @@ public class BundledPackagesTests
 		}
 	}
 
+	/// <summary>An imported game keeps its own Master Room, which is seldom #2: commands left in #2 answer nobody.</summary>
+	[Test]
+	public async Task NoBundledPackage_MovesItsObjectsToAFixedDbref()
+	{
+		foreach (var descriptor in BundledPackages.All)
+		{
+			var moves = System.Text.RegularExpressions.Regex.Matches(
+				BundledPackages.ManifestYaml(descriptor.PackageId), @"@tel\w*(/\w+)*\s+(me|%!|\{\{[^}]+\}\})\s*=\s*#\d+").Select(move => move.Value);
+			await Assert.That(moves).IsEmpty().Because($"{descriptor.PackageId} must use config(master_room)");
+		}
+	}
+
 	/// <summary>
 	/// room-contents is the softcode behind the portal's Play sidebar: it attaches the
 	/// ROOM`CONTENTS handler to the configured event_handler object. Before it was bundled the
@@ -157,13 +169,14 @@ public class BundledPackagesTests
 
 	/// <summary>
 	/// A package does not depend on +help or +config: a bridge joins them, so a game without either still runs it.
-	/// plus-config keeps its own topics in +help, and wiki-reader's whole job is putting the wiki into +help.
+	/// plus-config keeps its own topics in +help, and wiki-reader's whole job is putting the wiki into +help;
+	/// plus-help-wiki's is keeping +help's topics on the wiki.
 	/// A bridge joins at least two packages, which is what it waits for; a tile map package waits for the World map alone.
 	/// </summary>
 	[Test]
 	public async Task OnlyBridges_DependOnHelpOrConfig()
 	{
-		string[] exempt = ["plus-config", "wiki-reader"];
+		string[] exempt = ["plus-config", "wiki-reader", "plus-help-wiki"];
 		foreach (var descriptor in BundledPackages.All.Where(d => !exempt.Contains(d.PackageId)))
 		{
 			var dependencies = BundledPackages.Dependencies(descriptor.PackageId, _manifests).ToList();

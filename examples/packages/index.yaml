@@ -92,12 +92,12 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.34.0
+    version: 1.34.1
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
     package: plus-help
-    version: 1.11.1
+    version: 1.12.0
     description: "+help — aggregates the topics installed packages carry, and keeps the ones the game writes itself (bundled default)"
   - path: plus-config/
     name: "+config"
@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.24.1
+    version: 1.24.2
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.17.0
+    version: 1.17.1
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -806,3 +806,23 @@ packages:
     package: world-grid-help
     version: 1.1.0
     description: Registers the world-grid topic with +help (requires world-grid and plus-help)
+  - path: plus-help-wiki/
+    name: "+help files on the wiki"
+    package: plus-help-wiki
+    version: 1.0.0
+    description: Makes +help read its topics from wiki pages in the category "+help files", which staff edit on the wiki
+  - path: plus-help-wiki-config/
+    name: "+help files on the wiki settings"
+    package: plus-help-wiki-config
+    version: 1.0.0
+    description: Registers the plus-help-wiki settings with +config (requires plus-help-wiki and plus-config)
+  - path: jobs-help-wiki/
+    name: Jobs help on the wiki
+    package: jobs-help-wiki
+    version: 1.0.0
+    description: The jobs topics of +help as wiki pages (requires jobs-help and plus-help-wiki)
+  - path: scene-help-wiki/
+    name: Scene help on the wiki
+    package: scene-help-wiki
+    version: 1.0.0
+    description: The scene topics of +help as wiki pages (requires scene-help and plus-help-wiki)

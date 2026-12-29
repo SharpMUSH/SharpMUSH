@@ -226,6 +226,38 @@ public class PackageWikiManifestTests
 		await Assert.That(again.WikiPages.Select(Describe)).IsEquivalentTo(manifest.WikiPages.Select(Describe));
 	}
 
+	/// <summary>A lock among what a page requires (format 1.36), read, written back and read again.</summary>
+	[Test]
+	public async Task APageMayRequireALock()
+	{
+		PackageManifestResult<ParsedPackageManifest> Parse(string format, string key) => _service.ParseManifest($$$"""
+			format: "{{{format}}}"
+			package: locked
+			title: Locked
+			version: "1.0.0"
+			objects:
+			  - ref: keeper
+			    type: thing
+			    name: Keeper
+			wiki:
+			  - page: main:staff_notes
+			    title: Staff notes
+			    requires:
+			      view: ["{{{key}}}", wiki.edit]
+			    markdown: Hidden.
+			""");
+
+		var manifest = Parse("1.36", "@{{keeper}}/Staff").Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(manifest.WikiPages.Single().Requires.View).IsEquivalentTo(new[] { "@{{keeper}}/Staff", "wiki.edit" });
+		var again = _service.ParseManifest(PackageManifestWriter.Write(manifest)).Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(again.WikiPages.Select(Describe)).IsEquivalentTo(manifest.WikiPages.Select(Describe));
+
+		await Assert.That(Parse("1.35", "@{{keeper}}/Staff").Expect<PackageManifestFailure>().Errors.Select(issue => issue.Message).Single())
+			.Contains("A lock needs format 1.36");
+		await Assert.That(Parse("1.36", "@{{nobody}}/Staff").Expect<PackageManifestFailure>().Errors.Select(issue => issue.Message).Single())
+			.Contains("does not match any object ref");
+	}
+
 	/// <summary>Every field of a page, as one string: the record's lists compare by reference.</summary>
 	private static string Describe(PackageWikiPageSpec page)
 		=> string.Join("|", page.Page, page.Namespace, page.Title, string.Join(",", page.Categories), page.File, page.Markdown,

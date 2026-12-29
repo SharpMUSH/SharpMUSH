@@ -144,6 +144,7 @@ public static class PackageManifestWriter
 		}
 
 		AppendOptional(yaml, "wiki_collection_name", manifest.WikiCollectionName);
+		AppendOptional(yaml, "wiki_collection", manifest.WikiCollection);
 		if (manifest.WikiLandingPage is { } landing)
 		{
 			yaml.Append("wiki_landing_page: ").AppendLine(Quoted(landing.Label));

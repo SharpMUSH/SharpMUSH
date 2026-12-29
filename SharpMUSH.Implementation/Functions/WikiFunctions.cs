@@ -18,7 +18,7 @@ public partial class Functions
 	/// wiki(&lt;page&gt;[, &lt;field&gt;[, &lt;locale&gt;]])
 	/// Returns information about a wiki page. The page target accepts a namespace
 	/// prefix ("Help:Markdown Guide"). Fields: text (default), markdown, title,
-	/// locale, categories, namespace, revision, updated, author.
+	/// locale, categories, namespace, revision, updated, author, lock.
 	/// The optional third argument names a locale; it defaults to the executor's LOCALE.
 	/// Unpublished pages and unpublished translations are never reachable.
 	/// </summary>
@@ -106,6 +106,9 @@ public partial class Functions
 			"revision" => new CallState(localized.RevisionNumber.ToString()),
 			"updated" => new CallState(localized.UpdatedAt.ToUnixTimeSeconds().ToString()),
 			"author" => new CallState(localized.Page.AuthorDbref),
+			"lock" => new CallState(await BooleanExpressionParser.ReadbackAsync(
+				WikiRequirementEntry.ToLock((await wikiService.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))?.For(WikiAction.Read) ?? []),
+				executor)),
 			_ => new CallState(ErrorMessages.Returns.UnknownWikiField),
 		};
 	}

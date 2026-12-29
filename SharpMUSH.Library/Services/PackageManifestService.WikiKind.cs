@@ -27,6 +27,7 @@ public partial class PackageManifestService
 		("configure", "A wiki package asks no questions at install. Put the softcode in a separate package and 'depends' on it."),
 		("preferences", "A wiki package declares no player preferences. Put them in a softcode package and 'depends' on it."),
 		("wiki_collection_name", "A wiki package's pages are the game's own wiki, not a collection, so they have no collection name."),
+		("wiki_collection", "A wiki package's pages are the game's own wiki, so they are in no package's collection."),
 	];
 
 	private static bool IsBefore(PackageFormatVersion format, PackageFormatVersion gate)

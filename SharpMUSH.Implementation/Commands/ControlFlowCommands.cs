@@ -86,7 +86,7 @@ public partial class Commands
 				await NotifyService.Notify(executor, ThenNeedsACommand, executor);
 				return new CallState(ErrorMessages.Returns.InvalidArguments);
 			}
-			(originalListText, afterwards) = (Unbrace(before), Unbrace(after));
+			(originalListText, afterwards) = (Unbrace(before), UnbraceCommands(after));
 		}
 		else originalListText = Unbrace(originalListText);
 		var (delimiter, listText) = ExtractFirstParameter(originalListText, switches.Contains("DELIMIT"));
@@ -302,9 +302,9 @@ public partial class Commands
 				await NotifyService.Notify(executor, ThenNeedsACommand, executor);
 				return new CallState(ErrorMessages.Returns.InvalidArguments);
 			}
-			(command, afterwards) = (Unbrace(before), Unbrace(after));
+			(command, afterwards) = (UnbraceCommands(before), UnbraceCommands(after));
 		}
-		else command = Unbrace(command);
+		else command = UnbraceCommands(command);
 
 		// TinyMUX's /now is /inline.
 		var isInline = switches.Contains("INLINE") || switches.Contains("NOW") || switches.Contains("INPLACE");

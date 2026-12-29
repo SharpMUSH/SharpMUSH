@@ -222,6 +222,10 @@ content pack. The reference is `examples/packages/README.md`. The decisions:
   `PackageWikiBodies`, strict UTF-8, at most 1 MB each. The plan carries the text, so review and
   apply see the same pages. The bundled catalogue's file source (`BundledPackages.Files`) reads only
   the files a bundled UI package embeds (`builder-graph`); no bundled package ships wiki pages.
+- **Locks (format 1.36).** An entry of `requires:` is a permission or a lock key as `@lock` takes it
+  (`WikiRequirementEntry`). A lock names each object by `{{ref}}`; the plan refuses one that names an object
+  any other way, and the apply refuses one whose ref names nothing. The page is given its requirements before
+  its body.
 - **Links are full.** `PackageWikiLinks` walks each body with the wiki's own Markdig pipeline
   (`WikiLinkInline.Target`) and requires every `[[Target]]` / `[[Display|Target]]` to be
   `Namespace:slug`: a bare or title-cased target is an error naming the file and the link. A
@@ -260,6 +264,8 @@ content pack. The reference is `examples/packages/README.md`. The decisions:
 ### Wiki collection display name (format 1.13)
 
 An optional top-level `wiki_collection_name` supplies the public label for the package's wiki collection. It is a scalar string trimmed to 1–100 characters, with control characters and line/paragraph breaks refused. An explicit empty or null value is invalid; omit the key to use the existing package-ID label with hyphens replaced by spaces. Formats below 1.13 warn and ignore this field before validating its value.
+
+An optional top-level `wiki_collection` (format 1.36) names a package in `depends:` whose collection lists this package's pages. Page ownership does not change. It cannot be combined with `wiki_collection_name` or `wiki_landing_page`, which belong to the named package. The installed record and each revision keep it, and rollback restores it.
 
 The label is metadata, separate from the package ID, collection URL and wiki ownership. It is persisted on the installed package and in each revision snapshot. An apply or upgrade replaces it, including clearing it when absent; rollback restores the selected snapshot's value, with null as the default for legacy snapshots. The Lightning registry's nullable field reads older records without a migration. Collection navigation and result-row context use the same label lookup; authorization still decides which collections/pages are visible.
 

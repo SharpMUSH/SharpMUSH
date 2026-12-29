@@ -328,9 +328,10 @@ public sealed class PackageWikiService(
 		var (nsName, slug) = step.Key;
 		var ns = WikiHelpers.ParseNamespace(nsName) ?? WikiNamespace.Main;
 		// A private page is created empty and given its members before its body, so the body is never readable by
-		// anyone outside them.
+		// anyone outside them. A page that asks something of its readers is given its requirements first, the same way.
 		var isPrivate = content.Members.Count > 0;
-		if (await wiki.CreateAsync(content.Title, isPrivate ? "" : content.Markdown, editorDbref, ns, sourceLocale, content.Categories,
+		var bodyLast = isPrivate || content.Requires.View.Count > 0;
+		if (await wiki.CreateAsync(content.Title, bodyLast ? "" : content.Markdown, editorDbref, ns, sourceLocale, content.Categories,
 				slug: slug, editSummary: step.Summary) is not WikiPage page)
 		{
 			return new Error<string>($"Wiki page {Label(step.Change)} could not be created: a page took its place.");
@@ -350,21 +351,22 @@ public sealed class PackageWikiService(
 			{
 				return new Error<string>($"Wiki page {Label(step.Change)}: its members could not be saved.");
 			}
+		}
 
-			if (await wiki.UpdateAsync(page.Id, content.Markdown, editorDbref, step.Summary) is not WikiPage)
-			{
-				return new Error<string>($"Wiki page {Label(step.Change)} is gone.");
-			}
+		if (!content.Requires.IsEmpty
+			&& await wiki.SetRequirementsAsync(WikiRuleTarget.ForPage(page.Id), Required(content.Requires, null), editorDbref) is not None)
+		{
+			return new Error<string>($"Wiki page {Label(step.Change)}: what it requires could not be saved.");
+		}
+
+		if (bodyLast && await wiki.UpdateAsync(page.Id, content.Markdown, editorDbref, step.Summary) is not WikiPage)
+		{
+			return new Error<string>($"Wiki page {Label(step.Change)} is gone.");
 		}
 
 		if (!content.Published)
 		{
 			await wiki.SetMetadataAsync(page.Id, content.Categories, published: false);
-		}
-
-		if (!content.Requires.IsEmpty)
-		{
-			await wiki.SetRequirementsAsync(WikiRuleTarget.ForPage(page.Id), Required(content.Requires, null), editorDbref);
 		}
 
 		if (content.Pinned && await PinAsync(writes, slug, pinned: true))
@@ -404,6 +406,14 @@ public sealed class PackageWikiService(
 		if (listedChange && !content.Listed)
 		{
 			await SetListedAsync();
+		}
+
+		// What a reader needs goes in before the new body, and comes off after it, so neither body is shown to someone
+		// it was not written for.
+		var requiresChange = !before.Requires.SameAs(content.Requires);
+		if (requiresChange && content.Requires.View.Count > 0)
+		{
+			await SetRequiresAsync();
 		}
 
 		if (before.Markdown != content.Markdown)
@@ -453,13 +463,9 @@ public sealed class PackageWikiService(
 			});
 		}
 
-		if (!before.Requires.SameAs(content.Requires))
+		if (requiresChange && content.Requires.View.Count == 0)
 		{
-			var target = WikiRuleTarget.ForPage(id);
-			var previous = (await wiki.GetRequirementsAsync()).For(target);
-			await wiki.SetRequirementsAsync(target, Required(content.Requires, previous), editorDbref);
-			writes.Track($"wiki page {label} requirements", async () =>
-				await wiki.SetRequirementsAsync(target, previous?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>(), editorDbref));
+			await SetRequiresAsync();
 		}
 
 		if (membersChange && content.Members.Count == 0 && await SetMembersAsync() is { } madePublic)
@@ -478,6 +484,15 @@ public sealed class PackageWikiService(
 		}
 
 		return id;
+
+		async Task SetRequiresAsync()
+		{
+			var target = WikiRuleTarget.ForPage(id);
+			var previous = (await wiki.GetRequirementsAsync()).For(target);
+			await wiki.SetRequirementsAsync(target, Required(content.Requires, previous), editorDbref);
+			writes.Track($"wiki page {label} requirements", async () =>
+				await wiki.SetRequirementsAsync(target, previous?.Required ?? new Dictionary<WikiAction, IReadOnlyList<string>>(), editorDbref));
+		}
 
 		// Read again at the write, under the same lock: a page staff listed or unlisted since the plan keeps what staff chose.
 		async Task SetListedAsync()

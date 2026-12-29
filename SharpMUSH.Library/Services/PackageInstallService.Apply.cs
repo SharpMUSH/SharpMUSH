@@ -154,7 +154,7 @@ public partial class PackageInstallService
 		}
 
 		// Members resolved as the reviewed plan resolved them, so the preflight compares the same entries it showed.
-		var planPages = ResolveWikiMembers(manifest, reference => PlanResolve(manifest, inputs, changeset, reference)).WikiPages;
+		var planPages = ResolveWikiRefs(manifest, reference => PlanResolve(manifest, inputs, changeset, reference)).WikiPages;
 		var wikiPlan = await wiki.PlanAsync(manifest.Name, manifest.Version.ToString(), planPages,
 			DeclaredPermissions(manifest), cancellationToken);
 		if (wikiPlan.Where(w => w.Action == PackageWikiAction.Blocked).ToArray() is { Length: > 0 } blockedPages)
@@ -548,8 +548,8 @@ public partial class PackageInstallService
 	/// </summary>
 	private async Task<Error<string>?> ApplyWikiAsync(ApplyRun run, CancellationToken cancellationToken)
 	{
-		var pages = ResolveWikiMembers(run.Manifest, run.Resolve).WikiPages;
-		if (await CheckResolvedMembersAsync(pages, cancellationToken) is { } badMember)
+		var pages = ResolveWikiRefs(run.Manifest, run.Resolve).WikiPages;
+		if (await CheckResolvedWikiRefsAsync(pages, cancellationToken) is { } badMember)
 		{
 			return badMember;
 		}
@@ -646,6 +646,7 @@ public partial class PackageInstallService
 			Kind: manifest.Kind, PastMaximum: pastMaximum, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			WikiLandingPage = run.WikiLandingPage,
 			Preferences = manifest.Preferences,
 			Commands = run.Commands,
@@ -679,6 +680,7 @@ public partial class PackageInstallService
 			manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			WikiLandingPage = run.WikiLandingPage,
 			ReadmePictures = NullIfEmpty(run.Request.ReadmePictures ?? []),
 			Preferences = manifest.Preferences,
@@ -821,6 +823,7 @@ public partial class PackageInstallService
 			Kind: manifest.Kind, PastMaximum: PastMaximum(manifest, notes), Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),
 			Contributions = NullIfEmpty(manifest.Contributions),
@@ -837,6 +840,7 @@ public partial class PackageInstallService
 			manifest.Version.ToString(), [], [], [], Readme: request.Readme, Plugins: manifest.Plugins)
 		{
 			WikiCollectionName = manifest.WikiCollectionName,
+			WikiCollection = manifest.WikiCollection,
 			ReadmePictures = NullIfEmpty(request.ReadmePictures ?? []),
 			Preferences = manifest.Preferences,
 			Slots = NullIfEmpty(manifest.DeclaredSlots),

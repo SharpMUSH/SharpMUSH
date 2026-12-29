@@ -18,7 +18,7 @@ public partial class PackageInstallService
 	{
 		var inputs = await GatherInputsAsync(manifest, configureAnswers ?? new Dictionary<string, string>(), cancellationToken);
 		var changeset = planner.ComputeChangeset(inputs);
-		manifest = ResolveWikiMembers(manifest, reference => PlanResolve(manifest, inputs, changeset, reference));
+		manifest = ResolveWikiRefs(manifest, reference => PlanResolve(manifest, inputs, changeset, reference));
 		var manifestIssues = new List<PackageManifestIssue>(PackageManifestService.ValidateWikiLandingPage(manifest));
 		if (manifestIssues.Count == 0)
 		{

@@ -165,9 +165,13 @@ public static class PortalStaticFiles
 		var environment = endpoints.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
 		var build = endpoints.ServiceProvider.GetService<PortalBuild>() ?? PortalBuild.For(environment);
 		var shell = new PortalShell(environment.WebRootFileProvider, build.Id);
-		endpoints.MapFallback(shell.WriteAsync)
+		// A wiki page's address may hold a dot (help/jobs.request), which the plain fallback takes for a missing file.
+		foreach (var shellRoute in (IEndpointConventionBuilder[])
+			[endpoints.MapFallback(shell.WriteAsync), endpoints.MapFallback("/wiki/{**path}", shell.WriteAsync)])
+		{
 			// Held back by PortalStartupPage until the server is first ready.
-			.WithMetadata(new PortalStartupPage.PortalShellEndpoint());
+			shellRoute.WithMetadata(new PortalStartupPage.PortalShellEndpoint());
+		}
 
 		return endpoints;
 	}

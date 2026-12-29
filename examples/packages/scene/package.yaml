@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.34.0
+version: 1.34.1
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -1815,7 +1815,7 @@ objects:
       # would. Without it the matched $-command is queued (run_cmd_hook, src/command.c) and the room
       # sees the pose after the rest of the poser's action list.
       AINSTALL: |-
-        @teleport %!=#2; @trigger %!/STARTUP
+        @teleport %!=[config(master_room)]; @trigger %!/STARTUP
       STARTUP: |-
         @hook/override/inline POSE=%!,CMD`CAPTURE`POSE; @hook/override/inline SAY=%!,CMD`CAPTURE`SAY; @hook/override/inline SEMIPOSE=%!,CMD`CAPTURE`SEMI; @hook/override/inline @EMIT=%!,CMD`CAPTURE`EMIT
 
