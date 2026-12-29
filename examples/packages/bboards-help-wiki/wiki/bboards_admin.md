@@ -1,6 +1,6 @@
 ## Running the boards
 
-These need the BBoard Admin role.
+Wizards use these, and so does anyone with the BBoard Admin role.
 
 - `+bbnewgroup <name>`: make a board at the top. `+bbnewgroup <board>/<name>` makes one inside another. `+bbcreate` is the same command.
 - `+bbcleargroup <board>`: remove an empty board. `+bbcleargroup/confirm <board>`, or `+bbdelete <board>=<its name>`, removes it with its posts.

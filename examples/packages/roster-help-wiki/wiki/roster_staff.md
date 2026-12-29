@@ -1,4 +1,4 @@
-Staff with the `softcode.roster.manage` permission, which the `roster-admin` role allows, manage the roster.
+Wizards manage the roster, and so does anyone else with the `softcode.roster.manage` permission, which the `roster-admin` role allows.
 
 - `+roster/add <name>[=<group>]` puts a character on the roster. One on nobody's account is available, and its password is changed, so only an account it is given to can play it. One already on an account is held, by that account. God, wizards and royalty are refused.
 - `+roster/set <name>/<field>=<text>` writes a field: `group`, `summary`, `notes` (shown to staff only) or any other a game wants, such as `faction` or `played_by`. Leave the text out to clear it.

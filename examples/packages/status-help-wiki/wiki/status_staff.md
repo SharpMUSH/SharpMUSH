@@ -1,4 +1,4 @@
-Staff with the `softcode.status.moderate` permission, which the `status-moderator` role allows, look after statuses:
+Wizards look after statuses, and so does anyone else with the `softcode.status.moderate` permission, which the `status-moderator` role allows:
 
 - `+status/off <name>` clears someone's status, and tells them.
 
