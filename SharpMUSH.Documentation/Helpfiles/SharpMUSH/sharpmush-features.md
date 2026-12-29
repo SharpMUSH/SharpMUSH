@@ -143,7 +143,7 @@ A package is a set of softcode objects that installs, upgrades, rolls back and u
 
 - [Layout functions] draw boxes, tables, trees, gauges and panels, which each client gets at its own width, and the portal as layout. [layout themes] colour them.
 - [MEDIA FUNCTIONS] write a sound, picture or pane once for every client.
-- [JSON FUNCTIONS] add `json_array()`, `json_fill()` and `json_group_by()`.
+- [JSON FUNCTIONS] add `json_array()`, `json_fill()`, `json_get()`, `json_group_by()` and `json_merge()`.
 - [rendermarkdown()] turns Markdown into game text.
 - [schema functions] check and draw JSON against a schema.
 - [gradient()], [notice()], [chain()], [dateparse()], [formq()], [standin()], [exitmap()] and [activity()] have no PennMUSH equivalent.

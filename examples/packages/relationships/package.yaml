@@ -1,14 +1,14 @@
 format: "1.28"
 package: relationships
 title: "Relationships"
-version: 1.7.2
+version: 1.7.3
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [relationships, roleplay, character, card, web]
 category: Characters
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 # http-handler carries the verb routers the portal routes hang off, and finger the profile fields the in-game card
 # shows at its top. relationships-help and relationships-config put the topics into +help and the settings into +config.
@@ -746,7 +746,7 @@ objects:
         flags: [funsyntax]
       FUN`WEB`GRAPH:
         value: |-
-          json(object,nodes,json_array(iter(%q<web_nodes>,u(%!/FUN`WEB`NODE,%i0),,chr(30)),chr(30)),edges,json_array(squish(iter(%q<web_nodes>,u(%!/FUN`WEB`EDGES,%i0),,chr(30)),chr(30)),chr(30)))
+          json(object,nodes,json_array(iter(%q<web_nodes>,u(%!/FUN`WEB`NODE,%i0),,chr(30)),chr(30)),edges,json_array(iter(%q<web_nodes>,u(%!/FUN`WEB`EDGES,%i0),,chr(30)),chr(30)))
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`NODE: |-
         {"id":"","label":"","image":"","focus":false}

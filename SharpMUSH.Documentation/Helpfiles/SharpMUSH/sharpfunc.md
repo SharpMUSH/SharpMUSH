@@ -6628,8 +6628,8 @@ a          b          areallylon d
 |                   |                   |                   |                   |
 |-------------------|-------------------|-------------------|-------------------|
 | [ISJSON()]        | [JSON()]          | [JSON_ARRAY()]    | [JSON_FILL()]     |
-| [JSON_GROUP_BY()] | [JSON_MAP()]      | [JSON_MOD()]      | [JSON_QUERY()]    |
-| [JSON_WALK()]     | [APPFIELDS()]     |                   |                   |
+| [JSON_GET()]      | [JSON_GROUP_BY()] | [JSON_MAP()]      | [JSON_MERGE()]    |
+| [JSON_MOD()]      | [JSON_QUERY()]    | [JSON_WALK()]     | [APPFIELDS()]     |
 
   For JSON graphs, see [graph functions json graphs]: [JSON_GRAPH_REACH()], [JSON_GRAPH_PATH()], [JSON_GRAPH_FOLD()], [JSON_GRAPH_COMPONENTS()], [GRAPH_JSON()] and [JSON_TREE_GRAPH()].
 

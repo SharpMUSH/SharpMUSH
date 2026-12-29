@@ -1,14 +1,14 @@
 format: "1.16"
 package: gmcp-beip
 title: "GMCP for BeipMU"
-version: 1.0.1
+version: 1.0.2
 authors: [SharpMUSH]
 description: "A gmcp add-on for BeipMU: the speaker's portrait beside each line they say, pose or emit (Beip.Line.Id and Beip.Ids), the vitals and status gmcp sends as a BeipMU stat pane (Beip.Stats), and a portal page docked in the client (WebView.Open)."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [gmcp, beipmu, avatars, stats, webview]
 category: MUD clients
-requires_server: ">=0.1"
+requires_server: ">=1.3.1"
 
 # An add-on to gmcp, which sends the standard modules every MUD client reads. This package adds only what is
 # BeipMU's own, so a game whose players use other clients leaves it out. BeipMU lists these in Core.Supports:
@@ -72,8 +72,10 @@ objects:
       FUN`BEIP`PORTRAIT: |-
         if(cand(hasattrval(%0,IMAGE),hasflag(%0/IMAGE,visual)),u(me/FUN`BEIP`ADDRESS,get(%0/IMAGE)))
       # %0 an object: its beip.ids entry. hover-text is its name; url is left out when it has no portrait.
+      DATA`TEMPLATE`BEIP`ENTRY: |-
+        {"hover-text":"","url":""}
       FUN`BEIP`ENTRY: |-
-        json_mod(json(object,hover-text,json(string,name(%0))),patch,json(object,url,if(strlen(setr(beip_portrait,u(me/FUN`BEIP`PORTRAIT,%0))),json(string,%q<beip_portrait>),null)))
+        json_fill(v(DATA`TEMPLATE`BEIP`ENTRY),/hover-text,name(%0),/url?,u(me/FUN`BEIP`PORTRAIT,%0))
       # %0 the descriptor that asked, %1 what it sent: an objid, as a JSON string. One that names nothing is
       # not answered.
       FUN`BEIP`IDS: |-
@@ -96,12 +98,9 @@ objects:
       # %0 a player, %1 an attribute: its row. A bar when its maximum is beside it and both are numbers.
       FUN`BEIP`STAT`VALUE: |-
         if(not(hasattr(%0,%1)),json(object),if(cand(isnum(get(%0/%1)),isnum(setr(beip_max,get(%0/[u(me/FUN`BEIP`STAT`MAX,%1)])))),json(object,prefix-length,json(number,3),range,json(object,value,json(number,round(get(%0/%1),0)),max,json(number,round(%q<beip_max>,0)))),json(object,prefix-length,json(number,3),string,json(string,get(%0/%1)))))
-      # fold(): %0 the rows so far, %1 player|attribute|place.
-      FUN`BEIP`STAT`ADD: |-
-        json_mod(%0,patch,json(object,u(me/FUN`BEIP`STAT`KEY,elements(%1,2,|),elements(%1,3,|)),u(me/FUN`BEIP`STAT`VALUE,elements(%1,1,|),elements(%1,2,|))))
       # %0 a player: Beip.Stats, one pane.
       FUN`BEIP`STATS: |-
-        json(object,u(me/FUN`BEIP`SETTING,PANE),json(object,values,fold(me/FUN`BEIP`STAT`ADD,iter(u(me/FUN`BEIP`STAT`NAMES),[num(%0)]|%i0|[dec(inum(0))]),json(object))))
+        json(object,u(me/FUN`BEIP`SETTING,PANE),json(object,values,json_merge(json_array(iter(u(me/FUN`BEIP`STAT`NAMES),json(object,u(me/FUN`BEIP`STAT`KEY,%i0,dec(inum(0))),u(me/FUN`BEIP`STAT`VALUE,%0,%i0)),,%r),%r))))
       # %0 a descriptor, %1 its player: the pane, when the client listed Beip.Stats and there are rows to show. When
       # the rows differ from those the connection was last sent, the pane they were in is emptied first.
       FUN`BEIP`STAT`SEND: |-

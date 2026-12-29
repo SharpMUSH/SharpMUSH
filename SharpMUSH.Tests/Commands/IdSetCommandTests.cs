@@ -1,9 +1,15 @@
+using Mediator;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.IdSets;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Tests.Commands;
 
@@ -212,6 +218,34 @@ public class IdSetCommandTests : ServerTestBase
 
 		await Cmd($"@ids/define {_seen}=#{_mira.DbRef.Number}");
 		await Assert.That(await Mira($"ids(me/{_seen})")).IsEqualTo("1:3");
+	}
+
+	/// <summary>The board is destroyed after it is found and before anyone asks who controls it.</summary>
+	[Test]
+	public async Task AnOwnerDestroyedWhileItIsRead_CountsAsGone()
+	{
+		var board = DBRef.Parse(_board);
+		var definition = new IdSetDefinition(_seen, board);
+		var mira = (await Mediator.Send(new GetObjectNodeQuery(_mira.DbRef))).Expect<AnySharpObject>();
+		var found = await Mediator.Send(new GetObjectNodeQuery(board));
+		await Mediator.Send(new DeleteObjectCommand(board));
+
+		var requests = Substitute.For<IMediator>();
+		requests.Send(Arg.Any<GetIdSetDefinitionsQuery>(), Arg.Any<CancellationToken>())
+			.Returns(ValueTask.FromResult<IReadOnlyList<IdSetDefinition>>([definition]));
+		requests.Send(Arg.Any<GetIdSetDefinitionQuery>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<Found<IdSetDefinition>>(definition));
+		requests.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult(found));
+		requests.Send(Arg.Any<GetOwnerOfQuery>(), Arg.Any<CancellationToken>())
+			.Returns(call => Mediator.Send(call.Arg<GetOwnerOfQuery>()));
+		var parser = Substitute.For<IMUSHCodeParser>();
+		parser.ServiceProvider.Returns(new ServiceCollection()
+			.AddSingleton(requests)
+			.AddSingleton(WebAppFactoryArg.Services.GetRequiredService<IPermissionService>())
+			.BuildServiceProvider());
+
+		await Assert.That(await IdSets.ReadableDefinitionsAsync(parser, mira)).IsEmpty();
+		(await IdSets.ReadableAsync(parser, mira, mira, _seen)).Expect<PermissionRefusal>();
+		(await IdSets.WritableAsync(parser, mira, mira, _seen)).Expect<PermissionRefusal>();
 	}
 
 	[Test]
