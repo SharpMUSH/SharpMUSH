@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Configuration.Options;
+using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library.Behaviors;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 
@@ -78,6 +82,60 @@ public class MemoFunctionTests
 		await Command($"&BONUS {thing}=20");
 
 		await Assert.That(await Evaluate($"[memo({thing}/TOTAL,5)]")).IsEqualTo("25");
+	}
+
+	/// <summary>
+	/// Kept answers that share a read check it once in a queue entry. A write in between makes the next
+	/// call check again.
+	/// </summary>
+	[Test]
+	public async Task AChangeWithinOneEntryDropsEveryAnswerThatReadIt()
+	{
+		var thing = await Thing("MemoShared");
+		await Command($"&BONUS {thing}=10");
+		await Command($"&TOTAL {thing}=add(%0,v(BONUS))");
+		var both = $"[memo({thing}/TOTAL,1)] [memo({thing}/TOTAL,2)]";
+		using var budget = new ExecutionBudget(TimeSpan.FromMinutes(5));
+		using var entry = budget.Enter();
+		await Assert.That(await Evaluate(both)).IsEqualTo("11 12");
+
+		await Assert.That(await Evaluate($"{both}[attrib_set({thing}/BONUS,20)] {both}")).IsEqualTo("11 12 21 22");
+	}
+
+	[Test]
+	public async Task ACheckedReadHoldsUntilAWriteOrAnotherEntry()
+	{
+		var read = new AttributeReadDependency(new DBRef(1), new DBRef(1), "BONUS", IAttributeService.AttributeMode.Read,
+			false, "P10");
+		var versions = new ObjectVersions();
+		var own = new CheckedMemoReads(versions,
+			WebAppFactoryArg.Services.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>());
+		own.Add(read, own.Now);
+		await Assert.That(own.Holds(read)).IsFalse().Because("outside a queue entry nothing is remembered");
+
+		using (var budget = new ExecutionBudget(TimeSpan.FromMinutes(5)))
+		using (budget.Enter())
+		{
+			await Assert.That(own.Holds(read)).IsFalse();
+			own.Add(read, own.Now);
+			await Assert.That(own.Holds(read)).IsTrue();
+			await Assert.That(own.Holds(read with { Fingerprint = "P20" })).IsFalse();
+
+			versions.Bump(1);
+			await Assert.That(own.Holds(read)).IsFalse().Because("something was written");
+
+			var before = own.Now;
+			versions.Bump(2);
+			own.Add(read, before);
+			await Assert.That(own.Holds(read)).IsFalse().Because("something was written while the read was checked");
+			own.Add(read, own.Now);
+		}
+
+		using (var budget = new ExecutionBudget(TimeSpan.FromMinutes(5)))
+		using (budget.Enter())
+		{
+			await Assert.That(own.Holds(read)).IsFalse().Because("it was checked in another entry");
+		}
 	}
 
 	[Test]

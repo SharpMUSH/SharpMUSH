@@ -24,6 +24,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
+  the same attributes check each of them once per command or web request, and again after anything is changed.
 - The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
 - Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
   checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,

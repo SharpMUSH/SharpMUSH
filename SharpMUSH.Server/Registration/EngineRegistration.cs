@@ -182,6 +182,7 @@ internal static class EngineRegistration
 		services.AddSingleton<IActivityReportService, ActivityReportService>();
 		services.TryAddSingleton(TimeProvider.System);
 		services.AddSingleton<IMemoStore, MemoStore>();
+		services.AddSingleton<Implementation.Services.CheckedMemoReads>();
 		services.AddSingleton<SetupService>();
 		services.AddSingleton<GameFeatureService>();
 		services.AddSingleton<StarterWikiService>();

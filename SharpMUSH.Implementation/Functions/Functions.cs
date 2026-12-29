@@ -59,6 +59,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 	private IMessageBus MessageBus { get; }
 	private IActivityReportService ActivityReports { get; }
 	private IMemoStore MemoStore { get; }
+	private Implementation.Services.CheckedMemoReads CheckedMemoReads { get; }
 	private Implementation.Services.IOutOfBandDelivery OutOfBand { get; }
 
 	private readonly FunctionLibraryService _functionLibrary = [];
@@ -102,6 +103,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 		IAccountService accountService,
 		IActivityReportService activityReports,
 		IMemoStore memoStore,
+		Implementation.Services.CheckedMemoReads checkedMemoReads,
 		Implementation.Services.IOutOfBandDelivery outOfBand)
 	{
 		Logger = logger;
@@ -138,6 +140,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 		AccountService = accountService;
 		ActivityReports = activityReports;
 		MemoStore = memoStore;
+		CheckedMemoReads = checkedMemoReads;
 		OutOfBand = outOfBand;
 
 		Builtins = Generated.FunctionLibrary.Create(this).ToDictionary(pair => pair.Key, pair =>
