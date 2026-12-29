@@ -199,7 +199,7 @@
     <value>This page could not be loaded. The game may be restarting; it will try again on its own.</value>
   </data>
   <data name="WikiPageRestricted" xml:space="preserve">
-    <value>This page is restricted to its members.</value>
+    <value>You don't have access to this page.</value>
   </data>
   <data name="WikiPageRestrictedTitled" xml:space="preserve">
     <value>{0} is restricted to its members.</value>

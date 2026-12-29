@@ -50,6 +50,7 @@
 	font-size: var(--text-sm);
 	line-height: 1.4;
 	color: var(--text-dim);
+	overflow-wrap: anywhere;
 }
 
 .wiki-req-head ::deep .wiki-req-edit {
@@ -58,7 +59,7 @@
 
 .wiki-req-list {
 	display: grid;
-	grid-template-columns: auto 1fr;
+	grid-template-columns: auto minmax(0, 1fr);
 	align-items: center;
 	gap: var(--space-3) var(--space-4);
 	margin: 0;
@@ -74,10 +75,20 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-2);
+	min-width: 0;
+}
+
+/* A lock can be longer than the card is wide */
+.wiki-req-list dd ::deep > * {
+	max-width: 100%;
+	height: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .wiki-req-actions {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-end;
 	align-items: center;
 	gap: var(--space-3);
@@ -106,6 +117,8 @@
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .wiki-req-option-name {
@@ -138,11 +151,13 @@
 
 .wiki-req-chip {
 	display: inline-flex;
+	max-width: 100%;
+	overflow-wrap: anywhere;
 	align-items: center;
 	gap: var(--space-1);
 	padding: 0 0 0 var(--space-3);
 	border: 1px solid var(--border);
-	border-radius: 99px;
+	border-radius: var(--radius-row);
 	font-family: var(--font-mono);
 	font-size: var(--text-sm);
 	color: var(--text);

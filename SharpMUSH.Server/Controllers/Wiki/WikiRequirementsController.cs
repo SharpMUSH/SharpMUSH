@@ -160,7 +160,8 @@ public class WikiRequirementsController(
 		{
 			WikiRuleScope.Namespace => WikiHelpers.ParseNamespace(key) is { } ns ? WikiRuleTarget.ForNamespace(ns) : null,
 			WikiRuleScope.Category => WikiHelpers.CategoryKey(key) is { Length: > 0 } category ? WikiRuleTarget.ForCategory(category) : null,
-			_ => WikiRuleTarget.ForPage(key),
+			// A page id has a slash in it, and routing hands an encoded slash over still encoded.
+			_ => WikiRuleTarget.ForPage(key.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase)),
 		};
 	}
 

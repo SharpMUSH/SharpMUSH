@@ -168,6 +168,9 @@ Two version numbers matter:
 
 ### Fixed
 
+- The permissions of a single wiki page can be saved in the portal. It answered "Not found."
+- The portal says "You don't have access to this page." on a wiki page whose permissions keep the reader out. It said the page
+  was for its members, also when the page had none.
 - Opening a wiki page by its address works when the page's name has a dot in it, such as `help/jobs.request`. It gave a "not
   found" answer before the portal loaded.
 - The wiki's list of the game's own categories shows a category's name when an installed package brought the category's page.
