@@ -91,9 +91,12 @@ Two version numbers matter:
 - Maps with tile pictures take less graphics memory: in a test, a map of 12,000 places took 36 MB instead of 100 as a flat map,
   and 71 MB instead of 146 in 3D. A tile set of smooth, full-colour pictures saves about a quarter. Zoomed in, a map also appears
   sooner on a slow connection, because less of the land out of view is loaded.
+- The bulletin boards, jobs, descriptions, relationships and notifications packages keep the fixed JSON of their portal
+  pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
 
 ### Fixed
 
+- `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).

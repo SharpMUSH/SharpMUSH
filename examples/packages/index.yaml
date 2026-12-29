@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.23.1
+    version: 1.23.2
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.15.0
+    version: 1.15.1
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -337,7 +337,7 @@ packages:
   - path: multidescer/
     name: Multi-descer
     package: multidescer
-    version: 1.2.4
+    version: 1.2.5
     description: +desc, +wear and +remove — saved descriptions, pieces worn by slot, outfits, and +shortdesc
   - path: multidescer-help/
     name: Multi-descer help
@@ -487,7 +487,7 @@ packages:
   - path: relationships/
     name: Relationships
     package: relationships
-    version: 1.7.1
+    version: 1.7.2
     description: +rel — typed relationships both players confirm, a card for any character with your private note, and the routes the portal draws the web and the name card from
   - path: relationships-help/
     name: Relationships help
@@ -562,7 +562,7 @@ packages:
   - path: notifications/
     name: Notifications
     package: notifications
-    version: 1.3.5
+    version: 1.3.6
     description: +notify — a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses (requires http-handler)
   - path: notifications-help/
     name: Push notifications help

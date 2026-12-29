@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.15.0
+version: 1.15.1
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -2211,10 +2211,10 @@ objects:
       WEB`ELEMENT`BUTTON: |-
         json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`BUTTON),/label,%0,/values,%1,/color,firstof(%2,secondary),/variant,if(strmatch(%2,primary),filled,outlined),/confirm,%3)
       # The act action: posts the form's fields, empties them when it works, shows errors on them when not.
-      WEB`ELEMENT`ACTACTION: |-
-        lit({"transport":"http","method":"POST","route":"/http/boards/act","payload":"fields","on_success":{"reset_fields":true},"on_error":{"bind_field_errors":true}})
+      DATA`TEMPLATE`WEB`ELEMENT`ACTACTION: |-
+        {"transport":"http","method":"POST","route":"/http/boards/act","payload":"fields","on_success":{"reset_fields":true},"on_error":{"bind_field_errors":true}}
       WEB`ELEMENT`ACTIONS: |-
-        json(object,act,u({{bboards}}/WEB`ELEMENT`ACTACTION))
+        json(object,act,get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`ACTACTION))
       DATA`TEMPLATE`WEB`ELEMENT`OPTION: |-
         {"value":"","label":""}
       WEB`ELEMENT`OPTION: |-
@@ -2278,13 +2278,13 @@ objects:
       WEB`DATA`PATH: |-
         u({{bboards}}/FUN`PATH`RESOLVE,%1,%0)[cond(strlen(%q<path_error>),json(object,fields,u({{bboards}}/WEB`JSON`EMPTY)),strmatch(%q<path_kind>,board),u({{bboards}}/WEB`DATA`BOARD,%0,%q<path_current>,%q<path_label>,%2),strmatch(%q<path_kind>,post),u({{bboards}}/WEB`DATA`THREAD,%0,%q<path_post>,%q<path_label>,%2),u({{bboards}}/WEB`DATA`CONVERSATION,%0,%q<path_post>,u({{bboards}}/WEB`ADDRESS`POSTPATH,%q<path_label>),%q<path_comment_key>))]
       # The board table's columns.
-      WEB`TABLE`BOARDCOLUMNS: |-
-        lit([{"key":"num","label":"#","link":"/apps/boards/{path}"},{"key":"name","label":"Board","link":"/apps/boards/{path}"},{"key":"new","label":"","type":"chip","color_key":"new_color"},{"key":"boards","label":"Boards"},{"key":"posts","label":"Posts"},{"key":"last","label":"Last post"}])
+      DATA`TEMPLATE`WEB`TABLE`BOARDCOLUMNS: |-
+        [{"key":"num","label":"#","link":"/apps/boards/{path}"},{"key":"name","label":"Board","link":"/apps/boards/{path}"},{"key":"new","label":"","type":"chip","color_key":"new_color"},{"key":"boards","label":"Boards"},{"key":"posts","label":"Posts"},{"key":"last","label":"Last post"}]
       DATA`TEMPLATE`WEB`TABLE`BOARDS: |-
         {"kind":"table","rows_field":"","columns":null,"empty":""}
       # A table of boards from data field %0, with %1 its empty text.
       WEB`TABLE`BOARDS: |-
-        json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`BOARDS),/rows_field,%0,/columns,u({{bboards}}/WEB`TABLE`BOARDCOLUMNS),/empty,%1)
+        json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`BOARDS),/rows_field,%0,/columns,get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`BOARDCOLUMNS),/empty,%1)
       # The boards at level %0 (number path %2) viewer %1 reads, left ones too, as table rows grouped
       # by category.
       WEB`TABLE`BOARDROWS: |-
@@ -2309,8 +2309,8 @@ objects:
       # The boards the viewer follows with something new, as +bbscan lists them.
       WEB`DATA`UNREAD: |-
         json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`SCAN`BOARDS,{{store}},%0),if(u({{bboards}}/FUN`READING`NEWONBOARD,first(%i0,~),%0),u({{bboards}}/WEB`TABLE`BOARDROW,first(%i0,~),%0,last(%i0,~),)),%b,%r)))))
-      WEB`TABLE`POSTCOLUMNS: |-
-        lit([{"key":"num","label":"#","link":"/apps/boards/{path}"},{"key":"title","label":"Title","link":"/apps/boards/{path}"},{"key":"mark","label":"","type":"chip","color_key":"mark_color"},{"key":"author","label":"Author"},{"key":"comments","label":"Comments"},{"key":"last","label":"Last activity"}])
+      DATA`TEMPLATE`WEB`TABLE`POSTCOLUMNS: |-
+        [{"key":"num","label":"#","link":"/apps/boards/{path}"},{"key":"title","label":"Title","link":"/apps/boards/{path}"},{"key":"mark","label":"","type":"chip","color_key":"mark_color"},{"key":"author","label":"Author"},{"key":"comments","label":"Comments"},{"key":"last","label":"Last activity"}]
       # Posts on one page of a board.
       WEB`PAGING`POSTS: |-
         25
@@ -2339,13 +2339,13 @@ objects:
       WEB`SCHEMA`BOARD`BUTTONS: |-
         setqm(board_buttons_section,squish(if(u({{bboards}}/FUN`PERMISSION`CAN,%1,post,%0),u({{bboards}}/WEB`ELEMENT`BUTTON,New post,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`BUTTONS),/board,%1),primary),u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/FUN`PERMISSION`WHY,%1,post,%0)))%r[u({{bboards}}/WEB`ELEMENT`BUTTON,Mark all read,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`BUTTONS`2),/board,%1))]%r[u({{bboards}}/WEB`ELEMENT`BUTTON,if(%q<board_is_left>,Follow board,Leave board),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`BUTTONS`3),/op,if(%q<board_is_left>,join,leave),/board,%1))],%r),
         board_children_section,if(words(u({{bboards}}/FUN`STORE`VISIBLEBOARDS,%1,%0,1)),u({{bboards}}/WEB`ELEMENT`SECTION,Boards,3,u({{bboards}}/WEB`TABLE`BOARDS,boards,))),
-        board_posts_table,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`BUTTONS`4),/columns,u({{bboards}}/WEB`TABLE`POSTCOLUMNS)))
+        board_posts_table,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`BUTTONS`4),/columns,get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`POSTCOLUMNS)))
       DATA`TEMPLATE`WEB`SCHEMA`BOARD`POSTS: |-
         {"kind":"table","rows_field":"posts","columns":null,"empty":"No posts yet.","reorder":{"group":"Pinned","action":"act","key":"key","values":{"op":"pinorder"}}}
       # Board %1 (number path %2) for viewer %0: its posts. A moderator gets %q<board_posts_table> again,
       # reorderable; sets %q<board_posts_section> with the pages under it, reading %q<board_page>.
       WEB`SCHEMA`BOARD`POSTS: |-
-        if(u({{bboards}}/FUN`PERMISSION`CAN,%1,moderate,%0),setq(board_posts_table,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`POSTS),/columns,u({{bboards}}/WEB`TABLE`POSTCOLUMNS))))[setq(board_posts_section,u({{bboards}}/WEB`ELEMENT`SECTION,Posts,4,%q<board_posts_table>%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`PAGES,u({{bboards}}/WEB`ADDRESS`OFPATH,%2),u({{bboards}}/WEB`PAGING`BOARDPAGES,%1),%q<board_page>))]))]
+        if(u({{bboards}}/FUN`PERMISSION`CAN,%1,moderate,%0),setq(board_posts_table,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`BOARD`POSTS),/columns,get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`POSTCOLUMNS))))[setq(board_posts_section,u({{bboards}}/WEB`ELEMENT`SECTION,Posts,4,%q<board_posts_table>%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`PAGES,u({{bboards}}/WEB`ADDRESS`OFPATH,%2),u({{bboards}}/WEB`PAGING`BOARDPAGES,%1),%q<board_page>))]))]
       # Board %1 (number path %2) for viewer %0, page %3: its boards, its pins, then a page of posts,
       # newest first.
       WEB`DATA`BOARD: |-
@@ -2407,10 +2407,12 @@ objects:
         {"kind":"field","key":"format","label":"Written in","type":"select","options":[null,null],"default":""}
       DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX`2: |-
         {"op":"","post":"","comment":""}
+      DATA`TEMPLATE`WEB`ELEMENT`COMMENTTEXT: |-
+        {"kind":"field","key":"text","label":"","type":"textarea","help":"Markdown works: **bold**, *italic*, lists and links."}
       # The comment box on post %0 for viewer %1: answering comment %2 when given, labelled %3. When the
       # viewer may not comment, why not instead; empty on a closed or removed post.
       WEB`ELEMENT`COMMENTBOX: |-
-        if(cand(not(get(%0/CLOSED)),not(strlen(get(%0/REMOVED)))),if(u({{bboards}}/FUN`PERMISSION`CAN,u({{bboards}}/FUN`STORE`PARENT,%0),comment,%1),u({{bboards}}/WEB`ELEMENT`SECTION,%3,9,lit({"kind":"field","key":"text","label":"","type":"textarea","help":"Markdown works: **bold**, *italic*, lists and links."})%r[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX),/options/0,u({{bboards}}/WEB`ELEMENT`OPTION,md,Markdown),/options/1,u({{bboards}}/WEB`ELEMENT`OPTION,mush,SharpMUSH text),/default,if(strmatch(get(u({{bboards}}/FUN`READING`HOLDER,%1)/BBOARD`FORMAT),mush),mush,md))]%r[u({{bboards}}/WEB`ELEMENT`BUTTON,if(strlen(%2),Post reply,Post comment),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX`2),/op,if(strlen(%2),reply,comment),/post,%0,/comment,%2),primary)]),u({{bboards}}/WEB`ELEMENT`SECTION,%3,9,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/FUN`PERMISSION`WHY,u({{bboards}}/FUN`STORE`PARENT,%0),comment,%1)))))
+        if(cand(not(get(%0/CLOSED)),not(strlen(get(%0/REMOVED)))),if(u({{bboards}}/FUN`PERMISSION`CAN,u({{bboards}}/FUN`STORE`PARENT,%0),comment,%1),u({{bboards}}/WEB`ELEMENT`SECTION,%3,9,get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTTEXT)%r[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX),/options/0,u({{bboards}}/WEB`ELEMENT`OPTION,md,Markdown),/options/1,u({{bboards}}/WEB`ELEMENT`OPTION,mush,SharpMUSH text),/default,if(strmatch(get(u({{bboards}}/FUN`READING`HOLDER,%1)/BBOARD`FORMAT),mush),mush,md))]%r[u({{bboards}}/WEB`ELEMENT`BUTTON,if(strlen(%2),Post reply,Post comment),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX`2),/op,if(strlen(%2),reply,comment),/post,%0,/comment,%2),primary)]),u({{bboards}}/WEB`ELEMENT`SECTION,%3,9,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/FUN`PERMISSION`WHY,u({{bboards}}/FUN`STORE`PARENT,%0),comment,%1)))))
       # Post %1 (number path %2) for viewer %0, page %3: its head, text and buttons, its conversations,
       # and the comment box.
       WEB`SCHEMA`THREAD: |-
@@ -2421,10 +2423,12 @@ objects:
         setqm(thread_page_number,min(max(1,firstof(%3,1)),u({{bboards}}/WEB`PAGING`THREADPAGES,%1)),
         thread_comment_count,words(u({{bboards}}/FUN`STORE`COMMENTKEYS,%1)),
         thread_header_section,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`CRUMBS,%1)%b·%b[u({{bboards}}/WEB`ELEMENT`COMMAND,%2)])%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`POSTHEAD,%1,%0))]%r[if(strlen(get(%1/REMOVED)),u({{bboards}}/WEB`ELEMENT`MARKDOWN,*This post was [u({{bboards}}/FUN`DISPLAY`REMOVEDBY,get(%1/REMOVED))].*),u({{bboards}}/WEB`ELEMENT`BODY,%1,))])
+      DATA`TEMPLATE`WEB`ELEMENT`COMMENTS: |-
+        {"kind":"timeline","rows_field":"comments","empty":""}
       # Post %1 (number path %2): its conversations timeline and the pages under it. Reads
       # %q<thread_comment_count> and %q<thread_page_number>; sets %q<thread_comments_section>.
       WEB`SCHEMA`THREAD`COMMENTS: |-
-        setq(thread_comments_section,u({{bboards}}/WEB`ELEMENT`SECTION,if(%q<thread_comment_count>,u({{bboards}}/FUN`DISPLAY`PLURAL,%q<thread_comment_count>,comment),No comments yet),3,lit({"kind":"timeline","rows_field":"comments","empty":""})%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`PAGES,u({{bboards}}/WEB`ADDRESS`OFPATH,%2),u({{bboards}}/WEB`PAGING`THREADPAGES,%1),%q<thread_page_number>))]))
+        setq(thread_comments_section,u({{bboards}}/WEB`ELEMENT`SECTION,if(%q<thread_comment_count>,u({{bboards}}/FUN`DISPLAY`PLURAL,%q<thread_comment_count>,comment),No comments yet),3,get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTS)%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`PAGES,u({{bboards}}/WEB`ADDRESS`OFPATH,%2),u({{bboards}}/WEB`PAGING`THREADPAGES,%1),%q<thread_page_number>))]))
       # Post %1 (number path %2) for viewer %0, page %3: its conversations on that page, each top
       # comment with its first replies and a link to the rest.
       WEB`DATA`THREAD: |-
@@ -2464,7 +2468,7 @@ objects:
       WEB`SCHEMA`CONVERSATION: |-
         u({{bboards}}/FUN`THREAD`ORDER,%1)[setqm(comment_number,match(%q<thread_comment_keys>,%3),
         conv_header_section,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`CRUMBS,%1) / \[[last(%2,/)] [get(%1/TITLE)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,%2)]\)%b·%b[u({{bboards}}/WEB`ELEMENT`COMMAND,%2/%q<comment_number>)]),
-        conv_timeline_section,u({{bboards}}/WEB`ELEMENT`SECTION,Conversation,2,lit({"kind":"timeline","rows_field":"comments","empty":""})))][u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Comment %q<comment_number> on [get(%1/TITLE)],squish(u({{bboards}}/WEB`ELEMENT`SECTION,,1,%q<conv_header_section>)%r%q<conv_timeline_section>%r[u({{bboards}}/WEB`ELEMENT`COMMENTBOX,%1,%0,%3,Reply to comment %q<comment_number>)]%r[u({{bboards}}/WEB`ELEMENT`SECTION,,10,u({{bboards}}/WEB`ELEMENT`HIDDEN,at,%2/%q<comment_number>))],%r),u({{bboards}}/WEB`ELEMENT`ACTIONS))]
+        conv_timeline_section,u({{bboards}}/WEB`ELEMENT`SECTION,Conversation,2,get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTS)))][u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Comment %q<comment_number> on [get(%1/TITLE)],squish(u({{bboards}}/WEB`ELEMENT`SECTION,,1,%q<conv_header_section>)%r%q<conv_timeline_section>%r[u({{bboards}}/WEB`ELEMENT`COMMENTBOX,%1,%0,%3,Reply to comment %q<comment_number>)]%r[u({{bboards}}/WEB`ELEMENT`SECTION,,10,u({{bboards}}/WEB`ELEMENT`HIDDEN,at,%2/%q<comment_number>))],%r),u({{bboards}}/WEB`ELEMENT`ACTIONS))]
       WEB`DATA`CONVERSATION: |-
         setq(thread_new_keys,u({{bboards}}/FUN`READING`NEWCOMMENTKEYS,%1,%0))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setq(conversation_root,u({{bboards}}/FUN`THREAD`ROOTOF,%3))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`THREAD`CONVERSATION,%q<conversation_root>),uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%1,comment,%i0,root,%q<conversation_root>,viewer,%0,path,%2,hidden,0),%b,%r)))))]
       # The new-post form for viewer %0, on board %1 (a number path) when given, else a choice of boards.
@@ -2484,12 +2488,16 @@ objects:
         new_board_options,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<new_board_list>,u({{bboards}}/WEB`ELEMENT`OPTION,first(%i0,~),last(%i0,~) [u({{bboards}}/FUN`DISPLAY`BOARDNAMES,first(%i0,~))]),%b,%r)))
       DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS: |-
         {"kind":"field","key":"board","label":"Board","type":"select","options":null,"default":"","validation":{"required":true}}
+      DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS`TITLE: |-
+        {"kind":"field","key":"title","label":"Title","type":"text","validation":{"required":true,"max_length":60}}
+      DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS`TEXT: |-
+        {"kind":"field","key":"text","label":"Text","type":"textarea","help":"Markdown works: **bold**, *italic*, lists and links.","validation":{"required":true}}
       # The new-post form's fields for viewer %0. Reads %q<new_board_options> and %q<new_board_default>; sets
       # %q<new_board_field>, %q<new_title_field>, %q<new_text_field> and %q<new_format_field>.
       WEB`SCHEMA`NEW`FIELDS: |-
         setqm(new_board_field,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS),/options,%q<new_board_options>,/default,%q<new_board_default>),
-        new_title_field,lit({"kind":"field","key":"title","label":"Title","type":"text","validation":{"required":true,"max_length":60}}),
-        new_text_field,lit({"kind":"field","key":"text","label":"Text","type":"textarea","help":"Markdown works: **bold**, *italic*, lists and links.","validation":{"required":true}}),
+        new_title_field,get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS`TITLE),
+        new_text_field,get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`NEW`FIELDS`TEXT),
         new_format_field,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`COMMENTBOX),/options/0,u({{bboards}}/WEB`ELEMENT`OPTION,md,Markdown),/options/1,u({{bboards}}/WEB`ELEMENT`OPTION,mush,SharpMUSH text),/default,if(strmatch(get(u({{bboards}}/FUN`READING`HOLDER,%0)/BBOARD`FORMAT),mush),mush,md)))
       # Every board viewer %0 may post on, in number order, as FUN`STORE`CHILDREN tokens, which end in the number path.
       WEB`LIST`POSTABLEBOARDS: |-
@@ -2508,10 +2516,10 @@ objects:
         cond(not(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0)),u({{bboards}}/WEB`SCHEMA`CATEGORIES`REFUSED,Only board admins can see this page.),not(strlen(%1)),u({{bboards}}/WEB`SCHEMA`CATEGORIES`LIST),strlen(setr(web_category,u({{bboards}}/WEB`LIST`CATEGORY,%1))),u({{bboards}}/WEB`SCHEMA`CATEGORIES`FORM,%q<web_category>),u({{bboards}}/WEB`SCHEMA`CATEGORIES`REFUSED,That category is gone.))
       WEB`SCHEMA`CATEGORIES`REFUSED: |-
         u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,%0)))
-      WEB`TABLE`CATEGORIES: |-
-        lit({"kind":"table","rows_field":"categories","columns":[{"key":"name","label":"Category","link":"/apps/boards/categories/{key}"},{"key":"boards","label":"Boards"},{"key":"read","label":"Read"},{"key":"post","label":"Post"},{"key":"comment","label":"Comment"},{"key":"moderate","label":"Moderate"}],"empty":"There are no categories. +bbcategory/create <name> makes one."})
+      DATA`TEMPLATE`WEB`TABLE`CATEGORIES: |-
+        {"kind":"table","rows_field":"categories","columns":[{"key":"name","label":"Category","link":"/apps/boards/categories/{key}"},{"key":"boards","label":"Boards"},{"key":"read","label":"Read"},{"key":"post","label":"Post"},{"key":"comment","label":"Comment"},{"key":"moderate","label":"Moderate"}],"empty":"There are no categories. +bbcategory/create <name> makes one."}
       WEB`SCHEMA`CATEGORIES`LIST: |-
-        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,A category's locks count for its boards that set none of their own. Open a category to change them.))%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,u({{bboards}}/WEB`TABLE`CATEGORIES))])
+        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,A category's locks count for its boards that set none of their own. Open a category to change them.))%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`CATEGORIES))])
       DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM: |-
         {"kind":"field","key":"","label":"","type":"text","default":""}
       DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM`2: |-
