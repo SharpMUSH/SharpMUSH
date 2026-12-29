@@ -21,6 +21,9 @@ Two version numbers matter:
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
   views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
+- Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts and
+  wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
+  `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
 
 ### Changed
 

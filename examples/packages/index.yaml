@@ -402,8 +402,8 @@ packages:
   - path: census/
     name: Census
     package: census
-    version: 1.1.1
-    description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine
+    version: 1.2.0
+    description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine, and values staff can take off the list
   - path: census-help/
     name: Census help
     package: census-help
@@ -417,7 +417,7 @@ packages:
   - path: census-finger/
     name: Census +finger fields
     package: census-finger
-    version: 1.1.0
+    version: 1.2.0
     description: Lets +census count by +finger fields, read as +finger shows them (requires census and finger)
   - path: finger-profile/
     name: Finger portal profile

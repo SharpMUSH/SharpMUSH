@@ -167,6 +167,54 @@ public class CensusIntegrationTests
 	}
 
 	[Test]
+	public async Task StaffChooseWhichValuesAreListed()
+	{
+		try
+		{
+			await InstallAsync();
+			var (manager, viewer, cast, marvel, wars) = await CastAsync("Cel");
+			var wizard = await Player("CelWiz");
+			await God($"@role/assign #{wizard.DbRef.Number}=wizard");
+			await As(manager, "+config census/dimensions/theme/access=everyone");
+			var both = $"*{marvel.Split('_')[1]}*";
+
+			// Only staff choose, a value nobody has is refused, and case does not matter.
+			await Assert.That(await As(viewer, $"+census/unlist theme={marvel}")).Contains("Only staff choose which values are listed.");
+			await Assert.That(await As(wizard, $"+census/unlist theme={marvel}x")).Contains($"Nobody has the theme '{marvel}x'.");
+			await Assert.That(await As(wizard, $"+census/unlist theme={marvel.ToLowerInvariant()}")).Contains("is unlisted now.");
+			await Assert.That(await As(wizard, $"+census/unlist theme={marvel}")).Contains("is unlisted already.");
+
+			// A wildcard leaves its characters out and says so; the exact name and /all still find them.
+			var screen = await As(viewer, $"+census theme={both}");
+			await Assert.That(screen).Contains(cast[2].Name).And.DoesNotContain(cast[0].Name).And.DoesNotContain(cast[1].Name)
+				.And.Contains("2 more characters have a theme that isn't listed.");
+			await Assert.That(await As(viewer, $"+census theme={both}/theme")).Contains(wars).And.DoesNotContain(marvel);
+			await Assert.That(await As(viewer, $"+census theme={marvel}")).Contains(cast[0].Name).And.Contains(cast[1].Name);
+			await Assert.That(await As(wizard, $"+census/all theme={both}")).Contains(cast[0].Name).And.Contains(cast[2].Name);
+
+			// Staff decide who sees what is unlisted.
+			await Assert.That(await As(viewer, "+census/unlisted theme")).Contains("Only staff see the unlisted values of theme.");
+			await As(manager, "+config census/dimensions/theme/unlisted=everyone");
+			await Assert.That(RowOf(await As(viewer, "+census/unlisted theme"), marvel)).Contains(" 2 ");
+
+			// Where new values wait, one staff have not listed is left out, and only staff see it waiting.
+			await As(manager, "+config census/dimensions/theme/new=unlisted");
+			await Assert.That(await As(viewer, $"+census theme={both}")).DoesNotContain(cast[2].Name);
+			await Assert.That(await As(viewer, "+census/unlisted theme")).DoesNotContain(wars);
+			await Assert.That(RowOf(await As(wizard, "+census/unlisted theme"), wars)).Contains("new");
+			await Assert.That(await As(wizard, $"+census/list theme={both}")).Contains("are listed now.");
+			await Assert.That(await As(viewer, $"+census theme={both}")).Contains(cast[0].Name).And.Contains(cast[2].Name);
+
+			// Only words are listed or unlisted.
+			await Assert.That(await As(wizard, "+census/unlist offline=3d")).Contains("offline doesn't count words");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task StaffDimensionsScopeAndParts()
 	{
 		try
