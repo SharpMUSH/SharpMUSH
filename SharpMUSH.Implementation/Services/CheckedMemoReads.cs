@@ -16,7 +16,20 @@ namespace SharpMUSH.Implementation.Services;
 /// written to the game (<see cref="ObjectVersions.Epoch"/>, which moves before and after every write) and the
 /// configuration is the same. Outside a queue entry nothing is remembered.
 /// </remarks>
-public sealed class CheckedMemoReads(ObjectVersions versions, IOptionsWrapper<SharpMUSHOptions> options)
+public interface ICheckedMemoReads
+{
+	/// <summary>The state of the game as it is.</summary>
+	CheckedMemoReads.Moment Now { get; }
+
+	/// <summary>Whether <paramref name="read"/> was already found unchanged, with nothing written since.</summary>
+	bool Holds(AttributeReadDependency read);
+
+	/// <summary>Remembers that <paramref name="read"/> was made again at <paramref name="at"/> and found unchanged.</summary>
+	void Add(AttributeReadDependency read, CheckedMemoReads.Moment at);
+}
+
+/// <inheritdoc cref="ICheckedMemoReads" />
+public sealed class CheckedMemoReads(ObjectVersions versions, IOptionsWrapper<SharpMUSHOptions> options) : ICheckedMemoReads
 {
 	private sealed class Checked
 	{
@@ -30,10 +43,10 @@ public sealed class CheckedMemoReads(ObjectVersions versions, IOptionsWrapper<Sh
 
 	private readonly ConditionalWeakTable<ExecutionBudget, Checked> _entries = new();
 
-	/// <summary>The state of the game as it is.</summary>
+	/// <inheritdoc />
 	public Moment Now => new(versions.Epoch, options.CurrentValue);
 
-	/// <summary>Whether <paramref name="read"/> was already found unchanged, with nothing written since.</summary>
+	/// <inheritdoc />
 	public bool Holds(AttributeReadDependency read)
 	{
 		if (ExecutionBudget.Current is not { } entry || !_entries.TryGetValue(entry, out var known)) return false;
@@ -41,7 +54,7 @@ public sealed class CheckedMemoReads(ObjectVersions versions, IOptionsWrapper<Sh
 		lock (known.Gate) return SameMoment(known.At, now) && known.Reads.Contains(read);
 	}
 
-	/// <summary>Remembers that <paramref name="read"/> was made again at <paramref name="at"/> and found unchanged.</summary>
+	/// <inheritdoc />
 	public void Add(AttributeReadDependency read, Moment at)
 	{
 		if (ExecutionBudget.Current is not { } entry) return;

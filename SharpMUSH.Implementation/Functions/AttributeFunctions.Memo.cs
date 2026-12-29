@@ -174,7 +174,7 @@ public partial class Functions
 	/// <summary>
 	/// Whether each read still finds what it found, made again as the same executor. Reads made to check are not
 	/// recorded in an enclosing memo(): the caller adds the entry's reads instead. A read another kept answer already
-	/// checked in this queue entry is not made again (<see cref="CheckedMemoReads"/>).
+	/// checked in this queue entry is not made again (<see cref="ICheckedMemoReads"/>).
 	/// </summary>
 	private async ValueTask<bool> MemoReadsHoldAsync(IReadOnlyList<AttributeReadDependency> reads)
 	{

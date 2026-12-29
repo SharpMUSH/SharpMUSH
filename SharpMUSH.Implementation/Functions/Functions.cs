@@ -59,7 +59,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 	private IMessageBus MessageBus { get; }
 	private IActivityReportService ActivityReports { get; }
 	private IMemoStore MemoStore { get; }
-	private Implementation.Services.CheckedMemoReads CheckedMemoReads { get; }
+	private Implementation.Services.ICheckedMemoReads CheckedMemoReads { get; }
 	private Implementation.Services.IOutOfBandDelivery OutOfBand { get; }
 
 	private readonly FunctionLibraryService _functionLibrary = [];
@@ -103,7 +103,7 @@ public partial class Functions : ILibraryProvider<FunctionDefinition>, IConfigur
 		IAccountService accountService,
 		IActivityReportService activityReports,
 		IMemoStore memoStore,
-		Implementation.Services.CheckedMemoReads checkedMemoReads,
+		Implementation.Services.ICheckedMemoReads checkedMemoReads,
 		Implementation.Services.IOutOfBandDelivery outOfBand)
 	{
 		Logger = logger;
