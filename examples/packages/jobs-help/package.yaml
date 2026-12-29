@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs-help
 title: "Jobs: +help topics"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Puts the Jobs topics into +help: registers the jobs package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -48,4 +48,4 @@ objects:
     target: "{{jobs/jobs}}"
     attributes:
       HINT`SWITCHES: |-
-        +help %0 lists them.
+        [cmdlink(+help %0,+help %0)] lists them.

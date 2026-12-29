@@ -136,6 +136,9 @@ part of the Scene System. Both are described below.
 - `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes
   the name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
 - `+help/delete <topic>=<topic>` deletes a topic when the two names are the same.
+- `+jobs`, `+job` and `+buckets` can be clicked in clients that draw links. A job's number reads it, a bucket's name
+  lists its jobs, and a job's title has a menu: staff find Claim, Watch, Put on hold, Reopen and the like there,
+  whichever the job can take at that moment. Staff tick a checklist step by clicking its box.
 
 #### Wiki and help
 
@@ -204,6 +207,8 @@ part of the Scene System. Both are described below.
   of achievements, bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a
   game with RhostMUSH's staff levels, immortals can too. To take one away again: `@role/clear
   wizard=softcode.roster.manage`.
+- `+job/create <bucket>/<title>=<text>` files a job for anyone who may file in that bucket, as `+request` does. Before,
+  only staff who work the bucket could. `+job/new` with a bucket, title and text does the same (`jobs` 1.25.0).
 - Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
   line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
   links, which lines held before, stop working after a day; lines already in recall keep those.

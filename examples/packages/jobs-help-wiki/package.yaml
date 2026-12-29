@@ -1,7 +1,7 @@
 format: "1.36"
 package: jobs-help-wiki
 title: "Jobs: +help topics on the wiki"
-version: 1.0.1
+version: 1.0.2
 authors: [SharpMUSH]
 description: "The Jobs topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
