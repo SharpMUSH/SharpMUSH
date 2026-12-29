@@ -6,7 +6,7 @@ namespace SharpMUSH.Library.Services;
 public partial class PackageManifestService
 {
 	/// <summary>The most pictures one package may list under <c>images:</c>.</summary>
-	public const int MaxWikiImages = 50;
+	public const int MaxWikiImages = 100;
 
 	/// <summary>
 	/// Reads <c>images:</c>, a list of picture files in the package. A page names one by its path, as a Markdown image
