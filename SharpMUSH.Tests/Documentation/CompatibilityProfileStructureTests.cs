@@ -38,6 +38,7 @@ public class CompatibilityProfileStructureTests
 	/// </summary>
 	private static readonly Dictionary<string, string> NotADifference = new()
 	{
+		["Packages and these options"] = "says which code the settings below apply to; PennMUSH has no packages",
 		["Boolean compatibility: `tiny_booleans`"] = "describes a setting PennMUSH also has",
 		["Numeric compatibility: `tiny_math`, `null_eq_zero`"] = "describes settings PennMUSH also has",
 		["Trim argument order: `tiny_trim_fun`"] = "describes a setting PennMUSH also has",

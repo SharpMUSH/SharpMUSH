@@ -435,14 +435,15 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 			var payload = PackageReviewPresenter.For(candidate.Manifest, candidate.Commit, changeset, answers, candidate.Warnings ?? []);
 			steps.Add(step with { StepId = stepId, Review = payload });
 			if (payload.Configure.Any(c => !c.Answered)) Block(step.Intent.TargetId, "configuration-required", "Answer every configure prompt before applying.");
-			if (changeset.IsBlocked) Block(step.Intent.TargetId, "content-blocked", "Current content or server compatibility blocks this install.");
+			foreach (var reason in PackageBlockReasons.For(changeset)) Block(step.Intent.TargetId, "content-blocked", reason);
 			if (PackageConflictReview.Validate(changeset, review?.Decisions ?? [], rejectUnused: true).Count > 0) Block(step.Intent.TargetId, "decisions-required", "Review and resolve the current conflicts.");
 			if (candidate.Manifest.Kind is PackageKind.Plugin or PackageKind.Ui && (!installOptions.Allowed || review?.AllowPluginCode != true))
 				Block(step.Intent.TargetId, "plugin-consent-required", "Managed package installation must be allowed and explicitly trusted for this apply.");
 			if (candidate.Manifest.Binary is { } binary && !PluginContractVersion.Satisfies(binary.MinServerVersion))
-				Block(step.Intent.TargetId, "plugin-contract-incompatible", "This server does not provide the package's required plugin contract.");
+				Block(step.Intent.TargetId, "plugin-contract-incompatible", $"Needs plugin contract {binary.MinServerVersion}. This server provides {PluginContractVersion.Current}.");
 			if (changeset.Compatibility?.Fit == PackageServerFit.AboveMaximum && review?.AllowPastMaximum != true)
-				Block(step.Intent.TargetId, "maximum-consent-required", "Confirm applying past the package's maximum server version.");
+				Block(step.Intent.TargetId, "maximum-consent-required",
+					$"Works with SharpMUSH up to {changeset.Compatibility.Maximum}. This server is {changeset.Compatibility.Server}. Open its review to install it anyway.");
 		}
 		plan = plan with { Steps = steps, Blockers = blockers.Distinct().ToArray() };
 		return new(plan, JsonDigest.Of(new { Projection = projection.Digest(), Steps = steps, engine.Current, installOptions.Allowed }), candidates);

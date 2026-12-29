@@ -10,10 +10,11 @@ export { dyer } from './dye.js';
 export { Flock } from './flock.js';
 export { program } from './gl.js';
 export { marker } from './marker.js';
-export { EFFECTS, bare, falls, fields, flashes, laid, stirs } from './effects.js';
+export { EFFECTS, bare, falls, fields, flashes, laid, reaches, sighted, stirs } from './effects.js';
 export { lightning } from './lightning.js';
 export { between, paletteRows } from './palette.js';
-export { particles } from './particles.js';
+export { particles, strewn } from './particles.js';
+export { sight } from './sight.js';
 export { stage } from './stage.js';
 
 /** How long a frame of moving pictures is shown, in milliseconds: one of pixel art, and one of a smooth set, each melting into the next. */

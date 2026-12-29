@@ -26,6 +26,9 @@ Two version numbers matter:
 - A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
   for its boards that set none. `+bbcategory/info` shows them.
 - `+bbread` starts a table for each category of boards, with the category's name at its head.
+- Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
+  in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
+  The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
@@ -40,14 +43,21 @@ Two version numbers matter:
 ### Fixed
 
 - The portal's page for a new bulletin board post opens on games with dozens of boards. It ran into the limit on function calls.
-- In the portal, text beside a picture at the top of a card keeps its distance from the card's edge.
+- Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
+- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
+  one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
+  general sentence.
 - Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
   when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
+- Installed packages work in a game imported from RhostMUSH or TinyMUX. The import turns on options that give functions such
+  as lattr() and edit() the other server's meaning, and packages then showed wrong lists or did nothing. Code that a
+  package installed now always has SharpMUSH's own rules, and may change the game without the SIDEFX flag. The game's own
+  code keeps the imported rules.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - `valid(channel,<name>)` answers 1 or 0 instead of an internal error when no channel to rename is given.
@@ -56,6 +66,7 @@ Two version numbers matter:
 - A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.
 - Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
   Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
+- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 
 ## [1.3.1] - 2026-12-28
 
