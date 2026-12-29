@@ -252,6 +252,340 @@ public class ChargenIntegrationTests
 	}
 
 	[Test]
+	public async Task StaffApproveACharacterWithNoApplicationAndTakeItBack()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var player = await Player("CgDirect");
+			var wizard = await Player("CgDirWiz", "wizard");
+			var reviewer = await Player("CgDirRev", "application-reviewer");
+			var chargen = await Chargen();
+			await God($"&ON`UNAPPROVE {chargen}=&CHARGEN_HOOK %<character>=%<actor> said %<message>");
+
+			await Assert.That(await As(player, $"+approve {reviewer.Name}")).Contains("Only application reviewers can do that.");
+			await Assert.That(await As(player, $"+unapprove {reviewer.Name}")).Contains("Only application reviewers can do that.");
+			await Assert.That(await As(reviewer, "+approve")).Contains("Name the character to approve.");
+			await Assert.That(await As(reviewer, "+app/approve")).Contains("Name the character to approve.");
+			await Assert.That(await As(reviewer, "+app/unapprove")).Contains("Name the character whose approval you take back.");
+			await Assert.That(await As(reviewer, "+approve Nobody_At_All")).Contains("There is no player called 'Nobody_At_All'.");
+			await Assert.That(await As(reviewer, $"+approve {reviewer.Name}")).Contains("Someone else has to approve your character.");
+			await Assert.That(await As(reviewer, $"+unapprove {player.Name}")).Contains($"{player.Name} is not approved.");
+			await Assert.That(await As(reviewer, $"+approve/now {player.Name}")).Contains("+app has no /approve/now switch.");
+
+			// A draft nobody sent stays private.
+			await As(player, "+app/set concept=A secret prince");
+			await SettleCommandsAsync();
+			var toldPlayer = Notifications.CountFor(player.DbRef);
+			var toldReviewer = Notifications.CountFor(reviewer.DbRef);
+			await Assert.That(await As(wizard, $"+app/approve {player.Name}=Welcome, and have fun.")).Contains($"Approved {player.Name}.")
+				.Because("the wizard role has the permission");
+			await Assert.That(await HasRole(player, "approved")).IsTrue();
+			await Assert.That(string.Join("\n", Notifications.For(player.DbRef).Skip(toldPlayer)))
+				.Contains($"You are approved. {wizard.Name} said: Welcome, and have fun.");
+			await Assert.That(string.Join("\n", Notifications.For(reviewer.DbRef).Skip(toldReviewer)))
+				.Contains($"{wizard.Name} approved {player.Name}.");
+			var key = await Key(player);
+			await Assert.That(await Stored($"APP`{key}`BY")).IsEqualTo(await Objid(wizard));
+			await Assert.That(long.Parse(await Stored($"APP`{key}`DECIDED"))).IsGreaterThan(0);
+			await Assert.That(await As(reviewer, $"+approve {player.Name}")).Contains($"{player.Name} was already approved by {wizard.Name}");
+			await Assert.That(await As(reviewer, "+apps/decided")).Contains(player.Name).And.Contains(wizard.Name);
+			await Assert.That(await As(reviewer, $"+app {player.Name}")).Contains("Welcome, and have fun.")
+				.And.Contains("has not submitted an application").And.DoesNotContain("secret prince");
+			var page = await Http("GET", $"/chargen/schema?at={key}", "", reviewer);
+			await Assert.That(page.GetRawText()).Contains("Take approval back").And.DoesNotContain("secret prince");
+			await Assert.That((await Http("GET", "/chargen/data?at=" + key, "", reviewer)).GetRawText()).DoesNotContain("secret prince");
+
+			toldPlayer = Notifications.CountFor(player.DbRef);
+			await Assert.That(await As(reviewer, $"+app/unapprove {player.Name}=Tell us about the river, please."))
+				.Contains($"{player.Name} is not approved any more.");
+			await Assert.That(await HasRole(player, "approved")).IsFalse();
+			await Assert.That(string.Join("\n", Notifications.For(player.DbRef).Skip(toldPlayer)))
+				.Contains($"{reviewer.Name} took your approval back. They said: Tell us about the river, please.");
+			await Assert.That(await God($"think [get(#{player.DbRef.Number}/CHARGEN_HOOK)]"))
+				.IsEqualTo($"{await Objid(reviewer)} said Tell us about the river, please.");
+			await Assert.That(await As(player, "+app")).Contains("Not approved").And.Contains("Tell us about the river, please.");
+
+			// They fill in the application, and +approve decides it.
+			await ApplyAsync(player);
+			await Assert.That(await As(reviewer, $"+approve {player.Name}")).Contains($"Approved {player.Name}.");
+			await Assert.That(await As(reviewer, "+apps")).Contains("No applications are waiting.");
+
+			// A role given by hand counts, and so does taking it away.
+			await As(reviewer, $"+unapprove {player.Name}");
+			await God($"@role/assign #{player.DbRef.Number}=approved");
+			await Assert.That(await As(reviewer, $"+approve {player.Name}")).Contains($"{player.Name} is already approved.");
+			await Assert.That(await As(reviewer, $"+unapprove {player.Name}")).Contains("is not approved any more.");
+			await Assert.That(await HasRole(player, "approved")).IsFalse();
+
+			// The game refuses to change a wizard's roles for the Chargen object, and nothing is recorded.
+			var refused = await As(reviewer, $"+approve {wizard.Name}");
+			await Assert.That(refused).Contains("The game refused to give").And.DoesNotContain($"Approved {wizard.Name}.");
+			await Assert.That(await Stored($"APP`{await Key(wizard)}")).IsEmpty();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task CharactersWhoAlreadyHoldTheApprovedRoleAreRecorded()
+	{
+		try
+		{
+			var before = await Player("CgHeldB");
+			await God($"@role/assign #{before.DbRef.Number}=approved");
+			await InstallAsync("chargen");
+			await SettleCommandsAsync();
+			await Assert.That(await Stored($"APP`{await Key(before)}`STATE")).IsEqualTo("approved")
+				.Because("installing records who is approved");
+			await Assert.That(await Stored($"APP`{await Key(before)}`DECIDED")).IsEmpty();
+
+			var reviewer = await Player("CgHeldR", "application-reviewer");
+			var after = await Player("CgHeldA");
+			await God($"@role/assign #{after.DbRef.Number}=approved");
+			await Assert.That((await Http("GET", "/chargen/data?at=decided", "", reviewer)).GetRawText())
+				.Contains(before.Name).And.Contains(after.Name);
+			await Assert.That(await As(reviewer, $"+app {before.Name}")).Contains("Approved");
+			await Assert.That(await As(reviewer, $"+approve {before.Name}")).Contains($"{before.Name} is already approved.");
+
+			// The character's own page says so too, and a role given back by hand is not credited to the last reviewer.
+			var own = await Player("CgHeldO");
+			await As(reviewer, $"+approve {own.Name}");
+			await As(reviewer, $"+unapprove {own.Name}");
+			await God($"@role/assign #{own.DbRef.Number}=approved");
+			await As(own, "+app");
+			await Assert.That(await Stored($"APP`{await Key(own)}`STATE")).IsEqualTo("approved");
+			await Assert.That(await Stored($"APP`{await Key(own)}`BY")).IsEmpty();
+
+			// They can be unapproved and retired like anyone else.
+			await Assert.That(await As(reviewer, $"+unapprove {before.Name}")).Contains("is not approved any more.");
+			await Assert.That(await HasRole(before, "approved")).IsFalse();
+			await As(reviewer, $"+app/retire {after.Name}");
+			await Assert.That(await Stored($"APP`{await Key(after)}`STATE")).IsEqualTo("retired");
+
+			// Another approved role brings its own holders.
+			var role = $"cgheld{Guid.NewGuid():N}"[..14];
+			await God($"@role/create {role}=Staff");
+			var other = await Player("CgHeldC", role);
+			await God($"+config chargen/approved-role={role}");
+			await SettleCommandsAsync();
+			await Assert.That(await Stored($"APP`{await Key(other)}`STATE")).IsEqualTo("approved");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task AnAccountHasNoMoreApprovedCharactersThanItsCap()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var reviewer = await Player("CgAccR", "application-reviewer");
+			var first = await Player("CgAccA");
+			var second = await Player("CgAccB");
+			var alone = await Player("CgAccC");
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var name = TestIsolationHelpers.GenerateUniqueName("CgAcc");
+			var account = (await accounts.CreateAccountAsync(name, $"{name}@example.com", "password-123")).Expect<SharpAccount>();
+			foreach (var character in new[] { first, second })
+			{
+				await accounts.LinkCharacterAsync(account.Id!, character.DbRef);
+			}
+
+			await As(reviewer, $"+approve {first.Name}");
+			await God("+config chargen/account-cap=1");
+			await SettleCommandsAsync();
+			await Assert.That(await As(reviewer, $"+app/approve {second.Name}"))
+				.Contains($"{second.Name}'s account already has 1 other approved character, and this game allows 1 per account.")
+				.And.DoesNotContain(first.Name).Because("a reviewer is not told which characters share an account");
+			await Assert.That(await HasRole(second, "approved")).IsFalse();
+			var portal = await Http("POST", "/chargen/act", $$"""{"op":"admit","character":"{{second.Name}}"}""", reviewer);
+			await Assert.That(portal.ToString()).Contains("this game allows 1 per account");
+
+			await As(second, "+app/set concept=A ferry pilot");
+			await Assert.That(await As(second, "+app/submit")).Contains("Your account already has 1 other approved character");
+			await Assert.That(await As(second, "+app")).Contains("Your account already has 1");
+			await Assert.That(await As(reviewer, $"+approve {alone.Name}")).Contains($"Approved {alone.Name}.")
+				.Because("a character on no account is not counted");
+
+			await As(reviewer, $"+unapprove {first.Name}");
+			await Assert.That(await As(reviewer, $"+approve {second.Name}")).Contains($"Approved {second.Name}.");
+			await Assert.That(await As(reviewer, $"+approve {first.Name}")).Contains("this game allows 1 per account");
+			await God("+config chargen/account-cap=0");
+			await SettleCommandsAsync();
+			await Assert.That(await As(reviewer, $"+approve {first.Name}")).Contains($"Approved {first.Name}.");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task ARefusedApprovalSaysWhy()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var chargen = await Chargen();
+			var reviewer = await Player("CgWhyR", "application-reviewer");
+			var wizard = await Player("CgWhyW", "wizard");
+			var player = await Player("CgWhyP");
+
+			await Assert.That(await As(player, $"+app/approve {reviewer.Name}")).Contains("You need the softcode.chargen.review permission.");
+			var ranks = $"{wizard.Name}'s highest role is not below the Chargen object's. Someone who ranks above {wizard.Name} has to do it.";
+			await Assert.That(await As(reviewer, $"+app/approve {wizard.Name}"))
+				.Contains($"The game refused to give {wizard.Name} the approved role, so they are not approved.").And.Contains(ranks);
+			var portal = await Http("POST", "/chargen/act", $$"""{"op":"admit","character":"{{wizard.Name}}"}""", reviewer);
+			await Assert.That(portal.GetProperty("errors").GetProperty("_global").GetString()).Contains(ranks);
+
+			await God($"@permission/deny {chargen}=roles.admin");
+			await Assert.That(await As(reviewer, $"+app/approve {player.Name}"))
+				.Contains("The Chargen object needs the roles.admin permission to change roles.");
+			await Assert.That(await HasRole(player, "approved")).IsFalse();
+			await Assert.That(await Stored($"APP`{await Key(player)}")).IsEmpty().Because("nothing is recorded");
+			await God($"@permission/clear {chargen}=roles.admin");
+
+			await God("+config chargen/approved-role=wizard");
+			await Assert.That(await As(reviewer, $"+app/approve {player.Name}")).Contains("The wizard role is not below the Chargen object's highest role.");
+			await God("+config chargen/approved-role=approved");
+
+			// Taking back a role the character's account holds.
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var name = TestIsolationHelpers.GenerateUniqueName("CgWhy");
+			var account = (await accounts.CreateAccountAsync(name, $"{name}@example.com", "password-123")).Expect<SharpAccount>();
+			await accounts.LinkCharacterAsync(account.Id!, player.DbRef);
+			await God($"@role/assign/account *{player.Name}=approved");
+			var held = await As(reviewer, $"+app/unapprove {player.Name}");
+			await Assert.That(held).Contains("so they are still approved. Their account holds it")
+				.And.Contains($"@role/unassign/account *{player.Name}=approved takes it from the account.");
+			await God($"@role/unassign/account *{player.Name}=approved");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task AWaitlistedCharacterTheGameRefusesStaysOnTheWaitlist()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var role = $"cgwref{Guid.NewGuid():N}"[..14];
+			await God($"@role/create {role}=Staff");
+			await God($"+config chargen/approved-role={role}");
+			await God("+config chargen/cap=1");
+			var reviewer = await Player("CgWRefR", "application-reviewer");
+			var first = await Player("CgWRefA");
+			var second = await Player("CgWRefB");
+			await As(reviewer, $"+approve {first.Name}");
+			await As(reviewer, $"+approve {second.Name}");
+			await God($"@role/assign #{second.DbRef.Number}=wizard");
+
+			await SettleCommandsAsync();
+			var told = Notifications.CountFor(reviewer.DbRef);
+			await God("+config chargen/cap=2");
+			await SettleCommandsAsync();
+			await Assert.That(string.Join("\n", Notifications.For(reviewer.DbRef).Skip(told)))
+				.Contains($"A place is open for {second.Name}.").And.Contains($"{second.Name}'s highest role is not below the Chargen object's.");
+			await Assert.That(await HasRole(second, role)).IsFalse();
+			await Assert.That(await As(reviewer, "+apps/waitlist")).Contains(second.Name);
+
+			await God($"@role/unassign #{second.DbRef.Number}=wizard");
+			await God("+config chargen/cap=3");
+			await Assert.That(await HasRole(second, role)).IsTrue();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task ADirectApprovalKeepsToTheCap()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var role = $"cgdcap{Guid.NewGuid():N}"[..14];
+			await God($"@role/create {role}=Staff");
+			await God($"+config chargen/approved-role={role}");
+			await God("+config chargen/cap=1");
+			var reviewer = await Player("CgDCapR", "application-reviewer");
+			var first = await Player("CgDCapA");
+			var second = await Player("CgDCapB");
+			var third = await Player("CgDCapC");
+
+			await As(reviewer, $"+approve {first.Name}");
+			await Assert.That(await As(reviewer, $"+approve {second.Name}")).Contains("Every place is taken").And.Contains("Number 1 on the waitlist.");
+			await As(reviewer, $"+approve {third.Name}");
+			await Assert.That(await HasRole(second, role)).IsFalse();
+			await Assert.That(await As(reviewer, $"+approve {second.Name}")).Contains($"{second.Name} is approved and waits for a place.");
+
+			await Assert.That(await As(reviewer, $"+unapprove {first.Name}")).Contains($"{second.Name} gets the place from the waitlist.");
+			await Assert.That(await HasRole(first, role)).IsFalse();
+			await Assert.That(await HasRole(second, role)).IsTrue();
+
+			await Assert.That(await As(reviewer, $"+unapprove {third.Name}")).Contains($"{third.Name} is not approved any more.")
+				.And.DoesNotContain("from the waitlist");
+			await Assert.That(await As(reviewer, "+apps/waitlist")).Contains("Nobody is on the waitlist.");
+			await Assert.That(await As(reviewer, $"+app/retire {second.Name}")).Contains($"Retired {second.Name}.")
+				.Because("a character approved without an application can be retired too");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task ReviewersApproveACharacterByNameInThePortal()
+	{
+		try
+		{
+			await InstallAsync("chargen");
+			var reviewer = await Player("CgPortR", "application-reviewer");
+			var player = await Player("CgPortP");
+			var key = await Key(player);
+
+			await Assert.That((await Http("GET", "/chargen/nav", "", reviewer)).GetRawText()).Contains("/apps/chargen/approve");
+			await Assert.That((await Http("GET", "/chargen/nav", "", player)).GetRawText()).DoesNotContain("/apps/chargen/approve");
+			await Assert.That((await Http("GET", "/chargen/schema?at=approve", "", player)).GetRawText())
+				.Contains("Only application reviewers can approve characters.");
+			await Assert.That((await Http("GET", "/chargen/schema?at=approve", "", reviewer)).GetRawText()).Contains("Approve a character");
+
+			var denied = await Http("POST", "/chargen/act", $$"""{"op":"admit","character":"{{reviewer.Name}}"}""", player);
+			await Assert.That(denied.GetProperty("ok").GetBoolean()).IsFalse();
+			var missing = await Http("POST", "/chargen/act", """{"op":"admit","character":"Nobody_At_All"}""", reviewer);
+			await Assert.That(missing.GetProperty("errors").GetProperty("character").GetString()).IsEqualTo("There is no player called 'Nobody_At_All'.");
+
+			var approved = await Http("POST", "/chargen/act", $$"""{"op":"admit","character":"{{player.Name}}","message":"Hello, you."}""", reviewer);
+			await Assert.That(approved.GetProperty("message").GetString()).IsEqualTo($"Approved {player.Name}.");
+			await Assert.That(await HasRole(player, "approved")).IsTrue();
+
+			var taken = await Http("POST", "/chargen/act", $$"""{"op":"unapprove","key":"{{key}}","message":"Not yet."}""", reviewer);
+			await Assert.That(taken.GetProperty("ok").GetBoolean()).IsTrue();
+			await Assert.That(taken.GetRawText()).Contains("Not yet.").And.Contains("Approval taken back");
+			await Assert.That(await HasRole(player, "approved")).IsFalse();
+
+			var again = await Http("POST", "/chargen/act", $$"""{"op":"admit","key":"{{key}}"}""", reviewer);
+			await Assert.That(again.GetProperty("ok").GetBoolean()).IsTrue();
+			await Assert.That(await HasRole(player, "approved")).IsTrue();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task TheFormIsTheGamesToChange()
 	{
 		try
@@ -469,7 +803,8 @@ public class ChargenIntegrationTests
 			var self = await Http("POST", "/chargen/act", $$"""{"op":"approve","key":"{{await Key(reviewer)}}"}""", reviewer);
 			await Assert.That(self.GetProperty("errors").GetProperty("_global").GetString()).IsEqualTo("Someone else decides your own application.");
 			var refused = await Http("POST", "/chargen/act", $$"""{"op":"approve","key":"{{key}}"}""", applicant);
-			await Assert.That(refused.GetProperty("errors").GetProperty("_global").GetString()).IsEqualTo("Only application reviewers can do that.");
+			await Assert.That(refused.GetProperty("errors").GetProperty("_global").GetString())
+				.IsEqualTo("Only application reviewers can do that. You need the softcode.chargen.review permission.");
 
 			var approved = await Http("POST", "/chargen/act", $$"""{"op":"approve","key":"{{key}}","message":"Welcome."}""", reviewer);
 			await Assert.That(approved.GetProperty("message").GetString()).IsEqualTo($"Approved {applicant.Name}.");
@@ -691,6 +1026,10 @@ public class ChargenIntegrationTests
 			await As(reviewer, $"+app/retire {applicant.Name}");
 			await Assert.That(await LastEntry(jobs, job)).IsEqualTo($"{reviewer.Name} retired {applicant.Name}.");
 			await Assert.That(await God($"think [job({job},state)]")).IsEqualTo("closed");
+
+			await As(reviewer, $"+approve {applicant.Name}");
+			await As(reviewer, $"+unapprove {applicant.Name}=Too soon.");
+			await Assert.That(await LastEntry(jobs, job)).IsEqualTo($"{reviewer.Name} took the approval back. {reviewer.Name} said: Too soon.");
 
 			// An applicant who also works the Applications bucket still hands the job to staff.
 			await God($"@role/assign #{applicant.DbRef.Number}=job-admin-applications");
