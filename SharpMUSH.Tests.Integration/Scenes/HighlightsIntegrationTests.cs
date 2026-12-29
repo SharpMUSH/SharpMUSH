@@ -375,7 +375,7 @@ public class HighlightsIntegrationTests
 		try
 		{
 			await InstallAsync();
-			await Assert.That(await As(reader, "+help scene highlights")).Contains("+scene/fav <pose>").And.Contains("+config highlights");
+			await Assert.That(await As(reader, "+help scene/highlights")).Contains("+scene/fav <pose>").And.Contains("+config highlights");
 			await Assert.That(await As(reader, "+config highlights")).Contains("window").And.Contains("page-size").And.Contains("own-poses");
 		}
 		finally

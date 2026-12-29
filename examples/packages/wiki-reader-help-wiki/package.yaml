@@ -1,7 +1,7 @@
 format: "1.36"
 package: wiki-reader-help-wiki
 title: "In-game wiki reader: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The In-game wiki reader topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -21,7 +21,7 @@ depends:
       path: examples/packages/wiki-reader/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -40,9 +40,9 @@ wiki:
     title: "Wiki"
     categories: [plus_help_wiki_reader, plus_help]
     file: wiki/wiki.md
-  - page: "help:wiki-reader.wiki_audit"
-    title: "Wiki audit"
+  - page: "help:wiki-reader.wiki/audit"
+    title: "Wiki/Audit"
     categories: [plus_help_wiki_reader, plus_help]
     requires:
       view: ["flag^wizard|flag^royalty"]
-    file: wiki/wiki_audit.md
+    file: wiki/wiki/audit.md

@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.4.0
+version: 1.4.1
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
@@ -334,7 +334,7 @@ objects:
       SCENE`CHANGE`ROOMS: |-
         @assert strmatch(%<key>,room); @dolist/inline u({{rooms}}/FUN`ROOMS`OF,%<scene>)={@if not(strmatch(num(scene(%<scene>,room)),num(##)))={@trigger {{rooms}}/TRIG`CLOSE=##,moved}}
 
-  # +help scene rooms, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent signs are
+  # +help scene/rooms, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent signs are
   # escaped.
   - ref: rooms_help
     type: thing

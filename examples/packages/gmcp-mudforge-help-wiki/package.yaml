@@ -1,7 +1,7 @@
 format: "1.36"
 package: gmcp-mudforge-help-wiki
 title: "GMCP for MudForge: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The GMCP for MudForge topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/gmcp-mudforge-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,17 +46,17 @@ wiki:
     title: "Mudforge"
     categories: [plus_help_gmcp_mudforge, plus_help]
     file: wiki/mudforge.md
-  - page: "help:gmcp-mudforge.mudforge_draw"
-    title: "Mudforge draw"
+  - page: "help:gmcp-mudforge.mudforge/draw"
+    title: "Mudforge/Draw"
     categories: [plus_help_gmcp_mudforge, plus_help]
-    file: wiki/mudforge_draw.md
-  - page: "help:gmcp-mudforge.mudforge_setup"
-    title: "Mudforge setup"
+    file: wiki/mudforge/draw.md
+  - page: "help:gmcp-mudforge.mudforge/setup"
+    title: "Mudforge/Setup"
     categories: [plus_help_gmcp_mudforge, plus_help]
-    file: wiki/mudforge_setup.md
-  - page: "help:gmcp-mudforge.mudforge_terrains"
-    title: "Mudforge terrains"
+    file: wiki/mudforge/setup.md
+  - page: "help:gmcp-mudforge.mudforge/terrains"
+    title: "Mudforge/Terrains"
     categories: [plus_help_gmcp_mudforge, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/mudforge_terrains.md
+    file: wiki/mudforge/terrains.md

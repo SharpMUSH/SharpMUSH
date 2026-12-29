@@ -18,7 +18,7 @@ public partial class Functions
 	/// wiki(&lt;page&gt;[, &lt;field&gt;[, &lt;locale&gt;]])
 	/// Returns information about a wiki page. The page target accepts a namespace
 	/// prefix ("Help:Markdown Guide"). Fields: text (default), markdown, title,
-	/// locale, categories, namespace, revision, updated, author, lock.
+	/// locale, categories, namespace, revision, updated, author, lock, above, subpages.
 	/// The optional third argument names a locale; it defaults to the executor's LOCALE.
 	/// Unpublished pages and unpublished translations are never reachable.
 	/// </summary>
@@ -53,7 +53,8 @@ public partial class Functions
 		// absent. The answer is the one an absent page gives, because "this page exists but you may not
 		// read it" is itself the disclosure.
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		if (!(await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor)).Admits(page))
+		var visibility = await WikiCommandHelper.SoftcodeVisibilityAsync(parser, executor);
+		if (!visibility.Admits(page))
 		{
 			return new CallState(ErrorMessages.Returns.NoSuchWikiPage);
 		}
@@ -109,8 +110,12 @@ public partial class Functions
 			"lock" => new CallState(await BooleanExpressionParser.ReadbackAsync(
 				WikiRequirementEntry.ToLock((await wikiService.GetRequirementsAsync()).For(WikiRuleTarget.ForPage(page.Id))?.For(WikiAction.Read) ?? []),
 				executor)),
+			"above" => new CallState(References(await wikiService.GetPagesAboveAsync(ns, page.Slug, visibility))),
+			"subpages" => new CallState(References((await wikiService.GetSubpagesAsync(ns, page.Slug, 1000, visibility)).Pages)),
 			_ => new CallState(ErrorMessages.Returns.UnknownWikiField),
 		};
+
+		static string References(IEnumerable<WikiPage> pages) => string.Join(" ", pages.Select(WikiCommandHelper.DisplayReference));
 	}
 
 	/// <summary>

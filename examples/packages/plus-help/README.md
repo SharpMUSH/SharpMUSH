@@ -30,7 +30,7 @@ game installed and what *this* game's staff wrote. The two never merge.
 | `+help/unsource <name>` | staff | Drop a hand-registered source |
 
 A long listing comes in pages, asked for as a last switch: `+help/list/2`, `+help/search/3 combat`,
-and `+help/2 <topic>` when several topics match. A topic name can be several words: `+help scene join`. `+help` itself renders the `index` topic —
+and `+help/2 <topic>` when several topics match. A `/` leads to a subtopic: `+help scene/join`. A name can be several words: `+help house rules/pets`. `+help` itself renders the `index` topic —
 which a game replaces by writing its own, since the `game` source outranks a package's.
 
 Source links open `+help/list <source>`. Typing `+help <source>` opens the same listing when no
@@ -94,7 +94,7 @@ that adds topics.
 A package that adds topics to another package's source keeps them on an object of its own and fills
 that package's `<package>/topics` slot with an attribute naming the object; the source's registration lists
 those objects beside its own, as `scene-help` does with `` {{scene/scene_help}} [iter(get({{scene/scene_help}}/SLOT`TOPICS),u(%i0))] ``.
-`highlights` adds `+help scene highlights` this way.
+`highlights` adds `+help scene/highlights` this way.
 
 `hello-world`, in the SharpMUSH.Guide repository under `Examples/Packages/`, is the smallest complete example; `scene` is a full one.
 
@@ -106,8 +106,8 @@ librarian deliberately is not — so it would enumerate your topics and then ren
 `scene` keeps its verbs on the `WIZARD` Scene Logger and its help on a plain `Scene Help` thing for
 exactly this reason.
 
-**A topic name is its attribute path, with backticks read as spaces.** `` HELP`SCENE`JOIN `` is the
-topic `scene join`. The `HELP` root itself is not a topic: it is the one-line description shown by
+**A topic name is its attribute path, with `/` for a backtick and a space for `_`.** `` HELP`SCENE`JOIN `` is
+the topic `scene/join`, and `` HELP`HOUSE_RULES`PETS `` is `house rules/pets`. The `HELP` root itself is not a topic: it is the one-line description shown by
 `+help/sources`, and it has to be set or `lattr()` will not enumerate the branch.
 
 **Subtopics are free; cross-references are declared.** Because `` HELP`SCENE`JOIN `` sits under
@@ -121,8 +121,8 @@ has them.
 read with `get()`, which is what lets a topic carry colour, the current configuration, or the
 reader's own name. Anything that should be *shown* rather than *run* is escaped — `\[`, `\)`,
 `%%` — exactly as it would be in any attribute. A cross-reference is spelled the same way:
-`\[scene join\]` evaluates to `[scene join]`, which the markdown renderer turns into a clickable
-`+help scene join`.
+`\[scene/join\]` evaluates to `[scene/join]`, which the markdown renderer turns into a clickable
+`+help scene/join`.
 
 **Uninstalling plus-help is refused** while another package fills its slot: uninstall the
 contributors first.

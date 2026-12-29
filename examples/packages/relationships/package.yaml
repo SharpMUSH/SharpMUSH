@@ -1,7 +1,7 @@
 format: "1.28"
 package: relationships
 title: "Relationships"
-version: 1.8.0
+version: 1.8.1
 authors: [SharpMUSH]
 description: "+rel: relationships that both players confirm, a card for any character with your private note about them, and the routes the portal draws the web and the name card from."
 license: MIT
@@ -909,4 +909,4 @@ objects:
         - `note-length`: the longest private note, in characters. 2000 by default; an attribute's length limit caps it too.
         - `text-length`: the longest line about a relationship, 1 to 1000. 200 by default.
         - `web-reach`: how far the portal's web reaches. 1, the default, draws a character and the people they know; 2 adds the people those know.
-        - `types`: the relationship types, a table. `+help rel types` explains it.
+        - `types`: the relationship types, a table. `+help rel/types` explains it.

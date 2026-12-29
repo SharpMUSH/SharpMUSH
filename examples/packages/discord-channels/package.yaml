@@ -1,7 +1,7 @@
 format: "1.28"
 package: discord-channels
 title: "Discord channel bridge"
-version: 1.5.1
+version: 1.5.2
 authors: [SharpMUSH]
 description: "Joins a game channel to a Discord channel, both ways: what is said on the game channel is posted in Discord, and what Discord members post comes back onto the game channel. When not everyone may join the game channel, only the players who may see its Discord channel. +discord/channel joins one, or has the bot create the Discord channel."
 license: MIT
@@ -360,7 +360,7 @@ objects:
     attributes:
       HELP: |-
         Joining game channels to Discord channels.
-      HELP`DISCORD`CHANNELS: |-
+      HELP`DISCORD_CHANNELS: |-
         A game channel can be joined to a Discord channel. What is said on the game channel is posted
         in Discord under the speaker's name, and what Discord members post comes back onto the game
         channel, with its usual `<Channel>` prefix.

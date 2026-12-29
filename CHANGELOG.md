@@ -13,8 +13,12 @@ Two version numbers matter:
 
 - `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you
   want on the wiki, such as `jobs-help-wiki`. Every bundled system with topics in `+help` has one. The pages are in the wiki
-  category "+help files", where staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no`
-  goes back to the built-in topics, and `+config/add help/builtin=jobs` does so for one system.
+  category "+help files", where staff edit them and players read them. `+help/write` makes a page, and a
+  subtopic is a subpage. `+config help/wiki=no` goes back to the built-in topics, and `+config/add help/builtin=jobs` does
+  so for one system.
+- A wiki page can have subpages. `Help:House Rules/Pets` is below `Help:House Rules`: the page above lists it, it links back
+  up, and both show only the pages the reader may open. This works for every page, on the portal and in `@wiki`, and
+  `wiki(<page>, subpages)` and `wiki(<page>, above)` return the same pages. Packages can bring them (package format 1.36).
 - Help topics on the wiki link to each other, and the same links work in `+help`. Text saved with `+help/write` links to a
   topic wherever it says `` `+help <topic>` ``, and `+help` makes that text a link in built-in topics too.
 - On the portal, a wiki category's page lists its subcategories first, each with a line about it and its number of pages,
@@ -159,6 +163,13 @@ Two version numbers matter:
 
 ### Changed
 
+- `/` separates a `+help` topic from its subtopics, so a topic's name can have spaces: `+help scene/join` is the subtopic
+  "join" of "scene", and `+help/write house rules/pets=<text>` writes "pets" under "house rules". `+help scene join` still
+  finds "scene/join". For package authors: a topic is a level of its `HELP` tree and `_` is a space, so
+  ``HELP`HOUSE_RULES`PETS`` is "house rules/pets". Write `/` in `SEE` lists and in `[topic]` links. A topic your staff
+  wrote as "house rules" is "house/rules". `+help/rename house/rules=house rules` changes it.
+- `/wiki/<namespace>/<category>/<page>`, an old address of a wiki page, no longer leads to it. It is the address of a
+  subpage.
 - Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
   bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
   staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.manage`.
@@ -222,6 +233,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
+  whose middle level has no topic of its own.
 - A line of output too large to send is replaced by a notice that says so. The reader used to see nothing.
 - The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
   one of the category's pages.

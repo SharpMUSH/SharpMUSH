@@ -1,7 +1,7 @@
 format: "1.28"
 package: availability-help
 title: "Availability: +help topics"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Puts the Availability topics into +help: registers the availability package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -52,4 +52,4 @@ objects:
       HINT`AVAILABILITY-HELP`SWITCHES: |-
         +help avail lists them.
       HINT`AVAILABILITY-HELP`WHEN: |-
-        +help avail when lists what a time can say.
+        +help avail/when lists what a time can say.

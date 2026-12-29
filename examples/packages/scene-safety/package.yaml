@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene-safety
 title: "Scene safety tools"
-version: 1.9.1
+version: 1.9.2
 authors: [SharpMUSH]
 description: "Scene safety: a content warning detail on scenes, told to whoever joins; lines and veils kept on your account, never shown to anyone, a scene owner's anonymous count of where they touch the scene's content warnings, and +safety/pause or /skip, which reaches only the scene's owner."
 license: MIT
@@ -508,11 +508,11 @@ objects:
         When each character last sent a pause or skip, in seconds, one leaf per character.
 
   # The content warning detail, the owner's summary on the +scene card, and what a joining player is told: the
-  # content warning, and their own lines and veils it touches (+help scene filters). They run as the Scene Logger, which may call the Scene Safety object's functions.
+  # content warning, and their own lines and veils it touches (+help scene/filters). They run as the Scene Logger, which may call the Scene Safety object's functions.
   - ref: scene_filters
     target: "{{scene/logger}}"
     attributes:
-      # The detail, read by the Scene plugin (+help scene details): it follows a scene's title in +scene lists and
+      # The detail, read by the Scene plugin (+help scene/details): it follows a scene's title in +scene lists and
       # shows on the portal's scene cards, before the other details and in the warning colour. It takes several
       # values, split by |.
       DETAIL`WARNING: |-
@@ -522,7 +522,7 @@ objects:
       TRANSFORM`JOIN`SAFETY: |-
         u({{safety}}/FUN`FILTER`JOIN,%0,%1,%2)
 
-  # +help scene warning, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
+  # +help scene/warning, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
   - ref: warning_help
     type: thing
@@ -546,7 +546,7 @@ objects:
 
         Output: `\[SCENE\] Done: Scene 1: Content warning is now Violence.`
 
-        The content warning follows the scene's title in `+scene`, first and in the warning colour, and shows on its card and at the top of its log. Whoever joins the scene is told it as they join. See `+help scene details` for the rest.
+        The content warning follows the scene's title in `+scene`, first and in the warning colour, and shows on its card and at the top of its log. Whoever joins the scene is told it as they join. See `+help scene/details` for the rest.
 
         The game may keep content warnings under another detail name, set by staff with `+config safety` (warning-detail). The join notice and `+safety/scene` then read that detail, so set that one in place of `warning`.
 
@@ -597,7 +597,7 @@ objects:
 
         - `+safety/scene \[<id>\]` shows the owner of a scene, for each content warning, how many of the other players have a line or veil touching it. The same count appears on the scene's `+scene` card, for its owner only.
 
-        A line or veil touches a warning when either contains the other as whole words: a line of `Spiders` touches the warning `Spiders and snakes`. The warnings are the scene's `warning` detail \(`+help scene warning`\).
+        A line or veil touches a warning when either contains the other as whole words: a line of `Spiders` touches the warning `Spiders and snakes`. The warnings are the scene's `warning` detail \(`+help scene/warning`\).
       LOCK`SAFETY`STAFF: |-
         perm^config.admin
       HELP`SAFETY`STAFF: |-

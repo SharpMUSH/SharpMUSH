@@ -51,29 +51,22 @@ public static class WikiCommandHelper
 	/// <c>/</c> is the separator because it is the PennMUSH convention for naming a sub-part of a target
 	/// (<c>@set obj/attr=…</c>) and because it keeps the whole right-hand side content: nothing scans the
 	/// translated prose for a leading tag, so no French sentence opening with "De" can be mistaken for a
-	/// request to write German. A target carrying more than one <c>/</c> is refused rather than split on a
-	/// chosen occurrence, so an unexpected shape stops the write instead of guessing at it.
+	/// request to write German. The last <c>/</c> is the separator: those before it are part of a subpage's
+	/// name, as in <c>house/rules/fr</c>.
 	/// </para>
 	/// </remarks>
 	public static Result<LocaleTarget> SplitLocaleTarget(string target)
 	{
-		var parts = target.Trim().Split('/');
+		var separator = target.LastIndexOf('/');
+		if (separator < 0)
+			return new Error<string>(
+				"a translation needs an explicit language: @wiki/translate <page>/<lang>=<text>");
 
-		switch (parts.Length)
-		{
-			case 1:
-				return new Error<string>(
-					"a translation needs an explicit language: @wiki/translate <page>/<lang>=<text>");
-			case > 2:
-				return new Error<string>(
-					$"'{target.Trim()}' has more than one '/'; the form is <page>/<lang>.");
-		}
-
-		var pageTarget = parts[0].Trim();
+		var pageTarget = target[..separator].Trim();
 		if (pageTarget.Length == 0)
 			return new Error<string>("that names a language but no page: @wiki/translate <page>/<lang>=<text>");
 
-		return WikiHelpers.NormalizeLocale(parts[1].Trim()) switch
+		return WikiHelpers.NormalizeLocale(target[(separator + 1)..].Trim()) switch
 		{
 			string locale => new LocaleTarget(pageTarget, locale),
 			Error<string> error => error

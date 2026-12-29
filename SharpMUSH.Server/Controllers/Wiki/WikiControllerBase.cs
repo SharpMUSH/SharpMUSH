@@ -28,6 +28,7 @@ namespace SharpMUSH.Server.Controllers;
 /// The same goes for the <see cref="WikiReadRateLimit"/> policy every wiki controller is under.
 /// </remarks>
 [EnableRateLimiting(WikiReadRateLimit.PolicyName)]
+[UnescapeSlashes]
 public abstract class WikiControllerBase(
 	IWikiService wikiService,
 	IWikiLocalizationService localization,
@@ -185,7 +186,7 @@ public abstract class WikiControllerBase(
 	/// The page DTO with the facts the D1 banner needs (the last editor's name and the first image) and
 	/// what the caller may do with the page.
 	/// </summary>
-	protected async Task<WikiPageDto> ToDtoAsync(WikiPage p) => ToDto(p, await IsRestrictedAsync(p)) with
+	protected async Task<WikiPageDto> ToDtoAsync(WikiPage p) => await PlacedAsync(ToDto(p, await IsRestrictedAsync(p)) with
 	{
 		RenderedHtml = await AnsweredHtmlAsync(p, p.MarkdownSource, p.RenderedHtml, null),
 		LastEditedBy = await Names.NameOfAsync(p.LastEditorDbref, HttpContext.RequestAborted),
@@ -193,10 +194,10 @@ public abstract class WikiControllerBase(
 		Access = await AccessDtoAsync(p),
 		Facts = await FactDtosAsync(p),
 		NamedBy = await NamedByDtosAsync(p),
-	};
+	}, p, null);
 
 	protected async Task<WikiPageDto> ToDtoAsync(LocalizedWikiPage p, IReadOnlyList<string> availableLocales)
-		=> ToDto(p, availableLocales, await IsRestrictedAsync(p.Page)) with
+		=> await PlacedAsync(ToDto(p, availableLocales, await IsRestrictedAsync(p.Page)) with
 		{
 			RenderedHtml = await AnsweredHtmlAsync(p.Page, p.MarkdownSource, p.RenderedHtml, p.RequestedLocale),
 			LastEditedBy = await Names.NameOfAsync(p.LastEditorDbref, HttpContext.RequestAborted),
@@ -204,7 +205,32 @@ public abstract class WikiControllerBase(
 			Access = await AccessDtoAsync(p.Page),
 			Facts = await FactDtosAsync(p.Page),
 			NamedBy = await NamedByDtosAsync(p.Page),
+		}, p.Page, p.RequestedLocale);
+
+	/// <summary>The most subpages sent with a page; past it, the page says how many more there are.</summary>
+	private const int MaxSubpages = 200;
+
+	/// <summary><paramref name="dto"/> with the pages above it and its subpages, only those this reader may read.</summary>
+	private async Task<WikiPageDto> PlacedAsync(WikiPageDto dto, WikiPage page, string? lang)
+	{
+		var ns = ParseNamespace(page.Namespace);
+		var visibility = await VisibilityAsync();
+		var above = await Wiki.GetPagesAboveAsync(ns, page.Slug, visibility);
+		var below = await Wiki.GetSubpagesAsync(ns, page.Slug, MaxSubpages, visibility);
+		if (above.Count == 0 && below.Total == 0) return dto;
+
+		var titles = (await Localization.LocalizeAllAsync([.. above, .. below.Pages], lang, await IncludeDraftsAsync()))
+			.ToDictionary(row => row.Page.Id, row => row.Title, StringComparer.Ordinal);
+		return dto with
+		{
+			Above = [.. above.Select((row, index) => Link(row, index == 0 ? null : above[index - 1].Slug))],
+			Subpages = [.. below.Pages.Select(row => Link(row, page.Slug))],
+			SubpageTotal = below.Total,
 		};
+
+		WikiPageLinkDto Link(WikiPage row, string? parent) =>
+			new(WikiSubpages.Label(titles.GetValueOrDefault(row.Id, row.Title), row.Slug, parent), row.Slug, row.Namespace);
+	}
 
 	/// <summary>
 	/// The page's facts this reader may see, only <paramref name="properties"/>' when named; a value naming a page carries

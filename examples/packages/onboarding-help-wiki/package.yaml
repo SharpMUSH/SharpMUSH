@@ -1,7 +1,7 @@
 format: "1.36"
 package: onboarding-help-wiki
 title: "Getting-started checklist: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Getting-started checklist topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/onboarding-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,9 +46,9 @@ wiki:
     title: "Welcome"
     categories: [plus_help_onboarding, plus_help]
     file: wiki/welcome.md
-  - page: "help:onboarding.welcome_steps"
-    title: "Welcome steps"
+  - page: "help:onboarding.welcome/steps"
+    title: "Welcome/Steps"
     categories: [plus_help_onboarding, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/welcome_steps.md
+    file: wiki/welcome/steps.md

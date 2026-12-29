@@ -7,7 +7,8 @@
     <PackageStylesheet />
     <CascadingAuthenticationState>
         <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(NotFound)">
-            <Found Context="routeData">
+            <Found Context="found">
+                @{ var routeData = WikiPageRoutes.Resolve(found); }
                 @* The sign-in check is a round trip on a cold load. While it runs the router shows Authorizing in
                    DefaultLayout, so that is the page's own outer layout (a page that names one never uses it
                    otherwise): the sign-in pages keep their own shell, and the rest hold the page's shape. *@

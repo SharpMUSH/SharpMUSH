@@ -1,0 +1,76 @@
+@using SharpMUSH.Client.Models.Wiki
+@using SharpMUSH.Client.Resources
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Services
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The subpages directly below a page that the reader may read, and a link to write another one. *@
+@if (Subpages.Count > 0)
+{
+    <nav class="wiki-subpages" aria-labelledby="wiki-subpages-label">
+        <div class="wiki-subpages-head">
+            <span id="wiki-subpages-label" class="wiki-subpages-label">@Loc["WikiSubpages"]</span>
+            @NewSubpage
+        </div>
+        <ul class="wiki-subpages-list">
+            @foreach (var subpage in Subpages)
+            {
+                <li @key="subpage.Slug"><a href="@Link(subpage)">@subpage.Title</a></li>
+            }
+        </ul>
+        @if (Total > Subpages.Count)
+        {
+            <span class="wiki-subpages-label">@Loc["WikiSubpagesMore", Total - Subpages.Count]</span>
+        }
+    </nav>
+}
+else
+{
+    @NewSubpage
+}
+
+@code {
+    [Parameter] public string? Namespace { get; set; }
+    [Parameter, EditorRequired] public required string Slug { get; set; }
+
+    /// <summary>This page's title, which a new subpage's title starts with.</summary>
+    [Parameter, EditorRequired] public required string Title { get; set; }
+
+    [Parameter, EditorRequired] public required IReadOnlyList<WikiPageLinkDto> Subpages { get; set; }
+
+    /// <summary>How many subpages there are; <see cref="Subpages"/> holds the first of them.</summary>
+    [Parameter] public int Total { get; set; }
+
+    [Parameter] public string? Locale { get; set; }
+    [Parameter, EditorRequired] public required Func<WikiPageLinkDto, string?> Link { get; set; }
+
+    /// <summary>
+    /// The editor for a new page whose title starts with this page's name. A page whose title does not spell its name
+    /// (a retitled one) starts the new title with the name, so the new page still lands below it.
+    /// </summary>
+    private string NewSubpageHref
+    {
+        get
+        {
+            var start = WikiHelpers.Slugify(Title) == Slug ? Title : Slug;
+            return WikiLocaleLinks.WithLocale(
+                $"{WikiRoutes.EscapedWikiPathFor(Namespace, Slug)}/new-page/edit?title={Uri.EscapeDataString($"{start}/")}", Locale);
+        }
+    }
+
+    // A category's page and a character's biography list other things below them.
+    private bool TakesSubpages => WikiHelpers.ParseNamespace(Namespace ?? "main")
+        is not (SharpMUSH.Library.Models.Wiki.WikiNamespace.Category or SharpMUSH.Library.Models.Wiki.WikiNamespace.Character);
+
+    private RenderFragment NewSubpage => __builder =>
+    {
+        @if (TakesSubpages)
+        {
+            <AuthorizeView Policy="wiki.create">
+                <Authorized>
+                    <a class="wiki-subpages-new" href="@NewSubpageHref">@Loc["WikiNewSubpage"]</a>
+                </Authorized>
+            </AuthorizeView>
+        }
+    };
+}

@@ -3,7 +3,7 @@
 - `+journal` lists your entries, newest first.
 - `+journal <number>` reads one.
 - `+journal <title>=<text>` writes a new one: `+journal The night market=Wren went down to the docks.`
-- `+journal/write <title>` writes one a line at a time. See [[+help info write|help:info.info_write]].
+- `+journal/write <title>` writes one a line at a time. See [[+help info/write|help:info.info/write]].
 
 ## Changing an entry
 
@@ -26,4 +26,4 @@ A list longer than your screen comes in pages: `+journal/2`, or `+journal/2 Wren
 
 Output: a table of entries with the day each was written, its title and who reads it, or an entry as a box with its title, its text, and when it was written and edited.
 
-**See also:** [[info|help:info.info]] · [[info write|help:info.info_write]]
+**See also:** [[info|help:info.info]]

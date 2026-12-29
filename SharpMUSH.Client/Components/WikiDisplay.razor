@@ -109,6 +109,7 @@ else
             @if (!Embedded)
             {
                 @JourneyNavigation
+                <WikiPagesAbove Above="@Article.Above" Title="@WikiSubpages.Label(Article.Title, Slug, Article.Above.LastOrDefault()?.Slug)" Link="@SubpageHref" />
                 <WikiPageHeader Title="@Article.Title" Kicker="@Kicker" Banner="@(HasBanner ? LeadImage : null)"
                                 Minimised="@_minimised" MinimisedChanged="@(v => _minimised = v)" Fact="@MinimisedFact"
                                 Meta="@MetaLine" Actions="@HeaderActions" />
@@ -123,6 +124,8 @@ else
                         </div>
                     </KitCard>
                 }
+                <WikiSubpagesList Namespace="@Namespace" Slug="@Slug" Title="@Article.Title" Subpages="@Article.Subpages"
+                                  Total="@Article.SubpageTotal" Locale="@Locale" Link="@SubpageHref" />
                 <WikiFactBox Facts="@Article.Facts" NamedBy="@Article.NamedBy" Page="@($"{Namespace ?? "main"}:{Slug}")" HoldLinks="@AwaitingReturnContext" />
                 @CategoryBar
                 @if (IsCategoryPage)
@@ -333,6 +336,10 @@ else
                 ?? (owner.Collection == "game" ? Loc["NavWikiGameWiki"] : Loc["WikiCollections"]);
         }
     }
+
+    /// <summary>The address of a page above or below this one; null while the reader's way back is still being checked.</summary>
+    private string? SubpageHref(WikiPageLinkDto page) =>
+        AwaitingReturnContext ? null : JourneyHref(WikiRoutes.PathFor(page.Namespace, page.Slug));
 
     private string JourneyHref(string path, string? locale = null) =>
         WikiJourneyLinks.Article(path, _returnState, MembersCollection, MembersSkip, locale ?? Locale);
@@ -824,12 +831,13 @@ else
         var character = path.StartsWith("/character/", StringComparison.Ordinal);
         var wiki = path.StartsWith("/wiki/", StringComparison.Ordinal);
         if (!character && !wiki) return false;
-        var parts = path[(character ? "/character/".Length : "/wiki/".Length)..].Split('/');
-        if (character ? parts.Length != 1 : parts.Length != 2) return false;
-        var ns = character ? "character" : parts[0];
+        var tail = path[(character ? "/character/".Length : "/wiki/".Length)..];
+        var parts = character ? ["character", tail] : tail.Split('/', 2);
+        if (parts.Length != 2 || WikiSubpages.SplitAction(parts[1]).Action is not null) return false;
+        var ns = parts[0];
         if (!Enum.GetNames<SharpMUSH.Library.Models.Wiki.WikiNamespace>().Any(name => string.Equals(name, ns, StringComparison.OrdinalIgnoreCase))) return false;
-        var slug = Uri.UnescapeDataString(parts[^1]);
-        if (slug.Length == 0 || slug.Contains('/') || slug.Contains('\\') || slug.Any(char.IsControl)) return false;
+        var slug = Uri.UnescapeDataString(parts[1]);
+        if (slug.Split('/').Any(part => part.Length == 0) || (character && slug.Contains('/')) || slug.Contains('\\') || slug.Any(char.IsControl)) return false;
         target = new LinkTarget(href, $"{ns}/{slug}", !WikiRoutes.IsCharacterProfile(ns));
         return true;
     }

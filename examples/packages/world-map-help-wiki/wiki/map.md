@@ -54,10 +54,6 @@ When a builder stored two rooms on one cell, `+map` draws one of them in braces,
 
 On a map of places, such as the wilds, `+map` draws a character for each place instead.
 
-On the World map, the arrows beside a level's name step up and down; you start on your own level. Choosing a room shows the way there from where you stand. See [[+help map routes|help:world-map.map_routes]].
+On the World map, the arrows beside a level's name step up and down; you start on your own level. Choosing a room shows the way there from where you stand. See [[+help map/routes|help:world-map.map/routes]].
 
-The World map also shows who is where and what rooms offer. See [[+help map people|help:world-map.map_people]].
-
-**Subtopics:** [[light|help:world-map.map_light]] · [[people|help:world-map.map_people]] · [[routes|help:world-map.map_routes]]
-
-**See also:** [[gmcp room|help:gmcp.gmcp_room]]
+The World map also shows who is where and what rooms offer. See [[+help map/people|help:world-map.map/people]].

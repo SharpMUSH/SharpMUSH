@@ -4,7 +4,8 @@ front page, in a listing, a search or a see-also line, nor by typing its name.
 A source declares its locks in a `LOCK` tree on the same object as its `HELP` tree:
 
 - `LOCK` locks every topic the object carries, which hides the whole source.
-- `` LOCK`<path> `` locks the topic at `` HELP`<path> `` and every subtopic below it.
+- `` LOCK`<path> `` locks the topic at `` HELP`<path> `` and every subtopic below it. In a path,
+  `/` is a backtick and a space is `_`: `house rules/pets` is `` HOUSE_RULES`PETS ``.
 
 The value is a lock key, as `@lock` takes: `perm^config.admin`, `role^wizard|role^royalty`
 or `flag^builder`. It is evaluated on its object first, so a package can name one of its

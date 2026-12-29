@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen-help
 title: "Character applications: +help topics"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Puts the Character applications topics into +help: registers the chargen package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -52,6 +52,6 @@ objects:
       HINT`CHARGEN-HELP`COMMANDS: |-
         +help app lists the commands.
       HINT`CHARGEN-HELP`FORM: |-
-        +help app form has the rest.
+        +help app/form has the rest.
       HINT`CHARGEN-HELP`OPTIONS: |-
-        +help app form lists them.
+        +help app/form lists them.

@@ -22,10 +22,12 @@ public class WikiLandingPageHttpTests
 	public required WikiLandingAccountSessionFactory Factory { get; init; }
 
 	[Test]
-	public async Task CreateReturnsCanonicalLocationThatCanBeRead()
+	[Arguments("http_create_route_")]
+	[Arguments("http_create_route/sub_")]
+	public async Task CreateReturnsCanonicalLocationThatCanBeRead(string start)
 	{
 		var reader = await NewReaderAsync();
-		var title = "http_create_route_" + Guid.NewGuid().ToString("N");
+		var title = start + Guid.NewGuid().ToString("N");
 		var slug = WikiHelpers.Slugify(title);
 		const string markdown = "Created through real HTTP; retrieved through its generated canonical Location.";
 		try

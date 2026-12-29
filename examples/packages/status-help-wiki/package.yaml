@@ -1,7 +1,7 @@
 format: "1.36"
 package: status-help-wiki
 title: "Roleplay status: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Roleplay status topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/status-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,9 +46,9 @@ wiki:
     title: "Status"
     categories: [plus_help_status, plus_help]
     file: wiki/status.md
-  - page: "help:status.status_staff"
-    title: "Status staff"
+  - page: "help:status.status/staff"
+    title: "Status/Staff"
     categories: [plus_help_status, plus_help]
     requires:
       view: ["perm^softcode.status.moderate|perm^config.admin"]
-    file: wiki/status_staff.md
+    file: wiki/status/staff.md

@@ -9,5 +9,3 @@ A **group** is a guild, faction, crew, club or any other body of characters. Its
 `<group>` is the group's name without spaces, the start of it, or its abbreviation. Where a command takes `[<group>/]<player>`, leave out `<group>/` to mean the group you selected, or the only group you are in.
 
 A list longer than a page takes the page as a last switch: `+group/2`, `+group/members/2 navy`.
-
-**Subtopics:** [[channels|help:groups.groups_channels]] · [[joining|help:groups.groups_joining]] · [[leading|help:groups.groups_leading]] · [[locks|help:groups.groups_locks]] · [[permissions|help:groups.groups_permissions]] · [[ranks|help:groups.groups_ranks]] · [[roles|help:groups.groups_roles]] · [[settings|help:groups.groups_settings]] · [[subgroups|help:groups.groups_subgroups]]

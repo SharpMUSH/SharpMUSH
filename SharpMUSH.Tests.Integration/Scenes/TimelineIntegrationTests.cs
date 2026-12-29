@@ -215,7 +215,7 @@ public class TimelineIntegrationTests
 			await Assert.That(await As(other, "+timeline")).Contains("You have no finished scenes yet.");
 			await Assert.That(await As(other, "+timeline NoSuchPlayerAnywhere")).Contains("There is no player called 'NoSuchPlayerAnywhere'.");
 			await Assert.That(await As(other, "+help timeline")).Contains("+timeline/2");
-			await Assert.That(await As(other, "+help scene date")).Contains("+scene/date/clear");
+			await Assert.That(await As(other, "+help scene/date")).Contains("+scene/date/clear");
 
 			// +config timeline/stamp=no: a scene starts undated.
 			await God("+config timeline/stamp=no");

@@ -304,6 +304,11 @@ else
 
         switch (result)
         {
+            case WikiArticle updated when !Embedded && updated.Slug != WikiHelpers.Slugify(Slug):
+                // A new page takes its name from the title it was given, not from the address its editor opened at.
+                _editDraft = null;
+                Nav.NavigateTo(WikiLocaleLinks.WithLocale(WikiRoutes.PathFor(Namespace, updated.Slug), Locale), replace: true);
+                return;
             case WikiArticle updated:
                 _article = updated;
                 _editDraft = null;

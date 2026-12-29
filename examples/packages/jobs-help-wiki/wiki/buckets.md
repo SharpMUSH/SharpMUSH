@@ -29,8 +29,8 @@ A bucket is always named by its full name, in any case.
 - `priority`: what new jobs start at
 - `keep`: days a closed job stays; empty keeps them
 - `acknowledge`: the first reply every new job gets at once, followed by how soon the bucket usually answers. Empty sends none.
-- `checklist`: the steps every new job here gets, separated by `|`. Start a step with `scene:` to ask for a scene log. See `+help jobs checklist`.
-- `audit`: `yes` approves a job as soon as it is filed and checks it later. See `+help jobs audit`.
+- `checklist`: the steps every new job here gets, separated by `|`. Start a step with `scene:` to ask for a scene log. See `+help jobs/checklist`.
+- `audit`: `yes` approves a job as soon as it is filed and checks it later. See `+help jobs/audit`.
 
 ## How soon
 

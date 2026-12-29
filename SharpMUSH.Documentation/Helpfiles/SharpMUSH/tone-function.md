@@ -49,7 +49,7 @@
 
 ## Examples
 
-Use it for text whose colour says what kind of thing it is, such as an out-of-character remark or a radio call, and [ANSI()] for a colour chosen for its own sake. The scene package draws pose types with it; see `+help scene types`.
+Use it for text whose colour says what kind of thing it is, such as an out-of-character remark or a radio call, and [ANSI()] for a colour chosen for its own sake. The scene package draws pose types with it; see `+help scene/types`.
 
 ```sharp
 > think tone(muted,<OOC> Back in five.)

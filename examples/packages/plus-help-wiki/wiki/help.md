@@ -11,7 +11,10 @@ staff have written. The engine's built-in commands are documented separately, un
 - `+help/search <text>` — topic names and bodies containing the text
 - `+help/sources` — source descriptions, registry objects and topic counts
 
-A topic name can be several words: `+help scene join`. A command finds the topic that
+A topic can have subtopics, named after a `/`: `+help scene/join` is the subtopic `join` of
+`scene`. A name can be several words, as in `+help house rules/pets`.
+
+A command finds the topic that
 shows it, so `+help +scene/join`, `+help event` and `+help +events` all work. A word that
 is no topic's name finds the topics whose names start with it or hold it: `+help join`.
 When several match, they are listed, and `+help/2 <topic>` shows the next page.

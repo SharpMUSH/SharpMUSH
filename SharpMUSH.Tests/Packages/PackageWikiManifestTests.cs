@@ -111,9 +111,36 @@ public class PackageWikiManifestTests
 		await Assert.That(parsed.Warnings).IsEmpty();
 	}
 
+	/// <summary>From format 1.36 a page may be a subpage, under a name the wiki lets a page have.</summary>
+	[Test]
+	[Arguments("coast/road", null)]
+	[Arguments("coast/old_road/north", null)]
+	[Arguments("coast//road", "a name on both sides of each '/'")]
+	[Arguments("coast/_road", "no spaces around the '/'")]
+	[Arguments("coast/edit", "cannot be named 'edit'")]
+	[Arguments("coast/revision/3", "cannot be named 'revision/3'")]
+	public async Task ASubpageNeedsANameTheWikiTakes(string slug, string? problem)
+	{
+		var parsed = new PackageManifestService().ParseManifest($"""
+			format: "1.36"
+			package: coast
+			title: Coast
+			version: 1.0.0
+			wiki:
+			  - page: main:{slug}
+			    title: T
+			    markdown: x
+			""");
+
+		if (problem is null)
+			await Assert.That(parsed switch { ParsedPackageManifest p => p.Manifest.WikiPages.Single().Label, PackageManifestFailure f => string.Join("; ", f.Errors.Select(e => e.Message)) }).IsEqualTo($"main:{slug}");
+		else
+			await Assert.That(string.Join("; ", parsed.Expect<PackageManifestFailure>().Errors.Select(e => e.Message))).Contains(problem);
+	}
+
 	[Test]
 	[Arguments("page: main:Coast Road\n    title: T\n    markdown: x", "is not a page slug")]
-	[Arguments("page: main:coast/road\n    title: T\n    markdown: x", "is not a page slug")]
+	[Arguments("page: main:coast/road\n    title: T\n    markdown: x", "is a subpage, which needs format 1.36 or later")]
 	[Arguments("page: main:road:side\n    title: T\n    markdown: x", "is not a page slug")]
 	[Arguments("page: \"main:\"\n    title: T\n    markdown: x", "is not a page slug")]
 	[Arguments("page: road\n    title: T\n    markdown: x", "does not name its namespace")]
