@@ -1,14 +1,14 @@
-format: "1.25"
+format: "1.28"
 package: discord-channels
 title: "Discord channel bridge"
-version: 1.4.6
+version: 1.5.0
 authors: [SharpMUSH]
-description: "Joins a game channel to a Discord channel, both ways: what is said on the game channel is posted in Discord, and what Discord members post comes back onto the game channel. +discord/channel joins one and links the Discord channel when it is not linked yet, +discord/channels lists them, and +discord/channel/unrestricted lets members without a game account speak there."
+description: "Joins a game channel to a Discord channel, both ways: what is said on the game channel is posted in Discord, and what Discord members post comes back onto the game channel. When not everyone may join the game channel, only the players who may see its Discord channel. +discord/channel joins one, or has the bot create the Discord channel."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [discord, chat, channels, bridge, feed]
 category: Community
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.1"
 
 # Neither side knows about the other. The discord package's feed kind carries a Discord channel's lines (the
 # feed discord/<channel id>), and the Discord plugin posts them; the game's channels carry their own. This
@@ -18,6 +18,12 @@ requires_server: ">=1.1.2"
 # A line goes one way only, so nothing comes back round. The event skips the lines this package emitted, and
 # the tap passes on only lines that came from Discord (%<origin> is discord/<message id>), not the ones the
 # event sent there.
+#
+# When not everyone may join the game channel, its Discord channel gets the lock LOCK`READ/1, held by the links
+# object. The Discord plugin asks it about each linked member's characters, and it answers from the game
+# channel's own locks at that moment, so changing those locks changes who sees the Discord channel.
+#
+# Another package can make things of its own linkable, such as radio frequencies: see the sources slot.
 depends:
   - package: discord
     version: ">=1.2 <2.0"
@@ -26,17 +32,31 @@ depends:
       path: examples/packages/discord/
       branch: main
 
+slots:
+  - name: sources
+    kind: list
+    since: 1.5.0
+    object: links
+    attribute: SLOT`SOURCES
+    description: "A kind of thing besides game channels that +discord/channel can join to a Discord channel, such as radio frequencies. The contribution is an attribute on your own object, named for the kind (SOURCE`RADIO for radio), with these leaves. Functions: FIND (%0 what the player typed, %# the player: the thing's id, or nothing), NAME (%0 an id: what players call it, or nothing once it is gone), MAYLINK (%0 a player, %1 an id: 1 when they may link it), PRIVATE (%0 an id: 1 when not everyone may read it), MAYREAD (%0 a player, %1 an id: 1 when they may read it now) and NOGUESTS (optional, %0 an id: a sentence saying why people without a game account can't speak there). A command, run at once with named arguments: SAY (place, the id; speaker, name, style, text and picture: a line a Discord member posted, to be said there). To send a line the other way, run INC`API`POST on the links object. An id has no spaces."
+
 objects:
-  # The links and the commands. WIZARD because it emits onto channels it is not on, its tap and the event
-  # send on Discord feeds owned by the Discord Bridge, and a wizard may give itself a role below its own:
-  # STARTUP gives it the discord package's Discord Admin role, since @discord/link, @discord/unrestricted and
-  # discordlink() need discord.admin and wizards do not hold it. It runs them only for players who hold it too.
+  # The links and the commands. Admin because it emits onto channels it is not on, its tap and the event
+  # send on Discord feeds owned by the Discord Bridge, and it gives itself a role below its own:
+  # STARTUP gives it the discord package's Discord Admin role, since @discord and discordlink() need
+  # discord.admin and wizards do not hold it. It runs them only for players who hold it too, but for hiding a
+  # Discord channel whose game channel was closed to some players after it was linked.
   #
-  # Trees: CMD` the commands, INC`CMD` their steps, FUN`LINK` the reads about a link, FUN`DISPLAY` what players
-  # see, TAP`DISCORD the tap, and DATA`LINK` the links:
+  # Trees: CMD` the commands, INC` their steps, INC`API` and FUN`API` what other packages run, FUN`LINK` the reads
+  # about a link, FUN`DISPLAY` what players see, SOURCE`CHANNEL game channels as a kind of thing to link (see the
+  # sources slot), LOCK`READ who sees a Discord channel, TAP`DISCORD the tap, and DATA`:
   #
-  #   DATA`LINK`<discord channel id>      the game channel's name
-  #   DATA`LINK`<discord channel id>`BY   the objid of whoever linked it, who may remove it once the channel is gone
+  #   DATA`LINK`<discord channel id>         the game channel's name, or the id its kind knows it by
+  #   DATA`LINK`<discord channel id>`SOURCE  its kind, when it is not a game channel
+  #   DATA`LINK`<discord channel id>`BY      the objid of whoever linked it, who may remove it once the channel is gone
+  #   DATA`LINK`<discord channel id>`LOCKED  1 when only those who may read the game channel see the Discord channel
+  #   DATA`LINK`<discord channel id>`OPEN    1 when staff chose to let every linked member see it all the same
+  #   DATA`CREATING`<digest of the name>     the same leaves and AT, while Discord is making a channel of that name
   - ref: links
     type: thing
     name: Discord Channels
@@ -53,50 +73,193 @@ objects:
       CMD`LIST: |-
         $+discord/channels:@pemit %#=u(me/FUN`DISPLAY`LIST)
       CMD`LINK: |-
-        $+discord/channel *=*:@include/args me/INC`CMD`LINK=channel,%0,discord_channel_id,%1,confirmed,0
+        $+discord/channel *=*:@include/args me/INC`CMD`LINK=place_text,%0,target,%1,confirmed,0
       CMD`LINK`CONFIRM: |-
-        $+discord/channel/confirm *=*:@include/args me/INC`CMD`LINK=channel,%0,discord_channel_id,%1,confirmed,1
+        $+discord/channel/confirm *=*:@include/args me/INC`CMD`LINK=place_text,%0,target,%1,confirmed,1
+      CMD`FOLLOW: |-
+        $+discord/channel/follow *:@include/args me/INC`CMD`FOLLOW=place_text,%0
+      CMD`OPEN: |-
+        $+discord/channel/open *:@include/args me/INC`CMD`OPEN=place_text,%0
       CMD`REMOVE: |-
-        $+discord/channel/remove *:@include/args me/INC`CMD`REMOVE=channel,%0
+        $+discord/channel/remove *:@include/args me/INC`CMD`REMOVE=place_text,%0
+      CMD`DELETE: |-
+        $+discord/channel/delete *=*:@include/args me/INC`CMD`DELETE=place_text,%0,discord_name,%1
       CMD`UNRESTRICTED: |-
-        $+discord/channel/unrestricted *:@include/args me/INC`CMD`ACCESS=channel,%0,access,unrestricted
+        $+discord/channel/unrestricted *:@include/args me/INC`CMD`ACCESS=place_text,%0,access,unrestricted
       CMD`RESTRICT: |-
-        $+discord/channel/restrict *:@include/args me/INC`CMD`ACCESS=channel,%0,access,restrict
+        $+discord/channel/restrict *:@include/args me/INC`CMD`ACCESS=place_text,%0,access,restrict
 
-      # %<channel> the game channel as typed, %<discord_channel_id> the Discord channel's id, %<confirmed> 1 when
-      # the player confirmed that a channel with a see or join lock goes to Discord.
+      # The checks a command starts with. INC`NEED`PLACE sets link_source, link_place and link_name for the channel
+      # typed as %<place_text>, and link_id to the Discord channel it goes to, if any. INC`NEED`LINK does the same for
+      # one that has a Discord channel, and finds a game channel that is gone by the name it was linked under, and another
+      # kind of thing that is gone by <kind>/<id>.
+      INC`NEED`PLACE: |-
+        think setq(link_found,u(me/FUN`FIND,%<place_text>)); @assert strlen(%q<link_found>)=@pemit %#=notice(DISCORD,There is no channel called %<place_text>.,warn); @include/args me/INC`PLACE=source,before(%q<link_found>,/),place,after(%q<link_found>,/)
+      INC`NEED`LINK: |-
+        think setq(link_found,firstof(u(me/FUN`FIND,%<place_text>),if(strlen(u(me/FUN`SOURCE,before(%<place_text>,/))),%<place_text>,channel/%<place_text>))); @include/args me/INC`PLACE=source,before(%q<link_found>,/),place,after(%q<link_found>,/); @assert strlen(%q<link_id>)=@pemit %#=notice(DISCORD,%<place_text> does not go to Discord.,warn)
+      INC`NEED`DISCORDADMIN: |-
+        @assert permission(%#,discord.admin)=@pemit %#=notice(DISCORD,Permission denied. Only staff with discord.admin %<what>.,error)
+      INC`PLACE: |-
+        think setqm(link_source,%<source>,
+        link_place,%<place>); think setqm(link_name,firstof(u(me/FUN`ASK,%q<link_source>,NAME,%q<link_place>),%q<link_place>),
+        link_id,u(me/FUN`LINK`OF,%q<link_source>,%q<link_place>))
+
+      # %<place_text> what to link, as typed, %<target> the Discord channel's id, or new for the bot to create one, and
+      # %<confirmed> 1 when the player confirmed that a channel not everyone may join goes to a Discord channel every
+      # linked member sees.
       INC`CMD`LINK: |-
-        @include me/INC`CMD`LINK`CHECK; &DATA`LINK`%<discord_channel_id> me=%q<game_channel>; &DATA`LINK`%<discord_channel_id>`BY me=objid(%#); @pemit %#=notice(DISCORD,%q<game_channel> goes to Discord channel %<discord_channel_id>%, and what is posted there comes back.,ok); @include/args me/INC`CMD`DISCORDLINK=discord_channel_id,%<discord_channel_id>
-      # Stops unless %<channel> is a channel the player may link and %<discord_channel_id> a Discord channel id
-      # neither side has linked yet. Sets %q<game_channel>.
-      INC`CMD`LINK`CHECK: |-
-        @assert not(strmatch(setr(game_channel,cinfo(%<channel>,name)),#-*))=@pemit %#=notice(DISCORD,There is no channel called %<channel>.,warn); @assert u(me/FUN`LINK`MAYLINK,%#,%q<game_channel>)=@pemit %#=notice(DISCORD,Only the channel's owner or staff with chat.admin link %q<game_channel> to Discord.,warn); @assert cand(regmatch(%<discord_channel_id>,^\\d+$),gte(strlen(%<discord_channel_id>),17),lte(strlen(%<discord_channel_id>),20))=@pemit %#=notice(DISCORD,%<discord_channel_id> is not a Discord channel id. @discord lists the linked channels with their ids.,warn); @assert not(strlen(v(DATA`LINK`%<discord_channel_id>)))=@pemit %#=notice(DISCORD,That Discord channel already goes to [v(DATA`LINK`%<discord_channel_id>)].,warn); @assert not(strlen(u(me/FUN`LINK`OF,%q<game_channel>)))=@pemit %#=notice(DISCORD,%q<game_channel> already goes to Discord channel [u(me/FUN`LINK`OF,%q<game_channel>)]. +discord/channel/remove %q<game_channel> first.,warn); @assert cor(%<confirmed>,not(u(me/FUN`LINK`PRIVATE,%q<game_channel>)))=@pemit %#=notice(DISCORD,%q<game_channel> is for staff only or has a see or join lock%, but everyone who can read the Discord channel will read it. +discord/channel/confirm %q<game_channel>=%<discord_channel_id> links it anyway.,warn)
-      # %<discord_channel_id> a Discord channel the game may not have linked yet: links it, when the player may.
-      # @discord/link answers the one who ran it, this object, so the player is pointed at +discord/channels.
-      INC`CMD`DISCORDLINK: |-
-        @break not(strmatch(discordlink(%<discord_channel_id>),#-*)); @break not(permission(%#,discord.admin))=@pemit %#=notice(DISCORD,The game has not linked Discord channel %<discord_channel_id> yet%, so nothing crosses until staff with discord.admin type: @discord/link %<discord_channel_id>,warn); @discord/link %<discord_channel_id>; @pemit %#=notice(DISCORD,Linking Discord channel %<discord_channel_id> too. +discord/channels shows when it is linked.,ok)
-      # %<channel> a joined game channel as typed, %<access> unrestricted or restrict: whether Discord members without a
-      # game account may speak in its Discord channel. Discord's channel permissions change, so it needs discord.admin.
-      INC`CMD`ACCESS: |-
-        @assert strlen(setr(discord_channel_id,u(me/FUN`LINK`OF,firstof(cinfo(%<channel>,name),%<channel>))))=@pemit %#=notice(DISCORD,%<channel> does not go to Discord.,warn); @assert permission(%#,discord.admin)=@pemit %#=notice(DISCORD,Only staff with discord.admin change who may speak in a Discord channel.,warn); @assert not(strmatch(discordlink(%q<discord_channel_id>),#-*))=@pemit %#=notice(DISCORD,The game has not linked Discord channel %q<discord_channel_id> yet. Link it with @discord/link %q<discord_channel_id> first.,warn); @switch %<access>=unrestricted,{@discord/unrestricted %q<discord_channel_id>; @pemit %#=notice(DISCORD,Opening [v(DATA`LINK`%q<discord_channel_id>)]'s Discord channel to members without a game account%, whose lines show as \[D\] and their Discord name. +discord/channels shows when it is done.,ok)},{@discord/restrict %q<discord_channel_id>; @pemit %#=notice(DISCORD,Closing [v(DATA`LINK`%q<discord_channel_id>)]'s Discord channel to all but linked members. +discord/channels shows when it is done.,ok)}
-      # %<channel> the game channel as typed, or the name it had when it was linked. @wipe takes the link's BY with it.
-      INC`CMD`REMOVE: |-
-        @assert strlen(setr(discord_channel_id,u(me/FUN`LINK`OF,firstof(cinfo(%<channel>,name),%<channel>))))=@pemit %#=notice(DISCORD,%<channel> does not go to Discord.,warn); @assert u(me/FUN`LINK`MAYREMOVE,%#,%q<discord_channel_id>)=@pemit %#=notice(DISCORD,Only the channel's owner or staff with chat.admin unlink [v(DATA`LINK`%q<discord_channel_id>)].,warn); @pemit %#=notice(DISCORD,[v(DATA`LINK`%q<discord_channel_id>)] no longer goes to Discord channel %q<discord_channel_id>.,ok); @wipe me/DATA`LINK`%q<discord_channel_id>
+        @include me/INC`NEED`PLACE; @assert u(me/FUN`ASK,%q<link_source>,MAYLINK,%#,%q<link_place>)=@pemit %#=notice(DISCORD,Permission denied. Only whoever owns %q<link_name>%, or staff who run it%, may link it to Discord.,error); @include me/INC`LINK
+      # Links the channel link_source, link_place and link_name name to %<target>. The Discord channel is hidden from
+      # those who may not read the game channel (link_follow), unless everyone may read it or %<confirmed> is set.
+      INC`LINK: |-
+        @assert not(strlen(%q<link_id>))=@pemit %#=notice(DISCORD,%q<link_name> already goes to Discord channel %q<link_id>. +discord/channel/remove %q<link_name> first.,warn); think setq(link_private,t(u(me/FUN`ASK,%q<link_source>,PRIVATE,%q<link_place>))); think setq(link_follow,cand(%q<link_private>,not(%<confirmed>))); @assert cor(not(%q<link_follow>),permission(%#,discord.admin))=@pemit %#=notice(DISCORD,Not everyone may join %q<link_name>%, and only staff with discord.admin can hide its Discord channel from the others. +discord/channel/confirm %q<link_name>=%<target> links it anyway%, and then every linked member can read it on Discord.,warn); @break not(comp(lcstr(%<target>),new))={@include me/INC`CREATE}; @assert cand(regmatch(%<target>,^\\d+$),gte(strlen(%<target>),17),lte(strlen(%<target>),20))=@pemit %#=notice(DISCORD,%<target> is not a Discord channel id. @discord lists the linked channels with their ids%, and new in place of the id has the bot create a channel.,warn); @assert not(hasattr(me,DATA`LINK`%<target>))=@pemit %#=notice(DISCORD,That Discord channel already goes to [u(me/FUN`LINK`NAME,%<target>)].,warn); @include/args me/INC`RECORD=branch,DATA`LINK`%<target>; @pemit %#=notice(DISCORD,%q<link_name> goes to Discord channel %<target>%, and what is posted there comes back.,ok); @include/args me/INC`DISCORDLINK=discord_channel_id,%<target>
+      # Writes the link in branch %<branch>, from the registers INC`LINK set.
+      INC`RECORD: |-
+        &%<branch> me=%q<link_place>; &%<branch>`BY me=objid(%#); @if comp(%q<link_source>,channel)={&%<branch>`SOURCE me=%q<link_source>}; @if %q<link_follow>={&%<branch>`LOCKED me=1}; @if cand(%q<link_private>,not(%q<link_follow>))={&%<branch>`OPEN me=1}
+      # Has the game link Discord channel %<discord_channel_id>, or change its lock, when the player may.
+      # @discord answers the one who ran it, this object, so the player is pointed at +discord/channels.
+      INC`DISCORDLINK: |-
+        @break %q<link_follow>={@include me/INC`HIDE; @pemit %#=notice(DISCORD,Only players who may join %q<link_name> will see its Discord channel. +discord/channels shows when that is done.,ok)}; @break strmatch(discordlink(%<discord_channel_id>),#-*)={@include me/INC`DISCORDLINK`NEW}; @break not(comp(discordlink(%<discord_channel_id>,lock),LOCK`READ/1))={@include me/INC`DISCORDLINK`SHOW}
+      INC`DISCORDLINK`NEW: |-
+        @assert permission(%#,discord.admin)=@pemit %#=notice(DISCORD,The game has not linked Discord channel %<discord_channel_id> yet%, so nothing crosses until staff with discord.admin type: @discord/link %<discord_channel_id>,warn); @discord/link %<discord_channel_id>; @pemit %#=notice(DISCORD,Linking Discord channel %<discord_channel_id> too. +discord/channels shows when it is linked.,ok)
+      # The Discord channel is still hidden from an earlier link.
+      INC`DISCORDLINK`SHOW: |-
+        @assert permission(%#,discord.admin)=@pemit %#=notice(DISCORD,That Discord channel is hidden from everyone until staff with discord.admin type: @discord/restrict %<discord_channel_id>,warn); @discord/restrict %<discord_channel_id>; @pemit %#=notice(DISCORD,Showing that Discord channel to every linked member. +discord/channels shows when that is done.,ok)
+      # Hides Discord channel %<discord_channel_id> from those who may not read the game channel.
+      INC`HIDE: |-
+        @if strmatch(discordlink(%<discord_channel_id>),#-*)={@discord/link %<discord_channel_id>=LOCK`READ/1},{@discord/restrict %<discord_channel_id>=LOCK`READ/1}
 
-      # %0 a player, %1 a game channel: whether they may link it.
-      FUN`LINK`MAYLINK: |-
+      # Has the bot create a Discord channel for the channel in link_place. Discord answers later, with only the name to
+      # go by, so the link waits in DATA`CREATING under a digest of the name until DISCORD`CREATED.
+      INC`CREATE: |-
+        @include/args me/INC`NEED`DISCORDADMIN=what,have the bot create Discord channels; think setq(create_branch,DATA`CREATING`[digest(sha1,%q<link_name>)]); @assert gt(sub(secs(),firstof(v(%q<create_branch>`AT),0)),120)=@pemit %#=notice(DISCORD,The bot is creating a Discord channel for %q<link_name> already.,warn); @wipe me/%q<create_branch>; @include/args me/INC`RECORD=branch,%q<create_branch>; &%q<create_branch>`AT me=secs(); @pemit %#=notice(DISCORD,Asking Discord for a new channel for %q<link_name>. You are told when it is there.); @if %q<link_follow>={@discord/create %q<link_name>=LOCK`READ/1},{@discord/create %q<link_name>}
+      # Discord has answered: %0 the new channel's id, or #-1 and why there is none, and %1 the name asked for. A hidden
+      # channel's lock could not pass anyone before the link was written, so it is checked again.
+      DISCORD`CREATED: |-
+        think setq(create_branch,DATA`CREATING`[digest(sha1,%1)]); @assert hasattr(me,%q<create_branch>); @include/args me/INC`PLACE=source,firstof(v(%q<create_branch>`SOURCE),channel),place,v(%q<create_branch>); think setqm(link_follow,t(v(%q<create_branch>`LOCKED)),
+        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [rest(%0)],error); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,%q<link_name> goes to its new Discord channel%, [u(me/FUN`DISPLAY`DISCORD,%0)]%, and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)],ok)
+
+      # The Discord channel shows itself only to those who may join, or to every linked member.
+      INC`CMD`FOLLOW: |-
+        @include me/INC`NEED`LINK; @include/args me/INC`NEED`DISCORDADMIN=what,choose who sees a Discord channel; &DATA`LINK`%q<link_id>`LOCKED me=1; &DATA`LINK`%q<link_id>`OPEN me; @include/args me/INC`HIDE=discord_channel_id,%q<link_id>; @pemit %#=notice(DISCORD,Only players who may join %q<link_name> will see its Discord channel. +discord/channels shows when that is done.,ok)
+      INC`CMD`OPEN: |-
+        @include me/INC`NEED`LINK; @include/args me/INC`NEED`DISCORDADMIN=what,choose who sees a Discord channel; @assert hasattr(me,DATA`LINK`%q<link_id>`LOCKED)=@pemit %#=notice(DISCORD,%q<link_name>'s Discord channel is open to every linked member already.,warn); &DATA`LINK`%q<link_id>`LOCKED me; &DATA`LINK`%q<link_id>`OPEN me=1; @discord/restrict %q<link_id>; @pemit %#=notice(DISCORD,Every linked member will see %q<link_name>'s Discord channel%, with what was said there before.,ok)
+      # %<access> unrestricted or restrict: whether Discord members without a game account may speak in its Discord
+      # channel. Discord's channel permissions change, so it needs discord.admin.
+      INC`CMD`ACCESS: |-
+        @include me/INC`NEED`LINK; @include/args me/INC`NEED`DISCORDADMIN=what,change who may speak in a Discord channel; @assert not(strmatch(discordlink(%q<link_id>),#-*))=@pemit %#=notice(DISCORD,The game has not linked Discord channel %q<link_id> yet. Link it with @discord/link %q<link_id> first.,warn); @assert not(hasattr(me,DATA`LINK`%q<link_id>`LOCKED))=@pemit %#=notice(DISCORD,Only players who may join %q<link_name> see its Discord channel. +discord/channel/open %q<link_name> shows it to every linked member.,warn); @break strmatch(%<access>,unrestricted)={@include me/INC`CMD`ACCESS`UNRESTRICTED}; @discord/restrict %q<link_id>; @pemit %#=notice(DISCORD,Closing %q<link_name>'s Discord channel to all but linked members. +discord/channels shows when it is done.,ok)
+      INC`CMD`ACCESS`UNRESTRICTED: |-
+        think setq(no_guests,u(me/FUN`ASK,%q<link_source>,NOGUESTS,%q<link_place>)); @assert not(strlen(%q<no_guests>))=@pemit %#=notice(DISCORD,%q<no_guests>,warn); @discord/unrestricted %q<link_id>; @pemit %#=notice(DISCORD,Opening %q<link_name>'s Discord channel to members without a game account%, whose lines show as %[D%] and their Discord name. +discord/channels shows when it is done.,ok)
+      # @wipe takes the leaves under the link with it. The lock then passes nobody, so a hidden channel stays hidden.
+      INC`CMD`REMOVE: |-
+        @include me/INC`NEED`LINK; @assert u(me/FUN`LINK`MAYREMOVE,%#,%q<link_id>)=@pemit %#=notice(DISCORD,Permission denied. Only whoever owns %q<link_name>%, or staff who run it%, may unlink it.,error); @include me/INC`REMOVE
+      INC`REMOVE: |-
+        @pemit %#=notice(DISCORD,%q<link_name> no longer goes to Discord channel %q<link_id>.[if(hasattr(me,DATA`LINK`%q<link_id>`LOCKED),%bThat channel stays on Discord%, hidden from every player. @discord/unlink %q<link_id> gives it back the settings it had before.)],ok); @wipe me/DATA`LINK`%q<link_id>
+      # %<discord_name> the Discord channel's name, typed to confirm. The bot deletes only a channel it created.
+      INC`CMD`DELETE: |-
+        @include me/INC`NEED`LINK; @include/args me/INC`NEED`DISCORDADMIN=what,delete Discord channels; @assert strmatch(discordlink(%q<link_id>,created),1)=@pemit %#=notice(DISCORD,The bot did not create %q<link_name>'s Discord channel%, so it can't delete it. +discord/channel/remove %q<link_name> unlinks it.,warn); think setq(discord_name,discordlink(%q<link_id>,name)); @assert not(comp(lcstr(edit(%<discord_name>,#,)),lcstr(%q<discord_name>)))=@pemit %#=notice(DISCORD,This deletes the Discord channel and every message in it. To confirm%, type its name: +discord/channel/delete %q<link_name>=%q<discord_name>,warn); @discord/delete %q<link_id>=%q<discord_name>; @wipe me/DATA`LINK`%q<link_id>; @pemit %#=notice(DISCORD,Deleting #%q<discord_name> on Discord. %q<link_name> stays in the game. @discord shows it still if Discord refused.,ok)
+
+      # ---- for other packages -----------------------------------------------------
+      # INC`API` routines are run from an admin object, with @trigger/inline/nobreak/spoof/args on this object, and %# the
+      # player. A place is <kind> and <id>, as the sources slot has them; a game channel is channel and its name.
+      # INC`API`LINK=source,<kind>,place,<id>,target,<Discord channel id or new>: as +discord/channel, for a player the
+      # caller has checked may link it.
+      INC`API`LINK: |-
+        @include me/INC`PLACE; @include/args me/INC`LINK=target,%<target>,confirmed,0
+      # INC`API`REMOVE=source,<kind>,place,<id>: as +discord/channel/remove, likewise.
+      INC`API`REMOVE: |-
+        @include me/INC`PLACE; @assert strlen(%q<link_id>)=@pemit %#=notice(DISCORD,%q<link_name> does not go to Discord.,warn); @include me/INC`REMOVE
+      # INC`API`POST=source,<kind>,place,<id>,style,<style>,name,<name>,text,<text>: a line said there, by %#, to its Discord
+      # channel, if it has one. With a name it goes under that in place of the speaker's. A hidden Discord channel gets
+      # nothing until Discord has hidden it. Each style is its own @feed/send switch, and a command's switch is not
+      # evaluated, so each is named.
+      INC`API`POST: |-
+        think setq(post_id,u(me/FUN`LINK`OF,%<source>,%<place>)); @assert strlen(%q<post_id>); @if u(me/FUN`LINK`CLOSED,%q<post_id>)={@include/args me/INC`CLOSED=discord_channel_id,%q<post_id>}; @assert cor(not(hasattr(me,DATA`LINK`%q<post_id>`LOCKED)),strmatch(discordlink(%q<post_id>),locked)); @if strlen(%<name>)={@include me/INC`API`POST`AS},{@switch %<style>=pose,{@feed/send/pose discord/%q<post_id>=%<text>},semipose,{@feed/send/semipose discord/%q<post_id>=%<text>},emit,{@feed/send/emit discord/%q<post_id>=%<text>},announce,{@feed/send/announce discord/%q<post_id>=%<text>},{@feed/send/say discord/%q<post_id>=%<text>}}
+      INC`API`POST`AS: |-
+        @switch %<style>=pose,{@feed/send/pose/as discord/%q<post_id>=%<name>/%<text>},semipose,{@feed/send/semipose/as discord/%q<post_id>=%<name>/%<text>},emit,{@feed/send/emit/as discord/%q<post_id>=%<name>/%<text>},announce,{@feed/send/announce/as discord/%q<post_id>=%<name>/%<text>},{@feed/send/say/as discord/%q<post_id>=%<name>/%<text>}
+      # A channel everyone could join when it was linked has a lock now: its Discord channel follows it from here on.
+      INC`CLOSED: |-
+        &DATA`LINK`%<discord_channel_id>`LOCKED me=1; @if not(strmatch(discordlink(%<discord_channel_id>),#-*))={@include me/INC`HIDE}
+      # u(Discord Channels/FUN`API`OF,<kind>,<id>): the id of the Discord channel it goes to, or nothing.
+      FUN`API`OF: |-
+        u(me/FUN`LINK`OF,%0,%1)
+      # u(Discord Channels/FUN`API`KINDS): the kinds of thing that can be linked.
+      FUN`API`KINDS: |-
+        iter(u(me/FUN`SOURCES),lcstr(last(%i0,`)))
+      # u(Discord Channels/FUN`API`NAME,<kind>,<id>): what players call it, or nothing once it is gone.
+      FUN`API`NAME: |-
+        u(me/FUN`ASK,%0,NAME,%1)
+      # u(Discord Channels/FUN`API`DISCORD,<Discord channel id>): its name on Discord, with the #, or its id.
+      FUN`API`DISCORD: |-
+        if(strmatch(setr(discord_name,discordlink(%0,name)),#-*),%0,#%q<discord_name>)
+
+      # ---- what can be linked -----------------------------------------------------
+      # Game channels, as the sources slot describes a kind of thing.
+      SOURCE`CHANNEL: |-
+        Game channels, as a kind of thing +discord/channel links.
+      SOURCE`CHANNEL`FIND: |-
+        if(not(strmatch(setr(found_channel,cinfo(%0,name)),#-*)),%q<found_channel>)
+      SOURCE`CHANNEL`NAME: |-
+        if(not(comp(lcstr(setr(found_channel,cinfo(%0,name))),lcstr(%0))),%q<found_channel>)
+      SOURCE`CHANNEL`MAYLINK: |-
         cor(permission(%0,chat.admin),not(comp(objid(cowner(%1)),objid(%0))))
+      # Not everyone may join an Admin or Wizard channel, a disabled one, one with a see or join lock, or one without the
+      # player privilege, which no player may join.
+      SOURCE`CHANNEL`PRIVATE: |-
+        cor(strlen(clock(%0/see)),strlen(clock(%0/join)),words(setinter(lcstr(clflags(%0)),admin wizard disabled)),not(match(clflags(%0),player)))
+      # As the engine decides who may join, with the see lock too.
+      SOURCE`CHANNEL`MAYREAD: |-
+        setq(channel_flags,lcstr(clflags(%1)))[cand(strlen(u(me/SOURCE`CHANNEL`NAME,%1)),t(match(%q<channel_flags>,player)),not(match(%q<channel_flags>,disabled)),cor(not(match(%q<channel_flags>,wizard)),permission(%0,chat.admin)),cor(not(match(%q<channel_flags>,admin)),permission(%0,chat.admin),haspower(%0,chat_privs),orflags(%0,Wr)),u(me/FUN`PASSES,clock(%1/join),%0,cowner(%1)),u(me/FUN`PASSES,clock(%1/see),%0,cowner(%1)))]
+      # The third argument to cemit() puts the channel's name in front, as the channel shows it, and the fourth is the
+      # picture the portal shows beside the line. A member without a game account has no speaker, and their name is
+      # their Discord name behind [D].
+      SOURCE`CHANNEL`SAY: |-
+        think null(cemit(%<place>,u(me/FUN`DISPLAY`LINE,%<style>,%<name>,%<text>),1,u(me/FUN`DISPLAY`PICTURE,%<speaker>,%<picture>)))
+      # %0 a channel lock, %1 a player, %2 the channel's owner: 1 when the player passes. A lock with a / in it reads an
+      # attribute or a lock of an object, and is asked as the owner, who the channel asks it as.
+      FUN`PASSES: |-
+        cor(not(strlen(%0)),if(strmatch(%0,*/*),cand(controls(me,%2),t(objeval(%2,testlock(%0,%1)))),t(testlock(%0,%1))))
+      # The kinds, as object/attribute.
+      FUN`SOURCES: |-
+        squish(%!/SOURCE`CHANNEL [v(SLOT`SOURCES)])
+      # %0 a kind: the object/attribute that answers for it, or nothing.
+      FUN`SOURCE: |-
+        first(squish(iter(u(me/FUN`SOURCES),if(not(comp(lcstr(last(%i0,`)),lcstr(%0))),%i0))))
+      # %0 a kind, %1 a leaf, %2 and %3 its arguments: what the kind answers, or nothing when it lacks the leaf.
+      FUN`ASK: |-
+        setq(ask_source,u(me/FUN`SOURCE,%0))[if(cand(strlen(%q<ask_source>),hasattr(before(%q<ask_source>,/),after(%q<ask_source>,/)`%1)),u(%q<ask_source>`%1,%2,%3))]
+      # %0 what a player typed: <kind>/<id> of the thing they mean, or nothing. A game channel comes before another kind of
+      # the same name; radio/<name> asks for that kind.
+      FUN`FIND: |-
+        firstof(if(strmatch(%0,*/*),u(me/FUN`FIND`IN,before(%0,/),after(%0,/))),first(trim(iter(u(me/FUN`API`KINDS),u(me/FUN`FIND`IN,%i0,%0),,|),|),|))
+      FUN`FIND`IN: |-
+        if(strlen(%1),setq(find_place,u(me/FUN`ASK,%0,FIND,%1))[if(strlen(%q<find_place>),lcstr(%0)/%q<find_place>)])
+
+      # ---- a link -----------------------------------------------------------------
+      # Who sees a hidden Discord channel: %0 its id, %# a character of a linked member. A link that is gone passes nobody.
+      LOCK`READ: |-
+        if(hasattr(me,DATA`LINK`%0),t(u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%0),MAYREAD,%#,v(DATA`LINK`%0))),0)
+      # %0 a Discord channel id: the kind of thing it goes to.
+      FUN`LINK`SOURCE: |-
+        firstof(v(DATA`LINK`%0`SOURCE),channel)
+      # %0 a Discord channel id: the name of what it goes to, or nothing once that is gone.
+      FUN`LINK`THERE: |-
+        u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%0),NAME,v(DATA`LINK`%0))
+      # %0 a Discord channel id: whether everyone sees it although not everyone may join what it goes to, and staff did
+      # not choose that.
+      FUN`LINK`CLOSED: |-
+        cand(not(hasattr(me,DATA`LINK`%0`LOCKED)),not(hasattr(me,DATA`LINK`%0`OPEN)),t(u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%0),PRIVATE,v(DATA`LINK`%0))))
+      FUN`LINK`NAME: |-
+        firstof(u(me/FUN`LINK`THERE,%0),v(DATA`LINK`%0))
       # %0 a player, %1 a Discord channel id: whether they may remove its link. Once the game channel is renamed
-      # or gone, cowner() has nothing to answer, so whoever linked it may.
+      # or gone it has no owner to ask for, so whoever linked it may.
       FUN`LINK`MAYREMOVE: |-
-        cor(u(me/FUN`LINK`MAYLINK,%0,v(DATA`LINK`%1)),cand(strmatch(cinfo(v(DATA`LINK`%1),name),#-*),not(comp(v(DATA`LINK`%1`BY),objid(%0)))))
-      # %0 a game channel: whether not everyone reads it, because it is an Admin or Wizard channel or has a see or
-      # join lock.
-      FUN`LINK`PRIVATE: |-
-        cor(strlen(clock(%0/see)),strlen(clock(%0/join)),match(clflags(%0),Admin),match(clflags(%0),Wizard))
-      # %0 a game channel: the Discord channel id it goes to, or nothing.
+        cor(permission(%0,chat.admin),permission(%0,discord.admin),if(strlen(u(me/FUN`LINK`THERE,%1)),u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%1),MAYLINK,%0,v(DATA`LINK`%1)),not(comp(v(DATA`LINK`%1`BY),objid(%0)))))
+      # %0 a kind, %1 an id of that kind: the Discord channel id it goes to, or nothing.
       FUN`LINK`OF: |-
-        first(iter(lattr(me/DATA`LINK`*),if(not(comp(lcstr(v(%i0)),lcstr(%0))),last(%i0,`))))
+        first(squish(iter(lattr(me/DATA`LINK`*),if(cand(not(comp(lcstr(v(%i0)),lcstr(%1))),not(comp(u(me/FUN`LINK`SOURCE,last(%i0,`)),%0))),last(%i0,`)))))
+
+      # ---- what players see -------------------------------------------------------
       # %0 a style, %1 the speaker's name, %2 the text: the line as the game channel shows it.
       FUN`DISPLAY`LINE: |-
         switch(%0,pose,%1 %2,semipose,%1%2,emit,%2,%1 says%, "%2")
@@ -109,42 +272,50 @@ objects:
         {"delim":"","grow":"1"}
       # The linked channels, as +discord/channels shows them.
       FUN`DISPLAY`LIST: |-
-        if(words(lattr(me/DATA`LINK`*)),box(datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`LIST),/delim,%r),tone(strong,Game channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`CHANNELNAME,v(%i0)),,%r)],tone(strong,Discord channel)%r[iter(lattr(me/DATA`LINK`*),last(%i0,`),,%r)],tone(strong,Who speaks)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`ACCESS,last(%i0,`)),,%r)])%r[rule()]%r[tone(muted,+discord/channel <channel>=<Discord channel id> links one · +discord/channel/remove <channel> unlinks it · +discord/channel/unrestricted <channel> lets anyone on Discord speak)],Discord Channels),notice(DISCORD,No game channel goes to Discord. +discord/channel <channel>=<Discord channel id> links one.))
-      # %0 a Discord channel id: who may speak there, or that the game has not linked it.
+        if(words(lattr(me/DATA`LINK`*)),box(datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`LIST),/delim,%r),tone(strong,Game channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`PLACE,last(%i0,`)),,%r)],tone(strong,Discord channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`DISCORD,last(%i0,`)),,%r)],tone(strong,Who sees it)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`ACCESS,last(%i0,`)),,%r)])[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`PROBLEM,last(%i0,`)),,)]%r[rule()]%r[tone(muted,+discord/channel <channel>=<Discord channel id> links one%, and +discord/channel/remove <channel> unlinks it. +help discord channels has the rest.)],Discord Channels),notice(DISCORD,No game channel goes to Discord. +discord/channel <channel>=<Discord channel id> links one.))
+      # %0 a Discord channel id: what it goes to, with its kind when it is not a game channel.
+      FUN`DISPLAY`PLACE: |-
+        u(me/FUN`LINK`NAME,%0)[if(hasattr(me,DATA`LINK`%0`SOURCE),%b%([v(DATA`LINK`%0`SOURCE)]%))][if(not(strlen(u(me/FUN`LINK`THERE,%0))),%b[tone(error,no such channel)])]
+      # %0 a Discord channel id: its name there, once the game has linked it, and the id.
+      FUN`DISPLAY`DISCORD: |-
+        if(strmatch(setr(discord_name,discordlink(%0,name)),#-*),%0,#%q<discord_name> %0)
+      # %0 a Discord channel id: who sees it, or that the game has not linked it.
       FUN`DISPLAY`ACCESS: |-
-        switch(discordlink(%0),unrestricted,anyone,restricted,linked members,tone(error,not linked))
-      # %0 a linked channel's name: the name, or a note that no channel has it any more.
-      FUN`DISPLAY`CHANNELNAME: |-
-        if(strmatch(cinfo(%0,name),#-*),%0 [tone(error,no such channel)],%0)
+        setq(link_access,discordlink(%0))[cond(strmatch(%q<link_access>,#-*),tone(error,not linked),strmatch(discordlink(%0,hidden),0),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,locked),who may join %([discordlink(%0,members)] now%),hasattr(me,DATA`LINK`%0`LOCKED),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,unrestricted),everyone%, and anyone speaks,everyone%, linked members speak)]
+      # %0 a Discord channel id: a line saying what is wrong with it, or nothing.
+      FUN`DISPLAY`PROBLEM: |-
+        setq(link_problem,discordlink(%0,problem))[if(cand(strlen(%q<link_problem>),not(strmatch(%q<link_problem>,#-*))),%r[tone(error,u(me/FUN`LINK`NAME,%0): %q<link_problem>)])]
 
       # A tap on the discord kind. It hears every line sent on a Discord feed, after it is delivered, with the
-      # speaker as enactor (help @feed taps), and passes on the lines Discord members posted. The third argument
-      # to cemit() puts the channel's name in front, as the channel shows it, and the fourth is the picture the
-      # portal shows beside the line: FUN`DISPLAY`PICTURE. A member without a game account has no speaker;
-      # %<name> is then their Discord name behind [D].
+      # speaker as enactor (help @feed taps), and passes on the lines Discord members posted. %<name> is the Discord name
+      # of a member without a game account. A line from someone who may not join, posted before Discord hid the channel,
+      # stays out.
       TAP`DISCORD: |-
-        @assert cand(strmatch(%<origin>,discord/*),strlen(setr(game_channel,v(DATA`LINK`[after(%<feed>,/)])))); think null(cemit(%q<game_channel>,u(me/FUN`DISPLAY`LINE,%<style>,firstof(%<name>,name(%<speaker>)),%<text>),1,u(me/FUN`DISPLAY`PICTURE,%<speaker>,%<picture>)))
+        think setq(tap_id,after(%<feed>,/)); @assert cand(strmatch(%<origin>,discord/*),hasattr(me,DATA`LINK`%q<tap_id>)); think setq(tap_source,u(me/FUN`SOURCE,u(me/FUN`LINK`SOURCE,%q<tap_id>))); @assert strlen(%q<tap_source>); @if u(me/FUN`LINK`CLOSED,%q<tap_id>)={@include/args me/INC`CLOSED=discord_channel_id,%q<tap_id>}; @assert cor(not(hasattr(me,DATA`LINK`%q<tap_id>`LOCKED)),u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%q<tap_id>),MAYREAD,%<speaker>,v(DATA`LINK`%q<tap_id>))); @trigger/inline/nobreak/spoof/args %q<tap_source>`SAY=place,v(DATA`LINK`%q<tap_id>),speaker,%<speaker>,name,firstof(%<name>,name(%<speaker>)),style,%<style>,text,%<text>,picture,%<picture>
 
       # Taps are stored, so this only puts the tap back after the discord kind was undefined and defined again, or
-      # adds TAP`DISCORD after an update from 1.0, whose tap was on TAP. The role is for @discord/link and
+      # adds TAP`DISCORD after an update from 1.0, whose tap was on TAP. The role is for @discord and
       # discordlink(); giving it again changes nothing.
       STARTUP: |-
         @feed/tap discord={{links}}/TAP`DISCORD; @role/assign me=discord-admin
       AINSTALL: |-
-        @trigger {{links}}/STARTUP
+        &DATA`VERSION {{links}}=1; @trigger {{links}}/STARTUP
+      # Before 1.5 a channel not everyone may join was linked only with /confirm, to a Discord channel every linked member
+      # sees. Those links stay that way until staff use +discord/channel/follow.
       AUPDATE: |-
-        @trigger {{links}}/STARTUP
+        @if not(get({{links}}/DATA`VERSION))={@trigger/inline/nobreak {{links}}/TRIG`KEEPOPEN}; @trigger {{links}}/STARTUP
+      TRIG`KEEPOPEN: |-
+        &DATA`VERSION me=1; @dolist/inline lattr(me/DATA`LINK`*)={@if u(me/SOURCE`CHANNEL`PRIVATE,v(##))={&##`OPEN me=1}}
 
   # A game channel's lines to its Discord channel. The event runs as the event handler with the speaker as
-  # enactor, so @feed/send sends as the speaker, who must pass the Discord feed's send lock (help @feed
+  # enactor, so the line is sent as the speaker, who must pass the Discord feed's send lock (help @feed
   # sending). A connect or disconnect line stays in the game, and so does a line this package emitted. An
-  # emit names no speaker in the game, so in Discord it goes under the channel's name. Each style is its own
-  # @feed/send switch, and a command's switch is not evaluated, so the @switch names each one.
+  # emit names no speaker in the game, so in Discord it goes under the channel's name.
   - ref: event
     target: "{{$event_handler}}"
     attributes:
       CHANNEL`MESSAGE`DISCORDCHANNELS: |-
-        @assert cand(comp(%<style>,presence),comp(objid(%#),objid({{links}})),strlen(setr(discord_channel_id,u({{links}}/FUN`LINK`OF,%<channel>)))); @switch %<style>=emit,{@feed/send/emit/as discord/%q<discord_channel_id>=%<channel>/%<message>},pose,{@feed/send/pose discord/%q<discord_channel_id>=%<message>},semipose,{@feed/send/semipose discord/%q<discord_channel_id>=%<message>},{@feed/send/say discord/%q<discord_channel_id>=%<message>}
+        @assert cand(comp(%<style>,presence),comp(objid(%#),objid({{links}})),strlen(u({{links}}/FUN`API`OF,channel,%<channel>))); @trigger/inline/nobreak/spoof/args {{links}}/INC`API`POST=source,channel,place,%<channel>,style,%<style>,name,if(strmatch(%<style>,emit),%<channel>),text,%<message>
 
   - ref: help
     type: thing
@@ -157,18 +328,38 @@ objects:
         in Discord under the speaker's name, and what Discord members post comes back onto the game
         channel, with its usual `<Channel>` prefix.
 
-        - `+discord/channels` lists the joined channels and who may speak in each Discord channel.
-        - `+discord/channel <channel>=<Discord channel id>` joins a game channel to a Discord channel,
-          and links the Discord channel too (`@discord/link`) when you hold `discord.admin`.
-        - `+discord/channel/remove <channel>` takes it apart again.
+        - `+discord/channels` lists the joined channels, and who sees each Discord channel.
+        - `+discord/channel <channel>=<Discord channel id>` joins a game channel to a Discord channel.
+        - `+discord/channel <channel>=new` has the bot create a Discord channel for it.
+        - `+discord/channel/remove <channel>` parts them again. Both channels stay.
+        - `+discord/channel/delete <channel>=<Discord channel's name>` parts them and deletes the Discord
+          channel, with every message in it. Only for a Discord channel the bot created.
+
+        Only the channel's owner, or staff with `chat.admin`, joins or parts a channel. `new`, `/delete` and
+        the commands below need `discord.admin`. For `new`, staff first choose the Discord category
+        that new channels go in, with `@discord/category`.
+
+        ## Who sees the Discord channel
+
+        When everyone may join the game channel, every member with a linked game account can speak in its
+        Discord channel. When the game channel is for staff only, or has a see or join lock, only players
+        who may join it see the Discord channel. Changing the lock changes who sees it, within five minutes.
+        When a channel everyone could join gets a lock, the next line on either side hides its Discord
+        channel, and a line said in the game then is not posted. `+discord/channel/follow <channel>` hides
+        it at once.
+
+        - `+discord/channel/open <channel>` shows the Discord channel to every linked member, whoever may
+          join in the game. They also see what was said there before.
+        - `+discord/channel/follow <channel>` goes back to only those who may join.
+        - `+discord/channel/confirm <channel>=<Discord channel id>` joins a channel that is open like that from
+          the start.
         - `+discord/channel/unrestricted <channel>` lets Discord members without a game account speak.
-          `+discord/channel/restrict <channel>` limits it to linked members again. Both need `discord.admin`.
+          `+discord/channel/restrict <channel>` limits it to linked members again.
 
-        Only the channel's owner, or staff with `chat.admin`, joins or parts a channel. A staff-only
-        channel, or one with a see or join lock, needs `/confirm`, because everyone who can read the
-        Discord channel reads it.
+        A player sees it once their Discord account is linked: they type `/link` in the Discord server.
+        To speak there as a character, they type `/speakas <character>` in that Discord channel.
 
-        Example:
+        ## Example
 
         ```
         > +discord/channel Public=1427000000000000001
@@ -177,7 +368,7 @@ objects:
         ```
 
         Output: a line from a linked member shows as their character, `<Public> Ann says, "Hi."`, and one
-        from a member without a game account as `<Public> [D] Mercutio says, "Hi."`.
+        from a member without a game account as `<Public> %[D%] Mercutio says, "Hi."`.
 
         Only lines whose speaker passes the Discord feed's send lock reach Discord. Renaming the game
         channel parts it from Discord: remove the old name with `+discord/channel/remove`, then join again.

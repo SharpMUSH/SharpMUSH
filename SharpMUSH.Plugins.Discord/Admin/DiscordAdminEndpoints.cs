@@ -56,9 +56,19 @@ public static class DiscordAdminEndpoints
 			return Answer("Connecting to Discord again with the stored token.", "ok");
 		});
 
-		group.MapGet("channels", (DiscordRelay relay, IDiscordChannelGate gate, IDiscordChannels discord)
-			=> relay.Links().Select(status => Channel(status, gate.OpenTo(status.Link.ChannelId),
-				status.Link.Key is null ? null : discord.AlsoSeenBy(status.Link.ChannelId))).ToList());
+		group.MapGet("channels", async (DiscordRelay relay, IDiscordChannelGate gate, IDiscordChannels discord, IDiscordKeyCheck check,
+			CancellationToken cancellationToken) =>
+		{
+			List<DiscordChannelView> channels = [];
+			foreach (var status in relay.Links())
+			{
+				channels.Add(Channel(status, gate.OpenTo(status.Link.ChannelId),
+					status.Link.Key is null ? null : discord.AlsoSeenBy(status.Link.ChannelId),
+					status.Link.Key is { } key ? await check.SetByAsync(key, cancellationToken) : null));
+			}
+
+			return channels;
+		});
 
 		group.MapGet("channels/available", (DiscordGatewayService gateway, IDiscordLinkStore links)
 			=> gateway.TextChannels()
@@ -325,7 +335,7 @@ public static class DiscordAdminEndpoints
 	}
 
 	public static DiscordChannelView Channel(DiscordLinkStatus status, IReadOnlyList<string>? openTo,
-		IReadOnlyList<string>? alsoSeenBy = null)
+		IReadOnlyList<string>? alsoSeenBy = null, string? setBy = null)
 		=> new(Id(status.Link.ChannelId), status.Link.ChannelName, status.Link.GuildName,
 			$"{DiscordChannelLink.FeedKind}/{status.Link.FeedKey}",
 			status.State switch
@@ -337,7 +347,7 @@ public static class DiscordAdminEndpoints
 			status.Depth, status.Link.Fault?.Reason, openTo, status.Link.LinkedAt, status.Link.Unrestricted, status.Link.PermissionProblem)
 		{
 			Lock = status.Link.Key is { } key
-				? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy)
+				? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy) { SetBy = setBy }
 				: null,
 			Made = status.Link.Made,
 		};

@@ -17,6 +17,14 @@ Two version numbers matter:
 - The bot can create Discord channels in a category staff choose, and delete the ones it created: `@discord/category`,
   `@discord/create <name>[=<lock>]` and `@discord/delete <channel id>=<name>`, or "New channels" on the portal's Discord
   page. A channel created with a lock is hidden from the start. The bot needs the Manage Channels permission.
+- A game channel joined to a Discord channel decides who sees it there. When the game channel is for staff only, or has a
+  join or see lock, only players who may join it see the Discord channel, and changing the lock changes who sees it.
+  `+discord/channel <channel>=new` has the bot create the Discord channel, `/open` shows one to every linked member, `/follow`
+  goes back, and `/delete` deletes one the bot created. Packages can make other things linkable with the
+  `discord-channels/sources` slot, as `discord-radio` does for radio frequencies.
+- `+group/discord <group>=new` gives a group's channel a Discord channel that only the group's members see. The
+  `groups-discord` package is bundled and not installed by default.
+- A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

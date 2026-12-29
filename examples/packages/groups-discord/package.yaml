@@ -1,0 +1,148 @@
+format: "1.28"
+package: groups-discord
+title: "Groups: Discord channels"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Gives a group's channels a Discord channel that only the group's members see: +group/discord links one, or has the bot create it. Members see it when they join the group and lose it when they leave."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [groups, discord, channels, bridge]
+category: Community
+bridge: true
+requires_server: ">=1.3.1"
+
+# A bridge: groups keeps who is in a group and locks its channels to them, and discord-channels joins channels to Discord
+# channels that only those who pass the channel's lock see. Neither knows the other. This package adds +group/discord and
+# +group/nodiscord, puts the Discord channels on a group's +group screen, and tells a new member about them. Who sees a
+# Discord channel is decided by the lock alone, so uninstalling this package changes nothing there.
+#
+# It works for every kind of place that both packages know by the same word: a group's channels, and its radio
+# frequencies when the groups-radio and discord-radio packages are installed.
+depends:
+  - package: groups
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/groups/
+      branch: main
+  - package: discord-channels
+    version: ">=1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/discord-channels/
+      branch: main
+
+contributes:
+  - slot: groups/switches
+    object: group_discord
+    attribute: SWITCH
+  - slot: groups/card
+    object: group_discord
+    attribute: CARD`DISCORD
+  - slot: groups/on-join
+    object: group_discord
+    attribute: ON`JOIN
+  - slot: groups/topics
+    object: group_discord_help
+    attribute: TOPICS
+
+objects:
+  # Admin because it runs routines of the Discord Channels object.
+  - ref: group_discord
+    type: thing
+    name: Group Discord
+    location: "{{groups/groups}}"
+    privilege: admin
+    flags: [NO_COMMAND]
+    attributes:
+      SWITCH: |-
+        The +group switches this package adds, one leaf each.
+      # +group/discord <group>=[<channel>/]<Discord channel id or new>. Groups has checked the player and set group_key and
+      # cmd_right_side.
+      SWITCH`DISCORD:
+        value: |-
+          think setq(discord_target,last(%q<cmd_right_side>,/)); think setqm(place_asked,if(strmatch(%q<cmd_right_side>,*/*),trim(left(%q<cmd_right_side>,sub(strlen(%q<cmd_right_side>),strlen(%q<discord_target>),1)))),
+          discord_target,trim(%q<discord_target>),
+          group_places,u(%!/FUN`PLACES,%q<group_key>)); @assert cor(isint(%q<discord_target>),strmatch(%q<discord_target>,new))=@pemit %#=notice(GROUPS,+group/discord <group>=new has the bot create a Discord channel for the group's channel. Give a Discord channel's id in place of new to use one that exists.,warn); @assert permission(%#,discord.admin)=@pemit %#=notice(GROUPS,Permission denied. +group/discord needs the discord.admin permission too.,error); @include %!/INC`PLACE; @trigger/inline/nobreak/spoof/args {{discord-channels/links}}/INC`API`LINK=source,before(%q<group_place>,/),place,after(%q<group_place>,/),target,%q<discord_target>
+        flags: [cmdsyntax]
+      # +group/nodiscord <group>[=<channel>]: both channels stay.
+      SWITCH`NODISCORD:
+        value: |-
+          think setqm(place_asked,%q<cmd_right_side>,
+          group_places,u(%!/FUN`LINKED,%q<group_key>)); @assert words(%q<group_places>)=@pemit %#=notice(GROUPS,No channel of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)] goes to Discord.,warn); @assert permission(%#,discord.admin)=@pemit %#=notice(GROUPS,Permission denied. +group/nodiscord needs the discord.admin permission too.,error); @include %!/INC`PLACE; @trigger/inline/nobreak/spoof/args {{discord-channels/links}}/INC`API`REMOVE=source,before(%q<group_place>,/),place,after(%q<group_place>,/)
+        flags: [cmdsyntax]
+      # Sets group_place to the one of group_places called place_asked, or to the only one when none was named.
+      INC`PLACE:
+        value: |-
+          @assert words(%q<group_places>)=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no channel to link to Discord. +group/channel %q<group_key>=<channel> makes one.,warn); think setq(group_place,if(strlen(%q<place_asked>),first(squish(iter(%q<group_places>,if(not(comp(lcstr(u(%!/FUN`NAME,%i0)),lcstr(%q<place_asked>))),%i0)))),if(eq(words(%q<group_places>),1),%q<group_places>))); @assert strlen(%q<group_place>)=@pemit %#=notice(GROUPS,if(strlen(%q<place_asked>),u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no channel called '%q<place_asked>'. It has,Say which channel of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]:) [itemize(iter(%q<group_places>,u(%!/FUN`NAME,%i0),,~),~)]. +group/%q<cmd_switch> %q<group_key>=[u(%!/FUN`NAME,first(%q<group_places>))][if(strmatch(%q<cmd_switch>,discord),/%q<discord_target>)] is for the first.,warn)
+        flags: [cmdsyntax]
+      # %0 a group: its places that can go to Discord, as <kind>/<place>.
+      FUN`PLACES:
+        value: |-
+          setq(linkable_kinds,u({{discord-channels/links}}/FUN`API`KINDS))[squish(iter(u({{groups/groups}}/FUN`API`PLACES,%0),if(member(%q<linkable_kinds>,before(%i0,/)),%i0)))]
+        flags: [funsyntax]
+      # %0 a group: those that do.
+      FUN`LINKED:
+        value: |-
+          squish(iter(u(%!/FUN`PLACES,%0),if(strlen(u(%!/FUN`DISCORD,%i0)),%i0)))
+        flags: [funsyntax]
+      # %0 a place: its Discord channel's id, or nothing.
+      FUN`DISCORD:
+        value: |-
+          u({{discord-channels/links}}/FUN`API`OF,before(%0,/),after(%0,/))
+        flags: [funsyntax]
+      FUN`NAME:
+        value: |-
+          u({{discord-channels/links}}/FUN`API`NAME,before(%0,/),after(%0,/))
+        flags: [funsyntax]
+      # %0 places that go to Discord: "#bridge (Bridge) and #navy-ops (Navy Ops)".
+      FUN`LISTED:
+        value: |-
+          itemize(iter(%0,u({{discord-channels/links}}/FUN`API`DISCORD,u(%!/FUN`DISCORD,%i0)) %([u(%!/FUN`NAME,%i0)]%),,~),~)
+        flags: [funsyntax]
+      # The line on a group's screen: %0 the group.
+      CARD`DISCORD:
+        value: |-
+          Discord|[u(%!/FUN`LISTED,u(%!/FUN`LINKED,%0))]
+        flags: [funsyntax]
+      # A character joined %<group>. The Discord plugin lets them in when their role changes; a member who has not linked a
+      # Discord account has to do that first.
+      ON`JOIN:
+        value: |-
+          think setq(linked_places,u(%!/FUN`LINKED,%<group>)); @assert words(%q<linked_places>); @pemit %<player>=notice(GROUPS,On Discord%, [u({{groups/groups}}/FUN`API`NAME,%<group>)] has [u(%!/FUN`LISTED,%q<linked_places>)]. You see [if(gt(words(%q<linked_places>),1),them,it)] there once your Discord account is linked to your game account: type /link in the Discord server. To speak in [if(gt(words(%q<linked_places>),1),one,it)]%, type /speakas [name(%<player>)] in it.)
+        flags: [cmdsyntax]
+
+  # The +help topic, listed under +help groups. Evaluated, so brackets, parentheses and percent signs are escaped.
+  - ref: group_discord_help
+    type: thing
+    name: Group Discord Help
+    location: "{{group_discord}}"
+    attributes:
+      TOPICS: |-
+        {{group_discord_help}}
+      HELP: |-
+        Topics this package adds to the groups help.
+      HELP`GROUPS`DISCORD: |-
+        A group's channel can go to a Discord channel that only the group's members see. What is said in one appears in the other.
+
+        - `+group/discord <group>=new` has the bot create a Discord channel for the group's channel.
+        - `+group/discord <group>=<Discord channel id>` uses a Discord channel that exists.
+        - `+group/discord <group>=<channel>/new` and `+group/discord <group>=<channel>/<Discord channel id>` say which channel, for a group with more than one.
+        - `+group/nodiscord <group>` unlinks it, and `+group/nodiscord <group>=<channel>` says which. Both channels stay.
+
+        These need the `discord.admin` permission, beside being group staff. For `new`, staff first choose the Discord category that new channels go in, with `@discord/category`.
+
+        Whoever may use the group's channel in the game sees its Discord channel: members, group staff, and players let in with `+group/allow`. They see it once their Discord account is linked to their game account, by typing `/link` in the Discord server. Someone who leaves the group, or is removed, stops seeing it.
+
+        ## Example
+
+        ```
+        > +group/channel navy=Bridge
+        > +group/discord navy=new
+        \[DISCORD\] Asking Discord for a new channel for Bridge. You are told when it is there.
+        \[DISCORD\] Done: Bridge goes to its new Discord channel, #bridge 1427000000000000001, and what is posted there comes back. Only players who may join Bridge see it.
+        ```
+
+        Output: `+group navy` shows the Discord channel to the group's members, and `+discord/channels` lists it with how many Discord members see it.
+
+        A group's radio frequency works the same way when the discord-radio package is installed. `+discord/channel/open <channel>` shows a Discord channel to everyone with a linked account: see `+help discord channels`.

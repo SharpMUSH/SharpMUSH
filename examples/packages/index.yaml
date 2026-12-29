@@ -532,8 +532,8 @@ packages:
   - path: discord-channels/
     name: Discord Channels
     package: discord-channels
-    version: 1.4.6
-    description: Joins a game channel to a Discord channel both ways, linking it when needed (+discord/channel)
+    version: 1.5.0
+    description: Joins a game channel to a Discord channel both ways, seen only by who may join the game channel (+discord/channel)
   - path: discord-channels-help/
     name: Discord channel bridge help
     package: discord-channels-help
@@ -589,6 +589,11 @@ packages:
     package: groups-bboards
     version: 1.0.0
     description: +group/board gives a group bulletin boards only its members can read (requires groups and bboards)
+  - path: groups-discord/
+    name: Groups Discord channels
+    package: groups-discord
+    version: 1.0.0
+    description: +group/discord gives a group's channel a Discord channel only its members see (requires groups and discord-channels)
   - path: groups-profile/
     name: "Groups: Characters page"
     package: groups-profile

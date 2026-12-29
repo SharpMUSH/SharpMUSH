@@ -88,7 +88,7 @@ slots:
     since: 1.0.0
     object: groups
     attribute: SLOT`ACCESS
-    description: "A kind of place, such as a board, that +group/allow can let one player into without making them a member. The contribution is an attribute on your own object with these leaves. Functions: PLACES (%0 a group's key: its places, each a word without spaces or a ~), NAME (%0 a place: what players call it), ALSO (optional, %0 a place: another word that means it, such as a number), CLOSED (optional, %0 a place: a sentence saying why +group/allow can't let anyone in now, or nothing; +group/disallow still works), KEY (%0 a place: the text of its lock) and HOW (%0 a place: a sentence saying how to use it). Commands, run at once with named arguments: LOCK (place, role: let the role's holders pass the place's locks as well) and three that may be left out: ADMIT (place, player: the player may use it from here on) and EXPEL (place, player: they no longer may, unless the lock still passes them) and RELOCK (place, group: lock it to the group again, with FUN`API`LOCK, because who runs the group has changed). The Groups object's own ACCESS tree does this for channels."
+    description: "A kind of place, such as a board, that +group/allow can let one player into without making them a member. The contribution is an attribute on your own object with these leaves. Functions: PLACES (%0 a group's key: its places, each a word without spaces or a ~), NAME (%0 a place: what players call it), ALSO (optional, %0 a place: another word that means it, such as a number), CLOSED (optional, %0 a place: a sentence saying why +group/allow can't let anyone in now, or nothing; +group/disallow still works), KEY (%0 a place: the text of its lock), HOW (%0 a place: a sentence saying how to use it) and KIND (optional, %0 a place: a word for what it is, the same for every package, such as channel for a game channel or radio for a radio frequency; FUN`API`PLACES lists the places that have one). Commands, run at once with named arguments: LOCK (place, role: let the role's holders pass the place's locks as well) and three that may be left out: ADMIT (place, player: the player may use it from here on) and EXPEL (place, player: they no longer may, unless the lock still passes them) and RELOCK (place, group: lock it to the group again, with FUN`API`LOCK, because who runs the group has changed). The Groups object's own ACCESS tree does this for channels."
   - name: on-join
     kind: listener
     since: 1.0.0
@@ -1016,6 +1016,12 @@ objects:
         value: |-
           setq(api_key,u(%!/FUN`API`KEY,%0))[if(strlen(%q<api_key>),switch(%1,moderators,u(%!/FUN`LOCK`MODERATORS,%q<api_key>),u(%!/FUN`LOCK`MEMBERS,%q<api_key>))[setq(api_access,u(%!/FUN`ACCESS`ROLE,%2,%q<api_key>))][if(strlen(%q<api_access>),|role^%q<api_access>)])]
         flags: [funsyntax]
+      # u(Groups/FUN`API`PLACES,<group>): its channels, and the places other packages add that say what they are, as
+      # <kind>/<place>: channel/Bridge radio/3.
+      FUN`API`PLACES:
+        value: |-
+          setq(api_key,u(%!/FUN`API`KEY,%0))[squish(iter(if(strlen(%q<api_key>),u(%!/FUN`ACCESS`ENTRIES,%q<api_key>)),if(u(%!/FUN`ACCESS`HAS,%i0,KIND),u(%!/FUN`ACCESS`ASK,%i0,KIND)/[after(%i0,~)])))]
+        flags: [funsyntax]
       # u(Groups/FUN`API`STAFF,<player>): 1 for group staff.
       FUN`API`STAFF:
         value: |-
@@ -1190,6 +1196,9 @@ objects:
         value: |-
           @chat %0=<message> speaks on it.
         flags: [funsyntax]
+      ACCESS`KIND:
+        value: |-
+          channel
       ACCESS`LOCK:
         value: |-
           think setq(place_lock,clock(%<place>/JOIN)|role^%<role>); @clock/join %<place>=%q<place_lock>; @clock/speak %<place>=%q<place_lock>; @clock/see %<place>=%q<place_lock>

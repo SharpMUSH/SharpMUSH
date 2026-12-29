@@ -106,6 +106,7 @@ public class DiscordLockCommandTests
 		await Assert.That(await FunctionAsync(id, "server")).IsEqualTo("Guild");
 		await Assert.That(await FunctionAsync(id, "lock")).IsEqualTo(Lock);
 		await Assert.That(await FunctionAsync(id, "members")).IsEqualTo("2");
+		await Assert.That(await FunctionAsync(id, "hidden")).IsEqualTo("0");
 		await Assert.That(await FunctionAsync(id, "problem")).IsEqualTo("Missing Permissions");
 		await Assert.That(await FunctionAsync(id, "colour")).IsEqualTo("#-1 INVALID FACT");
 	}

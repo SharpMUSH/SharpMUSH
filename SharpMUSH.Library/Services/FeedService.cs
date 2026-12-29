@@ -259,7 +259,7 @@ public class FeedService(
 
 			var arguments = Arguments(("id", message.Id), ("feed", message.Feed), ("recipients", Objids(recipients)),
 				("speaker", message.Speaker), ("style", message.Style), ("text", message.Text), ("name", message.DisplayName), ("origin", origin),
-				("picture", message.ExternalIdentity?.Picture ?? message.Picture));
+				("picture", message.ExternalIdentity?.Picture ?? message.Picture), ("executor", message.Executor));
 			var state = ParserState.RootFor(tapObject.Object().DBRef).ForAttributeArguments(ArgumentList.From(arguments)) with
 			{
 				Enactor = message.Speaker,

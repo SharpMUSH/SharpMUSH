@@ -28,7 +28,6 @@ public class DiscordPackagesIntegrationTests
 	private IConnectionService ConnectionService => WebAppFactoryArg.Services.GetRequiredService<IConnectionService>();
 	private IMediator Mediator => WebAppFactoryArg.Services.GetRequiredService<IMediator>();
 	private TestHelpers.NotificationRecorder Notifications => WebAppFactoryArg.Notifications;
-	private IPackageInstallService Installer => WebAppFactoryArg.Services.GetRequiredService<IPackageInstallService>();
 	private IPackageRegistryService Registry => WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
 
 	private async Task<string> God(string command)
@@ -69,18 +68,7 @@ public class DiscordPackagesIntegrationTests
 	/// <summary>Installs <paramref name="package"/> from its bundled manifest, without the discord plugin it names.</summary>
 	private async Task ApplyAsync(string package)
 	{
-		var yaml = BundledPackages.ManifestYaml(package)
-			.Replace("plugins: [discord]\n", string.Empty)
-			.Replace("plugins: [scene, discord]", "plugins: [scene]");
-		var manifest = WebAppFactoryArg.Services.GetRequiredService<IPackageManifestService>().ParseManifest(yaml) switch
-		{
-			ParsedPackageManifest parsed => parsed.Manifest,
-			PackageManifestFailure failure => throw new InvalidOperationException(
-				string.Join("; ", failure.Issues.Select(i => i.ToString())))
-		};
-		var applied = await Installer.ApplyAsync(manifest, new PackageApplyRequest(
-			new PackageApplySource(BundledPackages.SourceRepo, package, BundledPackages.SourceCommit, null),
-			new Dictionary<string, string>(), []));
+		var applied = await WebAppFactoryArg.Services.ApplyBundledWithoutPluginsAsync(package, "discord");
 		await Assert.That(applied is PackageApplyResult).IsTrue()
 			.Because($"{package} must install: {(applied is Error<string> error ? error.Value : string.Empty)}");
 		// AINSTALL is queued after the apply.
@@ -186,7 +174,7 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await AsStaff($"+discord/channel NoSuch{channel}={discord}")).Contains($"There is no channel called NoSuch{channel}.");
 			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}"))
 				.Contains($"{channel} goes to Discord channel {discord}, and what is posted there comes back.");
-			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains($"That Discord channel already goes to {channel}.");
+			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains($"{channel} already goes to Discord channel {discord}.");
 
 			var listed = await AsStaff("+discord/channels");
 			await Assert.That(listed).Contains("Discord Channels");
@@ -248,13 +236,7 @@ public class DiscordPackagesIntegrationTests
 			await StaffAsync();
 			await ApplyAsync("discord");
 			await ApplyAsync("discord-channels");
-			await God($"&CALL {hook}=$^@discord(/\\S+)? (.*)$:&LOG {hook}=[v(LOG)]%r%1 %2");
-			await God($"@set {hook}/CALL=regexp");
-			await God($"@set {hook}=!no_command");
-			await God("@command/add @discord");
-			await God($"@hook/override @discord={hook},CALL");
-			await God($"&LINKSTATE {hook}=firstof(v(STATE),#-1 NO SUCH LINK)");
-			await God($"@function discordlink={hook},LINKSTATE");
+			await StandInForDiscordAsync(hook);
 			await Assert.That(await AsStaff($"@channel/add {channel}=player")).Contains("Channel has been created.");
 
 			// Without discord.admin the Discord channel is left for staff to link.
@@ -284,11 +266,323 @@ public class DiscordPackagesIntegrationTests
 		}
 		finally
 		{
-			await WebAppFactoryArg.Services.GetRequiredService<IHookService>().ClearHookAsync("@DISCORD", "OVERRIDE");
-			await God("@command/delete @discord");
-			await God("@function/delete discordlink");
+			await RemoveStandInAsync();
 			await God($"@channel/delete {channel}");
 			await UninstallAsync("discord-channels", "discord");
+		}
+	}
+
+	/// <summary>
+	/// Stands in for the plugin on <paramref name="hook"/>: @discord writes each call to its LOG, and discordlink() answers
+	/// from STATE (access), STATE`NAME, STATE`CREATED, STATE`MEMBERS and STATE`LOCK, with no link while STATE is empty.
+	/// </summary>
+	private async Task StandInForDiscordAsync(DBRef hook)
+	{
+		await God($"&CALL {hook}=$^@discord(/\\S+)? (.*)$:&LOG {hook}=[v(LOG)]%r%1 %2");
+		await God($"@set {hook}/CALL=regexp");
+		await God($"@set {hook}=!no_command");
+		await God("@command/add @discord");
+		await God($"@hook/override @discord={hook},CALL");
+		await God($"&LINKSTATE {hook}=if(strlen(v(STATE)),if(strlen(%1),v(STATE`%1),v(STATE)),#-1 NO SUCH LINK)");
+		await God($"@function discordlink={hook},LINKSTATE");
+	}
+
+	private async Task RemoveStandInAsync()
+	{
+		await WebAppFactoryArg.Services.GetRequiredService<IHookService>().ClearHookAsync("@DISCORD", "OVERRIDE");
+		await God("@command/delete @discord");
+		await God("@function/delete discordlink");
+	}
+
+	/// <summary>Whether <paramref name="text"/> reached <paramref name="feed"/> from the game channel, once everything queued has run.</summary>
+	private async Task<bool> ReachesDiscordAsync(string channel, string feed)
+	{
+		var text = TestIsolationHelpers.GenerateUniqueName("DcLine");
+		await AsStaff($"@chat {channel}={text}");
+		await SettleAsync();
+		return Posted(feed).Any(line => line.Message.Text.ToPlainText().Contains(text));
+	}
+
+	/// <summary>
+	/// A game channel with a join lock hides its Discord channel behind LOCK`READ, which answers from the game channel's
+	/// lock as it is at that moment. Nothing is sent until Discord has hidden it.
+	/// </summary>
+	[Test]
+	public async Task AChannelNotEveryoneMayJoinHidesItsDiscordChannelFromTheOthers()
+	{
+		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordHideHook");
+		var channel = $"Dh{Random.Shared.Next(100000, 999999)}";
+		var discord = DiscordChannelId();
+		try
+		{
+			await StaffAsync();
+			await ApplyAsync("discord");
+			await ApplyAsync("discord-channels");
+			await StandInForDiscordAsync(hook);
+			var links = await PackageObjectAsync("discord-channels", "links");
+			var other = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "DiscordOther");
+			Task<string> MayRead(DBRef player) => Think($"u({links}/SOURCE`CHANNEL`MAYREAD,#{player.Number},{channel})");
+
+			await AsStaff($"@channel/add {channel}=player");
+			await AsStaff($"@channel/on {channel}");
+			await Assert.That(await MayRead(other)).IsEqualTo("1");
+			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
+
+			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains("only staff with discord.admin can hide its Discord channel");
+			await Assert.That(await AsStaff("+discord/channels")).DoesNotContain(discord);
+
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
+			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains($"Only players who may join {channel} will see its Discord channel.");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/link {discord}=LOCK`READ/1");
+			await Assert.That(await MayRead(other)).IsEqualTo("0");
+			await Assert.That(await MayRead(_staff.DbRef)).IsEqualTo("1");
+			await God($"@clock/join {channel}==#{_staff.DbRef.Number}|=#{other.Number}");
+			await Assert.That(await MayRead(other)).IsEqualTo("1");
+			// A lock that reads an attribute reads it from the channel's owner, as the channel does.
+			await God($"&DCGATE #{_staff.DbRef.Number}=if(strmatch(%#,#{other.Number}),1,0)");
+			await God($"@clock/join {channel}=!DCGATE/1");
+			await Assert.That(await MayRead(other)).IsEqualTo("0");
+			await God($"@clock/join {channel}==#{_staff.DbRef.Number}");
+
+			await God($"&STATE {hook}=restricted");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsFalse().Because("Discord has not hidden the channel");
+			await Assert.That(await AsStaff("+discord/channels")).Contains("not hidden yet");
+			await God($"&STATE {hook}=locked");
+			await God($"&STATE`MEMBERS {hook}=3");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsTrue();
+			await Assert.That(await AsStaff("+discord/channels")).Contains("who may join (3 now)");
+
+			await Assert.That(await AsStaff($"+discord/channel/unrestricted {channel}")).Contains($"+discord/channel/open {channel} shows it to every linked member.");
+			await God($"&LOG {hook}");
+			await Assert.That(await AsStaff($"+discord/channel/open {channel}")).Contains($"Every linked member will see {channel}'s Discord channel");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/restrict {discord}");
+			await God($"&STATE {hook}=restricted");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsTrue().Because("staff opened it");
+
+			await God($"&LOG {hook}");
+			await AsStaff($"+discord/channel/follow {channel}");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/restrict {discord}=LOCK`READ/1");
+			await Assert.That(await AsStaff($"+discord/channel/remove {channel}")).Contains("hidden from every player");
+		}
+		finally
+		{
+			await RemoveStandInAsync();
+			await God($"@channel/delete {channel}");
+			await UninstallAsync("discord-channels", "discord");
+		}
+	}
+
+	/// <summary>
+	/// A line from Discord hides a Discord channel whose game channel got a lock too, and stays out of the game when its
+	/// speaker may not join there.
+	/// </summary>
+	[Test]
+	public async Task ALineFromDiscordHidesAChannelLockedAfterItWasLinked()
+	{
+		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordBackHook");
+		var channel = $"Db{Random.Shared.Next(100000, 999999)}";
+		var discord = DiscordChannelId();
+		try
+		{
+			await StaffAsync();
+			await ApplyAsync("discord");
+			await ApplyAsync("discord-channels");
+			await StandInForDiscordAsync(hook);
+			await God($"&STATE {hook}=restricted");
+			var outsider = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "DiscordOutsider");
+			await AsStaff($"@channel/add {channel}=player");
+			await AsStaff($"@channel/on {channel}");
+			await AsStaff($"+discord/channel {channel}={discord}");
+			await SettleAsync();
+			await Assert.That(await Think($"extract(u({await PackageObjectAsync("discord-channels", "links")}/FUN`DISPLAY`PLACE,{discord}),1,9)")).IsEqualTo(channel);
+
+			var before = Notifications.For(_staff.DbRef).Count;
+			await PostFromDiscordAsync($"discord/{discord}", $"Open{channel}", outsider);
+			await SettleAsync();
+			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
+			await God($"&LOG {hook}");
+			await PostFromDiscordAsync($"discord/{discord}", $"Shut{channel}", outsider);
+			await PostFromDiscordAsync($"discord/{discord}", $"Staff{channel}", _staff.DbRef);
+			await SettleAsync();
+			var heard = string.Join("\n", Notifications.For(_staff.DbRef).Skip(before));
+			await Assert.That(heard).Contains($"Open{channel}");
+			await Assert.That(heard).DoesNotContain($"Shut{channel}");
+			await Assert.That(heard).Contains($"Staff{channel}");
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/restrict {discord}=LOCK`READ/1");
+		}
+		finally
+		{
+			await RemoveStandInAsync();
+			await God($"@channel/delete {channel}");
+			await UninstallAsync("discord-channels", "discord");
+		}
+	}
+
+	/// <summary>A join lock set after the link hides the Discord channel before the next line is sent.</summary>
+	[Test]
+	public async Task AChannelLockedAfterItWasLinkedIsHiddenBeforeItsNextLine()
+	{
+		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordLateHook");
+		var channel = $"Dl{Random.Shared.Next(100000, 999999)}";
+		var discord = DiscordChannelId();
+		try
+		{
+			await StaffAsync();
+			await ApplyAsync("discord");
+			await ApplyAsync("discord-channels");
+			await StandInForDiscordAsync(hook);
+			await God($"&STATE {hook}=restricted");
+			await AsStaff($"@channel/add {channel}=player");
+			await AsStaff($"@channel/on {channel}");
+			await AsStaff($"+discord/channel {channel}={discord}");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsTrue();
+
+			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
+			await God($"&LOG {hook}");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsFalse();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/restrict {discord}=LOCK`READ/1");
+			await God($"&STATE {hook}=locked");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsTrue();
+		}
+		finally
+		{
+			await RemoveStandInAsync();
+			await God($"@channel/delete {channel}");
+			await UninstallAsync("discord-channels", "discord");
+		}
+	}
+
+	/// <summary>
+	/// +discord/channel with new asks for a Discord channel, records it when DISCORD`CREATED runs, and says why when
+	/// there is none. +discord/channel/delete wants the Discord channel's name, and only for one the bot created.
+	/// </summary>
+	[Test]
+	public async Task ADiscordChannelIsCreatedForAGameChannelAndDeletedByName()
+	{
+		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordNewHook");
+		var channel = $"Dn{Random.Shared.Next(100000, 999999)}";
+		var discord = DiscordChannelId();
+		try
+		{
+			await StaffAsync();
+			await ApplyAsync("discord");
+			await ApplyAsync("discord-channels");
+			await StandInForDiscordAsync(hook);
+			var links = await PackageObjectAsync("discord-channels", "links");
+			await AsStaff($"@channel/add {channel}=player");
+			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains("Only staff with discord.admin have the bot create Discord channels.");
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
+
+			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains($"Asking Discord for a new channel for {channel}.");
+			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains($"The bot is creating a Discord channel for {channel} already.");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/create {channel}");
+			await Assert.That(await AsStaff($"@trigger {links}/DISCORD`CREATED=#-1 The category is full.,{channel}"))
+				.Contains($"No Discord channel was made for {channel}. The category is full.");
+
+			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
+			await God($"&LOG {hook}");
+			await AsStaff($"+discord/channel {channel}=new");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/create {channel}=LOCK`READ/1");
+			await God($"&STATE {hook}=locked");
+			await God($"&STATE`NAME {hook}={channel.ToLowerInvariant()}");
+			var made = await AsStaff($"@trigger {links}/DISCORD`CREATED={discord},{channel}");
+			await Assert.That(made).Contains($"{channel} goes to its new Discord channel, #{channel.ToLowerInvariant()} {discord},");
+			await Assert.That(made).Contains($"Only players who may join {channel} see it.");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/refresh {discord}");
+			await Assert.That(await Think($"lattr({links}/DATA`CREATING`*)")).IsEqualTo("");
+
+			await Assert.That(await AsStaff($"+discord/channel/delete {channel}={channel}")).Contains($"The bot did not create {channel}'s Discord channel");
+			await God($"&STATE`CREATED {hook}=1");
+			await Assert.That(await AsStaff($"+discord/channel/delete {channel}=other")).Contains($"+discord/channel/delete {channel}={channel.ToLowerInvariant()}");
+			await God($"&LOG {hook}");
+			await Assert.That(await AsStaff($"+discord/channel/delete {channel}=#{channel}")).Contains($"Deleting #{channel.ToLowerInvariant()} on Discord.");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/delete {discord}={channel.ToLowerInvariant()}");
+			await Assert.That(await AsStaff("+discord/channels")).DoesNotContain(discord);
+		}
+		finally
+		{
+			await RemoveStandInAsync();
+			await God($"@channel/delete {channel}");
+			await UninstallAsync("discord-channels", "discord");
+		}
+	}
+
+	/// <summary>
+	/// +group/discord links a group's channel to a Discord channel only its members see, says which channel when there are
+	/// several, and shows it on the group's screen and to whoever joins.
+	/// </summary>
+	[Test]
+	public async Task AGroupsChannelGoesToADiscordChannelOnlyItsMembersSee()
+	{
+		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordGroupHook");
+		var group = $"g{Guid.NewGuid().ToString("N")[..10]}";
+		var (bridge, deck) = ($"Br{Random.Shared.Next(100000, 999999)}", $"De{Random.Shared.Next(100000, 999999)}");
+		var discord = DiscordChannelId();
+		try
+		{
+			await StaffAsync();
+			await ApplyAsync("discord");
+			await ApplyAsync("discord-channels");
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-discord");
+			await StandInForDiscordAsync(hook);
+			var links = await PackageObjectAsync("discord-channels", "links");
+			var other = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, Mediator, "DiscordJoiner");
+			var joiner = await Think($"name(#{other.Number})");
+			await God($"@role/assign #{_staff.DbRef.Number}=groups-admin");
+			await AsStaff($"+group/create {group}={await Think($"name(#{_staff.DbRef.Number})")}");
+
+			await Assert.That(await AsStaff($"+group/discord {group}=new")).Contains("needs the discord.admin permission too.");
+			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
+			await Assert.That(await AsStaff($"+group/discord {group}=new")).Contains($"{group} has no channel to link to Discord.");
+			await AsStaff($"+group/channel {group}={bridge}");
+			await Assert.That(await AsStaff($"+group/discord {group}=nonsense")).Contains("+group/discord <group>=new has the bot create a Discord channel");
+			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"No channel of {group} goes to Discord.");
+
+			await Assert.That(await AsStaff($"+group/discord {group}={discord}")).Contains($"{bridge} goes to Discord channel {discord}");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/link {discord}=LOCK`READ/1");
+			await God($"&STATE {hook}=locked");
+			await God($"&STATE`NAME {hook}=bridge");
+			await Assert.That(await AsStaff($"+group {group}")).Contains($"#bridge ({bridge})");
+
+			Task<string> MayRead() => Think($"u({links}/SOURCE`CHANNEL`MAYREAD,#{other.Number},{bridge})");
+			await Assert.That(await MayRead()).IsEqualTo("0");
+			await AsStaff($"+group/add {group}/{joiner}");
+			await SettleAsync();
+			await Assert.That(await MayRead()).IsEqualTo("1");
+			await Assert.That(Notifications.For(other).Any(line => line.Contains($"On Discord, {group} has #bridge ({bridge}). You see it there once"))).IsTrue()
+				.Because(string.Join("\n", Notifications.For(other)));
+			await AsStaff($"+group/remove {group}/{joiner}");
+			await SettleAsync();
+			await Assert.That(await MayRead()).IsEqualTo("0");
+
+			// With a second channel, the command says which.
+			await AsStaff($"+group/channel {group}={deck}");
+			await Assert.That(await AsStaff($"+group/discord {group}=new")).Contains($"Say which channel of {group}:");
+			await Assert.That(await AsStaff($"+group/discord {group}=Nowhere/new")).Contains($"{group} has no channel called 'Nowhere'.");
+			await God($"&LOG {hook}");
+			await AsStaff($"+group/discord {group}={deck}/new");
+			await SettleAsync();
+			await Assert.That(await Think($"get({hook}/LOG)")).IsEqualTo($"/create {deck}=LOCK`READ/1");
+
+			await Assert.That(await AsStaff($"+group/nodiscord {group}")).Contains($"{bridge} no longer goes to Discord channel {discord}.");
+			await Assert.That(await AsStaff($"+group {group}")).DoesNotContain("#bridge");
+		}
+		finally
+		{
+			await RemoveStandInAsync();
+			await God($"+group/delete {group}=confirm");
+			await God($"@channel/delete {bridge}");
+			await God($"@channel/delete {deck}");
+			await UninstallAsync("groups", "discord-channels", "discord");
 		}
 	}
 
