@@ -46,6 +46,11 @@ Two version numbers matter:
 
 ### Changed
 
+- `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
+  the same attributes share one record of it, so each is checked once per command or web request, and again after anything
+  is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
+  as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
 - One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
   already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a

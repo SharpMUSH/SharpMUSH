@@ -118,6 +118,59 @@ public class MemoStoreTests
 		await Assert.That(store.Usage.Count).IsEqualTo(0);
 	}
 
+	private static AttributeReadDependency Read(string found)
+		=> new(new(1), new(2), "DATA", IAttributeService.AttributeMode.Read, true, "P" + found);
+
+	private static KeptRead OnlyRead(MemoStore store, string key) => store.Find(key).Expect<MemoEntry>().KeptReads.Single();
+
+	[Test]
+	public async Task AnswersThatMadeTheSameReadShareIt()
+	{
+		var store = Store(new Clock());
+		var found = new string('v', 500);
+		store.Keep("a", new MemoEntry(MarkupText.Plain("x"), [Read(found)]));
+		var one = store.Usage.Bytes;
+		store.Keep("b", new MemoEntry(MarkupText.Plain("x"), [Read(new string('v', 500))]));
+		store.Keep("other", new MemoEntry(MarkupText.Plain("x"), [Read("other")]));
+
+		await Assert.That(OnlyRead(store, "b")).IsSameReferenceAs(OnlyRead(store, "a"));
+		await Assert.That(OnlyRead(store, "other")).IsNotSameReferenceAs(OnlyRead(store, "a"));
+		store.Forget("other");
+		await Assert.That(store.Usage.Bytes - one).IsLessThan(1000L).Because("the read is held once");
+
+		store.Forget("a");
+		await Assert.That(store.Usage.Bytes).IsEqualTo(one).Because("the other answer still needs the read");
+		store.Keep("b", new MemoEntry(MarkupText.Plain("x"), [Read(found)]));
+		await Assert.That(store.Usage.Bytes).IsEqualTo(one);
+		store.Forget("b");
+		await Assert.That(store.Usage).IsEqualTo((0, 0L));
+	}
+
+	[Test]
+	public async Task ACheckedReadHoldsUntilAWriteAnotherOptionOrAnotherEntry()
+	{
+		var read = new KeptRead(Read("10"));
+		var options = SharpMUSHOptions.Default();
+		read.MarkChecked(1, options);
+		await Assert.That(read.IsChecked(1, options)).IsFalse().Because("outside a queue entry nothing is remembered");
+
+		using (var budget = new ExecutionBudget(TimeSpan.FromMinutes(5)))
+		using (budget.Enter())
+		{
+			await Assert.That(read.IsChecked(1, options)).IsFalse();
+			read.MarkChecked(1, options);
+			await Assert.That(read.IsChecked(1, options)).IsTrue();
+			await Assert.That(read.IsChecked(2, options)).IsFalse().Because("something was written");
+			await Assert.That(read.IsChecked(1, SharpMUSHOptions.Default())).IsFalse().Because("the options changed");
+		}
+
+		using (var budget = new ExecutionBudget(TimeSpan.FromMinutes(5)))
+		using (budget.Enter())
+		{
+			await Assert.That(read.IsChecked(1, options)).IsFalse().Because("it was checked in another entry");
+		}
+	}
+
 	[Test]
 	public async Task ReadsCountTowardTheBudget()
 	{

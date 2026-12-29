@@ -6,7 +6,14 @@ namespace SharpMUSH.Library.Services.Interfaces;
 /// <summary>A kept <c>memo()</c> answer and the attribute reads it depended on.</summary>
 /// <param name="Value">The answer.</param>
 /// <param name="Reads">The reads to repeat before using it: it is good while each finds what it found then.</param>
-public sealed record MemoEntry(MString Value, IReadOnlyList<AttributeReadDependency> Reads);
+public sealed record MemoEntry(MString Value, IReadOnlyList<AttributeReadDependency> Reads)
+{
+	/// <summary>
+	/// The same reads, each with when it was last checked. In an entry the store answers, they are shared with the other
+	/// entries that made the same read.
+	/// </summary>
+	public IReadOnlyList<KeptRead> KeptReads { get; init; } = [.. Reads.Select(read => new KeptRead(read))];
+}
 
 /// <summary>
 /// The answers <c>memo()</c> keeps, in memory, for one game. Bounded by <c>memo_max_bytes</c> and <c>memo_max_entries</c>
