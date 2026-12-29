@@ -29,6 +29,15 @@ Two version numbers matter:
   group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
+- `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
+  room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
+  since. `+pot/brief` leaves the summaries out.
+- `+summary` is part of the Scene System now, and `+pot` shows its line beside your name until your next pose or the end
+  of the scene. It is never in the scene's log. Its length limit is `+config scene/summary-length`, and its slot is
+  `scene/summary`. The separate `summary` package is no longer bundled. If your game has it, uninstall `summary-help`
+  and `summary-config`, then `summary`; until then its own `+summary` answers, and `+pot` does not show the line.
+- `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
+  lists the scenes you and that character were both in.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
   `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
   approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
@@ -85,6 +94,8 @@ Two version numbers matter:
 - `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
   the same attributes share one record of it, so each is checked once per command or web request, and again after anything
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite]` or its player
+  limit.
 - `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
   roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
   an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.

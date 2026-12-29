@@ -88,7 +88,7 @@ public class BundledBridgeBootstrapTests
 	}
 
 	/// <summary>
-	/// A bridge that is not installed at first boot still follows the packages it joins: once a game has summary, its
+	/// A bridge that is not installed at first boot still follows the packages it joins: once a game has finger, its
 	/// bridges to +help and +config install, and no other package's do.
 	/// </summary>
 	[Test]
@@ -96,9 +96,9 @@ public class BundledBridgeBootstrapTests
 	{
 		var planned = new List<string>();
 
-		await Bootstrap(["plus-help", "plus-config", "summary"], [], planned).InstallBridgesAsync(CancellationToken.None);
+		await Bootstrap(["plus-help", "plus-config", "finger"], [], planned).InstallBridgesAsync(CancellationToken.None);
 
-		await Assert.That(planned).IsEquivalentTo(["summary-help", "summary-config"]);
+		await Assert.That(planned).IsEquivalentTo(["finger-help", "finger-config"]);
 	}
 
 	/// <summary>A bridge the administrator removed stays removed, and the other half of the pair still arrives.</summary>
@@ -107,9 +107,9 @@ public class BundledBridgeBootstrapTests
 	{
 		var planned = new List<string>();
 
-		await Bootstrap(["plus-help", "plus-config", "summary"], ["summary-help"], planned).InstallBridgesAsync(CancellationToken.None);
+		await Bootstrap(["plus-help", "plus-config", "finger"], ["finger-help"], planned).InstallBridgesAsync(CancellationToken.None);
 
-		await Assert.That(planned).IsEquivalentTo(["summary-config"]);
+		await Assert.That(planned).IsEquivalentTo(["finger-config"]);
 	}
 
 	/// <summary>
@@ -121,7 +121,7 @@ public class BundledBridgeBootstrapTests
 	{
 		var planned = new List<string>();
 
-		await Bootstrap(["plus-help", "plus-config", "summary"], [], planned, "summary").InstallBridgesAsync(CancellationToken.None);
+		await Bootstrap(["plus-help", "plus-config", "finger"], [], planned, "finger").InstallBridgesAsync(CancellationToken.None);
 
 		await Assert.That(planned).IsEmpty();
 	}

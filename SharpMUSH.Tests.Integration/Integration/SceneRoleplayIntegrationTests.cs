@@ -459,7 +459,7 @@ public class SceneRoleplayIntegrationTests
 
 	/// <summary>
 	/// +pot — the query-on-run Pose Tracker. Two members; one poses, one never does. The tracker
-	/// must render (header + aligned rows), list both, and put the never-posed member (oldest) up next.
+	/// must render (header + aligned rows), list both, and put the never-posed member (oldest) next.
 	/// </summary>
 	[Test]
 	public async Task ScenePot_OrdersMembersOldestPoseUpNext()
@@ -483,7 +483,7 @@ public class SceneRoleplayIntegrationTests
 		await Assert.That(sceneId).DoesNotStartWith("#-1");
 
 		await RunAndCollectAs(quinnHandle, $"+scene/join {sceneId}");
-		// Quinn deliberately never poses → oldest (never) → up next.
+		// Quinn deliberately never poses → oldest (never) → next.
 		await RunAndCollectAs(patHandle, "pose stretches and yawns by the fire.");   // captured for Pat
 
 		var potMsgs = await RunAndCollectHeardBy(patHandle, pat, "+pot");
@@ -496,12 +496,12 @@ public class SceneRoleplayIntegrationTests
 		await Assert.That(table).Contains($"Quinn_{Tag}").Because("Quinn (a member) should be listed");
 
 		var quinnLine = lines.First(l => l.Contains($"Quinn_{Tag}"));
-		await Assert.That(quinnLine.ToLowerInvariant()).Contains("up")
-			.Because("the never-posed member (Quinn) is oldest, so the up-next marker is on Quinn's row");
+		await Assert.That(quinnLine).Contains("[next]")
+			.Because("the never-posed member (Quinn) is oldest, so the next badge is on Quinn's row");
 		await Assert.That(lines.Any(l => l.Contains("Last pose"))).IsTrue().Because("the column says how long ago each last posed");
 		await Assert.That(table).DoesNotContain("Words").Because("the tracker does not count words");
-		await Assert.That(lines.First(l => l.Contains($"Pat_{Tag}"))).Contains(" ago").Because("Pat posed, so the row says how long ago");
-		await Assert.That(quinnLine).DoesNotContain(" ago").Because("Quinn never posed");
+		await Assert.That(lines.First(l => l.Contains($"Pat_{Tag}"))).Contains("just now").Because("Pat posed, so the row says how long ago");
+		await Assert.That(quinnLine).Contains("not yet").Because("Quinn never posed");
 	}
 
 	/// <summary>+scene (bare) — the align()'d scene browser (active list). A created+started scene must

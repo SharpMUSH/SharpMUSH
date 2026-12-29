@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.32.6
+    version: 1.33.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -294,21 +294,6 @@ packages:
     package: finger-picture
     version: 1.1.0
     description: "A character's picture in the top right of their +finger and +oocfinger, for readers whose client draws pictures there (requires finger)"
-  - path: summary/
-    name: Summary
-    package: summary
-    version: 1.5.1
-    description: +summary — a line summing up your last pose, told to your room only and never recorded by a scene
-  - path: summary-help/
-    name: Pose summaries help
-    package: summary-help
-    version: 1.1.0
-    description: Registers the summary topics with +help (requires summary and plus-help)
-  - path: summary-config/
-    name: Pose summaries settings
-    package: summary-config
-    version: 1.1.0
-    description: Registers the summary settings with +config (requires summary and plus-config)
   - path: casefiles/
     name: Case files
     package: casefiles
