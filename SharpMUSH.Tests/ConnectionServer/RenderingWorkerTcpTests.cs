@@ -42,7 +42,7 @@ public class RenderingWorkerTcpTests
 	public async Task MarkupRendersThroughTheAddress() =>
 		await Assert.That(await RenderAsync(MarkupText.Plain("over-tcp <script>"))).Contains("over-tcp &lt;script&gt;");
 
-	/// <summary>The worker refuses a request over its size limit; the reader is told, rather than sent nothing.</summary>
+	/// <summary>Markup over the worker's size limit is not sent to it; the reader is told, rather than sent nothing.</summary>
 	[Test]
 	public async Task MarkupTooLargeForTheWorkerBecomesANotice()
 	{
