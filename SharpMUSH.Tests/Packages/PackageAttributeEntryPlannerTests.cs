@@ -95,6 +95,17 @@ public class PackageAttributeEntryPlannerTests
 	}
 
 	[Test]
+	public async Task AnUpgradeCannotAddAnEnumToAnEntryStaffMadeStoreObjectIdsOnly()
+	{
+		var before = Friends with { Objids = false };
+
+		var plan = PackageDeclarationPlanner.Plan(Declared(before with { Enum = ["a"] }), Declared(before), Live([Entry(Friends)]), 5);
+
+		await Assert.That(plan.IsBlocked).IsTrue();
+		await Assert.That(ChangeOf(plan, "FRIENDS").Detail!).Contains("@attribute/objids FRIENDS=off");
+	}
+
+	[Test]
 	public async Task AFreshInstallCreatesAndOwnsTheEntry()
 	{
 		var plan = PackageDeclarationPlanner.Plan(Declared(Status), null, Live(), 5);

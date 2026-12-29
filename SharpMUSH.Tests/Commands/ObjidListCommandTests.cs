@@ -1,6 +1,7 @@
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Queries.Database;
 
 namespace SharpMUSH.Tests.Commands;
 
@@ -27,7 +28,16 @@ public class ObjidListCommandTests : ServerTestBase
 		return name;
 	}
 
-	[Test]
+	/// <summary>Reads whose cache keeps the value; <c>get()</c> loads it from the database each time.</summary>
+	private async Task<(string Own, string Inherited)> CachedValues(string holder, string child, string name)
+	{
+		var own = await Mediator.CreateStream(new GetAttributeQuery(DBRef.Parse(holder), [name])).LastAsync();
+		var inherited = await Mediator.CreateStream(new GetAttributeWithInheritanceQuery(DBRef.Parse(child), [name])).FirstAsync();
+		return (own.Value.ToPlainText(), inherited.Attributes.Last().Value.ToPlainText());
+	}
+
+	// Another test that changes the attributes' owner drops the cached copies too, and would hide a missed one.
+	[Test, NotInParallel]
 	public async Task ADestroyedObjectLeavesACachedList()
 	{
 		var name = await Attribute();
@@ -38,12 +48,32 @@ public class ObjidListCommandTests : ServerTestBase
 		await Assert.That(await Eval($"get({holder}/{name})")).IsEqualTo($"{a} {b}");
 		await Assert.That(await Eval($"get({child}/{name})")).IsEqualTo($"{a} {b}");
 
+		await Assert.That(await CachedValues(holder, child, name)).IsEqualTo(($"{a} {b}", $"{a} {b}"));
+
 		await Mediator.Send(new RetireObjectCommand(DBRef.Parse(a), null));
+		await Assert.That(await CachedValues(holder, child, name)).IsEqualTo((b, b));
 		await Assert.That(await Eval($"get({holder}/{name})")).IsEqualTo(b);
 		await Assert.That(await Eval($"get({child}/{name})")).IsEqualTo(b);
 
 		await Mediator.Send(new DeleteObjectCommand(DBRef.Parse(b)));
 		await Assert.That(await Eval($"get({holder}/{name})")).IsEqualTo("");
+	}
+
+	// Another test that changes the attributes' owner drops the cached copies too, and would hide a missed one.
+	[Test, NotInParallel]
+	public async Task ANewCreationTimeReachesACachedList()
+	{
+		var name = await Attribute();
+		var (holder, child, a) = (await Thing("Holder"), await Thing("Child"), await Thing("A"));
+		await Cmd($"@parent {child}={holder}");
+		await Cmd($"@attribute/objids {name}");
+		await Cmd($"&{name} {holder}={a}");
+		await Assert.That(await CachedValues(holder, child, name)).IsEqualTo((a, a));
+
+		await Mediator.Send(new SetObjectTimestampsCommand(DBRef.Parse(a), 86_400_000));
+
+		var restamped = $"#{DBRef.Parse(a).Number}:86400000";
+		await Assert.That(await CachedValues(holder, child, name)).IsEqualTo((restamped, restamped));
 	}
 
 	[Test]

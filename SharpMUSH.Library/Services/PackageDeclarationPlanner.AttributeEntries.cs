@@ -155,19 +155,26 @@ public static partial class PackageDeclarationPlanner
 	}
 
 	/// <summary>
-	/// Why the entry cannot start to store object IDs only, or null when it can or does not: it would have an enum, or copies
+	/// Why the entry cannot store object IDs only, or null when it can or does not: it would have an enum, or copies
 	/// already on objects hold something else (<see cref="PackageDeclarationLiveState.ObjidConflicts"/>).
 	/// </summary>
 	private static string? ObjidsRefusal(PackageAttributeEntrySpec merged, SharpAttributeEntry? current, PackageDeclarationLiveState live)
 	{
-		if (!merged.Objids || current?.ObjidList == true)
+		if (!merged.Objids)
 		{
 			return null;
 		}
 
 		if (merged.Enum is { Count: > 0 })
 		{
-			return $"The game's entry has an enum, and the package needs it to store object IDs only. Take the enum off with @attribute/enum {merged.Name}= to install.";
+			return current?.ObjidList == true
+				? $"The game's entry stores object IDs only, and the package needs it to have an enum. Turn that off with @attribute/objids {merged.Name}=off to install."
+				: $"The game's entry has an enum, and the package needs it to store object IDs only. Take the enum off with @attribute/enum {merged.Name}= to install.";
+		}
+
+		if (current?.ObjidList == true)
+		{
+			return null;
 		}
 
 		return live.ObjidConflicts?.GetValueOrDefault(merged.Name) is { Total: > 0 } conflicts

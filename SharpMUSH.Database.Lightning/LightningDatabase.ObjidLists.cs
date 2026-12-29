@@ -222,17 +222,20 @@ public partial class LightningDatabase : IObjidListStore
 	/// After an object's creation time changes (an import gives it the one its game recorded), every list names it by the
 	/// new one.
 	/// </summary>
-	private void RestampInLists(ITx tx, long member, long created)
+	private List<ObjidListChange> RestampInLists(ITx tx, long member, long created)
 	{
+		var changes = new List<ObjidListChange>();
 		var word = new DBRef((int)member, created).ToString();
 		foreach (var attrKey in tx.Dups(Tables.AttrObjid, Keys.Dbref(member)).ToList())
 		{
 			if (tx.GetRecord(Tables.AttrMeta, attrKey) is not { } meta) continue;
 
 			var old = StoredText(tx, attrKey);
-			StoreChangedList(tx, attrKey, meta, old, string.Join(' ',
-				ObjidList.Words(old).Select(had => ObjidList.TryRead(had, out var id) && id.Number == member ? word : had)));
+			changes.Add(StoreChangedList(tx, attrKey, meta, old, string.Join(' ',
+				ObjidList.Words(old).Select(had => ObjidList.TryRead(had, out var id) && id.Number == member ? word : had))));
 		}
+
+		return changes;
 	}
 
 	/// <summary>

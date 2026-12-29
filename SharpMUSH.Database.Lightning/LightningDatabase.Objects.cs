@@ -915,20 +915,21 @@ public partial class LightningDatabase
 
 	public async ValueTask SetObjectTimestampsAsync(DBRef target, long creationTime, long? modifiedTime = null,
 		CancellationToken cancellationToken = default)
+		=> await SetObjectTimestampsInListsAsync(target, creationTime, modifiedTime, cancellationToken);
+
+	public async ValueTask<ObjidListChanges> SetObjectTimestampsInListsAsync(DBRef target, long creationTime, long? modifiedTime = null,
+		CancellationToken cancellationToken = default)
 	{
 		var dbref = (long)target.Number;
 
-		await WriteCredentialsAsync(tx =>
+		return await WriteCredentialsAsync(tx =>
 		{
 			var found = ReadObject(tx, dbref) ?? throw new InvalidOperationException($"Object #{dbref} not found");
 			// A stamp at or before GoneCreationTime keeps the one the object has, as Timestamps refuses it.
 			var created = creationTime > GoneCreationTime ? creationTime : found.Record.CreationTime;
 			tx.PutRecord(Tables.Obj, Keys.Dbref(dbref),
 				found.Record with { CreationTime = created, ModifiedTime = modifiedTime ?? created });
-			if (created != found.Record.CreationTime)
-			{
-				RestampInLists(tx, dbref, created);
-			}
+			return new ObjidListChanges(created == found.Record.CreationTime ? [] : RestampInLists(tx, dbref, created));
 		}, cancellationToken, character: target);
 	}
 

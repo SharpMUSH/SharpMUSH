@@ -26,6 +26,10 @@ public interface IObjidListStore
 	/// <summary><see cref="IObjectStore.DeleteObjectAsync"/>, answering the lists the object was taken out of.</summary>
 	ValueTask<Found<ObjidListChanges>> DeleteObjectFromListsAsync(DBRef dbref, CancellationToken cancellationToken = default);
 
+	/// <summary><see cref="IObjectStore.SetObjectTimestampsAsync"/>, answering the lists that name the object by its new creation time.</summary>
+	ValueTask<ObjidListChanges> SetObjectTimestampsInListsAsync(DBRef target, long creationTime, long? modifiedTime = null,
+		CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// <see cref="IRecoverListStore.RestoreRecoverEntryAsync"/>, answering the lists it changed: the object's own, which lose
 	/// the objects destroyed since. The object is not put back in the lists its destroy took it out of.
