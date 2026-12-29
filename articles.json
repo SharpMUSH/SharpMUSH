@@ -20397,6 +20397,29 @@
         ]
       },
       {
+        "id": "discord-locks",
+        "lookup": "@discord locks",
+        "heading": "Locks on Discord channels",
+        "aliases": [
+          "@discord/refresh"
+        ]
+      },
+      {
+        "id": "discord-lock-details",
+        "lookup": "@discord lock details",
+        "heading": "Lock details on Discord channels",
+        "aliases": []
+      },
+      {
+        "id": "discord-create",
+        "lookup": "@discord create",
+        "heading": "Creating and deleting channels",
+        "aliases": [
+          "@discord/category",
+          "@discord/delete"
+        ]
+      },
+      {
         "id": "discord-members",
         "lookup": "@discord members",
         "heading": "Linking members",

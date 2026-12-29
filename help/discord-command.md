@@ -26,6 +26,23 @@
       "aliases": ["@discord/gate", "@discord/unrestricted", "@discord/restrict"]
     },
     {
+      "id": "discord-locks",
+      "heading": "Locks on Discord channels",
+      "lookup": "@discord locks",
+      "aliases": ["@discord/refresh"]
+    },
+    {
+      "id": "discord-lock-details",
+      "heading": "Lock details on Discord channels",
+      "lookup": "@discord lock details"
+    },
+    {
+      "id": "discord-create",
+      "heading": "Creating and deleting channels",
+      "lookup": "@discord create",
+      "aliases": ["@discord/category", "@discord/delete"]
+    },
+    {
       "id": "discord-members",
       "heading": "Linking members",
       "lookup": "@discord members"
@@ -73,13 +90,15 @@
 
 The Discord plugin links channels on a Discord server to the game, through a bot the game runs itself. Each linked channel is a feed, `discord/<channel id>`: every line sent on that feed is posted in the channel under the speaker's name, and a linked member's message in the channel comes back as a line on the feed, spoken by the character they chose.
 
-`@discord` alone shows the bot's connection and the linked channels. Everything but `@discord/speak` needs the `discord.admin` permission. Nobody holds it until it is given, wizards included: `@role/assign <player>=discord-admin` gives the discord package's Discord Admin role, which allows it.
+`@discord` alone shows the bot's connection and the linked channels. The portal's Discord page, under Build & manage, does the same as these commands. Everything but `@discord/speak` needs the `discord.admin` permission. Nobody holds it until it is given, wizards included: `@role/assign <player>=discord-admin` gives the discord package's Discord Admin role, which allows it.
 
 Discord ids are numbers. With Developer Mode on (User Settings, Advanced), right-click a channel, role or server and choose Copy ID.
 
 - [@discord setup]: the bot's token and connection
 - [@discord channels]: linking, unlinking and resuming channels
 - [@discord restrict]: who may post in a linked channel
+- [@discord locks], [@discord lock details]: who sees a linked channel on Discord
+- [@discord create]: letting the bot create and delete Discord channels
 - [@discord members]: linking Discord accounts to game accounts
 - [@discord speak]: choosing who speaks for you in a channel
 - [@discord avatars]: the pictures shown with lines, both ways
@@ -87,8 +106,6 @@ Discord ids are numbers. With Developer Mode on (User Settings, Advanced), right
 - [@discord bans]: banning on Discord when banned in the game
 - [@discord events]: the game's events in Discord's Events tab
 - [@discord event fields]: what an event's JSON holds
-
-The portal's Discord page, under Build & manage, does the same as these commands.
 
 ## Setting up the bot
 
@@ -110,11 +127,11 @@ Once Discord accepts the token, `@discord` ends with a line starting `Add the bo
 
 ## Linked channels
 
-- `@discord/link <channel id>`
+- `@discord/link <channel id>[=<lock>]`
 - `@discord/unlink <channel id>`
 - `@discord/resume <channel id>`
 
-Install the discord package from the portal's Packages page first; it adds the `discord` feed kind. `@discord/link` then makes a webhook in the channel, which the bot posts through, and lets only members holding the Linked role send messages there. These commands, and those in [@discord restrict], return the channel id at once and say how it went when Discord answers.
+Install the discord package from the portal's Packages page first; it adds the `discord` feed kind. `@discord/link` then makes a webhook in the channel, which the bot posts through, and lets only members holding the Linked role send messages there. With a lock, only members who pass it see the channel on Discord: see [@discord locks]. These commands, and those in [@discord restrict], return the channel id at once and say how it went when Discord answers.
 
 ```sharp
 > @discord/link 1234567890123456789
@@ -122,7 +139,7 @@ Install the discord package from the portal's Packages page first; it adds the `
 
 Output: Linked #ooc in My Game. Lines sent on the feed discord/1234567890123456789 are posted there. Only linked members may post there.
 
-- `/unlink` stops posting, deletes the webhook, and puts back who may post in the channel as it was before. The feed and its lines stay in the game. If Discord refuses that permission change, the link stays listed with the error: give the bot the permission it needs and unlink again.
+- `/unlink` stops posting, deletes the webhook, and puts back who may see and post in the channel as it was before. The feed and its lines stay in the game. If Discord refuses that permission change, the link stays listed with the error: give the bot the permission it needs and unlink again.
 - `/resume` posts again after a link stopped. `@discord` shows why a link stopped in its State column: a webhook deleted twice within ten minutes, a permission the bot lost, or five posts refused within a minute.
 
 Anything that sends a line on the feed posts it in Discord, such as `@feed/send discord/1234567890123456789=Server restart in ten minutes.` A line sent with `@feed/send/to` is not posted, and neither is one still waiting after a minute. See [@feed].
@@ -130,15 +147,72 @@ Anything that sends a line on the feed posts it in Discord, such as `@feed/send 
 ## Restricted channels
 
 - `@discord/gate <channel id>`
-- `@discord/restrict <channel id>`
+- `@discord/restrict <channel id>[=<lock>]`
 - `@discord/unrestricted <channel id>`
 
-- `/gate` or `/restrict` makes the channel need a linked game account again. `/gate` also retries a permission change that failed while linking.
+- `/gate` or `/restrict` makes the channel need a linked game account again. `/gate` also retries a permission change that failed while linking, and keeps the channel's lock. `/restrict` without a lock removes it: see [@discord locks].
 - `/unrestricted` lets Discord members without a game account speak too, under their Discord name. Use it for a help channel for newcomers. The portal's Discord page does the same, channel by channel, and shows which channels are unrestricted.
 
 To restrict a channel, the bot notes the channel's Send Messages and Send Messages in Threads settings for `@everyone` and the Linked role, then denies both to `@everyone` and allows both to Linked. Unlinking or unrestricting puts the noted settings back, but only where a setting still holds what the bot wrote: one someone has changed since is left alone, and so is every other permission. A channel linked before the bot noted settings has nothing to put back, so the bot clears its own values and those settings fall back to the category's or the server's.
 
 An unrestricted channel still follows the Discord server's own permissions. In the game, a member without a game account speaks under their Discord name behind `[D]`, such as `[D] Mercutio`, and in Discord their message is replaced by the game's line under that name. `feedmsg(<id>,external_id)` gives their Discord id. A send lock on the feed, or on its kind, refuses those guests, since there is no game object to test it against; clear the lock only where anyone on Discord should be able to speak. A member whose game account is disabled or banned cannot speak there either.
+
+## Locks on Discord channels
+
+- `@discord/link <channel id>=<lock>`
+- `@discord/restrict <channel id>=<lock>`
+- `@discord/restrict <channel id>`
+- `@discord/refresh [<channel id>]`
+
+A lock decides who sees a linked channel on Discord. A member sees the channel, and may post there, while one of the characters on their linked game account passes the lock. Nobody else sees that the channel exists.
+
+```sharp
+> @discord/restrict 1234567890123456789=role^group-navy
+```
+
+Output: Only members who pass role^group-navy see #navy and post there. Letting them in now.
+
+- `/link` with a lock links a channel and locks it. `/restrict` with a lock locks a linked channel, or replaces its lock.
+- `/restrict` without a lock, or `/unrestricted`, removes the lock. Everyone who saw the channel before it was locked sees it again, with the messages posted in the meantime.
+- `/refresh` checks who passes now, in one channel or in all of them.
+
+The bot checks a member again when their roles, account or characters change, when they link or unlink their Discord account, and when they join the server. It checks everyone every five minutes, for locks that ask about something else.
+
+Any lock works. See [@discord lock details] for the object a lock is read from, who else can see the channel, and what happens when Discord refuses.
+
+## Lock details on Discord channels
+
+See [@lock] for how to write a lock. The lock is held by the object that ran the command, so a lock on an attribute reads it from that object, with `%0` the Discord channel's id.
+
+To hide the channel, the bot denies View Channel to `@everyone` and allows it to each member who passes, by name. No Discord role shows who is let in. The bot needs Manage Roles (called Manage Permissions in a channel's own settings).
+
+- While Discord refuses to hide the channel, or to take a member out, nothing said in the game is posted there. `@discord` shows why.
+- A Discord role with the Administrator permission sees every channel. So does a role that staff allow View Channel on this one. The portal's Discord page lists those roles.
+- A member staff allow or deny View Channel by hand keeps that setting.
+- A member speaks in the channel as a character of theirs that passes the lock.
+
+## Creating and deleting channels
+
+- `@discord/category`
+- `@discord/category <category id>`
+- `@discord/category off`
+- `@discord/create <name>[=<lock>]`
+- `@discord/delete <channel id>=<channel name>`
+
+The bot can create Discord channels in one category you choose. It needs the Manage Channels permission. The link `@discord` shows asks for it once a category is chosen.
+
+```sharp
+> @discord/category 1234567890123456780
+> @discord/create navy=role^group-navy
+```
+
+Output: Created and linked #navy in My Game. Lines sent on the feed discord/1234567890123456789 are posted there. Only members who pass role^group-navy see it and post there.
+
+- `@discord/category` alone lists the categories and their ids. `off` stops new channels.
+- `/create` creates a text channel and links it. A category holds 50 channels. A channel created with a lock is hidden from the start: see [@discord locks]. If you later unlink it or remove its lock, it stays hidden until you change who sees it on Discord.
+- `/delete` deletes a linked channel the bot created, with every message in it. Discord cannot undo that, so the command needs the channel's name too. After `@discord/unlink`, the bot can no longer delete the channel.
+
+When an object runs `/create`, its ``DISCORD`CREATED`` attribute runs once the channel is linked or could not be created. `%0` is the channel's id, or `#-1` and the reason in capitals, such as `#-1 ROLEPLAY IS FULL`. `%1` is the name asked for.
 
 ## Linking members
 
