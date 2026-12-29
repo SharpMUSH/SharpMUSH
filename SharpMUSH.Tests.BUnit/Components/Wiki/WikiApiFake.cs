@@ -74,7 +74,7 @@ internal sealed class WikiApiFake : HttpMessageHandler
 		if (NavigationResult is { } navigation) return JsonSerializer.Serialize(navigation, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 		return JsonSerializer.Serialize(new WikiNavigationDto(collection, NavigationTotal ?? AllPages.Length, Collections,
 			[new WikiCategorySummaryDto("guides", "Guides", 2, true, Pinned.Contains("guides")) { Image = "/api/wiki-assets/a/intro.jpg" },
-			 new WikiCategorySummaryDto("lore", "Lore", 1, true, Pinned.Contains("lore")) { Image = "/api/wiki-assets/b/harbour.jpg" }])
+			 new WikiCategorySummaryDto("lore", "Lore", 1, true, Pinned.Contains("lore")) { Image = "/api/wiki-assets/b/harbour.jpg", CategoryImage = "/api/wiki-assets/c/lore.png" }])
 		{ PinnedOrder = [.. Pinned] },
 			new JsonSerializerOptions(JsonSerializerDefaults.Web));
 	}
