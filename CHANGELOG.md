@@ -202,6 +202,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- The wiki's sidebar shows a category's own picture, as its card on the wiki's front page does. It showed the picture of
+  one of the category's pages.
 - `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when there may be more
   than the 50 they count.
 - `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
