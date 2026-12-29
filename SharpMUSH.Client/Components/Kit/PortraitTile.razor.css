@@ -50,6 +50,18 @@
 	color: var(--text-dim);
 }
 
+.kit-portrait-note {
+	margin-top: calc(-1 * var(--space-1));
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	color: var(--text-dim);
+	font-size: var(--text-xs);
+}
+
 .kit-portrait--highlight .kit-portrait-label:not(.kit-portrait-label--dim) {
 	color: var(--accent);
 }

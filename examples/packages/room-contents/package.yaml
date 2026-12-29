@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: room-contents
 title: "Room feed"
-version: 1.4.3
+version: 1.5.0
 authors: [SharpMUSH]
 description: "Pushes room.info / room.contents / room.exits OOB v2 updates, built per viewer, to a room's connected occupants — the data source for the portal's Play page."
 license: MIT
@@ -15,6 +15,10 @@ requires_server: ">=0.1"
 # default). The engine fires ROOM`CONTENTS on movement, connect, disconnect and
 # resume; without a handler attribute nothing is emitted and the Play page has
 # no data source.
+#
+# 1.5.0 adds the occupant slot, for packages that add to a row of the people and things in
+# a room, and API`ROOMCONTENTS`REFRESH, which sends a room's lists again when what they show
+# has changed without anybody moving.
 #
 # 1.4.2 sends room.info on a move-in to what moved (the event's mover), not to
 # whoever caused the move: a wizard who @tel'd a player into the wizard's own room
@@ -70,6 +74,14 @@ requires_server: ">=0.1"
 # expensive part (it evaluates DESCRIBE, once per room and once per exit
 # destination); on a big hub, blank FUN`ROOMCONTENTS`DESCRIPTION, or FUN`ROOMCONTENTS`DESTINATION, and the page falls
 # back to its own text.
+slots:
+  - name: occupant
+    kind: pipeline
+    since: 1.5.0
+    object: handler
+    attribute: SLOT`ROOMCONTENTS`OCCUPANT
+    description: "One row of room.contents, the same for every viewer. %0 the row so far, a JSON object; %1 the player or thing. Returns the row."
+
 objects:
   - ref: handler
     target: "{{$event_handler}}"
@@ -227,9 +239,10 @@ objects:
       #
       # An occupant's base row (%0 = the occupant). v1 keys dbref, name and cmd
       # are unchanged; v2 adds objid, type, and for players image, color
-      # (PROFILE`COLOR, validated), status/idle (help idle()) and profile.
+      # (PROFILE`COLOR, validated), status/idle (help idle()) and profile. The row then passes
+      # through the occupant slot.
       FUN`ROOMCONTENTS`WHOBASE: |-
-        json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`WHOBASE),/dbref,num(%0),/objid,objid(%0),/type,lcstr(type(%0)),/name,name(%0),/cmd,look [num(%0)]),patch,json(object,image,u(me/FUN`ROOMCONTENTS`IMAGE,%0),color,if(hastype(%0,player),u(me/FUN`ROOMCONTENTS`COLOR,%0),null),status,if(hastype(%0,player),json(string,u(me/FUN`ROOMCONTENTS`STATUS,idle(%0))),null),idle,if(hastype(%0,player),json(number,idle(%0)),null),profile,if(hastype(%0,player),true,null)))
+        chain(v(SLOT`ROOMCONTENTS`OCCUPANT),json_mod(json_fill(v(DATA`TEMPLATE`ROOMCONTENTS`WHOBASE),/dbref,num(%0),/objid,objid(%0),/type,lcstr(type(%0)),/name,name(%0),/cmd,look [num(%0)]),patch,json(object,image,u(me/FUN`ROOMCONTENTS`IMAGE,%0),color,if(hastype(%0,player),u(me/FUN`ROOMCONTENTS`COLOR,%0),null),status,if(hastype(%0,player),json(string,u(me/FUN`ROOMCONTENTS`STATUS,idle(%0))),null),idle,if(hastype(%0,player),json(number,idle(%0)),null),profile,if(hastype(%0,player),true,null))),%0)
       DATA`TEMPLATE`ROOMCONTENTS`EXITBASE: |-
         {"dbref":"","objid":"","name":"","aliases":null,"cmd":""}
       # An exit's base row (%0 = the exit). v1 keys name and cmd are unchanged;
@@ -303,6 +316,13 @@ objects:
         json(object,v,json(number,2),exits,json_array(iter(filter(me/FUN`ROOMCONTENTS`EXITVISIBLE,u(me/FUN`ROOMCONTENTS`EXITS,%0,%1),,,%1),u(me/FUN`ROOMCONTENTS`EXITROW,%i0,%1),,%r),%r))
       FUN`ROOMCONTENTS`PAYLOAD`INFO: |-
         json_mod(strfirstof(r(room_info_[rest(num(%0),#)]),u(me/FUN`ROOMCONTENTS`INFOBASE,%0)),patch,json(object,scene,u(me/FUN`ROOMCONTENTS`SCENE,%0,%1),scenes,u(me/FUN`ROOMCONTENTS`SCENES,%0,%1)))
+
+      # ── For other packages ───────────────────────────────────────────────
+      # Sends room.contents and room.exits of a room (%<room>) again to everyone
+      # connected in it. Run it from an attribute on the event handler:
+      # @include/args me/API`ROOMCONTENTS`REFRESH=room,<room>
+      API`ROOMCONTENTS`REFRESH: |-
+        @include/args me/ROOM`CONTENTS`ROOMCONTENTS=room,%<room>,cause,refresh,mover,
 
       # ── The handler ──────────────────────────────────────────────────────
       # Reads the event's arguments by name: %<room> = the affected room,

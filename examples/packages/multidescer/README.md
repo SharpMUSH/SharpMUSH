@@ -37,7 +37,10 @@ and out or pieces worn by slot and put together, plus `+shortdesc`.
   anything is worn over it: `original` the first time, `kept-<id>` after that.
 - **Evaluated once.** What is typed is evaluated as the player and kept as `decompose()` of the result, so
   the piece shows as typed and is never run again. A piece saved from the description as it was keeps its code.
-- **`+shortdesc <text>`** sets `SHORTDESC` on the character, a one-line look for other code to show.
+- **Short descriptions.** `+shortdesc <text>` sets the character's usual one-line description, and
+  `+shortdesc <name>=<text>` one for a piece or an outfit, shown while it is worn. The one that shows now is kept in
+  `SHORTDESC`, which other code can read. The [`multidescer-rooms`](../multidescer-rooms/) bridge shows it beside each
+  character's name in `look` and on the Play page.
 
 Every change writes the character's `DESCRIBE` as one `u()` of each worn piece's `TEXT`, joined by a space or a
 blank line, so `look`, `@descformat` and the portal read it as they always do and each piece is evaluated on
@@ -65,11 +68,14 @@ On the character, under a root flagged `wizard` and `no_command` the first time 
 | ``MULTIDESC`PIECE`<id>`TYPED`` | `1` when the text was typed as plain text and is kept `decompose()`d; without it the text is code |
 | ``MULTIDESC`OUTFIT`<id>`NAME`` | The outfit's name |
 | ``MULTIDESC`OUTFIT`<id>`PIECES`` | Its piece ids |
+| ``MULTIDESC`PIECE`<id>`SHORT``, ``MULTIDESC`OUTFIT`<id>`SHORT`` | The short description shown while it is worn |
+| ``MULTIDESC`SHORT`` | The usual short description |
+| ``MULTIDESC`SHORTLAST`` | The `SHORTDESC` the package last wrote, to tell when it was set by hand |
 | ``MULTIDESC`WORN`` | The piece ids worn now, in the order put on |
 | ``MULTIDESC`TOP`PIECE``, ``MULTIDESC`TOP`OUTFIT`` | The highest id deleted of that kind, so an id is never given out twice |
 | ``MULTIDESC`SLOT`<NAME>`` | The player's own slot, once they change one: its order, with `PARAGRAPH`, `COVERS` and `MAX` beneath |
 | ``MULTIDESC`LAST`` | The `DESCRIBE` the package last wrote, to tell when it was edited by hand |
-| `SHORTDESC` | The short description, as typed |
+| `SHORTDESC` | The short description that shows now, as plain text on one line |
 
 ## Settings
 
@@ -81,7 +87,7 @@ Kept on the Multi-descer object. The `multidescer-config` bridge registers them 
 | `name-length` | integer, 1 to 60 | 30 | The longest name of a piece or outfit |
 | `length` | integer | 8000 | The longest text of one piece; the game's attribute limit caps it |
 | `max-entries` | integer, 1 to 1000 | 100 | Pieces and outfits one character may keep |
-| `short-length` | integer, 10 to 400 | 100 | The longest `+shortdesc` |
+| `short-length` | integer, 10 to 400 | 100 | The longest short description |
 | `max-slots` | integer, 1 to 100 | 30 | Slots one player may have in their own list |
 | `slots` | table | see below | The slots every player starts with |
 

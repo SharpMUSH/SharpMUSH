@@ -104,6 +104,21 @@ public class HereCardTests : TrackingBunitContext
 		await Assert.That(ran).IsEqualTo("look #1142");
 	}
 
+	/// <summary>A short description is under the name, and whole in the tooltip and the accessible name.</summary>
+	[Test]
+	public async Task AShortDescription_IsUnderTheName_ForPeopleAndThings()
+	{
+		var cut = RenderHere([Player("Tomas Reyes", "#312") with { Short = "a sunburnt sailor" }, Player("Pell Marsh", "#320"), Bundle with { Short = "tied with string" }]);
+		var tiles = cut.FindAll(".kit-portrait");
+		await Assert.That(tiles[0].QuerySelector(".kit-portrait-note")!.TextContent).IsEqualTo("a sunburnt sailor");
+		await Assert.That(tiles[0].GetAttribute("title")!).Contains("a sunburnt sailor");
+		await Assert.That(tiles[0].GetAttribute("aria-label")!).StartsWith("Tomas Reyes").And.Contains("a sunburnt sailor");
+		await Assert.That(tiles[1].QuerySelector(".kit-portrait-note")).IsNull();
+		var thing = cut.Find("button.here-thing");
+		await Assert.That(thing.QuerySelector(".here-thing-note")!.TextContent).IsEqualTo("tied with string");
+		await Assert.That(thing.GetAttribute("aria-label")!).IsEqualTo($"{Bundle.Name} · tied with string");
+	}
+
 	[Test]
 	public async Task AVersionOneRow_IsAPortraitThatRunsItsCommand()
 	{

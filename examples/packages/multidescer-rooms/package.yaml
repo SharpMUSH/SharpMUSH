@@ -1,0 +1,74 @@
+format: "1.28"
+package: multidescer-rooms
+title: "Multi-descer: short descriptions in rooms"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Shows each character's +shortdesc beside their name when someone looks at a room, and under their picture on the portal's Play page."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [desc, look, room, bridge]
+category: Characters
+bridge: true
+requires_server: ">=1.3.1"
+
+# A bridge between multidescer, which keeps the short descriptions, and the two places that list who is in a room:
+# look, through @conformat on the Ancestor Room, and the portal's Play page, through room-contents. A room or a room
+# parent with a @conformat of its own keeps it.
+depends:
+  - package: multidescer
+    version: ">=1.3"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/multidescer/
+      branch: main
+  - package: room-contents
+    version: ">=1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/room-contents/
+      branch: main
+
+slots:
+  - name: name
+    kind: pipeline
+    since: 1.0.0
+    object: rooms
+    attribute: SLOT`CONTENTS`NAME
+    description: "A name in the list look shows. %0 the name as look draws it, %1 the player or thing, %# the person looking. Returns the name."
+
+contributes:
+  - slot: room-contents/occupant
+    object: feed
+    attribute: TRANSFORM`ROOMCONTENTS`OCCUPANT`SHORTDESC
+
+objects:
+  # What look shows for the contents of every room. It runs as the room that is looked at, so it reads only SHORTDESC,
+  # which is visual. SHORTDESC on a thing shows the same way.
+  - ref: rooms
+    target: "{{$ancestor_room}}"
+    attributes:
+      # %<contents> what the reader sees in the room, %<entries> the line look would show for each, split by |. With
+      # no short description among them, the list is the one look shows without this package.
+      CONFORMAT: |-
+        if(words(%<contents>),if(some(me/FUN`CONTENTS`SHORT,%<contents>),u(me/FUN`CONTENTS`TABLE,%<contents>,%<entries>),Contents:%r[u(me/FUN`CONTENTS`NAMES,%<contents>,%<entries>)]))
+      # %0 the contents, %1 their lines: the lines, each passed through the name slot.
+      FUN`CONTENTS`NAMES: |-
+        iter(%1,chain(v(SLOT`CONTENTS`NAME),%i0,extract(%0,inum(0),1)),|,%r)
+      # %0 a player or thing: its short description, plain and on one line.
+      FUN`CONTENTS`SHORT: |-
+        left(trim(edit(stripansi(get(%0/SHORTDESC)),%r,%b)),400)
+      DATA`CONTENTS`OPTIONS: |-
+        {"rule":"","delim":"","nowrap":"1","min":"","grow":""}
+      # %0 the contents, %1 their lines: names on the left, short descriptions on the right.
+      FUN`CONTENTS`TABLE: |-
+        datacolumns(json_fill(v(DATA`CONTENTS`OPTIONS),/delim,%r,/min,%r16,/grow,%r1),Contents:%r[u(me/FUN`CONTENTS`NAMES,%0,%1)],%r[iter(%0,tone(muted,u(me/FUN`CONTENTS`SHORT,%i0)),%b,%r)])
+
+  - ref: feed
+    target: "{{$event_handler}}"
+    attributes:
+      # A row of the Play page's list: "short" is the short description, left out when there is none.
+      TRANSFORM`ROOMCONTENTS`OCCUPANT`SHORTDESC: |-
+        json_mod(%0,patch,json(object,short,if(strlen(setr(occupant_short,left(trim(edit(stripansi(get(%1/SHORTDESC)),%r,%b)),400))),json(string,%q<occupant_short>),null)))
+      # A changed short description reaches the Play pages of everyone in the room at once.
+      WATCH`SHORTDESC`ROOMS: |-
+        @break not(comp(%<old>,%<new>)); @include/args me/API`ROOMCONTENTS`REFRESH=room,loc(%<objid>)

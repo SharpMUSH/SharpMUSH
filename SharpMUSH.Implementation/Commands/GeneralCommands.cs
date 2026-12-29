@@ -424,6 +424,14 @@ public partial class Commands
 
 		if (!switches.Contains("OPAQUE") && contents.Length > 0)
 		{
+			// object_header of each item (look.c:893), which is unparse_object -- so a viewer who may
+			// not see a content's dbref gets its bare name, whatever they may do with the container.
+			var contentItems = await contents
+				.ToAsyncEnumerable()
+				.Select(async (AnySharpContent content, CancellationToken _) =>
+					await MessageFormatting.UnparseObjectMStringAsync(PermissionService, executor, content.WithRoomOption(), ConnectionService,
+						await new NameFormatter(AttributeService, Configuration).UnparseNameAsync(content.WithRoomOption(), MonikerPlace.Unparse)))
+				.ToListAsync();
 			var conFormatResult = await AttributeService.GetAttributeAsync(executor, viewingKnown, "CONFORMAT",
 				IAttributeService.AttributeMode.Read, false);
 
@@ -432,7 +440,8 @@ public partial class Commands
 				var contentDbrefs = string.Join(" ", contents.Select(x => x.Object().DBRef.ToString()));
 				var contentNames = string.Join("|", contents.Select(x => x.Object().Name));
 
-				var formatArgs = CallbackArguments.Of(("contents", contentDbrefs), ("names", contentNames));
+				var formatArgs = CallbackArguments.Of(("contents", contentDbrefs), ("names", contentNames),
+					("entries", MarkupText.Join(MarkupText.Plain("|"), contentItems)));
 
 				var formattedContents = await AttributeService.EvaluateAttributeFunctionAsync(
 					parser, executor, viewingKnown, "CONFORMAT", formatArgs);
@@ -442,17 +451,8 @@ public partial class Commands
 			else
 			{
 				var contentsLabel = viewingKnown.IsPlayer ? "Carrying:" : "Contents:";
-				// object_header of each item (look.c:893), which is unparse_object -- so a viewer who may
-				// not see a content's dbref gets its bare name, whatever they may do with the container.
-				var contentItems = await contents
-					.ToAsyncEnumerable()
-					.Select(async (AnySharpContent content, CancellationToken _) =>
-						await MessageFormatting.UnparseObjectMStringAsync(PermissionService, executor, content.WithRoomOption(), ConnectionService,
-							await new NameFormatter(AttributeService, Configuration).UnparseNameAsync(content.WithRoomOption(), MonikerPlace.Unparse)))
-					.Prepend(MarkupText.Plain(contentsLabel))
-					.ToListAsync();
 				await NotifyService.Notify(enactor,
-					MarkupText.Join(MarkupText.Plain("\n"), contentItems), enactor);
+					MarkupText.Join(MarkupText.Plain("\n"), [MarkupText.Plain(contentsLabel), .. contentItems]), enactor);
 			}
 		}
 

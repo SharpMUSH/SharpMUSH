@@ -95,6 +95,7 @@ public sealed record OccupantAction(string Label, string Cmd);
 /// <param name="Profile">Whether the occupant has a profile page. v2.</param>
 /// <param name="You">Whether this row is the viewer. v2.</param>
 /// <param name="Actions">Commands offered on the row; empty when none. v2.</param>
+/// <param name="Short">The occupant's one-line short description, or null. v2.</param>
 public sealed record RoomOccupant(
 	string? Dbref,
 	string Name,
@@ -107,7 +108,8 @@ public sealed record RoomOccupant(
 	int? Idle,
 	bool Profile,
 	bool You,
-	IReadOnlyList<OccupantAction> Actions);
+	IReadOnlyList<OccupantAction> Actions,
+	string? Short = null);
 
 /// <summary>Whether an exit can be taken, for the viewer it was sent to.</summary>
 public enum ExitState

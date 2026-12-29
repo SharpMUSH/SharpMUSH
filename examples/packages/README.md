@@ -184,7 +184,7 @@ Two places it bites a manifest in particular:
 |---|---|---|
 | `{{name}}` | internal | Another object defined in this package |
 | `{{pkg/name}}` | cross-package | An object owned by `pkg`, which must be listed under `depends:` |
-| `{{$name}}` | well-known | Server configuration: `room_zero`, `master_room`, `player_start`, `god`, `package_manager` (servers may add more) |
+| `{{$name}}` | well-known | Server configuration: `room_zero`, `master_room`, `player_start`, `god`, `package_manager`, and, when the game has one, `http_handler`, `event_handler` and `ancestor_room` (servers may add more) |
 | `{{?name}}` | configure | The installing admin, prompted during review; must be declared under `configure:` |
 
 Refs appear in `parent:` / `location:` / `destination:` fields (exactly one

@@ -332,8 +332,8 @@ packages:
   - path: multidescer/
     name: Multi-descer
     package: multidescer
-    version: 1.2.4
-    description: +desc, +wear and +remove — saved descriptions, pieces worn by slot, outfits, and +shortdesc
+    version: 1.3.0
+    description: +desc, +wear and +remove — saved descriptions, pieces worn by slot, outfits, and a one-line +shortdesc for each
   - path: multidescer-help/
     name: Multi-descer help
     package: multidescer-help
@@ -344,6 +344,11 @@ packages:
     package: multidescer-config
     version: 1.1.0
     description: Registers the multidescer settings with +config (requires multidescer and plus-config)
+  - path: multidescer-rooms/
+    name: Short descriptions in rooms
+    package: multidescer-rooms
+    version: 1.0.0
+    description: Shows each character's +shortdesc beside their name in look and on the Play page (requires multidescer and room-contents)
   - path: multidescer-app/
     name: Descriptions in the portal
     package: multidescer-app

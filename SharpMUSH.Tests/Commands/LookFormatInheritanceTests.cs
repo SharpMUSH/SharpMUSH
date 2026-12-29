@@ -95,6 +95,42 @@ public class LookFormatInheritanceTests
 		await Assert.That(heard).Contains($"NEXIT_{token}:Exit_{token}");
 	}
 
+	/// <summary>
+	/// @conformat's %&lt;entries&gt; are the lines the list has without a format, for whoever looks: God, who may see
+	/// it, gets the dbref and flags, and a mortal the bare name. examine passes them too.
+	/// </summary>
+	[Test]
+	public async Task Conformat_GetsTheLinesOfTheUsualList()
+	{
+		var token = TestIsolationHelpers.GenerateUniqueName("efmt");
+		var (player, _, room) = await MortalInOwnRoom(token);
+		foreach (var name in (string[])["One", "Two"])
+		{
+			var made = await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@create {name}_{token}"));
+			await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@tel {made.Message.ToPlainText().Trim()}={room}"));
+		}
+
+		await GodParser.CommandParse(1, ConnectionService,
+			MarkupText.Plain($"&CONFORMAT {room}=ECON_{token}:[words(%<entries>,|)]:%2"));
+		var parser = WebAppFactoryArg.CommandParserFor(player.DbRef, player.Handle);
+		await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@chown {room}=#1"));
+		await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@set {room}=!HALT"));
+		await parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain("look"));
+		await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"look {room}"));
+		await GodParser.CommandParse(1, ConnectionService, MarkupText.Plain($"examine {room}"));
+
+		var mortal = WebAppFactoryArg.Notifications.For(player.DbRef).Single(l => l.StartsWith($"ECON_{token}:"));
+		await Assert.That(mortal).StartsWith($"ECON_{token}:2:").And.Contains($"One_{token}").And.Contains($"Two_{token}")
+			.And.Contains("|").And.DoesNotContain("(#").And.DoesNotContain("Contents:");
+
+		var god = WebAppFactoryArg.Notifications.For(WebAppFactoryArg.ExecutorDBRef).Where(l => l.StartsWith($"ECON_{token}:")).ToList();
+		await Assert.That(god.Count).IsEqualTo(2);
+		foreach (var line in god)
+		{
+			await Assert.That(line).StartsWith($"ECON_{token}:3:").And.Contains($"One_{token}(#").And.DoesNotContain("Contents:");
+		}
+	}
+
 	[Test]
 	[NotInParallel]
 	public async Task AncestorRoomNameFormat_AppliesToAMortalsLook()

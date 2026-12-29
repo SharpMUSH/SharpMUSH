@@ -53,6 +53,18 @@
 	text-overflow: ellipsis;
 }
 
+.here-thing-note {
+	margin-top: calc(-1 * var(--space-1));
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	color: var(--text-dim);
+	font-size: var(--text-xs);
+}
+
 /* the full name wraps to a second line before an ellipsis cuts it ("The Foo" in a narrow column) */
 .here-grid ::deep .kit-portrait-label {
 	white-space: normal;

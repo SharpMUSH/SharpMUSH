@@ -357,7 +357,7 @@ public partial class PackageInstallService
 		await AddAsync(WellKnownRefs.PlayerStart, options.PlayerStart, 0);
 		await AddAsync(WellKnownRefs.PackageManager, options.PackageManager, DatabaseOptions.SeededPackageManager);
 
-		// http_handler and event_handler are optional (nullable, no fixed fallback) — only
+		// http_handler, event_handler and ancestor_room are optional (nullable, no fixed fallback) — only
 		// mapped when configured, so a package targeting {{$http_handler}} or
 		// {{$event_handler}} on a game without one fails to resolve rather than guessing a
 		// dbref.
@@ -369,6 +369,11 @@ public partial class PackageInstallService
 		if (options.EventHandler is > 0)
 		{
 			await AddAsync(WellKnownRefs.EventHandler, options.EventHandler, options.EventHandler.Value);
+		}
+
+		if (options.AncestorRoom is > 0)
+		{
+			await AddAsync(WellKnownRefs.AncestorRoom, options.AncestorRoom, options.AncestorRoom.Value);
 		}
 
 		return map;
