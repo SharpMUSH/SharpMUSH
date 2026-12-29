@@ -1,4 +1,5 @@
 using Mediator;
+using SharpMUSH.Library.Common;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
@@ -28,14 +29,23 @@ public class NotifyService(
 	IOptionsWrapper<SharpMUSHOptions>? configuration = null,
 	ICommandOutputCapture? commandOutputCapture = null,
 	IPipeOutputCapture? pipeOutputCapture = null,
-	IPuppetRelay? puppetRelay = null) : INotifyService, IContextualNotifyService, IOrderedHandlePublisher
+	IPuppetRelay? puppetRelay = null,
+	IHearFormatService? hearFormat = null) : INotifyService, IContextualNotifyService, IOrderedHandlePublisher
 {
+	public NotifyService(IMessageBus publishEndpoint, IConnectionService connections, ILocalizationService localizationService,
+		IRealityPolicy reality, IListenerRoutingService? listenerRoutingService, IMediator? mediator,
+		IHttpOutputCapture? httpOutputCapture, IOptionsWrapper<SharpMUSHOptions>? configuration,
+		ICommandOutputCapture? commandOutputCapture, IPipeOutputCapture? pipeOutputCapture, IPuppetRelay? puppetRelay)
+		: this(publishEndpoint, connections, localizationService, reality, listenerRoutingService, mediator, httpOutputCapture,
+			configuration, commandOutputCapture, pipeOutputCapture, puppetRelay, null)
+	{ }
+
 	public NotifyService(IMessageBus publishEndpoint, IConnectionService connections, ILocalizationService localizationService,
 		IRealityPolicy reality, IListenerRoutingService? listenerRoutingService, IMediator? mediator,
 		IHttpOutputCapture? httpOutputCapture, IOptionsWrapper<SharpMUSHOptions>? configuration,
 		ICommandOutputCapture? commandOutputCapture, IPipeOutputCapture? pipeOutputCapture)
 		: this(publishEndpoint, connections, localizationService, reality, listenerRoutingService, mediator, httpOutputCapture,
-			configuration, commandOutputCapture, pipeOutputCapture, null)
+			configuration, commandOutputCapture, pipeOutputCapture, null, null)
 	{ }
 
 	/// <summary>Connection metadata naming a socket owner that takes prompts in order with output ("1").</summary>
@@ -401,16 +411,26 @@ public class NotifyService(
 		// header would be built for nobody, so the recipient's connections are looked up first.
 		await using var bound = ConnectionsOf(who).GetAsyncEnumerator(ExecutionBudget.CurrentToken);
 		if (!await bound.MoveNextAsync()) return;
+		var comm = context?.Comm ?? CommOutput.None;
+		var speaker = prompt ? null : await SpeakerAsync(sender, type, comm);
+		// Channels and pages have formats of their own, already applied.
+		if (hearFormat is not null && !prompt && sender is not null && comm == CommOutput.None)
+		{
+			switch (await hearFormat.FormatAsync(who, delivered, speaker, type))
+			{
+				case Suppressed: return;
+				case MString formatted: delivered = formatted; break;
+			}
+		}
 		var outgoing = await PrepareRecipient(Prepare(delivered), who, sender, type);
 		var perceptions = new Dictionary<DBRef, bool> { [who] = true };
-		var speaker = prompt ? null : await SpeakerAsync(sender, type, context?.Comm ?? CommOutput.None);
 		await using var batch = OutputBatch.Begin();
 		do
 		{
 			var conn = bound.Current;
 			if (!await CanReceiveBound(conn.Handle, who, sender, perceptions)) continue;
 			if (prompt) await PublishMarkupPrompt(conn.Handle, outgoing);
-			else await PublishMarkup(conn.Handle, outgoing, comm: context?.Comm ?? CommOutput.None, speaker: speaker);
+			else await PublishMarkup(conn.Handle, outgoing, comm: comm, speaker: speaker);
 		}
 		while (await bound.MoveNextAsync());
 	}

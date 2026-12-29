@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Added
 
+- `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
+  the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
+  every player without one of their own.
 - `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
   and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
   group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or

@@ -93,6 +93,7 @@ internal static class EngineRegistration
 
 		services.AddSingleton<ILocalizationService, LocalizationService>();
 		services.AddSingleton<IPuppetRelay, PuppetRelay>();
+		services.AddSingleton<IHearFormatService, HearFormatService>();
 		services.AddSingleton<IThrottleService>(sp => new ThrottleService(sp.GetRequiredService<Mediator.IMediator>(),
 			sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
 			sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ThrottleService>>(),
