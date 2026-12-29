@@ -260,6 +260,7 @@ part of the Scene System. Both are described below.
 
 - A layout with many colours in it, such as a palette in `grid()`, reaches the reader. It used to grow so large that it
   was never sent (MarkupString 2.37.6).
+- A line of output too large to send is replaced by a notice that says so. The reader used to see nothing.
 - In the portal, the title of a box with a double border shows when the box is inside a gradient, and so do the names in
   a graph. They were invisible there (MarkupString 2.37.6).
 - `+scene/go` no longer takes a player out of a room set `NO_TEL`, and neither do `+scene/create/copy` and

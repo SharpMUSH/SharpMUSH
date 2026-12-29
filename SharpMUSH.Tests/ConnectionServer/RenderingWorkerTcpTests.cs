@@ -39,7 +39,20 @@ public class RenderingWorkerTcpTests
 	}
 
 	[Test]
-	public async Task MarkupRendersThroughTheAddress()
+	public async Task MarkupRendersThroughTheAddress() =>
+		await Assert.That(await RenderAsync(MarkupText.Plain("over-tcp <script>"))).Contains("over-tcp &lt;script&gt;");
+
+	/// <summary>The worker refuses a request over its size limit; the reader is told, rather than sent nothing.</summary>
+	[Test]
+	public async Task MarkupTooLargeForTheWorkerBecomesANotice()
+	{
+		var text = await RenderAsync(MarkupText.Plain(new string('x', 17 * 1024 * 1024)));
+
+		await Assert.That(text).Contains("too large to send");
+		await Assert.That(text).DoesNotContain("xxxx");
+	}
+
+	private static async Task<string> RenderAsync(MarkupText markup)
 	{
 		var address = FreeAddress();
 		await using var worker = SharpMUSH.RenderingWorker.Program.CreateApplication(
@@ -63,10 +76,8 @@ public class RenderingWorkerTcpTests
 		try
 		{
 			await worker.StartAsync(timeout.Token);
-			var markup = MarkupText.Plain("over-tcp <script>");
 			await consumer.HandleAsync(new MarkupOutputMessage(42, MarkupTextSerializer.Serialize(markup)), timeout.Token);
-			var text = Encoding.UTF8.GetString(await output.Task.WaitAsync(timeout.Token));
-			await Assert.That(text).Contains("over-tcp &lt;script&gt;");
+			return Encoding.UTF8.GetString(await output.Task.WaitAsync(timeout.Token));
 		}
 		finally
 		{
