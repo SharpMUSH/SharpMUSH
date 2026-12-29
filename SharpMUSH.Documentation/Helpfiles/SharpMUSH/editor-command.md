@@ -14,7 +14,7 @@
 
 `@editor <object>/<attribute>[=function|command]`
 
-The optional bundled `softcode-editor` package registers this command with `@command` and implements it entirely in softcode over [@input]. Install that package from the bundled package source first. The player must control the target. Existing `FUNSYNTAX` and `CMDSYNTAX` attributes select their own syntax; give `=function` or `=command` for a new or unflagged attribute.
+The optional bundled `softcode-editor` package registers this command with `@command` and implements it entirely in softcode over [@input]. Install that package from the bundled package source first. The player must control the target. The editor saves as the player who uses it, so it does not open for the God character (#1), which no object can act for: set the attribute with `&` instead. Existing `FUNSYNTAX` and `CMDSYNTAX` attributes select their own syntax; give `=function` or `=command` for a new or unflagged attribute.
 
 - [@editor commands]: what a typed line does, and the dot commands
 - [@editor saving]: syntax errors, save conflicts, and leaving the editor
