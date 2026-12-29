@@ -360,6 +360,7 @@ public class AdminDiscordPageTests : TrackingBunitContext
 		await cut.Find("button.adm-discord-unlink").ClickAsync();
 
 		await Assert.That(cut.FindAll("button.adm-discord-delete").Count).IsEqualTo(made ? 1 : 0);
+		await Assert.That(cut.FindAll("button.adm-discord-who").Count).IsEqualTo(0).Because("only the choices about unlinking are offered");
 		if (!made) return;
 		await Assert.That(cut.Find(".adm-discord-delete-hint").TextContent).Contains("Discord cannot undo that");
 		await cut.Find("button.adm-discord-delete").ClickAsync();

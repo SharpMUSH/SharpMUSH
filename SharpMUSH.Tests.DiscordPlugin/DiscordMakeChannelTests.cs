@@ -103,7 +103,7 @@ public class DiscordMakeChannelTests
 
 		await _harness.RunAsync(God, "create", "navy", Lock);
 
-		await _harness.WaitForAsync(God, "Linked #navy in Guild.");
+		await _harness.WaitForAsync(God, "Created and linked #navy in Guild.");
 		var link = Links.Get(Channel);
 		await Assert.That(link).IsNotNull();
 		await Assert.That(link!.Made).IsTrue();
@@ -182,7 +182,7 @@ public class DiscordMakeChannelTests
 		await _harness.RunAsync(God, "link", Channel.ToString());
 		await _harness.WaitForAsync(God, "Linked #navy in Guild.");
 		await _harness.RunAsync(God, "delete", Channel.ToString(), "navy");
-		await _harness.WaitForAsync(God, "The bot did not create #navy");
+		await _harness.WaitForAsync(God, "Delete #navy on Discord instead.");
 		await Assert.That(_discord.Removed).IsEmpty();
 		await Assert.That(Links.List()).HasSingleItem();
 	}
@@ -192,7 +192,7 @@ public class DiscordMakeChannelTests
 	{
 		await ChooseAsync();
 		await _harness.RunAsync(God, "create", "navy", Lock);
-		await _harness.WaitForAsync(God, "Linked #navy in Guild.");
+		await _harness.WaitForAsync(God, "Created and linked #navy in Guild.");
 
 		await _harness.RunAsync(God, "delete", Channel.ToString());
 		await _harness.WaitForAsync(God, "[DISCORD] Warning:");

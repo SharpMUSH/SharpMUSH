@@ -150,34 +150,37 @@
                                         }
                                     </div>
                                     <div class="adm-discord-row-actions">
-                                        @if (_locking != channel.ChannelId)
+                                        @if (_confirm != channel.ChannelId)
                                         {
-                                            <CapsuleButton Class="adm-discord-who" Disabled="@_busy" OnClick="@(() => EditLock(channel))">@Loc["AdmDiscordWhoSees"]</CapsuleButton>
-                                        }
-                                        @if (channel.Lock is not null)
-                                        {
-                                            <CapsuleButton Class="adm-discord-refresh" Disabled="@_busy"
-                                                           OnClick="@(() => ActAsync(Discord.RefreshAsync(channel.ChannelId)))">@Loc["AdmDiscordRefresh"]</CapsuleButton>
-                                        }
-                                        @if (channel.Unrestricted || channel.Lock is not null)
-                                        {
-                                            <CapsuleButton Class="adm-discord-restrict" Disabled="@_busy"
-                                                           OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, false)))">@Loc["AdmDiscordRestrict"]</CapsuleButton>
-                                        }
-                                        else
-                                        {
-                                            <CapsuleButton Class="adm-discord-unrestrict" Disabled="@_busy"
-                                                           OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, true)))">@Loc["AdmDiscordMakeUnrestricted"]</CapsuleButton>
-                                        }
-                                        @if (channel.State == "stopped")
-                                        {
-                                            <CapsuleButton Class="adm-discord-resume" Disabled="@_busy"
-                                                           OnClick="@(() => ActAsync(Discord.ResumeAsync(channel.ChannelId)))">@Loc["AdmDiscordResume"]</CapsuleButton>
-                                        }
-                                        @if (!channel.Unrestricted && channel.OpenTo is [_, ..])
-                                        {
-                                            <CapsuleButton Class="adm-discord-gate" Disabled="@_busy"
-                                                           OnClick="@(() => ActAsync(Discord.GateAsync(channel.ChannelId)))">@Loc["AdmDiscordGate"]</CapsuleButton>
+                                            @if (_locking != channel.ChannelId)
+                                            {
+                                                <CapsuleButton Class="adm-discord-who" Disabled="@_busy" OnClick="@(() => EditLock(channel))">@Loc["AdmDiscordWhoSees"]</CapsuleButton>
+                                            }
+                                            @if (channel.Lock is not null)
+                                            {
+                                                <CapsuleButton Class="adm-discord-refresh" Disabled="@_busy"
+                                                               OnClick="@(() => ActAsync(Discord.RefreshAsync(channel.ChannelId)))">@Loc["AdmDiscordRefresh"]</CapsuleButton>
+                                            }
+                                            @if (channel.Unrestricted || channel.Lock is not null)
+                                            {
+                                                <CapsuleButton Class="adm-discord-restrict" Disabled="@_busy"
+                                                               OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, false)))">@Loc["AdmDiscordRestrict"]</CapsuleButton>
+                                            }
+                                            else
+                                            {
+                                                <CapsuleButton Class="adm-discord-unrestrict" Disabled="@_busy"
+                                                               OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, true)))">@Loc["AdmDiscordMakeUnrestricted"]</CapsuleButton>
+                                            }
+                                            @if (channel.State == "stopped")
+                                            {
+                                                <CapsuleButton Class="adm-discord-resume" Disabled="@_busy"
+                                                               OnClick="@(() => ActAsync(Discord.ResumeAsync(channel.ChannelId)))">@Loc["AdmDiscordResume"]</CapsuleButton>
+                                            }
+                                            @if (!channel.Unrestricted && channel.OpenTo is [_, ..])
+                                            {
+                                                <CapsuleButton Class="adm-discord-gate" Disabled="@_busy"
+                                                               OnClick="@(() => ActAsync(Discord.GateAsync(channel.ChannelId)))">@Loc["AdmDiscordGate"]</CapsuleButton>
+                                            }
                                         }
                                         @if (_confirm == channel.ChannelId)
                                         {
@@ -247,7 +250,7 @@
                                     @category.Name <span class="adm-discord-sub">@category.GuildName</span>
                                     @if (category.CategoryId == _categories.Chosen && category.Problem is { } categoryProblem)
                                     {
-                                        <span class="adm-discord-sub adm-discord-fault">@categoryProblem</span>
+                                        <span class="adm-discord-sub adm-discord-fault adm-discord-category-problem">@categoryProblem</span>
                                     }
                                 </MudRadio>
                             }
@@ -255,7 +258,7 @@
                     }
                     @if (_categories.Chosen is not null)
                     {
-                        <div class="adm-discord-form">
+                        <div class="adm-discord-form adm-discord-make-form">
                             <MudTextField T="string" @bind-Value="_makeName" Label="@Loc["AdmDiscordNewName"]" Placeholder="navy-radio" Variant="Variant.Outlined"
                                           Margin="Margin.Dense" Immediate="true" MaxLength="100" Class="adm-discord-field adm-discord-make-name" />
                             <MudTextField T="string" @bind-Value="_makeLock" Label="@Loc["AdmDiscordLock"]" Placeholder="role^approved" Variant="Variant.Outlined"

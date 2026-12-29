@@ -129,7 +129,7 @@ public sealed class DiscordRelay(
 
 			if (!link.Made || channels is null)
 			{
-				return new Error<string>($"The bot did not create #{link.ChannelName}, so it will not delete it. Delete it on Discord instead.");
+				return new Error<string>($"The game deletes only channels it created and has not unlinked since. Delete #{link.ChannelName} on Discord instead.");
 			}
 
 			if (!string.Equals(name.TrimStart('#'), link.ChannelName, StringComparison.OrdinalIgnoreCase))

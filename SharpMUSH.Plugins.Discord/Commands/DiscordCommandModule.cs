@@ -330,7 +330,7 @@ public static class DiscordCommandModule
 
 	internal static async ValueTask<MString> LinkedAsync(IFeedService feeds, DiscordChannelLink link, string? gateProblem)
 	{
-		var linked = $"Linked #{link.ChannelName} in {link.GuildName}. Lines sent on the feed discord/{link.FeedKey} are posted there.";
+		var linked = $"{(link.Made ? "Created and linked" : "Linked")} #{link.ChannelName} in {link.GuildName}. Lines sent on the feed discord/{link.FeedKey} are posted there.";
 		if (await feeds.GetKindAsync(DiscordChannelLink.FeedKind) is Error<string>)
 		{
 			return Notice($"{linked} Install the discord package for the feed kind they are sent on.", NoticeKind.Warn);

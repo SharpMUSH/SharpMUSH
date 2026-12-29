@@ -199,7 +199,7 @@ The bot can create Discord channels itself, in one category you choose. It needs
 > @discord/create navy=role^group-navy
 ```
 
-Output: Linked #navy in My Game. Lines sent on the feed discord/1234567890123456789 are posted there. Only members who pass role^group-navy see it and post there.
+Output: Created and linked #navy in My Game. Lines sent on the feed discord/1234567890123456789 are posted there. Only members who pass role^group-navy see it and post there.
 
 - `@discord/category` alone lists the categories the bot sees, with their ids. `off` stops new channels; those already created stay.
 - `/create` makes a text channel and links it. With a lock the channel is hidden from the start: see [@discord locks]. Discord writes the name in lower case with dashes for spaces. A category holds 50 channels.
