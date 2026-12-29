@@ -28,6 +28,10 @@ Two version numbers matter:
   again, so a long queue answers faster.
 - Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
   or restarted, on a server with little memory.
+- Installed packages work in a game imported from RhostMUSH or TinyMUX. The import turns on options that give functions such
+  as lattr() and edit() the other server's meaning, and packages then showed wrong lists or did nothing. Code that a
+  package installed now always has SharpMUSH's own rules, and may change the game without the SIDEFX flag. The game's own
+  code keeps the imported rules.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.

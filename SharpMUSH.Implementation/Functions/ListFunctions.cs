@@ -617,7 +617,7 @@ public partial class Functions
 		// Arguments after the output separator are RhostMUSH's form, where an empty one is a space.
 		var sep = await errors.OutputSeparatorAsync(parser, 3, delim, extras.Count > 0 ? MarkupText.Space : null);
 		var list = MushText.SplitList(delim, parser.CurrentState.ArgumentList[1].Message);
-		var withPosition = extras.Count == 0 && !Configuration.CurrentValue.Compatibility.RhostMapArgs;
+		var withPosition = extras.Count == 0 && !Compatibility(parser).RhostMapArgs;
 
 		if (HelperFunctions.IsLambdaOrApply(rawAttrStr))
 		{
@@ -1710,7 +1710,7 @@ public partial class Functions
 		// TinyMUX's order (list1, list2, delimiter, separator, sort type), which mux_arguments always reads.
 		var fourth = ArgHelpers.NoParseDefaultNoParseArgument(args, 3, MarkupText.Empty);
 		var fifth = ArgHelpers.NoParseDefaultNoParseArgument(args, 4, MarkupText.Empty);
-		var muxOrder = Configuration.CurrentValue.Compatibility.MuxArguments;
+		var muxOrder = Compatibility(parser).MuxArguments;
 		var (sortType, outputSeparator) = args.Count switch
 		{
 			4 or 5 when muxOrder => (fifth.ToPlainText(), MuxOutputSeparator(args, 3, delimiter)),

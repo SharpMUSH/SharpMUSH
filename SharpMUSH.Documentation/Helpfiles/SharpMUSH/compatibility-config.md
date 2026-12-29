@@ -6,6 +6,11 @@
   "aliases": [],
   "sections": [
     {
+      "id": "packages-and-these-options",
+      "heading": "Packages and these options",
+      "lookup": "compatibility config packages and these options"
+    },
+    {
       "id": "boolean-compatibility-tiny-booleans",
       "heading": "Boolean compatibility: `tiny_booleans`",
       "lookup": "compatibility config boolean compatibility tiny booleans",
@@ -226,6 +231,12 @@
 
 These options change how code evaluates; set them with `@config/set`.
 
+## Packages and these options
+
+Packages are written for SharpMUSH, so their code reads functions and substitutions with these options at their defaults, whatever the game has set. That covers every attribute on an object a package created, and each attribute a package put on another object.
+
+A package's code needs no SIDEFX flag for side-effect functions, and a package's `@function` runs as the object that holds it. `paren_groups` still applies to package code. An attribute with the `rhost` or `mux` attribute flag follows the game's options wherever it is.
+
 ## Boolean compatibility: `tiny_booleans`
 
 Off by default; meant for code written for TinyMUSH. No database import turns it on.
@@ -259,7 +270,7 @@ Off by default; importing a TinyMUX or RhostMUSH database turns it on.
 
 With `tiny_trim_fun` off, `trim(text,characters,side)` uses Penn argument order. With it on, `trim(text,side,characters)` uses Tiny argument order. The default characters are spaces and the default side is both; `l` and `r` select the left or right side.
 
-**Workaround.** Use `trimpenn(text,characters,side)` or `trimtiny(text,side,characters)` when a package needs a fixed argument order regardless of game configuration.
+**Workaround.** Use `trimpenn(text,characters,side)` or `trimtiny(text,side,characters)` when code needs one argument order in every game.
 
 ```sharp
 > think trimpenn(xxhixx,x,l)
@@ -633,7 +644,7 @@ Off by default; importing a RhostMUSH database turns it on. With `rhost_printf` 
 
 Off by default; importing a RhostMUSH database turns it on.
 
-With `sidefx_flag` off, side-effect functions (pemit(), set(), attrib_set(), create() and the rest that change the game) work for anyone, subject to `function_side_effects` and their own permission checks, as in PennMUSH. With it on, they work only for an object that has the SIDEFX flag or holds the `softcode.sidefx` permission; anything else gets `#-1 FUNCTION DISABLED`, the same answer as with side effects turned off. Anyone may set SIDEFX on what they control. The wizard role allows `softcode.sidefx`, so wizards need no flag, where on RhostMUSH a wizard needs the flag as well. A function's reading form, such as name() with one argument, is never affected.
+With `sidefx_flag` off, side-effect functions (pemit(), set(), attrib_set(), create() and the rest that change the game) work for anyone, subject to `function_side_effects` and their own permission checks, as in PennMUSH. With it on, they work only for an object that has the SIDEFX flag or holds the `softcode.sidefx` permission; anything else gets `#-1 FUNCTION DISABLED`, the same answer as with side effects turned off. Anyone may set SIDEFX on what they control. A package's code needs neither. The wizard role allows `softcode.sidefx`, so wizards need no flag, where on RhostMUSH a wizard needs the flag as well. A function's reading form, such as name() with one argument, is never affected.
 
 ```sharp sidefx_flag
 > think hasflag(me,SIDEFX) [permission(me,softcode.sidefx)]

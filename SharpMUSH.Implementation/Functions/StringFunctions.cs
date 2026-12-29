@@ -912,12 +912,12 @@ public partial class Functions
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var str = args["0"].Message;
 
-		if (args.Count is 4 or 5 && Configuration.CurrentValue.Compatibility.RhostEdit)
+		if (args.Count is 4 or 5 && Compatibility(parser).RhostEdit)
 		{
 			return ValueTask.FromResult(new CallState(RhostEdit(str, args)));
 		}
 
-		if (args.Count > 5 && Configuration.CurrentValue.Compatibility.RhostEdit)
+		if (args.Count > 5 && Compatibility(parser).RhostEdit)
 		{
 			return ValueTask.FromResult(new CallState(ErrorMessages.Returns.ArgumentCount("EDIT", 3, 5, args.Count)));
 		}
@@ -1235,7 +1235,7 @@ public partial class Functions
 	public ValueTask<CallState> HashMessageAuthenticationCode(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
-		var muxForm = args.Count == 2 || (args.Count == 3 && Configuration.CurrentValue.Compatibility.MuxArguments);
+		var muxForm = args.Count == 2 || (args.Count == 3 && Compatibility(parser).MuxArguments);
 		var digest = (muxForm
 			? ArgHelpers.NoParseDefaultNoParseArgument(args, 2, MarkupText.Empty).ToPlainText() is { Length: > 0 } named ? named : "SHA256"
 			: args["0"].Message.ToPlainText()).ToUpperInvariant();
@@ -2095,8 +2095,7 @@ public partial class Functions
 
 	[SharpFunction(Name = "trim", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["string", "characters", "trim-style"])]
 	public ValueTask<CallState> Trim(IMUSHCodeParser parser, SharpFunctionAttribute _2)
-		=> parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>()
-			.CurrentValue.Compatibility.TinyTrimFun
+		=> Compatibility(parser).TinyTrimFun
 			? TrimTiny(parser, _2)
 			: TrimPenn(parser, _2);
 

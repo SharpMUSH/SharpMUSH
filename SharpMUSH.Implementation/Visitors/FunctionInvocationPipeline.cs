@@ -48,7 +48,7 @@ internal sealed class FunctionInvocationPipeline(EvaluationServices services)
 		var configuration = visitor.Configuration;
 		ExecutionBudget.Current?.ThrowIfExceeded();
 		// The attribute names the function reads and writes are the dialect's (SoftcodeDialectScope).
-		var inForce = SoftcodeDialects.InForce(parser.CurrentState.CurrentEvaluation, configuration.CurrentValue.Compatibility.Dialect);
+		var inForce = SoftcodeRules.DialectFor(parser);
 		using var dialect = SoftcodeDialectScope.Enter(inForce);
 		var clock = InvocationClock.Start(parser.Clock);
 		var success = true;
@@ -236,7 +236,7 @@ internal sealed class FunctionInvocationPipeline(EvaluationServices services)
 				definition, executor,
 				configuration.CurrentValue.Function.FunctionSideEffects && !FunctionRestrictionFlags.ForbidsSideEffects(builtinRestriction),
 				services.NotifyService, visitor.Logger,
-				argumentCount: absorbsCommas ? 1 : args.Length, sideEffectsNeedGrant: configuration.CurrentValue.Compatibility.SidefxFlag);
+				argumentCount: absorbsCommas ? 1 : args.Length, sideEffectsNeedGrant: SoftcodeRules.For(parser).SidefxFlag);
 
 			return Bounded(result, currentState, limitExceeded, contextDepth);
 		}
@@ -286,7 +286,7 @@ internal sealed class FunctionInvocationPipeline(EvaluationServices services)
 		if (TryResolveName(parser, name, out definition))
 			return true;
 
-		if (SoftcodeDialects.InForce(parser.CurrentState.CurrentEvaluation, visitor.Configuration.CurrentValue.Compatibility.Dialect)
+		if (SoftcodeRules.DialectFor(parser)
 				?.FunctionFor(name) is not { } target
 			|| !TryResolveName(parser, target, out definition))
 			return false;
@@ -603,7 +603,8 @@ internal sealed class FunctionInvocationPipeline(EvaluationServices services)
 
 			// TinyMUX: a function defined without /privileged is read from the object that holds it, as
 			// that object, and evaluated as the caller (mux_function_caller).
-			if (stored is SharpAttribute[] chain && await RunsAsCallerAsync(invokedParser, privileged) is AnySharpObject caller)
+			if (stored is SharpAttribute[] chain && !privileged
+				&& await RunsAsCallerAsync(invokedParser, DBAttribute.Of(targetObject.Object().DBRef, chain[^1])) is AnySharpObject caller)
 			{
 				return await services.AttributeService.CallAttributeFunctionAsync(invokedParser,
 					AttributeFunction.Of(targetObject, chain[^1]) with { RunAs = caller }, args, args);
@@ -627,10 +628,11 @@ internal sealed class FunctionInvocationPipeline(EvaluationServices services)
 
 	/// <summary>
 	/// The caller a global function runs as: with <c>mux_function_caller</c> on, a function defined without
-	/// <c>/privileged</c> runs as whoever calls it. Otherwise <see cref="None"/>, and it runs as its object.
+	/// <c>/privileged</c> runs as whoever calls it. Otherwise, and for a package's <paramref name="function"/>,
+	/// <see cref="None"/>, and it runs as its object.
 	/// </summary>
-	private async ValueTask<AnyOptionalSharpObject> RunsAsCallerAsync(IMUSHCodeParser parser, bool privileged)
-		=> !privileged && parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Compatibility.MuxFunctionCaller
+	private async ValueTask<AnyOptionalSharpObject> RunsAsCallerAsync(IMUSHCodeParser parser, DBAttribute function)
+		=> SoftcodeRules.For(parser, function).MuxFunctionCaller
 			? await parser.CurrentState.ExecutorObject(services.Mediator)
 			: new None();
 }
