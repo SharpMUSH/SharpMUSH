@@ -316,6 +316,45 @@ public class WikiBrowseController(
 	}
 
 	/// <summary>
+	/// POST /api/wiki/openings
+	/// The title, address and first paragraph of each page the caller may read, by the name it was asked for with. A page
+	/// that doesn't exist, has no such section, or is not the caller's to read is left out, all three alike.
+	/// </summary>
+	[HttpPost("openings")]
+	[AllowAnonymous]
+	public async Task<IActionResult> Openings([FromBody] WikiOpeningsRequest request)
+	{
+		var includeDrafts = await IncludeDraftsAsync();
+		var openings = new Dictionary<string, WikiOpeningDto>(StringComparer.Ordinal);
+		foreach (var name in (request.Pages ?? []).OfType<string>().Distinct(StringComparer.Ordinal).Take(WikiOpeningsRequest.MaxPages))
+		{
+			var (target, heading) = WikiHelpers.SplitHeading(name);
+			var (ns, slug) = WikiHelpers.ResolveTitle(target);
+			// A page whose own title holds a # is that page before it is a section of another.
+			if (heading is not null)
+			{
+				var (wholeNs, wholeSlug) = WikiHelpers.ResolveTitle(name);
+				if (await Wiki.GetBySlugAsync(wholeSlug, wholeNs) is WikiPage) (ns, slug, heading) = (wholeNs, wholeSlug, null);
+			}
+			if (await Wiki.GetBySlugAsync(slug, ns) is not WikiPage page || !await CanSeeAsync(page)) continue;
+
+			var localized = await Localization.LocalizeAsync(page, request.Lang, includeDrafts);
+			var address = $"/wiki/{Uri.EscapeDataString(page.Namespace)}/{Uri.EscapeDataString(page.Slug)}";
+			if (heading is null)
+			{
+				openings[name] = new WikiOpeningDto(localized.Title, address, WikiSections.Opening(localized.MarkdownSource));
+			}
+			else if ((WikiSections.Cut(localized.MarkdownSource, heading) ?? WikiSections.Cut(page.MarkdownSource, heading)) is { } section)
+			{
+				openings[name] = new WikiOpeningDto(section.Title, $"{address}#{Uri.EscapeDataString(section.Id is { Length: > 0 } id ? id : WikiSections.Anchor(section.Title))}",
+					WikiSections.Opening(section.Markdown));
+			}
+		}
+
+		return Ok(openings);
+	}
+
+	/// <summary>
 	/// POST /api/wiki/preview
 	/// The HTML of text being written, its embeds answered for the caller as the page would answer them, for the
 	/// editor's preview. Text with no embed is rendered as it would be stored.

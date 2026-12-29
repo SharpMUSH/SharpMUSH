@@ -24,6 +24,9 @@ Two version numbers matter:
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
+- Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
+  player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
+  without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
 - The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
   character is on.
 - World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
@@ -36,6 +39,12 @@ Two version numbers matter:
 - The portal's Characters page can show characters by group: a card for each group, with its logo and description, opens
   its members by rank. Install the `groups-profile` package and set `+config groups/page=yes`. It is off until then.
   Hidden groups and private member lists stay hidden from those who can't see them with `+group`.
+- A group's description is kept on a wiki page: `+group/set <group>/description=<text>` makes a page named after the
+  group, or writes to the page it has, and `+group/set <group>/wiki=<page>`, or `<page>#<heading>`, links one that exists.
+  `+group <group>` shows the page, and the group's card on the Characters page shows its opening paragraph; both link to
+  it. Only those who can read the page on the wiki see either. `+config groups/descriptions=group` keeps descriptions on
+  the group instead.
+- `wikiaccess(<page>, <action>, #-1)` answers for a visitor to the web wiki who isn't signed in.
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`
   1.5.0, which its README describes.
 - The Characters page sorts by name, newest or who is online when a package has added a way to arrange it.
@@ -109,6 +118,8 @@ Two version numbers matter:
 - `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
+- `+scene/go` no longer takes a player out of a room set `NO_TEL`, and neither do `+scene/create/copy` and
+  `+scene/start/copy`. Staff and whoever controls the room can still go, as with `@teleport`.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
   lost when the error line went away and the button moved.

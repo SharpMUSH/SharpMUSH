@@ -26,7 +26,8 @@
     </div>
     @if (!string.IsNullOrWhiteSpace(Shown.Card.Text))
     {
-        <p class="char-card-text">@Shown.Card.Text</p>
+        @* A card with no link has nowhere else to show the rest of a long text. *@
+        <p class="char-card-text @(Shown.People is null ? null : "short")">@Shown.Card.Text</p>
     }
     @if (Shown.People is null)
     {
@@ -44,6 +45,10 @@
                 <span class="char-card-more">+@(Shown.People.Count - Faces)</span>
             }
         </div>
+    }
+    @if (Shown.Card.PageHref is { } wiki)
+    {
+        <a class="char-card-page" href="@wiki" aria-label="@($"{Loc["NavCharWikiPage"].Value}: {Shown.Card.Label}")"><MudIcon Icon="@Icons.Material.Outlined.MenuBook" Size="Size.Small" />@Loc["NavCharWikiPage"]</a>
     }
     @Within(Shown.Inside)
 </article>

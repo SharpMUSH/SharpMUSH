@@ -284,6 +284,40 @@ public class SceneRoomsIntegrationTests
 	}
 
 	/// <summary>
+	/// Making a copy, or going back to one with +scene/start/copy, does not take a player out of a NO_TEL room.
+	/// </summary>
+	[Test]
+	public async Task A_copy_does_not_take_a_player_out_of_a_no_tel_room()
+	{
+		await LoggerAsync();
+		await InstallAsync("scene-rooms");
+		try
+		{
+			var source = await RoomAsync("HeldSource");
+			var runner = await PlayerAsync("HeldRunner", source);
+			await God($"@set {source}=NO_TEL");
+			await Assert.That(await As(runner, $"+scene/create/copy {TestIsolationHelpers.GenerateUniqueName("HeldScene")}"))
+				.Contains("Permission denied. You can't teleport out of this room, so you can't move to a copy of it.");
+			await Assert.That(await WhereIs(runner)).IsEqualTo($"#{source.Number}");
+
+			await God($"@set {source}=!NO_TEL");
+			await As(runner, $"+scene/create/copy {TestIsolationHelpers.GenerateUniqueName("HeldScene")}");
+			var scene = await Eval($"scenefocus(#{runner.DbRef.Number})");
+			await Assert.That(await WhereIs(runner)).IsNotEqualTo($"#{source.Number}");
+			await As(runner, "out");
+			await God($"@set {source}=NO_TEL");
+			await Assert.That(await As(runner, $"+scene/start/copy {scene}"))
+				.Contains("Permission denied. You can't teleport out of this room, so you can't move to the scene's room.");
+			await Assert.That(await WhereIs(runner)).IsEqualTo($"#{source.Number}");
+			await As(runner, $"+scene/finish {scene}");
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("scene-rooms");
+		}
+	}
+
+	/// <summary>
 	/// A scene relocated out of its copy leaves it at once: the copy goes, whoever stayed in it goes back to the room it
 	/// was copied from, and the scene is no longer in a copy. A copy takes no scene relocated into it.
 	/// </summary>
