@@ -537,6 +537,8 @@ objects:
         everyone
       DIM`GENDER`ORDER: |-
         10
+      DIM`GENDER`PAGE: |-
+        0
       DIM`ROLE: |-
         Role
       DIM`ROLE`KIND: |-
@@ -549,6 +551,8 @@ objects:
         everyone
       DIM`ROLE`ORDER: |-
         20
+      DIM`ROLE`PAGE: |-
+        0
       DIM`OFFLINE: |-
         Last on
       DIM`OFFLINE`KIND: |-
@@ -561,6 +565,8 @@ objects:
         everyone
       DIM`OFFLINE`ORDER: |-
         30
+      DIM`OFFLINE`PAGE: |-
+        0
       DIM`CREATED: |-
         Created
       DIM`CREATED`KIND: |-
@@ -573,6 +579,8 @@ objects:
         everyone
       DIM`CREATED`ORDER: |-
         40
+      DIM`CREATED`PAGE: |-
+        0
       DIM`ALTS: |-
         On the account
       DIM`ALTS`KIND: |-
@@ -585,6 +593,8 @@ objects:
         staff
       DIM`ALTS`ORDER: |-
         50
+      DIM`ALTS`PAGE: |-
+        0
       RUN: |-
         Parts of a census being worked out, deleted as each is drawn.
 
