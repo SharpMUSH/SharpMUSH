@@ -19,6 +19,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
+  or restarted, on a server with little memory.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.

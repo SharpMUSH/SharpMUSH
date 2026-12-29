@@ -445,7 +445,7 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 				Block(step.Intent.TargetId, "maximum-consent-required", "Confirm applying past the package's maximum server version.");
 		}
 		plan = plan with { Steps = steps, Blockers = blockers.Distinct().ToArray() };
-		return new(plan, Hash(JsonSerializer.Serialize(new { Projection = projection, Steps = steps, engine.Current, installOptions.Allowed })), candidates);
+		return new(plan, JsonDigest.Of(new { Projection = projection.Digest(), Steps = steps, engine.Current, installOptions.Allowed }), candidates);
 	}
 
 	/// <summary>

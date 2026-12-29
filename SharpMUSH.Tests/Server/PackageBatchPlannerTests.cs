@@ -131,6 +131,37 @@ public class PackageBatchPlannerTests
 	}
 
 	[Test]
+	public async Task StepConsentIdentity_ChangesWithWhatTheSourceSupplied()
+	{
+		var candidate = Candidate("a") with { Fingerprint = "one picture" };
+		var first = Plan([Install("a")], [], [], [candidate]);
+		var changed = Plan([Install("a")], [], [], [candidate with { Fingerprint = "another picture" }]);
+		await Assert.That(first.Steps[0].StepId).IsNotEqualTo(changed.Steps[0].StepId);
+	}
+
+	/// <summary>A server with little memory must be able to review several tile sets at once (they hold megabytes of pictures each).</summary>
+	[Test]
+	public async Task PlanningTileSets_DoesNotCopyTheirPictures()
+	{
+		var candidates = Enumerable.Range(0, 6).Select(i => Candidate($"tiles-{i}") with
+		{
+			Manifest = Manifest($"tiles-{i}") with
+			{
+				Kind = PackageKind.TileMap,
+				TileMaps = [new PackageTileMapSpec($"set-{i}", $"Set {i}", []) { Files = [new("tiles/all.png", new byte[4 * 1024 * 1024])] }]
+			}
+		}).ToArray();
+		var intents = candidates.Select(c => Install(c.Manifest.Name)).ToArray();
+
+		var before = GC.GetAllocatedBytesForCurrentThread();
+		var plan = Plan(intents, [], [], candidates);
+		var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		await Assert.That(plan.Steps.Count).IsEqualTo(6);
+		await Assert.That(allocated).IsLessThan(4L * 1024 * 1024);
+	}
+
+	[Test]
 	public async Task RemovingPluginOwner_ProposesItsContentDependents_ThenOrdersApprovedRemovalFirst()
 	{
 		var owner = Installed("plugin") with { Kind = PackageKind.Plugin };
