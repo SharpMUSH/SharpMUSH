@@ -300,6 +300,20 @@ public sealed partial class TileSet
 			select change(Channel(red) << 16 | Channel(green) << 8 | Channel(blue))];
 	}
 
+	/// <summary>The <see cref="Version"/> of the set <paramref name="spec"/> describes, found without reading its pictures as pictures.</summary>
+	public static string VersionOf(PackageTileMapSpec spec)
+	{
+		using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+		hash.AppendData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(spec with { Files = [] }));
+		foreach (var file in spec.Files)
+		{
+			hash.AppendData(Encoding.UTF8.GetBytes($"\n{file.File}\n{file.Content?.Length}\n"));
+			hash.AppendData(file.Content ?? []);
+		}
+
+		return Convert.ToHexStringLower(hash.GetHashAndReset());
+	}
+
 	private sealed class Builder(PackageTileMapSpec spec, ITilePictureCodec codec)
 	{
 		/// <summary>The most of a picture's width that melts away from each side, at its foot.</summary>
@@ -452,7 +466,7 @@ public sealed partial class TileSet
 			else if (art.Width / cover.Variants > 4 * _side || art.Height / cover.Frames > 5 * _side)
 				Problems.Add($"{cover.File}: each picture may be at most {4 * _side} by {5 * _side} pixels.");
 			if (Problems.Count > 0) return new(cover, art);
-			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) }, _side);
+			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) is { } back ? Grounded(back, cover, art.Height / cover.Frames) : null }, _side);
 		}
 
 		private Scatter Scatter(TileScatterSpec scatter)
@@ -679,19 +693,6 @@ public sealed partial class TileSet
 
 			for (var x = 0; x < picture.Width; x++) changes[Colour(x, 0)] = Colour(x, 1);
 			return changes;
-		}
-
-		private static string VersionOf(PackageTileMapSpec spec)
-		{
-			using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-			hash.AppendData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(spec with { Files = [] }));
-			foreach (var file in spec.Files)
-			{
-				hash.AppendData(Encoding.UTF8.GetBytes($"\n{file.File}\n{file.Content?.Length}\n"));
-				hash.AppendData(file.Content ?? []);
-			}
-
-			return Convert.ToHexStringLower(hash.GetHashAndReset());
 		}
 	}
 }

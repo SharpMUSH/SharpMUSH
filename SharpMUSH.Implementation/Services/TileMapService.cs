@@ -34,6 +34,11 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 	private readonly ConcurrentDictionary<string, (StoredTileSet Stored, Result<TileSet> Set)> _ready = new(StringComparer.Ordinal);
 	private readonly ConcurrentDictionary<string, byte[]> _previews = new(StringComparer.Ordinal);
 
+	/// <summary>How many answers of <see cref="Review"/> are kept; each is a small picture or a message.</summary>
+	private const int KeptReviews = 256;
+
+	private readonly ConcurrentDictionary<string, Result<byte[]>> _reviews = new(StringComparer.Ordinal);
+
 	/// <summary>Every installed set, for the map settings: those made for one of <paramref name="genres"/> first.</summary>
 	public async ValueTask<TileMapsResponse> ListAsync(IReadOnlyCollection<string>? genres = null)
 	{
@@ -229,6 +234,24 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 			: (TileSample.Land(set, PreviewWidth, PreviewHeight), 0, -PreviewHeight, PreviewWidth, PreviewHeight);
 		var drawn = TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, left, top, width, height);
 		return codec.Write(TileDrawing.Colour(drawn, width, height, set, set.Palettes[0]), set.Smooth);
+	}
+
+	/// <summary>
+	/// The small picture a package review shows of the set <paramref name="spec"/> describes, or every mistake in its
+	/// pictures. A review of several packages asks this again for each of them at every change, so the answer for the
+	/// same set and pictures is kept.
+	/// </summary>
+	public Result<byte[]> Review(PackageTileMapSpec spec)
+	{
+		var version = TileSet.VersionOf(spec);
+		if (_reviews.TryGetValue(version, out var known)) return known;
+		Result<byte[]> review = Compile(spec) switch
+		{
+			TileSet set => Preview(set),
+			Error<string> error => error
+		};
+		if (_reviews.Count >= KeptReviews) _reviews.Clear();
+		return _reviews[version] = review;
 	}
 
 	/// <summary>The set <paramref name="spec"/> describes, ready to draw with, or every mistake in its pictures.</summary>

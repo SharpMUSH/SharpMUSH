@@ -48,6 +48,12 @@ public class GitPackageSourceService(
 	/// </summary>
 	private readonly ConcurrentDictionary<string, DateTimeOffset> _fetchedAt = new(StringComparer.Ordinal);
 
+	/// <summary>
+	/// What each remote listed since it was last fetched, by URL. Reading it opens every manifest in the repository, and
+	/// a review of several packages asks for it once per package. Read and written under the repository's lock.
+	/// </summary>
+	private readonly ConcurrentDictionary<string, List<(PackageRemoteRecord Remote, PackageRepoSnapshot Snapshot)>> _listed = new(StringComparer.Ordinal);
+
 	private static readonly ConcurrentDictionary<string, SemaphoreSlim> RepoLocks = new(StringComparer.Ordinal);
 
 	private static readonly string[] FetchRefSpecs =
@@ -61,6 +67,12 @@ public class GitPackageSourceService(
 	{
 		return await WithRepoAsync(remote, repository =>
 		{
+			var listed = _listed.GetOrAdd(remote.Url, _ => []);
+			if (listed.Find(listing => listing.Remote == remote).Snapshot is { } known)
+			{
+				return known;
+			}
+
 			var tip = ResolveTip(repository, remote.Branch);
 			if (tip is null)
 			{
@@ -77,7 +89,9 @@ public class GitPackageSourceService(
 				entries.Add(BuildEntry(tags, tip, path));
 			}
 
-			return new PackageRepoSnapshot(remote.Name, remote.Url, tip.Sha, entries);
+			var snapshot = new PackageRepoSnapshot(remote.Name, remote.Url, tip.Sha, entries);
+			listed.Add((remote, snapshot));
+			return snapshot;
 		}, cancellationToken);
 	}
 
@@ -541,6 +555,7 @@ public class GitPackageSourceService(
 					var directory = CacheDirectoryFor(remote.Url);
 					if (!Repository.IsValid(directory))
 					{
+						_listed.TryRemove(remote.Url, out _);
 						Directory.CreateDirectory(directory);
 						Repository.Clone(remote.Url, directory,
 							new CloneOptions(new FetchOptions { CredentialsProvider = signIn.Provide }));
@@ -551,6 +566,7 @@ public class GitPackageSourceService(
 					if (!FetchedRecently(fetchKey))
 					{
 						signIn = new RemoteSignIn(token);
+						_listed.TryRemove(remote.Url, out _);
 						// TagFetchMode.None disables libgit2's opportunistic tag
 						// following (which refuses to move existing tags) so the
 						// explicit forced tag refspec wins — moved tags MUST become

@@ -624,6 +624,11 @@ Blending is on and set for premultiplied colour. Change any state you need: it i
 throws is switched off with a line in the browser's console, and the rest of the map goes on. A script is not run for a
 reader who has Reduce motion on.
 
+`draw` is called only while the map can be seen, so not while it is folded away, scrolled past or in a background tab. Work
+out every position from `now` instead of counting frames, and the drawing is right when the map comes back. While the map
+can be seen, `draw` is called even when none of the effect's places are in view. If your script does a lot of work, compare
+`places` with `middle` and `reach`, and return early when none of them are near.
+
 Installed plugins' effects are offered while `allow_browser_code` is on. `examples/plugins/map-aurora` is a complete one.
 
 ### Following the play connection
