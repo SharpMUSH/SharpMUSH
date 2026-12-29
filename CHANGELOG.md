@@ -9,7 +9,49 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
+Groups are the largest part of this release: `+group` gives a game guilds, factions and crews with ranks, permissions
+and channels of their own, and who is in one can decide who sees a Discord channel. Players can choose the colours they
+see names in, scenes keep a pose order with summaries, and the portal's Characters page can be browsed by group or
+theme.
+
+The first start on 1.4.0 upgrades the world to format 6, and an older server then refuses it. Take a backup (`@backup`)
+before updating if you may want to go back.
+
+Two things may need a look after updating. Softcode on a player's object can no longer read the roles of characters that
+player does not control. A game that has the separate `summary` package should uninstall it, because `+summary` is now
+part of the Scene System. Both are described below.
+
 ### Added
+
+#### Groups and the Characters page
+
+- `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
+  and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
+  group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
+  with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures.
+  Each group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is bundled and
+  not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the group's name.
+- A group's description is kept on a wiki page: `+group/set <group>/description=<text>` makes a page named after the
+  group, or writes to the page it has, and `+group/set <group>/wiki=<page>`, or `<page>#<heading>`, links one that
+  exists. `+group <group>` shows the page, and the group's card on the Characters page shows its opening paragraph; both
+  link to it. Only those who can read the page on the wiki see either. `+config groups/descriptions=group` keeps
+  descriptions on the group instead.
+- The portal's Characters page can show characters by group: a card for each group, with its logo and description, opens
+  its members by rank. Install the `groups-profile` package and set `+config groups/page=yes`. It is off until then.
+  Hidden groups and private member lists stay hidden from those who can't see them with `+group`.
+- The portal's Characters page can show characters by theme or another census dimension staff choose. Each value is a
+  card that opens its characters. Values of different dimensions can be combined, such as a theme and where the
+  characters live, and the page's address can be shared. Install the `census-profile` package and turn on a dimension's
+  `page` setting, such as `+config census/dimensions/theme/page=yes`. No dimension is on until staff turn it on. A
+  visitor sees only the dimensions and values `+census` shows everyone.
+- Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts
+  and wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
+  `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
+- The Characters page sorts by name, newest or who is online when a package has added a way to arrange it.
+
+#### Discord
 
 - A lock can decide who sees a linked Discord channel: `@discord/restrict <channel id>=<lock>`, `@discord/link <channel
   id>=<lock>`, or "Who sees it" on the portal's Discord page. Discord members see the channel while one of their
@@ -17,225 +59,238 @@ Two version numbers matter:
 - The bot can create Discord channels in a category staff choose, and delete the ones it created: `@discord/category`,
   `@discord/create <name>[=<lock>]` and `@discord/delete <channel id>=<name>`, or "New channels" on the portal's Discord
   page. A channel created with a lock is hidden from the start. The bot needs the Manage Channels permission.
-- A game channel joined to a Discord channel decides who sees it there. When the game channel is for staff only, or has a
-  join or see lock, only players who may join it see the Discord channel, and changing the lock changes who sees it.
-  `+discord/channel <channel>=new` has the bot create the Discord channel, `/open` shows one to every linked member, `/follow`
-  goes back, and `/delete` deletes one the bot created. Packages can make other things linkable with the
-  `discord-channels/sources` slot, as `discord-radio` does for radio frequencies. A channel linked earlier with
-  `+discord/channel/confirm` stays open to every linked member until staff use `/follow`.
+- A game channel joined to a Discord channel decides who sees it there. When the game channel is for staff only, or has
+  a join or see lock, only players who may join it see the Discord channel, and changing the lock changes who sees it.
+  `+discord/channel <channel>=new` has the bot create the Discord channel, `/open` shows one to every linked member,
+  `/follow` goes back, and `/delete` deletes one the bot created. Packages can make other things linkable with the
+  `discord-channels/sources` slot. A channel linked earlier with `+discord/channel/confirm` stays open to every linked
+  member until staff use `/follow`.
 - `+group/discordchannel <group>=<channel>` makes a group's channel together with a Discord channel for it that only the
   group's members see. The `groups-discord` package is bundled and not installed by default.
 - Only admins, who hold `discord.admin`, change the Discord channels of game channels and groups. `+config
   discord-channels/manage-lock` is a lock that says who else may, with the bundled `discord-channels-config` package.
   Owning the game channel is no longer enough by itself.
-- `+config` has a `lock` type, for a setting that holds a lock. It refuses one the game can't read, and keeps the players
-  in it by dbref.
-- A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
-- `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
-  the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
-  every player without one of their own.
+
+#### Playing and staffing
+
+- `+app/approve <name>` approves a character whether or not they have an application, and `+app/unapprove <name>` takes
+  the approval back. `+approve` and `+unapprove` are aliases of them. Both take a message, record who decided and when,
+  and tell the character and the other reviewers. The character applications page in the portal has the same: **Approve
+  a character** in its sidebar, and **Take approval back** on an approved character. They are part of the `chargen`
+  package. A character who has the approved role from `@role/assign`, an import, or from before `chargen` was installed
+  counts as approved, and is in `+apps/decided` too.
+- A game can limit how many approved characters one account has: `+config chargen/account-cap=<number>`. At the limit,
+  the account's other characters cannot be submitted or approved. It is off by default.
+- When the game refuses to give or take the approved role, `+app/approve`, `+app/unapprove` and the portal say why: a
+  missing permission, a character or role ranked too high, a guarded role, or an account that holds the role. The
+  reviewers are told when a character on the waitlist is refused it.
 - `+color`, for the colours a player sees names in: choose a colour for one person, for your own name, for whoever is
   speaking, for everyone else, and for quoted words, in what people around you say, pose and emit. Colours are picked by
   name, such as `green` or `primary`, and are drawn from your own theme. They change your screen only, and every
   character on your account shares them. `+color/aliases` gives a character other names to colour, such as a nickname.
   The `colors` package is bundled and not installed by default.
-- A package can name the Ancestor Player as `{{$ancestor_player}}`.
-- `renderplayers()` can also look for names kept in an attribute of each player, such as nicknames, with the option
-  `names=<attribute>`.
-- `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
-  and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
-  group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
-  with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures. Each
-  group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
-  bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
-  group's name.
+- `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
+  the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
+  every player without one of their own.
 - `+pot`, the pose order of a scene, also works for someone in the room who has not joined, and lists the others in the
-  room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has posed
-  since. `+pot/brief` leaves the summaries out.
+  room. `+pot/observe` takes you out of the order until your next pose. `+pot/gm` marks a GM pose and shows who has
+  posed since. `+pot/brief` leaves the summaries out.
 - `+summary` is part of the Scene System now, and `+pot` shows its line beside your name until your next pose or the end
   of the scene. It is never in the scene's log. Its length limit is `+config scene/summary-length`, and its slot is
   `scene/summary`. The separate `summary` package is no longer bundled. If your game has it, uninstall `summary-help`
   and `summary-config`, then `summary`; until then its own `+summary` answers, and `+pot` does not show the line.
-- `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with <name>`
-  lists the scenes you and that character were both in.
-- Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
-  `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
-  approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
+- `+scene/last` shows everyone's last pose in a scene, or one character's with `+scene/last <name>`. `+scene/with
+  <name>` lists the scenes you and that character were both in.
+- Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one
+  to `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a
+  character is approved. Packages can add kinds too, and their files can belong to something other than a character,
+  such as a room.
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
-- `+job`, `+bucket` and `+bb` take more names for what they do: `+job/staffcomment`, `/finished` and `/pending`, `+bbcreate`,
-  `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a bucket's locks
-  (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and `+bucket/revoke` give and take a bucket's role,
-  `+bucket/describe` sets its description, `+bucket/unlock` clears a lock, and `+job/due` reads `8d 5h`.
-- `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes the
-  name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
-- Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
-  player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
-  without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
-- The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
-  character is on.
-- World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
-  views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
-- The portal's Characters page can show characters by theme or another census dimension staff choose. Each value is a card
-  that opens its characters. Values of different dimensions can be combined, such as a theme and where the characters
-  live, and the page's address can be shared. Install the `census-profile`
-  package and turn on a dimension's `page` setting, such as `+config census/dimensions/theme/page=yes`. No dimension is
-  on until staff turn it on. A visitor sees only the dimensions and values `+census` shows everyone.
-- The portal's Characters page can show characters by group: a card for each group, with its logo and description, opens
-  its members by rank. Install the `groups-profile` package and set `+config groups/page=yes`. It is off until then.
-  Hidden groups and private member lists stay hidden from those who can't see them with `+group`.
-- A group's description is kept on a wiki page: `+group/set <group>/description=<text>` makes a page named after the
-  group, or writes to the page it has, and `+group/set <group>/wiki=<page>`, or `<page>#<heading>`, links one that exists.
-  `+group <group>` shows the page, and the group's card on the Characters page shows its opening paragraph; both link to
-  it. Only those who can read the page on the wiki see either. `+config groups/descriptions=group` keeps descriptions on
-  the group instead.
-- `wikiaccess(<page>, <action>, #-1)` answers for a visitor to the web wiki who isn't signed in.
-- Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`
-  1.5.0, which its README describes.
-- The Characters page sorts by name, newest or who is online when a package has added a way to arrange it.
-- Staff can take a value off `+census` with `+census/unlist theme=Marvel` and put it back with `+census/list`. Counts and
-  wildcard filters leave the characters who hold it out and say how many. An exact filter still finds them, and
-  `+census/unlisted theme` shows what is unlisted. A dimension can also leave new values out until staff list them.
-- `@attribute/objids <attribute>` makes an attribute store object IDs only. Dbrefs are stored as objids, any other word is refused,
-  and an object that is destroyed is removed from every list that holds it, so reading the list only gives objects that
-  exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The world's format
-  becomes 6: an older server cannot open a world that this one has opened.
 - `+watch/accadd` has every character on your account watch someone. The person watched sees only the name of the
   character who added them.
-- `+watch/optout` stops anyone watching you: they can't add you, hear when you connect or leave, or see when you were last
-  on. `+watch/accoptout` does it for your whole account. Staff can turn on `+config watch/optin` so that nobody can be
-  watched until they opt in.
+- `+watch/optout` stops anyone watching you: they can't add you, hear when you connect or leave, or see when you were
+  last on. `+watch/accoptout` does it for your whole account. Staff can turn on `+config watch/optin` so that nobody can
+  be watched until they opt in.
 - `+watch/alts <name>` watches someone and the alts on their public `+alts` list. The `watch-alts` package adds it where
   `watch` and `alts` are both installed.
 - `+alts/group` splits your characters into numbered groups. Someone who asks about one of them sees only the others in
   the same group, and isn't told there are more.
-- `json_get(<json>, <pointer>, <register>, ...)` reads several values from one piece of JSON and puts each in a register. See
-  `help json_get()`.
+- Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and
+  each player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a
+  profile without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
+- `+job`, `+bucket` and `+bb` take more names for what they do: `+job/staffcomment`, `/finished` and `/pending`,
+  `+bbcreate`, `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a
+  bucket's locks (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and
+  `+bucket/revoke` give and take a bucket's role, `+bucket/describe` sets its description, `+bucket/unlock` clears a
+  lock, and `+job/due` reads `8d 5h`.
+- `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes
+  the name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
+
+#### World maps
+
+- The Map card on the Play page has a button that brings the view back to your character. It also returns to the level
+  your character is on.
+- World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and
+  2.5D views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
+
+#### Softcode and packages
+
+- `@attribute/objids <attribute>` makes an attribute store object IDs only. Dbrefs are stored as objids, any other word
+  is refused, and an object that is destroyed is removed from every list that holds it, so reading the list only gives
+  objects that exist. Packages can set it with `objids: true` (package format 1.35). See `help @attribute objids`. The
+  world's format becomes 6: an older server cannot open a world that this one has opened.
+- `json_get(<json>, <pointer>, <register>, ...)` reads several values from one piece of JSON and puts each in a
+  register. See `help json_get()`.
 - `json_merge(<json>, <json>, ...)` makes one JSON object with the members of several. See `help json_merge()`.
 - In `json_fill()`, a `?` after a pointer, as in `/hint?`, leaves that member out when its value is empty.
-- `+app/approve <name>` approves a character whether or not they have an application, and `+app/unapprove <name>` takes the
-  approval back. `+approve` and `+unapprove` are aliases of them. Both take a message, record who decided and when, and tell
-  the character and the other reviewers. The character applications page in the portal has the same: **Approve a character**
-  in its sidebar, and **Take approval back** on an approved character. They are part of the `chargen` package. A character
-  who has the approved role from `@role/assign`, an import, or from before `chargen` was installed counts as approved, and is
-  in `+apps/decided` too.
-- A game can limit how many approved characters one account has: `+config chargen/account-cap=<number>`. At the limit, the
-  account's other characters cannot be submitted or approved. It is off by default.
-- When the game refuses to give or take the approved role, `+app/approve`, `+app/unapprove` and the portal say why: a missing
-  permission, a character or role ranked too high, a guarded role, or an account that holds the role. The reviewers are told when
-  a character on the waitlist is refused it.
-- `@respond/cache <seconds>` keeps the response of a softcode web page in the server's memory. Everyone who asks for the same
-  address gets it until the time has passed, and the softcode does not run.
+- `@respond/cache <seconds>` keeps the response of a softcode web page in the server's memory. Everyone who asks for the
+  same address gets it until the time has passed, and the softcode does not run.
+- `renderplayers()` can also look for names kept in an attribute of each player, such as nicknames, with the option
+  `names=<attribute>`.
+- `wikiaccess(<page>, <action>, #-1)` answers for a visitor to the web wiki who isn't signed in.
 - `max_wizard_attribute_value_length`, an `@config` option: attributes on objects owned by a wizard can hold up to 2 MB.
   Everyone else's keep the 64 KB limit of `max_attribute_value_length`.
+- A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
+- `+config` has a `lock` type, for a setting that holds a lock. It refuses one the game can't read, and keeps the
+  players in it by dbref.
+- A package can name the Ancestor Player as `{{$ancestor_player}}`.
+- Packages can add their own ways to arrange the Characters page through the `character-views` slot of
+  `profile-handler`, which its README describes.
 
 ### Changed
 
+#### Playing and staffing
+
+- Which roles a character holds is no longer public. `roles()`, `hasrole()`, `permission()`, `isapproved()` and
+  `@role/player` answer only about yourself, what you control and, for staff, everyone. An object may ask what its owner
+  may, so staff's globals and doors work as before. An object that belongs to a player gets `#-1 PERMISSION DENIED`
+  about anyone else. `testlock()`, `elock()` and `lockfilter()` refuse `role^` and `perm^` keys in the same way. A lock
+  with such a key still works for whoever tries it. See `help roles seeing`.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
   role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
-- The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
-  commands run in between, and the last finished list is shown until the next one is ready.
-- The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a
-  game with thousands of them.
-- `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that read
-  the same attributes share one record of it, so each is checked once per command or web request, and again after anything
-  is changed. The kept answers of a list of 2,000 characters take a third of the memory.
 - Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite]` or its player
   limit.
-- `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
-  roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not keep
-  an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.
-- The portal's character list answers in less than half the time once its rows are kept: about 205 ms for 2,000
-  characters, from about 490 ms (`profile-handler` 1.5.3).
-- `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
-  as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
-- Which roles a character holds is no longer public. `roles()`, `hasrole()`, `permission()`, `isapproved()` and `@role/player` answer
-  only about yourself, what you control and, for staff, everyone. An object may ask what its owner may, so staff's globals and
-  doors work as before. An object that belongs to a player gets `#-1 PERMISSION DENIED` about anyone else. `testlock()`, `elock()`
-  and `lockfilter()` refuse `role^` and `perm^` keys in the same way. A lock with such a key still works for whoever tries it.
-  See `help roles seeing`.
-- One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
-  already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
+- A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They
+  count for its boards that set none. `+bbcategory/info` shows them. In the portal, board admins set them on the
+  Category locks page.
+- `+bbread` starts a table for each category of boards, with the category's name at its head.
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
   heading of their own.
-- A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
-  for its boards that set none. `+bbcategory/info` shows them. In the portal, board admins set them
-  on the Category locks page.
-- `+bbread` starts a table for each category of boards, with the category's name at its head.
-- The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
-- Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
-  checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
-  and logging out or closing the tab removes it.
-- Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
-  in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
-  The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
-- Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
-  the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
-  adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
-- Pull requests to the SharpMUSH repository run fewer automatic checks. The integration tests, the comparison with PennMUSH
-  and the RhostMUSH export tests run on the main branch, and on a pull request only when it changes those tests or tools.
-- The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
-  experimental in that release may change without failing it.
-- The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says, and every
-  CPU core. Docker used to stop it at 768 MB, however much the machine had free. The one-click installer sets the limit to half
-  of the machine's memory. The limits of NATS and Caddy are 512 MB each.
-- Maps with tile pictures take less graphics memory: in a test, a map of 12,000 places took 36 MB instead of 100 as a flat map,
-  and 71 MB instead of 146 in 3D. A tile set of smooth, full-colour pictures saves about a quarter. Zoomed in, a map also appears
-  sooner on a slow connection, because less of the land out of view is loaded.
 - The bulletin boards, jobs, descriptions, relationships and notifications packages keep the fixed JSON of their portal
   pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
-- `json_array()` leaves out empty items, so an empty list gives `[]` with any separator. With a separator other than a space, an
-  empty list used to be an error.
+- The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so
+  players' commands run in between, and the last finished list is shown until the next one is ready. Once its rows are
+  kept, a list of 2,000 characters answers in about 205 ms, from about 490 ms.
+- The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a
+  game with thousands of them.
+
+#### World maps
+
+- The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
+- Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The
+  portal checks it with the game at the same time and draws whatever has changed. Only the character who read the map is
+  shown it, and logging out or closing the tab removes it.
+- Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away,
+  scrolled past or in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while
+  they are in view. The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
+- Maps with tile pictures take less graphics memory: in a test, a map of 12,000 places took 36 MB instead of 100 as a
+  flat map, and 71 MB instead of 146 in 3D. A tile set of smooth, full-colour pictures saves about a quarter. Zoomed in,
+  a map also appears sooner on a slow connection, because less of the land out of view is loaded.
+
+#### Softcode
+
+- One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
+  already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
+- `memo()` drops a kept answer when anything its code looked at changes, not only an attribute: an object's name, flags,
+  roles, powers, locks, owner, location, home, parent or zone, what is in a room, or a `@config` option. It does not
+  keep an answer that depends on a search, mail, id sets, wiki pages, a modification time or the `CONNECTED` flag.
+- `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and
+  `width()`, as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
+- `memo()` answers faster in a list that calls it many times, such as the portal's character list. Kept answers that
+  read the same attributes share one record of it, so each is checked once per command or web request, and again after
+  anything is changed. The kept answers of a list of 2,000 characters take a third of the memory.
+- `json_array()` leaves out empty items, so an empty list gives `[]` with any separator. With a separator other than a
+  space, an empty list used to be an error.
+
+#### Servers and packages
+
+- The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says,
+  and every CPU core. Docker used to stop it at 768 MB, however much the machine had free. The one-click installer sets
+  the limit to half of the machine's memory. The limits of NATS and Caddy are 512 MB each. A game that is already
+  installed gets the new limits with the new Compose files: run the one-click installer again, or copy them from
+  `deploy/`.
+- Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or
+  from the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it.
+  The review adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
+- The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
+  experimental in that release may change without failing it.
 
 ### Fixed
 
-- `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
-- `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
-  after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
-- A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH
-  and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a player's private
-  attributes say.
-- Below a `mortal_dark` attribute branch, someone who may not read it gets the same refusal for every name. `hasattr()` and
-  `default()` used to say which names were there.
-- `+census role=<role>` finds only the roles staff chose to count. It found the holders of any role.
-- `@editor` saves code that has several spaces in a row, such as indented lines. It answered "could not be saved". For the God
-  character (#1), which the editor can never save for, `@editor` says so before it opens, not when the code is saved.
-- `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
-- Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
-  What's new pages could run into the limit on function calls.
+#### Playing
+
 - `+scene/go` no longer takes a player out of a room set `NO_TEL`, and neither do `+scene/create/copy` and
   `+scene/start/copy`. Staff and whoever controls the room can still go, as with `@teleport`.
-- Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
-- In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
-  lost when the error line went away and the button moved.
+- `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the
+  channel.
+- Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
+  What's new pages could run into the limit on function calls.
+- `+census role=<role>` finds only the roles staff chose to count. It found the holders of any role.
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
-- The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
-  map. It used to stop on the way there when the map's pictures arrived.
-- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
-  one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
-  general sentence.
-- Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
-  when the depth picture in their tile set starts too far back.
-- Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
-  again, so a long queue answers faster.
-- Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error 500,
-  or restarted, on a server with little memory.
-- Installed packages work in a game imported from RhostMUSH or TinyMUX. The import turns on options that give functions such
-  as lattr() and edit() the other server's meaning, and packages then showed wrong lists or did nothing. Code that a
-  package installed now always has SharpMUSH's own rules, and may change the game without the SIDEFX flag. The game's own
-  code keeps the imported rules.
+- In a portal form that reported an error on a field, the first press of the button after correcting the field works. It
+  was lost when the error line went away and the button moved.
+- Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
+
+#### World maps
+
+- The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge
+  of the map. It used to stop on the way there when the map's pictures arrived.
+- Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D
+  views, when the depth picture in their tile set starts too far back.
+- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
+
+#### Softcode
+
+- A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in
+  PennMUSH and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a
+  player's private attributes say.
+- Below a `mortal_dark` attribute branch, someone who may not read it gets the same refusal for every name. `hasattr()`
+  and `default()` used to say which names were there.
+- `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the
+  token after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
+- `@editor` saves code that has several spaces in a row, such as indented lines. It answered "could not be saved". For
+  the God character (#1), which the editor can never save for, `@editor` says so before it opens, not when the code is
+  saved.
+- `namelist()` finds players by name wherever they are, as `page` does, and no longer matches things or rooms by name.
+- `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set
+  is destroyed while they run.
+- `valid(channel,<name>)` answers 1 or 0 instead of an internal error when no channel to rename is given.
+
+#### Installing packages
+
+- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs
+  and the one the server runs, each package that is missing or too old, or the command or other item that clashes. It
+  used to give one general sentence.
+- Reviewing several tile sets at once in the portal no longer runs the server out of memory. It answered with an error
+  500, or restarted, on a server with little memory.
+- Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all
+  over again, so a long queue answers faster.
+
+#### Importing a game
+
+- Installed packages work in a game imported from RhostMUSH or TinyMUX. The import turns on options that give functions
+  such as lattr() and edit() the other server's meaning, and packages then showed wrong lists or did nothing. Code that
+  a package installed now always has SharpMUSH's own rules, and may change the game without the SIDEFX flag. The game's
+  own code keeps the imported rules.
+- Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
+  Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
-- `valid(channel,<name>)` answers 1 or 0 instead of an internal error when no channel to rename is given.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 - A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.
-- Packages with locks, Jobs among them, install on a game that uses RhostMUSH's staff levels. The Package Manager was a
-  Wizard there while the objects it installs are Immortals, so it was refused with "You do not control that object."
-- Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
-- `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
-  destroyed while they run.
 
 ## [1.3.1] - 2026-12-28
 
@@ -828,7 +883,8 @@ updating if you may want to go back.
 - Reverse video on `tone()` text in the portal draws a block in the tone's theme colour, with the text in the terminal's background colour, as telnet does. It no longer draws a pale block with coloured text. This works whichever of `ansi(i,...)` and `tone()` is outside.
 - A pose button a package refuses without giving a reason now says the game did not allow it, instead of showing an empty warning or nothing. Moving to another scene while the last one's buttons are still loading no longer leaves the last scene's buttons in place.
 
-[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/SharpMUSH/SharpMUSH/compare/v1.2.3...v1.2.4

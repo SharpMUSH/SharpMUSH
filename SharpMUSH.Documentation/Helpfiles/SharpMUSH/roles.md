@@ -60,7 +60,7 @@
       "id": "roles-seeing",
       "heading": "Who sees which roles someone holds",
       "lookup": "roles seeing",
-      "since": "unreleased"
+      "since": "1.4.0"
     },
     {
       "id": "roles-hidden",
