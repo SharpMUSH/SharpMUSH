@@ -1,4 +1,4 @@
-Staff with the `softcode.info.staff` permission look after other characters' files. A game hands it out: `@role/allow wizard=softcode.info.staff` gives it to every wizard, and `@permission/allow <player>=softcode.info.staff` to one player.
+Wizards, and anyone else with the `softcode.info.staff` permission, look after other characters' files. `@role/allow <role>=softcode.info.staff` gives it to a role, and `@permission/allow <player>=softcode.info.staff` to one player.
 
 - `+pinfo <player>` and `+pinfo <player>/<file>` read anyone's private files.
 - `+info <player>/<file>=<text>`, `/write`, `/rename` and `/delete` change anyone's files. The player is told.

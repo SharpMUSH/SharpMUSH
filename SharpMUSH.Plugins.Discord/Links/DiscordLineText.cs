@@ -52,7 +52,20 @@ public static partial class DiscordLineText
 	}
 
 	private static string Markdown(MarkupText text)
-		=> Bounded(text.Render(MarkupFormat.Markdown, Registry())).Trim();
+		=> Bounded(Unlinked(text.Render(MarkupFormat.Markdown, Registry()))).Trim();
+
+	/// <summary>
+	/// A linked picture as its bare address, followed by the link's own address when that is another one. Discord makes no
+	/// link whose words are an address: it would show the brackets.
+	/// </summary>
+	private static string Unlinked(string markdown)
+		=> LinkedPicture().Replace(markdown, match => SameAddress(match.Groups["link"].Value, match.Groups["picture"].Value)
+			? match.Groups["address"].Value
+			: $"{match.Groups["address"].Value} {AddressEdge}{match.Groups["link"].Value}{AddressEdge}");
+
+	/// <summary>A Markdown link writes the brackets in its address percent-encoded; a picture's address keeps them.</summary>
+	private static bool SameAddress(string link, string picture)
+		=> Uri.UnescapeDataString(link) == Uri.UnescapeDataString(picture);
 
 	/// <summary>
 	/// Marks each side of a picture's address while it renders, since the emitter cannot see the text beside it. Where
@@ -126,6 +139,10 @@ public static partial class DiscordLineText
 
 	/// <summary>Markdown italics need no space just inside the asterisks, which <see cref="Markdown"/> has trimmed.</summary>
 	private static string Italic(string text) => text.Length == 0 ? text : $"*{text}*";
+
+	/// <summary>A Markdown link whose words are one picture's address.</summary>
+	[GeneratedRegex(@"\[(?<address>\uE000(?<picture>[^\uE000]+)\uE000)\]\((?<link>[^()\s]+)\)")]
+	private static partial Regex LinkedPicture();
 
 	/// <summary>An address edge with text on both sides.</summary>
 	[GeneratedRegex(@"(?<=\S)\uE000(?=\S)")]
