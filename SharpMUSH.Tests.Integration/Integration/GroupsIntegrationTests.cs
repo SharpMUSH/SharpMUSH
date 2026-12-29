@@ -401,6 +401,34 @@ public class GroupsIntegrationTests
 		}
 	}
 
+	[Test]
+	public async Task GroupStaffSetRanksInEveryGroupAndMayLeaveOneWithoutALeader()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var staff = await Player("GrpSStaff", "groups-admin");
+			var member = await Player("GrpSMember");
+			var group = await Group(staff);
+			groups.Add(group);
+			await God($"+group/add {group}/{member.Name}");
+
+			await Assert.That(await As(staff, $"+group/rank {group}/{member.Name}=2")).Contains($"{member.Name} is Second of {group} now.");
+			await Assert.That(await Holds(member, $"group-{group}-r2")).IsTrue();
+			await God($"+group/rank {group}/{member.Name}=3");
+			await Assert.That(await Holds(member, $"group-{group}-r3")).IsTrue();
+
+			await Assert.That(await As(staff, $"+group/leave {group}")).Contains($"You left {group}.");
+			await Assert.That(await Holds(staff, $"group-{group}")).IsFalse();
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
 	private async Task<bool> OnChannel(TestIsolationHelpers.TestPlayer player, string channel)
 		=> await God($"think t(member(cwho({channel},all),#{player.DbRef.Number}))") == "1";
 

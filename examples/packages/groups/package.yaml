@@ -184,7 +184,7 @@ objects:
       DATA`CONFIG`CATEGORIES`LABEL: |-
         Categories
       DATA`CONFIG`CATEGORIES`DESCRIPTION: |-
-        The categories a group can be listed under, in the order the group list shows them, with | between them. When there are none here, +group/set <group>/category takes any text, and the list is alphabetical.
+        What +group/set <group>/category may be, in the order the group list shows them. When empty, it takes any text and the list is alphabetical.
       DATA`CONFIG`CATEGORIES`EXAMPLE: |-
         Military|Guilds|Families
 
@@ -1244,10 +1244,10 @@ objects:
           cand(eq(u(%!/FUN`RANK`NUMBER,%0,%1),1),words(setr(other_members,setdiff(u(%!/FUN`MEMBER`LIST,%1),%0))),not(words(iter(%q<other_members>,if(eq(u(%!/FUN`RANK`NUMBER,%i0,%1),1),%i0),,%b))))
         flags: [funsyntax]
       # With stepping_down set to one or more groups, the player is about to stop being rank 1 of each: another member
-      # must be rank 1 there, unless nobody else is in it.
+      # must be rank 1 there, unless nobody else is in it. Group staff may leave a group without one.
       INC`NEED`OTHERLEADER:
         value: |-
-          @break permission(%#,softcode.groups.admin); think setq(needs_leader,first(squish(iter(%q<stepping_down>,if(u(%!/FUN`IS`ONLYLEADER,%#,%i0),%i0))))); @assert not(strlen(%q<needs_leader>))=@pemit %#=notice(GROUPS,You are the only [u(%!/FUN`RANK`NAME,%q<needs_leader>,1)] of [u(%!/FUN`GROUP`NAME,%q<needs_leader>)]. Give another member that rank first: +group/rank %q<needs_leader>/<player>=1,warn)
+          think setq(needs_leader,if(not(permission(%#,softcode.groups.admin)),first(squish(iter(%q<stepping_down>,if(u(%!/FUN`IS`ONLYLEADER,%#,%i0),%i0)))))); @assert not(strlen(%q<needs_leader>))=@pemit %#=notice(GROUPS,You are the only [u(%!/FUN`RANK`NAME,%q<needs_leader>,1)] of [u(%!/FUN`GROUP`NAME,%q<needs_leader>)]. Give another member that rank first: +group/rank %q<needs_leader>/<player>=1,warn)
         flags: [cmdsyntax]
 
       # ---- leaders: ranks, powers and settings ----------------------------------
