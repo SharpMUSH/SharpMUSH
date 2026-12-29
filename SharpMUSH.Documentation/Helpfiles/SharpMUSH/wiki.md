@@ -39,7 +39,7 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 - [wiki drafts in listings]: how drafts stay out of discovery
 - [wiki locale selection]: your locale, and reading translations
 - [wiki modifiers]: the `/source`, `/md` and `/draft` modifiers
-- [wiki links], [wiki subpages]: linking one page to another, and pages below a page
+- [wiki links], [wiki subpages]: links, and pages below a page
 - [wiki sections]: one section of a page, and links to a heading
 - [wiki embeds], [wiki embed options]: one page shown in another
 - [wiki editing]: creating, editing, translating, rolling back
@@ -159,11 +159,11 @@ A `/` in a page's name makes it a subpage: `Help:House Rules/Pets` is below `Hel
 > @wiki help:house_rules/pets
 ```
 
-Output: the page, with `Above: House Rules` over its text. `@wiki help:house_rules` lists `Pets` as one of its subpages.
+Output: the page, with `Above: House Rules` under its text. `@wiki help:house_rules` lists `Pets` as one of its subpages.
 
 - The names are links, and only pages you may read are listed.
 - The page above does not have to exist. A subpage is listed under the nearest page above it that does.
-- A subpage has its own permissions. Locking a page does not lock the pages below it.
+- A subpage has its own permissions. Locking a page does not lock the pages below it. On the website, "New subpage" starts it in the same categories, and what a category requires applies to every page in it.
 - Write the name with no spaces beside the `/`. The last part cannot be `edit`, `history`, `diff` or `revision/<number>`, which the website uses.
 
 `wiki(<page>, subpages)` and `wiki(<page>, above)` return the same pages to softcode.

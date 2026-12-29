@@ -41,6 +41,9 @@ else
     /// <summary>How many subpages there are; <see cref="Subpages"/> holds the first of them.</summary>
     [Parameter] public int Total { get; set; }
 
+    /// <summary>This page's categories. A new subpage starts in them, so what they require applies to it too.</summary>
+    [Parameter] public IReadOnlyList<string> Categories { get; set; } = [];
+
     [Parameter] public string? Locale { get; set; }
     [Parameter, EditorRequired] public required Func<WikiPageLinkDto, string?> Link { get; set; }
 
@@ -53,8 +56,9 @@ else
         get
         {
             var start = WikiHelpers.Slugify(Title) == Slug ? Title : Slug;
+            var categories = string.Concat(Categories.Select(category => $"&category={Uri.EscapeDataString(category)}"));
             return WikiLocaleLinks.WithLocale(
-                $"{WikiRoutes.EscapedWikiPathFor(Namespace, Slug)}/new-page/edit?title={Uri.EscapeDataString($"{start}/")}", Locale);
+                $"{WikiRoutes.EscapedWikiPathFor(Namespace, Slug)}/new-page/edit?title={Uri.EscapeDataString($"{start}/")}{categories}", Locale);
         }
     }
 

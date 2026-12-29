@@ -782,7 +782,7 @@ public class GmcpIntegrationTests
 			var room = await Dig("GoRoom");
 			var reader = await ClientAsync("GoReader", room);
 			var overview = await As(reader, "+help gmcp");
-			await Assert.That(overview).Contains("GMCP").And.Contains("gmcp room").And.Contains("gmcpsupports(me)");
+			await Assert.That(overview).Contains("GMCP").And.Contains("gmcp/room").And.Contains("gmcpsupports(me)");
 			await Assert.That(await As(reader, "+help gmcp/room")).Contains("Room.Info");
 			await Assert.That(await As(reader, "+help gmcp/comm")).Contains("Comm.Channel.Text");
 			await Assert.That(await As(reader, "+help gmcp/items")).Contains("Char.Items.List");

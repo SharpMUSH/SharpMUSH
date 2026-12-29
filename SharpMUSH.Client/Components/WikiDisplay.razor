@@ -125,7 +125,7 @@ else
                     </KitCard>
                 }
                 <WikiSubpagesList Namespace="@Namespace" Slug="@Slug" Title="@Article.Title" Subpages="@Article.Subpages"
-                                  Total="@Article.SubpageTotal" Locale="@Locale" Link="@SubpageHref" />
+                                  Total="@Article.SubpageTotal" Categories="@Article.Categories" Locale="@Locale" Link="@SubpageHref" />
                 <WikiFactBox Facts="@Article.Facts" NamedBy="@Article.NamedBy" Page="@($"{Namespace ?? "main"}:{Slug}")" HoldLinks="@AwaitingReturnContext" />
                 @CategoryBar
                 @if (IsCategoryPage)

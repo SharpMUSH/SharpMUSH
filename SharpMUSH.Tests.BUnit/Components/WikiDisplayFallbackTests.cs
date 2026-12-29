@@ -94,6 +94,7 @@ public class WikiDisplayFallbackTests : TrackingBunitContext
 			Above = [new("House", "house", "main")],
 			Subpages = [new("Pets", "house/rules/pets", "main"), new("Rooms/Attic", "house/rules/rooms/attic", "main")],
 			SubpageTotal = 3,
+			Categories = ["rules", "staff"],
 		};
 
 		var reader = RenderDisplay(article, "house/rules");
@@ -106,7 +107,7 @@ public class WikiDisplayFallbackTests : TrackingBunitContext
 
 		Auth.SetAuthorized("writer").SetPolicies("wiki.create");
 		var writer = RenderDisplay(article, "house/rules");
-		await Assert.That(writer.Find(".wiki-subpages-new").GetAttribute("href")).StartsWith("/wiki/main/house/rules/new-page/edit?title=House%2FRules%2F");
+		await Assert.That(writer.Find(".wiki-subpages-new").GetAttribute("href")).StartsWith("/wiki/main/house/rules/new-page/edit?title=House%2FRules%2F&category=rules&category=staff");
 	}
 
 	[Test]
