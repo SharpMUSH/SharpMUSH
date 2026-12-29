@@ -371,9 +371,11 @@
     private void OnReaderChanged() => _ = InvokeAsync(async () =>
     {
         _reader++;
+        _views = [];
         _cards.Clear();
         _reading.Clear();
         _unread.Clear();
+        StateHasChanged();
         await LoadViewsAsync();
         await LoadCardsAsync();
         StateHasChanged();

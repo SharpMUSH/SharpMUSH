@@ -145,6 +145,8 @@ objects:
     attributes:
       CHARACTERS`HOUSES: |-
         lit([{"key":"house","label":"House","order":30}])
+      CHARACTERS`HOUSES`ENTRIES: |-
+        json(array,json(object,key,json(string,oak),label,json(string,House Oak),members,json(array,json(array,json(string,objid(#1)),json(string,Founder)))))
 ```
 
 ## A richer schema

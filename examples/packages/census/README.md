@@ -47,7 +47,8 @@ theme, gender, role or how long since they were last on, and who they are. Filte
   mortal_dark one is read only for a reader with `game.see_all`.
 - **The Characters page.** With [`census-profile`](../census-profile/) installed, a dimension whose `page`
   is on is also a way to arrange the portal's Characters page. It is off for every dimension until staff turn
-  it on. The dimension has to be of kind `attribute` or `role`, compared as `text`.
+  it on. The dimension has to be of kind `attribute` or `role`, compared as `text`, and can't be named `q`,
+  `online`, `new`, `by` or `sort`, which the page's address uses. A character outside the `scope` is on no card.
 - **Listed and unlisted values.** Staff take a value of a text dimension off the list with
   `+census/unlist theme=Marvel` and put it back with `+census/list`; `*` and `?` match several of the values
   characters hold. Counts, wildcard filters and `!=` leave the characters with an unlisted value out, and the
@@ -93,6 +94,9 @@ it to the reader, so a field a player hid is not counted for others, and it adds
 
 ``u({{census/census}}/API`LISTED,<dimension>,<value>)`` returns `1` when `+census` lists the value, and `0` when
 staff unlisted it or it waits for them. The answer is the same for every reader.
+
+``u({{census/census}}/API`COUNTED,<characters>,<sees all>)`` returns those of the characters that the `scope` setting
+has `+census` count. The second argument is `1` for a reader who sees everything, `0` for anyone else.
 
 ## Objects
 

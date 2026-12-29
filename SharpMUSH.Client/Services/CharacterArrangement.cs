@@ -113,18 +113,18 @@ public static class CharacterArrangement
 		var shown = cards.Where(c => ParentOf(cards, c) is null)
 			.Select(c => Show(c, false)).OfType<ShownCard>().ToList();
 
-		IEnumerable<ShownCard> Sorted() => order switch
+		IEnumerable<ShownCard> Sorted(IEnumerable<ShownCard> beside) => order switch
 		{
-			ByName => shown.OrderBy(NoValue).ThenBy(c => c.Card.Label, StringComparer.CurrentCultureIgnoreCase),
-			BySize => shown.OrderBy(NoValue).ThenByDescending(c => c.People?.Count ?? 0)
+			ByName => beside.OrderBy(NoValue).ThenBy(c => c.Card.Label, StringComparer.CurrentCultureIgnoreCase),
+			BySize => beside.OrderBy(NoValue).ThenByDescending(c => c.People?.Count ?? 0)
 				.ThenBy(c => c.Card.Label, StringComparer.CurrentCultureIgnoreCase),
-			_ => shown.OrderBy(NoValue),
+			_ => beside.OrderBy(NoValue),
 		};
 
 		return order == AsListed
-			? Sorted().GroupBy(c => c.Card.Heading?.Trim() ?? string.Empty)
+			? Sorted(shown).GroupBy(c => c.Card.Heading?.Trim() ?? string.Empty)
 				.Select(g => new Section<ShownCard>(g.Key, g.ToList())).ToList()
-			: shown.Count == 0 ? [] : [new Section<ShownCard>(string.Empty, Sorted().ToList())];
+			: shown.Count == 0 ? [] : [new Section<ShownCard>(string.Empty, Sorted(shown).ToList())];
 
 		// A search finds a card by its title, with everyone on it, or by the characters on it.
 		ShownCard? Show(CharacterCard card, bool parentFound)
@@ -132,9 +132,9 @@ public static class CharacterArrangement
 			var term = search.Trim();
 			var found = term.Length == 0 || parentFound || card.Label.Contains(term, StringComparison.OrdinalIgnoreCase);
 			var on = card.Members?.Select(m => people.GetValueOrDefault(Objid(m))).OfType<CharacterSummary>()
-				.Where(c => found || c.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-			var inside = byParent[card.Key].Select(c => Show(c, found)).OfType<ShownCard>().ToList();
-			var empty = on is null ? narrowed || !found : on.Count == 0 && (narrowed || !found);
+				.Distinct().Where(c => found || c.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+			var inside = Sorted(byParent[card.Key].Select(c => Show(c, found)).OfType<ShownCard>()).ToList();
+			var empty = on is null ? narrowed || !found : on.Count == 0;
 			return empty && inside.Count == 0 ? null : new ShownCard(card, on, inside);
 		}
 

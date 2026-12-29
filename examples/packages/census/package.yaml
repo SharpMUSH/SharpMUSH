@@ -505,6 +505,19 @@ objects:
         value: |-
           localize(not(cand(u(%!/FUN`VALUE`GUARDED,%0),u(%!/FUN`VALUE`HIDDEN,%0,%1))))
         flags: [funsyntax]
+      # %0 characters, %1 1 to read what only a reader who sees everything may: those of them the scope setting has
+      # +census count. None when the scope cannot be read.
+      API`COUNTED:
+        value: |-
+          localize([setqm(census_error,,
+          query_filters,,
+          query_groups,,
+          cmd_all,0,
+          viewer_staff,1,
+          viewer_sees_all,%1,
+          census_online,mwho(),
+          run_matches,%0)][u(%!/FUN`QUERY`SCOPE)][null(iter(%q<query_filters>,[u(%!/FUN`TERM`LOAD,%i0)][setq(run_matches,u(%!/FUN`FILTER`%q<term_filter>,%q<run_matches>))],|))][if(strlen(%q<census_error>),,%q<run_matches>)])
+        flags: [funsyntax]
 
       # ---- display ---------------------------------------------------------------------
       # %0 what the parts kept: the screen the query asked for.

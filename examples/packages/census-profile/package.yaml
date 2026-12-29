@@ -42,13 +42,14 @@ objects:
       CHARACTERS`CENSUS: |-
         json_array(iter(squish(iter(lattr({{census/store}}/DIM`*),if(u(me/FUN`CENSUS`PROFILE`SHOWN,%i0,%0),%i0))),u(me/FUN`CENSUS`PROFILE`VIEW,%i0),,%r),%r)
       # One dimension's cards, one for each value. %0 the dimension, %1 the reader. The kind reads viewer_sees_all, as
-      # it does for +census: whether the reader is shown mortal_dark attributes. A value staff took off the census's lists
+      # it does for +census: whether the reader is shown mortal_dark attributes. Values are tidied as +census
+      # tidies them, and only the characters its scope counts are on a card. A value staff took off the census's lists
       # with +census/unlist gets no card.
       CHARACTERS`CENSUS`ENTRIES: |-
         [setqm(by_dimension,%0,
         viewer_sees_all,if(strlen(%1),permission(%1,game.see_all),0),
-        by_people,filter(me/FUN`PROFILE`CHARACTERVISIBLE,lsearch(all,type,player)),
-        by_spec,u({{census/census}}/FUN`DIMENSION`SPEC,%0))][setq(by_values,u(u({{census/census}}/FUN`KIND`ITEM,extract(%q<by_spec>,1,1,%t)),%q<by_people>,extract(%q<by_spec>,2,1,%t),%1))][json_array(squish(json_map(me/FUN`CENSUS`PROFILE`ENTRY,json_group_by(me/FUN`CENSUS`PROFILE`KEY,iter(%q<by_values>,trim(%i0)%t[objid(extract(%q<by_people>,inum(0),1))],%r,%r),%r),%r),%r),%r)]
+        by_people,u({{census/census}}/API`COUNTED,filter(me/FUN`PROFILE`CHARACTERVISIBLE,lsearch(all,type,player)),%q<viewer_sees_all>),
+        by_spec,u({{census/census}}/FUN`DIMENSION`SPEC,%0))][setq(by_values,squish(edit(u(u({{census/census}}/FUN`KIND`ITEM,extract(%q<by_spec>,1,1,%t)),%q<by_people>,extract(%q<by_spec>,2,1,%t),%1),%t,%b,|,/)))][json_array(squish(json_map(me/FUN`CENSUS`PROFILE`ENTRY,json_group_by(me/FUN`CENSUS`PROFILE`KEY,iter(%q<by_values>,[trim(left(trim(%i0),40))]%t[objid(extract(%q<by_people>,inum(0),1))],%r,%r),%r),%r),%r),%r)]
       # %0 a DIM` attribute, %1 the reader: 1 when they can arrange the page by it. Staff have turned its page setting
       # on, its values are words, and the reader may see it. Only the attribute and role kinds: the others check what
       # %# may see, and here %# is the HTTP handler, a wizard.

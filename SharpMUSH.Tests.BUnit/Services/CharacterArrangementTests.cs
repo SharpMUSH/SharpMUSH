@@ -72,6 +72,15 @@ public class CharacterArrangementTests
 	}
 
 	[Test]
+	public async Task CardsInsideACardTakeTheOrderAndEachCharacterCountsOnce()
+	{
+		CharacterCard[] cards = [Card("top", null, null, (Ann, "Captain"), (Ann, "Crew")), Card("zeta", null, "top", (Bea, "")),
+			Card("alpha", null, "top", (Cal, "")), Card("empty", null, null)];
+		await Assert.That(Drawn(CharacterArrangement.Cards(cards, Everyone, false, "", CharacterArrangement.ByName)))
+			.IsEqualTo(": TOP=Ann[ALPHA=Cal, ZETA=Bea]");
+	}
+
+	[Test]
 	public async Task ASearchFindsACardByItsTitleOrItsCharacters()
 	{
 		CharacterCard[] cards = [Card("bea-fans", null, null, (Ann, ""), (Cal, "")), Card("oz", null, null, (Bea, ""), (Cal, "")), Card("other", null, null, (Cal, ""))];

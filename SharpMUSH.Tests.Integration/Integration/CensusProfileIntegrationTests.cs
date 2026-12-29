@@ -137,6 +137,19 @@ public class CensusProfileIntegrationTests
 			await WebAppFactoryArg.QueueBarrierAsync();
 			await Assert.That(Cards(await GetJsonAsync($"http/characters/view?key={key}"))["Camelot"]).IsEquivalentTo([players[2].Objid]);
 
+			// A character the census's scope leaves out is on no card.
+			var counted = await God($"think loc({store})");
+			await God($"&DATA`CONFIG`SCOPE {counted}={key}!=camelot");
+			cards = Cards(await GetJsonAsync($"http/characters/view?key={key}"));
+			await Assert.That(cards.ContainsKey("Camelot")).IsFalse();
+			await Assert.That(cards["(not set)"]).Contains(players[3].Objid).And.DoesNotContain(players[2].Objid);
+			await God($"&DATA`CONFIG`SCOPE {counted}");
+
+			// Values are tidied as +census tidies them.
+			await God($"@fo me={{&{attribute} {players[2].Ref}=[space(2)]Star%tWars[space(3)]Two}}");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(Cards(await GetJsonAsync($"http/characters/view?key={key}")).ContainsKey("Star Wars Two")).IsTrue();
+
 			// Staff-only dimensions are for staff.
 			await God($"&DIM`{key}`ACCESS {store}=staff");
 			await Assert.That(Keys(await GetJsonAsync("http/characters/views"))).DoesNotContain(key);
