@@ -20446,6 +20446,12 @@
         "aliases": []
       },
       {
+        "id": "discord-files",
+        "lookup": "@discord files",
+        "heading": "Files",
+        "aliases": []
+      },
+      {
         "id": "discord-roles",
         "lookup": "@discord roles",
         "heading": "Roles",
