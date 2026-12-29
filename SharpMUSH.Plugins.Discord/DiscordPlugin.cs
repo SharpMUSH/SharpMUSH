@@ -46,6 +46,7 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 	public void RegisterServices(IServiceCollection services)
 	{
 		services.AddSingleton(Token);
+		services.AddSingleton(DiscordFiles.Key);
 		services.AddSingleton<DiscordGatewayService>();
 		services.AddHostedService(provider => provider.GetRequiredService<DiscordGatewayService>());
 		services.AddSingleton<IDiscordWebhooks>(provider => provider.GetRequiredService<DiscordGatewayService>());
@@ -53,6 +54,10 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 		services.AddSingleton<DiscordMessages>();
 		services.AddSingleton<IDiscordMessages>(provider => provider.GetRequiredService<DiscordMessages>());
 		services.AddSingleton<IDiscordClientHandler>(provider => provider.GetRequiredService<DiscordMessages>());
+		services.AddSingleton<IDiscordMessageReader>(provider => provider.GetRequiredService<DiscordMessages>());
+		services.AddSingleton(provider => new DiscordFiles(provider.GetRequiredService<ISecretStore>(),
+			provider.GetRequiredService<IDiscordMessageReader>(), provider, TimeProvider.System,
+			provider.GetRequiredService<ILogger<DiscordFiles>>()));
 		services.AddSingleton<IDiscordMessagePairs, LightningDiscordMessagePairs>();
 		services.AddSingleton<IDiscordAvatars, DiscordAvatars>();
 		services.AddSingleton(provider =>
@@ -135,6 +140,28 @@ public sealed class DiscordPlugin : PluginBase, IServiceRegistrar, IEndpointCont
 	public void MapEndpoints(IEndpointRouteBuilder endpoints)
 	{
 		DiscordAdminEndpoints.Map(endpoints);
+
+		// Anyone with the address may open it, as with Discord's own link: a picture is fetched without the reader's sign-in.
+		endpoints.MapMethods(DiscordFiles.Path + "/{channel}/{message}/{attachment}/{signature}/{name}", [HttpMethods.Get, HttpMethods.Head],
+			async (ulong channel, ulong message, ulong attachment, string signature, HttpContext context, DiscordFiles files) =>
+			{
+				switch (await files.OpenAsync(new DiscordFileId(channel, message, attachment), signature, context.RequestAborted))
+				{
+					case DiscordFileLink link:
+						var keep = Math.Max(0, (long)(link.Until - TimeProvider.System.GetUtcNow()).TotalSeconds);
+						context.Response.Headers.CacheControl = $"private, max-age={keep}";
+						return Results.Redirect(link.Url);
+					case DiscordUnreachable:
+						context.Response.Headers.CacheControl = "no-store";
+						context.Response.Headers.RetryAfter = "30";
+						return Results.Text("The game cannot reach Discord right now. Try again in a minute.",
+							statusCode: StatusCodes.Status503ServiceUnavailable);
+					default:
+						context.Response.Headers.CacheControl = "no-store";
+						return Results.NotFound("That file is no longer on Discord.");
+				}
+			}).AllowAnonymous();
+
 		var group = endpoints.MapGroup("api/discord").RequireAuthorization();
 
 		// A member confirming the ticket /link gave them in Discord, while signed in to their game account.

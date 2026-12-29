@@ -48,6 +48,7 @@ public class DiscordAdminEndpointsTests
 		}
 	}
 
+	private readonly DiscordFilesBench _discord = new();
 	private DiscordPluginHarness _harness = null!;
 	private WebApplication _app = null!;
 	private HttpClient _client = null!;
@@ -55,7 +56,7 @@ public class DiscordAdminEndpointsTests
 	[Before(Test)]
 	public async Task Start()
 	{
-		_harness = await DiscordPluginHarness.StartAsync();
+		_harness = await DiscordPluginHarness.StartAsync(replace: services => services.AddSingleton<IDiscordMessageReader>(_discord));
 		_harness.Capabilities.AuthorizeAsync(Arg.Is<CapabilityActor>(actor => actor.AccountId == Admin), SharpMUSH.Plugins.Discord.DiscordPlugin.AdminPermission,
 			Arg.Any<CancellationToken>()).Returns(true);
 
@@ -109,6 +110,35 @@ public class DiscordAdminEndpointsTests
 	private Task MapAsync(ulong role, string name, string slug, DiscordRoleMode mode = DiscordRoleMode.Report)
 		=> _harness.Get<IDiscordRoleStore>().SaveAsync(
 			new DiscordRoleMapping(role, Guild, name, slug, mode, DiscordPluginHarness.Now, "#1:1001")).AsTask();
+
+	/// <summary>A picture is fetched without the reader's sign-in, and forwarded to the link Discord signed just now.</summary>
+	[Test]
+	public async Task AnAttachedFile_IsForwardedToDiscord_ForAnyoneWithItsAddress()
+	{
+		_discord.Clock.Now = DateTimeOffset.UtcNow;
+		var address = new Uri(new Uri("http://localhost"), await _harness.Get<DiscordFiles>()
+			.AddressAsync(new DiscordFileId(Channel, 778, 31), "map.png", "", default)).AbsolutePath;
+
+		using var opened = await _client.GetAsync(address);
+		await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.Redirect);
+		await Assert.That(opened.Headers.Location!.AbsoluteUri).StartsWith("https://cdn.discordapp.com/attachments/4242/31/map.png?ex=");
+		await Assert.That(opened.Headers.CacheControl!.MaxAge!.Value).IsLessThan(TimeSpan.FromDays(1)).And.IsGreaterThan(TimeSpan.FromHours(23));
+
+		using var changed = await _client.GetAsync(address.Replace("/778/", "/779/"));
+		await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+	}
+
+	[Test]
+	public async Task WhileDiscordCannotBeReached_AnAttachedFile_AsksToTryAgain()
+	{
+		_discord.Offline = true;
+		var address = new Uri(new Uri("http://localhost"), await _harness.Get<DiscordFiles>()
+			.AddressAsync(new DiscordFileId(Channel, 778, 31), "map.png", "", default)).AbsolutePath;
+
+		using var opened = await _client.GetAsync(address);
+		await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.ServiceUnavailable);
+		await Assert.That(opened.Headers.CacheControl!.NoStore).IsTrue();
+	}
 
 	[Test]
 	public async Task AdminEndpoints_RefuseAnyoneWithoutDiscordAdmin()

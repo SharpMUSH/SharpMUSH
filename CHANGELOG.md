@@ -154,6 +154,9 @@ Two version numbers matter:
 
 ### Changed
 
+- Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
+  line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
+  links, which lines held before, stop working after a day; lines already in recall keep those.
 - `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
   everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
