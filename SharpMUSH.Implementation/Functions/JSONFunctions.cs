@@ -50,13 +50,12 @@ public partial class Functions
 	/// elements are NOT quoted or re-escaped. Unlike <c>json(array, …)</c>, which takes each
 	/// element as a separate argument, this takes a single list, so it composes with
 	/// <c>iter()</c>: <c>json_array(iter(0 1 2 3, json(number, %i0)))</c> → <c>[0,1,2,3]</c>.
-	/// The argumentless form <c>json_array()</c> yields an empty array <c>[]</c>. Returns a BAD
-	/// ARGUMENT error if any element is not valid JSON.
+	/// Empty items are left out, so an empty list is <c>[]</c> with any delimiter. Returns a BAD
+	/// ARGUMENT error if any other element is not valid JSON.
 	/// </summary>
 	[SharpFunction(Name = "json_array", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["list", "delimiter"])]
 	public async ValueTask<CallState> json_array(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
-		// No list argument at all → an empty array (the explicit argumentless form).
 		if (!parser.CurrentState.ArgumentList.TryGet(0, out var listArg))
 		{
 			return new CallState("[]");
@@ -73,7 +72,9 @@ public partial class Functions
 			// Clone each element out of its JsonDocument so the documents (and their pooled
 			// buffers) are disposed before we serialize, rather than lingering until finalization.
 			var elements = new List<JsonElement>(list.Length);
-			foreach (var element in list)
+			// An empty item is no value, whatever the delimiter: a list of nothing is [], and an iter() may
+			// leave an item blank to skip it.
+			foreach (var element in list.Where(item => !string.IsNullOrWhiteSpace(item.ToPlainText())))
 			{
 				using var document = JsonDocument.Parse(element.ToPlainText());
 				elements.Add(document.RootElement.Clone());
@@ -494,6 +495,39 @@ public partial class Functions
 			Error<string> error => new CallState(error.Value)
 		});
 	}
+
+	/// <summary>
+	/// <c>json_get(&lt;json&gt;, &lt;pointer&gt;, &lt;register&gt;[, &lt;pointer&gt;, &lt;register&gt;...])</c>: puts the
+	/// value at each JSON Pointer in its q-register, reading the document once. Returns nothing.
+	/// </summary>
+	/// <remarks>When the document cannot be read every register is emptied, so none keeps an earlier value.</remarks>
+	[SharpFunction(Name = "json_get", MinArgs = 3, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi | FunctionFlags.UnEvenArgsOnly, ParameterNames = ["json", "pointer...|register..."])]
+	public ValueTask<CallState> json_get(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentsOrdered.Values.Select(argument => argument.Message.ToPlainText()).ToArray();
+		var pairs = args.Skip(1).Chunk(2).ToArray();
+		var read = JsonHelpers.Read(args[0], [.. pairs.Select(pair => pair[0])]);
+		var values = read is ImmutableArray<string> found ? found : [.. pairs.Select(_ => string.Empty)];
+		var answer = read is Error<string> error ? error.Value : string.Empty;
+
+		var registersSet = true;
+		foreach (var (pair, value) in pairs.Zip(values))
+			registersSet &= parser.CurrentState.AddRegister(pair[1].ToUpper(), MarkupText.Plain(value));
+
+		return ValueTask.FromResult(new CallState(registersSet ? answer : ErrorMessages.Returns.BadRegName));
+	}
+
+	/// <summary>
+	/// <c>json_merge(&lt;json&gt;[, &lt;json&gt;...])</c>: one object with the members of every argument, each an
+	/// object or an array of objects. A later value replaces an earlier one of the same name.
+	/// </summary>
+	[SharpFunction(Name = "json_merge", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["json..."])]
+	public ValueTask<CallState> json_merge(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+		=> ValueTask.FromResult(JsonHelpers.Merge(parser.CurrentState.ArgumentsOrdered.Values.Select(argument => argument.Message.ToPlainText())) switch
+		{
+			string json => new CallState(json),
+			Error<string> error => new CallState(error.Value)
+		});
 
 	[SharpFunction(Name = "json_query", MinArgs = 1, MaxArgs = int.MaxValue, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["json", "action", "arg..."])]
 	public async ValueTask<CallState> json_query(IMUSHCodeParser parser, SharpFunctionAttribute _2)
