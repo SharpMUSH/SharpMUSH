@@ -25,8 +25,9 @@ public class QueueExecutionDefaultTests
 	/// <summary>
 	/// The queue and function limits a new game starts with are the ones PennMUSH ships in
 	/// <c>game/mushcnf.dst</c>, except where SharpMUSH documents why not: <c>queue_entry_cpu_time</c>
-	/// is an elapsed-time budget here (<c>help execution budget</c>), and <c>call_limit</c> counts
-	/// function frames rather than parser recursions (<c>SharpMUSHOptions.Default()</c>).
+	/// is an elapsed-time budget here (<c>help execution budget</c>), <c>call_limit</c> counts
+	/// function frames rather than parser recursions, and <c>function_invocation_limit</c> is higher
+	/// (<c>SharpMUSHOptions.Default()</c>).
 	/// </summary>
 	[Test]
 	public async Task LimitDefaults_MatchPennMushShippedConfiguration()
@@ -38,7 +39,7 @@ public class QueueExecutionDefaultTests
 		await Assert.That(limit.QueueLoss).IsEqualTo(63u);
 		await Assert.That(limit.MaxDepth).IsEqualTo(10u);
 		await Assert.That(limit.FunctionRecursionLimit).IsEqualTo(50u);
-		await Assert.That(limit.FunctionInvocationLimit).IsEqualTo(25000u);
+		await Assert.That(limit.FunctionInvocationLimit).IsEqualTo(100000u);
 		await Assert.That(limit.MaxNamedQRegisters).IsEqualTo(50u);
 		await Assert.That(limit.QueueEntryCpuTime).IsEqualTo(LimitOptions.DefaultQueueEntryCpuTime);
 		await Assert.That(limit.CallLimit).IsEqualTo(1000u);

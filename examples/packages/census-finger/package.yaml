@@ -1,7 +1,7 @@
 format: "1.28"
 package: census-finger
 title: "Census: +finger fields"
-version: 1.1.0
+version: 1.2.0
 authors: [SharpMUSH]
 description: "Lets +census count by +finger fields, such as species, age and timezone, reading each one as +finger shows it to whoever asks."
 license: MIT
@@ -17,7 +17,7 @@ requires_server: ">=0.1"
 # out of +census, and neither package changes.
 depends:
   - package: census
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/census/
@@ -38,13 +38,14 @@ contributes:
     attribute: TOPICS
 
 objects:
-  # The finger kind: %0 characters, %1 the field's key, %# the reader. Each one's field as +finger shows it to
-  # the reader, one line each, so a field the player hid is counted only for them and staff who edit profiles.
+  # The finger kind: %0 characters, %1 the field's key, %2 the reader, or nothing for a visitor who has not signed in.
+  # Each one's field as +finger shows it to the reader, one line each, so a field the player hid is counted only for
+  # them and staff who edit profiles.
   - ref: census_finger_kind
     target: "{{census/census}}"
     attributes:
       KIND`FINGER: |-
-        iter(%0,if(strlen(%1),edit(stripansi(uargs({{finger/finger}}/FUN`FIELD`VALUE,target,%i0,viewer,%#,key,ucstr(%1))),%r,%b)),,%r)
+        iter(%0,if(strlen(%1),edit(stripansi(uargs({{finger/finger}}/FUN`FIELD`VALUE,target,%i0,viewer,%2,key,ucstr(%1))),%r,%b)),,%r)
   # Three fields a census is often asked for. Staff change or remove them with +config census/dimensions like
   # any other.
   - ref: census_finger_dimensions

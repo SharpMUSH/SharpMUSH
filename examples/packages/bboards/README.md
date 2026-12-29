@@ -23,7 +23,8 @@ using the `+bbread` and `+bbpost` commands Myrddin's board players know.
 - `+bbnext` reads the next new post, and `+bblist` shows the boards as a tree.
 - `+bbpost <board>/<title>=<text>` posts, and `+bbcomment <post>=<text>` comments.
 
-The `bboards-app` package adds the boards to the web portal. `+help bboards` covers the rest.
+The `bboards-app` package adds the boards to the web portal, with a page where board admins set the locks of a category.
+`+help bboards` covers the rest.
 
 ## What a reader has read
 

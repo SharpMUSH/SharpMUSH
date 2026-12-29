@@ -16,12 +16,12 @@ With `<kind>` `funceval`, returns the game's function invocation limit, then the
 
 ```sharp
 > think livewire(funceval, #21)
-25000 100000 1
+100000 200000 1
 > think livewire(funceval, #21, 1)
-25000 100000 1 0 0
+100000 200000 1 0 0
 ```
 
-Output: the game allows 25000 calls, `#21` 100000 with the override on, and its owner has no limit of its own.
+Output: the game allows 100000 calls, `#21` 200000 with the override on, and its owner has no limit of its own.
 
 ::: seealso
 - [@livewire]

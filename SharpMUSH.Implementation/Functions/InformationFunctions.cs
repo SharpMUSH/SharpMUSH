@@ -1557,7 +1557,8 @@ public partial class Functions
 			IValidateService.ValidationType.PlayerName => ErrorMessages.Returns.CantSeeThat,
 
 			IValidateService.ValidationType.ChannelName
-				=> new CallState(await ValidateService.Valid(validationType, str, await GetChannel(target ?? string.Empty)) ? "1" : "0"),
+				=> new CallState(await ValidateService.Valid(validationType, str,
+					string.IsNullOrEmpty(target) ? new None() : await GetChannel(target)) ? "1" : "0"),
 
 			IValidateService.ValidationType.LockType when target is null
 				=> new CallState(await ValidateService.Valid(validationType, str, executor) ? "1" : "0"),

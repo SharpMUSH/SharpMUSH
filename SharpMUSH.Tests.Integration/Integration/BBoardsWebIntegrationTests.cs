@@ -74,6 +74,182 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(refused.ToString()).Contains(reason);
 	}
 
+	/// <summary>
+	/// The portal follows a category's locks as the commands do, and lets board admins, and nobody else, change those
+	/// locks on a page of their own.
+	/// </summary>
+	[Test]
+	public async Task ThePortalShowsAndChangesACategorysLocks()
+	{
+		var admin = await Player("BbwCatA", "bboard-admin");
+		var mira = await Player("BbwCatM");
+		var board = await Board(admin, "BbwCat");
+		var category = TestIsolationHelpers.GenerateUniqueName("BbwHead");
+		await As(admin, $"+bbcategory/create {category}");
+		await As(admin, $"+bbcategory {board}={category}");
+		var (path, key) = await BoardRow(mira, board);
+
+		await Assert.That((await Http("GET", $"/boards/schema?at={path}", "", mira)).ToString()).DoesNotContain(category)
+			.Because("a category only heads the lists of boards; it is no part of a board's path");
+
+		static string[] Links(JsonElement nav) => nav.GetProperty("groups").EnumerateArray()
+			.SelectMany(g => g.GetProperty("items").EnumerateArray()).Select(i => Field(i, "path")).ToArray();
+		await Assert.That(Links(await Http("GET", "/boards/nav", "", admin))).Contains("/apps/boards/categories");
+		await Assert.That(Links(await Http("GET", "/boards/nav", "", mira))).DoesNotContain("/apps/boards/categories");
+
+		JsonElement Row(JsonElement data) => Rows(data, "categories").Single(r => Field(r, "name") == category);
+		var row = Row(await Http("GET", "/boards/data?at=categories", "", admin));
+		await Assert.That(Field(row, "boards")).IsEqualTo("1");
+		await Assert.That(Field(row, "post")).IsEqualTo("(not set)");
+		var categoryKey = Field(row, "key");
+		var page = $"categories/{categoryKey}";
+		await Assert.That((await Http("GET", "/boards/data?at=categories", "", mira)).ToString()).DoesNotContain(category);
+		await Assert.That((await Http("GET", $"/boards/schema?at={page}", "", mira)).ToString())
+			.Contains("Only board admins can see this page.").And.DoesNotContain(category);
+		var refused = await Act(mira, new { op = "categorylocks", category = categoryKey, lock_post = "#true" });
+		await Assert.That(refused.ToString()).Contains("Only board admins may do that.");
+
+		var bad = await Act(admin, new { op = "categorylocks", category = categoryKey, lock_post = "role^^&" });
+		await Assert.That(bad.GetProperty("errors").GetProperty("lock_post").GetString()).Contains("didn't take");
+		var saved = await Act(admin, new
+		{
+			op = "categorylocks",
+			category = categoryKey,
+			lock_read = "",
+			lock_post = "role^approved",
+			lock_comment = "role^approved",
+			lock_moderate = ""
+		});
+		await Assert.That(saved.GetProperty("ok").GetBoolean()).IsTrue().Because(saved.ToString());
+		await Assert.That(saved.GetProperty("message").GetString()).IsEqualTo($"Category {category}: post and comment locks saved.");
+		var form = Elements(saved.GetProperty("schema"));
+		await Assert.That(Field(form.Single(e => Field(e, "key") == "lock_post"), "default")).IsEqualTo("ROLE^approved");
+		await Assert.That(form.Select(e => Field(e, "value"))).Contains($"- [{path} {board}](/apps/boards/{path})");
+		await Assert.That(await As(mira, $"+bbpost {board}/Nope=No.")).Contains("needs the approved role.");
+		await Assert.That(Elements(await Http("GET", $"/boards/schema?at={path}", "", mira)).Select(e => Field(e, "value")))
+			.Contains($"Permission denied. Posting on {path} {board} needs the approved role.");
+
+		var cleared = await Act(admin, new { op = "categorylocks", category = categoryKey, lock_post = "" });
+		await Assert.That(cleared.GetProperty("message").GetString()).IsEqualTo($"Category {category}: post lock saved.");
+		row = Row(await Http("GET", "/boards/data?at=categories", "", admin));
+		await Assert.That(Field(row, "post")).IsEqualTo("(not set)");
+		await Assert.That(Field(row, "comment")).IsEqualTo("ROLE^approved").Because("a lock that is not posted stays");
+
+		var ownedBoard = await Board(admin, "BbwOwned");
+		var boards = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards"))
+			.Single(o => o.Ref == "bboards").Objid;
+		await God($"@trigger/inline/spoof/args {boards}/INC`API`CATEGORY=board,{(await BoardRow(admin, ownedBoard)).Key},owner,{category},name,{category}");
+		var namesakes = Rows(await Http("GET", "/boards/data?at=categories", "", admin), "categories")
+			.Where(r => Field(r, "name") == category).Select(r => Field(r, "key")).ToArray();
+		await Assert.That(namesakes.Length).IsEqualTo(2).Because("another package may make a category with a name staff already use");
+		await Act(admin, new { op = "categorylocks", category = namesakes.Single(k => k != categoryKey), lock_post = "role^approved" });
+		var locks = Rows(await Http("GET", "/boards/data?at=categories", "", admin), "categories").ToDictionary(r => Field(r, "key"), r => Field(r, "post"));
+		await Assert.That(locks[categoryKey]).IsEqualTo("(not set)").Because("the lock goes on the category whose page was sent");
+		await Assert.That(locks[namesakes.Single(k => k != categoryKey)]).IsEqualTo("ROLE^approved");
+
+		await Act(admin, new { op = "categorylocks", category = categoryKey, lock_read = "role^approved" });
+		await Assert.That(Rows(await Http("GET", "/boards/data?at=", "", mira), "boards").Select(r => Field(r, "name"))).DoesNotContain(board);
+		await Assert.That((await Act(mira, new { op = "post", board = key, title = "Nope", text = "No.", format = "md" })).GetProperty("ok").GetBoolean()).IsFalse();
+		await Assert.That((await Http("GET", $"/boards/schema?at={path}", "", mira)).ToString()).DoesNotContain(board);
+	}
+
+	/// <summary>
+	/// Each page that lists boards makes about the same number of function calls for every board, however many there are,
+	/// so a game can have a hundred before one reaches the limit on them.
+	/// </summary>
+	[Test]
+	public async Task ABoardAddsFewFunctionCallsToThePagesThatListBoards()
+	{
+		var admin = await Player("BbwCostA", "bboard-admin");
+		var mira = await Player("BbwCostM");
+		var viewer = await Objid(mira);
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		var boards = objects.Single(o => o.Ref == "bboards").Objid;
+		var store = objects.Single(o => o.Ref == "store").Objid;
+		var pages = new Dictionary<string, string>
+		{
+			["the portal's boards"] = $"u({boards}/WEB`DATA`INDEX,{viewer})",
+			["the portal's What's new"] = $"u({boards}/WEB`DATA`UNREAD,{viewer})",
+			["the portal's sidebar"] = $"u({boards}/WEB`NAV,{viewer})",
+			["the portal's new post"] = $"u({boards}/WEB`SCHEMA`NEW,{viewer},)",
+			["+bbread"] = $"u({boards}/FUN`SCREEN`INDEX,{viewer})",
+			["+bbread/all"] = $"u({boards}/FUN`SCREEN`TREE,{store},{viewer},,all)",
+			["+bbscan"] = $"iter(u({boards}/FUN`SCAN`BOARDS,{store},{viewer}),u({boards}/FUN`SCAN`LINE,%i0,{viewer}))"
+		};
+		async Task<Dictionary<string, int>> Calls()
+		{
+			var calls = new Dictionary<string, int>();
+			foreach (var (page, code) in pages)
+				calls[page] = int.Parse((await God($"think [null({code})]%?")).Split(' ')[0]);
+			return calls;
+		}
+
+		var category = TestIsolationHelpers.GenerateUniqueName("BbwCost");
+		await As(admin, $"+bbcategory/create {category}");
+		var before = await Calls();
+		const int added = 6;
+		for (var i = 0; i < added; i++)
+		{
+			var board = await Board(admin, "BbwCost");
+			await As(admin, $"+bbcategory {board}={category}");
+			await As(admin, $"+bbpost {board}/News=Something new.");
+		}
+		var after = await Calls();
+		foreach (var page in pages.Keys)
+			await Assert.That((after[page] - before[page]) / added).IsBetween(1, 220).Because($"{page} went from {before[page]} to {after[page]} calls");
+	}
+
+	/// <summary>The kept order of boards is worked out again when a board moves to another category or is made.</summary>
+	[Test]
+	public async Task TheOrderOfBoardsFollowsEachChange()
+	{
+		var admin = await Player("BbwOrdA", "bboard-admin");
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		var boards = objects.Single(o => o.Ref == "bboards").Objid;
+		var store = objects.Single(o => o.Ref == "store").Objid;
+		var first = TestIsolationHelpers.GenerateUniqueName("BbwOrdOne");
+		var second = TestIsolationHelpers.GenerateUniqueName("BbwOrdTwo");
+		await As(admin, $"+bbcategory/create {first}");
+		await As(admin, $"+bbcategory/create {second}");
+		async Task<string[]> Order() =>
+			(await God($"think [iter(u({boards}/FUN`STORE`BOARDS,{store}),if(strmatch(name(%i0),BbwOrd*),name(%i0)))]")).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+		var a = await Board(admin, "BbwOrdA");
+		await As(admin, $"+bbcategory {a}={first}");
+		var b = await Board(admin, "BbwOrdB");
+		await As(admin, $"+bbcategory {b}={second}");
+		await Assert.That(await Order()).IsEquivalentTo(new[] { a, b }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await As(admin, $"+bbcategory {a}={second}");
+		await As(admin, $"+bbcategory {b}={first}");
+		await Assert.That(await Order()).IsEquivalentTo(new[] { b, a }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		var c = await Board(admin, "BbwOrdC");
+		await As(admin, $"+bbcategory {c}={first}");
+		await Assert.That(await Order()).IsEquivalentTo(new[] { b, c, a }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	/// <summary>+bbread/all says what a player may do on each board, also when only one board of a category has a lock of its own.</summary>
+	[Test]
+	public async Task TheListOfAllBoardsSaysWhatEachBoardAllows()
+	{
+		var admin = await Player("BbwMayA", "bboard-admin");
+		var mira = await Player("BbwMayM");
+		var category = TestIsolationHelpers.GenerateUniqueName("BbwMay");
+		await As(admin, $"+bbcategory/create {category}");
+		var names = new List<string>();
+		foreach (var prefix in new[] { "BbwMayOne", "BbwMayTwo", "BbwMayThree" })
+		{
+			names.Add(await Board(admin, prefix));
+			await As(admin, $"+bbcategory {names[^1]}={category}");
+		}
+		await As(admin, $"+bblock {names[1]}/post=role^approved");
+		async Task<string> Line(string board) => (await As(mira, "+bbread/all")).Split('\n').Single(l => l.Contains(board));
+		await Assert.That(await Line(names[0])).Contains("post, comment");
+		await Assert.That(await Line(names[1])).DoesNotContain("post").And.Contains("comment");
+		await Assert.That(await Line(names[2])).Contains("post, comment");
+		await As(admin, $"+bbcategory/lock {category}/post=role^approved");
+		await Assert.That(await Line(names[0])).DoesNotContain("post").And.Contains("comment");
+	}
+
 	[Test]
 	public async Task ThePortalPostsCommentsAndRepliesAndReadsThemBackAsConversations()
 	{

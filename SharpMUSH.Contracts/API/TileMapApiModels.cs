@@ -166,8 +166,11 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>The colour behind the map where it is seen at a slant, for a set with no sky; null for a sky.</summary>
 	public int? Beyond { get; init; }
 
-	/// <summary><see cref="Side"/> of every picture.</summary>
-	public const int PictureSide = 512;
+	/// <summary>
+	/// <see cref="Side"/> of every picture. Larger ones load more land that is out of view. With smaller ones there are many more
+	/// to load, and the game draws more land twice, as each needs what reaches into it from outside.
+	/// </summary>
+	public const int PictureSide = 256;
 
 	/// <summary>What stands on the ground, when it was asked for apart from it; null when it is in the pictures.</summary>
 	public MapStandingDto? Standing { get; init; }
@@ -203,7 +206,7 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	public string Stamp { get; init; } = "";
 
 	/// <summary>The most pictures one read lists.</summary>
-	public const int MaxPictures = 160;
+	public const int MaxPictures = 640;
 }
 
 /// <summary>An exit from a room to one on another level.</summary>

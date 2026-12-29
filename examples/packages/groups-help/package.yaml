@@ -1,0 +1,52 @@
+format: "1.28"
+package: groups-help
+title: "Groups: +help topics"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Puts the groups topics into +help, and points the +group messages at them."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [groups, help, bridge]
+category: Characters
+bridge: true
+requires_server: ">=1.2.0"
+
+# A bridge: it joins two packages that do not know about each other. groups keeps its topics on its own help object, and
+# plus-help reads any object registered with its librarian. This package is that registration, for those topics and the
+# ones other packages add to them, and the line that points +group's messages at +help. Uninstalling it takes the topics
+# out of +help, and neither package changes.
+depends:
+  - package: groups
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/groups/
+      branch: main
+  - package: plus-help
+    version: ">=1.10"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help/
+      branch: main
+
+contributes:
+  - slot: plus-help/sources
+    object: help_registration
+    attribute: SRC`GROUPS
+  - slot: groups/hints
+    object: message_hints
+    attribute: HINT`SWITCHES
+
+objects:
+  - ref: help_registration
+    target: "{{plus-help/librarian}}"
+    attributes:
+      SRC`GROUPS: |-
+        {{groups/groups_help}} [iter(get({{groups/groups_help}}/SLOT`TOPICS),u(%i0))]
+
+  # Lines the groups package's messages end with when +help is here, through its FUN`HINT: HINT`<message>.
+  - ref: message_hints
+    target: "{{groups/groups}}"
+    attributes:
+      HINT`SWITCHES: |-
+        +help groups lists them.

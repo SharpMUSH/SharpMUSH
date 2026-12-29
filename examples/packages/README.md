@@ -60,6 +60,8 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`discord/`](discord/) | The game's side of the Discord plugin: declares the `discord.admin` permission and the Discord Admin role that allows it, and defines the `discord` feed kind, so every line sent on `discord/<channel id>` is posted in that linked Discord channel |
 | [`discord-scenes/`](discord-scenes/) | Scheduled scenes in the Discord server's Events tab: through the Scene plugin's ``SCENE`STATUS`` and ``SCENE`CHANGE`` events, a scene with a time still to come is published with `@discord/event`, moved when it is rescheduled, shown as happening when it starts and ended when it finishes or is cancelled. Settings through `+config discord-scenes` (requires discord, scene and both plugins) |
 | [`notifications/`](notifications/) + [`notifications-app/`](notifications-app/) | The rules behind push notifications: subscriptions to the ``PAGE`MESSAGE`` and ``MAIL`RECEIVED`` events on the event handler call `@push` when the player wants that kind, the same settings are a `+notify` command and a portal form, and other packages add a kind and send it with ``@trigger/args`` on ``API`SEND`` |
+| [`groups/`](groups/) | Guilds, factions, crews and clubs: `+group` keeps members, ranks, OOC roles, titles, logos, invitations, applications and subgroups. A group is a role, and each permission a member can have is one of the game's own, so locks ask for `role^group-<key>` or `perm^group.<key>.<permission>`; a group's chat channels are locked to its role. Its slots take more switches, card lines, and code that runs when a member joins or leaves |
+| [`groups-bboards/`](groups-bboards/) | `+group/board` gives a group a bulletin board only its members can read and post on (requires groups and bboards) |
 | [`roster/`](roster/) | A character roster: `+roster` lists the characters that can be played, staff add and remove them and give them to accounts with `account()`, `accountchars()` and `@account/link`, and the `player`link`/`player`unlink` events keep it right when an account is changed some other way. It defines no way to apply; a game adds one by setting a ``DATA`ROUTE`<SWITCH>`` on the Roster |
 | [`roster-jobs/`](roster-jobs/) | `+roster/apply` through the job queue: an application is a job in a Roster bucket, and approving it gives the character to the applicant's account (requires roster and jobs) |
 | [`availability/`](availability/) | When characters are free: `+avail/busy` and `+avail/free` keep dates, ranges and repeating patterns (weekly, every 2 weeks, the 2nd Tuesday, until a date, with dates skipped) in the player's own zone, on a store of its own rather than on the characters so notes stay private, and `+avail/find` lists the times a group is all free; another package adds a switch with a ``DATA`ROUTE`` leaf and a footer line through the slot `availability/find` (requires time) |
@@ -741,7 +743,7 @@ numbers do not read it as 1.1; below 1.10 `category:` is ignored with a warning.
 
 `function_invocation_limit:` on an object the package creates gives the code that
 object runs its own budget of function calls per command, in place of the game's
-`function_invocation_limit` (25000 by default). It is what `@livewire/funceval`
+`function_invocation_limit` (100000 by default). It is what `@livewire/funceval`
 and `/funcover` set by hand: a number from 1 to 1000000000, which applies whether
 it is above or below the game's.
 
@@ -751,7 +753,7 @@ objects:
   - ref: core
     type: thing
     name: PF2e Core
-    function_invocation_limit: 100000
+    function_invocation_limit: 200000
 ```
 
 The count of calls is shared by the whole command. When code on one object calls

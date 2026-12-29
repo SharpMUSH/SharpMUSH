@@ -163,4 +163,4 @@ Reading a JSON graph's links calls no attribute, so only a format, combine or co
 
 ## Limits
 
-Each function called inside a link, format or cost attribute counts toward the function invocation limit, as in any [U()]. The walk itself counts nothing and does not recurse, so the depth of a graph has no limit. At the default limit of 25,000, a link attribute that is a single `get()` can walk about 24,000 nodes in one command.
+Each function called inside a link, format or cost attribute counts toward the function invocation limit, as in any [U()]. The walk itself counts nothing and does not recurse, so the depth of a graph has no limit. At the default limit of 100,000, a link attribute that is a single `get()` can walk nearly 100,000 nodes in one command, if it finishes within the time limit (`queue_entry_cpu_time`).
