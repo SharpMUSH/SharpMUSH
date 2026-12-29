@@ -1,7 +1,7 @@
 format: "1.28"
 package: staff
 title: "Staff list"
-version: 1.1.1
+version: 1.1.2
 authors: [SharpMUSH]
 description: "+staff and +stafflist: the game's staff and the duties each one holds, such as Head Director or Builder. Characters with a staff role are listed on their own; duties are a +config table."
 license: MIT
@@ -124,7 +124,7 @@ objects:
       # +staff/on and +staff/off: a listed staff member says whether they are on duty. One pattern for every
       # switch, so a switch never matches twice; the switch is checked before it names a routine.
       CMD`STAFF`SWITCH: |-
-        $+staff/*:@assert member(on off,lcstr(%0))=@pemit %#=notice(STAFF,+staff has no /%0 switch. +staff/on and +staff/off say whether you are on duty.,warn); @assert u(%!/FUN`MEMBER`IS,%#)=@pemit %#=notice(STAFF,Only someone on the staff list can go on or off duty.,error); @include %!/INC`DUTY`[ucstr(%0)]
+        $+staff/*:@assert member(on off,lcstr(%0))=@pemit %#=notice(STAFF,+staff has no /%0 switch. +staff/on and +staff/off say whether you are on duty.[if(orflags(%#,Wr),%bIts settings are in +config staff.)],warn); @assert u(%!/FUN`MEMBER`IS,%#)=@pemit %#=notice(STAFF,Only someone on the staff list can go on or off duty.,error); @include %!/INC`DUTY`[ucstr(%0)]
       # On duty until they say otherwise: ONDUTY`<key> on the store holds when they went on.
       INC`DUTY`ON: |-
         &ONDUTY`[u(%!/FUN`MEMBER`KEY,%#)] {{store}}=secs(); @pemit %#=notice(STAFF,You are on duty.,ok)

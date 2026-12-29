@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.15.3
+version: 1.16.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -154,6 +154,42 @@ commands:
     object: bboards
     attribute: CMD`BB
   - name: "+bbinfo"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbcreate"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbdelete"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbrename"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbexamine"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbunlock"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbs"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbposts"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbcomments"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bboption"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbcategories"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bblocks"
+    object: bboards
+    attribute: CMD`BB
+  - name: "+bbpins"
     object: bboards
     attribute: CMD`BB
   - name: "+bbpin"
@@ -411,6 +447,30 @@ objects:
         NEWGROUP
       DATA`ROUTE`CLEARGROUP: |-
         CLEARGROUP
+      DATA`ROUTE`S: |-
+        READ
+      DATA`ROUTE`POSTS: |-
+        POST
+      DATA`ROUTE`COMMENTS: |-
+        COMMENT
+      DATA`ROUTE`OPTION: |-
+        OPTIONS
+      DATA`ROUTE`CATEGORIES: |-
+        CATEGORY
+      DATA`ROUTE`LOCKS: |-
+        LOCK
+      DATA`ROUTE`PINS: |-
+        PIN
+      DATA`ROUTE`CREATE: |-
+        NEWGROUP
+      DATA`ROUTE`DELETE: |-
+        DELETE
+      DATA`ROUTE`RENAME: |-
+        RENAME
+      DATA`ROUTE`EXAMINE: |-
+        INFO
+      DATA`ROUTE`UNLOCK: |-
+        UNLOCK
       DATA`ROUTE`CONFIG: |-
         CONFIG
       DATA`ROUTE`ORDER: |-
@@ -1545,13 +1605,22 @@ objects:
       # +bbcleargroup <board>: removes an empty board; /confirm removes it with its posts.
       INC`CMD`CLEARGROUP: |-
         @include {{bboards}}/INC`NEED`ADMIN;@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;@include {{bboards}}/INC`CLEARGROUP`CHECK;@include {{bboards}}/INC`CLEARGROUP`REMOVE;@include {{bboards}}/INC`CLEARGROUP`READERS;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Removed %q<path_label> %q<group_name>[if(words(%q<group_posts>),%band its [u({{bboards}}/FUN`DISPLAY`PLURAL,words(%q<group_posts>),post)])].)
+      # +bbdelete <board>[=<its name>]: +bbcleargroup, with the board's name typed in place of /confirm.
+      INC`CMD`DELETE: |-
+        @include {{bboards}}/INC`NEED`ADMIN;@break not(%q<cmd_has_equals>)=@include {{bboards}}/INC`CMD`CLEARGROUP;@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;@assert not(comp(lcstr(name(%q<path_current>)),lcstr(%q<cmd_right_side>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> is called [name(%q<path_current>)]%, not %q<cmd_right_side>. Nothing was removed.);think setqm(cmd_argument,%q<cmd_left_side>,
+        cmd_switch,confirm);@include {{bboards}}/INC`CMD`CLEARGROUP
+      # +bbrename <board>=<name>: short for +bbconfig <board>/name=<name>.
+      INC`CMD`RENAME: |-
+        @include {{bboards}}/INC`NEED`ADMIN;@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbrename <board>=<new name>.);think setqm(config_option,name,
+        config_board_path,%q<cmd_left_side>,
+        config_value,%q<cmd_right_side>);@include {{bboards}}/INC`SETTINGS`BOARD;@include {{bboards}}/INC`CONFIG`NAME
       # Stops +bbcleargroup when board %q<path_current> holds boards, or holds posts without /confirm. Sets
       # %q<group_posts>, %q<group_parent>, %q<group_key> and %q<group_name>.
       INC`CLEARGROUP`CHECK: |-
         @assert not(words(get(%q<path_current>/ORDER)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> [name(%q<path_current>)] holds boards. Move them with +bbparent or clear them first.);think setqm(group_posts,u({{bboards}}/FUN`STORE`POSTS,%q<path_current>),
         group_parent,u({{bboards}}/FUN`STORE`PARENT,%q<path_current>),
         group_key,get(%q<path_current>/KEY),
-        group_name,name(%q<path_current>));@assert cor(not(words(%q<group_posts>)),strmatch(%q<cmd_switch>,confirm))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> %q<group_name> holds [u({{bboards}}/FUN`DISPLAY`PLURAL,words(%q<group_posts>),post)]. +bbcleargroup/confirm %q<path_label> removes it and them.)
+        group_name,name(%q<path_current>));@assert cor(not(words(%q<group_posts>)),strmatch(%q<cmd_switch>,confirm))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> %q<group_name> holds [u({{bboards}}/FUN`DISPLAY`PLURAL,words(%q<group_posts>),post)]. [if(strmatch(%q<cmd_word>,delete),+bbdelete %q<path_label>=%q<group_name>,+bbcleargroup/confirm %q<path_label>)] removes it and them.)
       # Takes board %q<path_current> off %q<group_parent>'s ORDER, marks the level for renumbering, and destroys the
       # board and its posts %q<group_posts>.
       INC`CLEARGROUP`REMOVE: |-
@@ -1736,9 +1805,9 @@ objects:
       # For +bbcategory/lock: sets %q<lock_kind> to the kind at the end of %q<cmd_left_side> (read when there is none) and takes it
       # off. Returns nothing.
       FUN`CATEGORIES`LOCKKIND: |-
-        setqm(lock_kind,if(strmatch(%q<cmd_left_side>,*/*),match(read post comment moderate,last(%q<cmd_left_side>,/))),
-        cmd_left_side,if(%q<lock_kind>,revwords(rest(revwords(%q<cmd_left_side>,/),/),/),%q<cmd_left_side>),
-        lock_kind,if(%q<lock_kind>,extract(read post comment moderate,%q<lock_kind>,1),read))
+        setqm(lock_kind,if(strmatch(%q<cmd_left_side>,*/*),u({{bboards}}/FUN`LOCK`KIND,last(%q<cmd_left_side>,/))),
+        cmd_left_side,if(strlen(%q<lock_kind>),revwords(rest(revwords(%q<cmd_left_side>,/),/),/),%q<cmd_left_side>),
+        lock_kind,firstof(%q<lock_kind>,read))
       # Splits the category argument (the left side when there is an =) into %q<level_path> (the board, or nothing for the
       # top) and %q<category_name>. Returns nothing.
       FUN`CATEGORIES`LEVEL: |-
@@ -1807,8 +1876,20 @@ objects:
         &ORDER %q<parent_old_level>=remove(get(%q<parent_old_level>/ORDER),%q<parent_moved_board>);&UP %q<parent_moved_board>=%q<level_object>;&ORDER %q<level_object>=squish(get(%q<level_object>/ORDER) %q<parent_moved_board>);&CATEGORY %q<parent_moved_board>;&RENUM %q<parent_old_level>=get({{store}}/SEQ);&RENUM %q<level_object>=get({{store}}/SEQ)
       # +bblock <board>[/read|post|comment|moderate]=<lock>; an empty lock clears it.
       INC`CMD`LOCK: |-
-        @include {{bboards}}/INC`NEED`ADMIN;think setqm(lock_kind,lcstr(last(%q<cmd_left_side>,/)),
-        lock_board_path,%q<cmd_left_side>);think if(match(read post comment moderate,%q<lock_kind>),setq(lock_board_path,before(%q<cmd_left_side>,/[last(%q<cmd_left_side>,/)])),setq(lock_kind,read));@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bblock <board>/<read%, post%, comment or moderate>=<lock>.);@include/args {{bboards}}/INC`NEED`BOARD=path,%q<lock_board_path>;@include {{bboards}}/INC`DO`LOCK
+        @include {{bboards}}/INC`NEED`ADMIN;think u({{bboards}}/FUN`LOCK`TARGET);@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bblock <board>/<read%, post%, comment or moderate>=<lock>.);@include/args {{bboards}}/INC`NEED`BOARD=path,%q<lock_board_path>;@include {{bboards}}/INC`DO`LOCK
+      # +bbunlock <board>[/read|post|comment|moderate]: clears that lock.
+      INC`CMD`UNLOCK: |-
+        @include {{bboards}}/INC`NEED`ADMIN;think u({{bboards}}/FUN`LOCK`TARGET)[setq(cmd_right_side,)];@include/args {{bboards}}/INC`NEED`BOARD=path,%q<lock_board_path>;@include {{bboards}}/INC`DO`LOCK
+      # The kind of lock %0 names, or nothing. ReadLock, PostLock, CommentLock, ModerateLock and AdminLock are other
+      # names for them.
+      FUN`LOCK`KIND: |-
+        switch(lcstr(%0),read,read,readlock,read,post,post,postlock,post,comment,comment,commentlock,comment,moderate,moderate,moderatelock,moderate,adminlock,moderate,)
+      # Sets %q<lock_kind> to the kind at the end of %q<cmd_left_side>, read when there is none, and
+      # %q<lock_board_path> to the rest. Returns nothing.
+      FUN`LOCK`TARGET: |-
+        setqm(lock_kind,if(strmatch(%q<cmd_left_side>,*/*),u({{bboards}}/FUN`LOCK`KIND,last(%q<cmd_left_side>,/))),
+        lock_board_path,if(strlen(%q<lock_kind>),revwords(rest(revwords(%q<cmd_left_side>,/),/),/),%q<cmd_left_side>),
+        lock_kind,firstof(%q<lock_kind>,read))
       # Sets board %q<path_current>'s %q<lock_kind> lock to %q<cmd_right_side>, or clears it. A switch is never evaluated, so
       # each lock name is written out.
       INC`DO`LOCK: |-
@@ -3096,15 +3177,16 @@ objects:
 
         These need the BBoard Admin role.
 
-        - `+bbnewgroup <name>`: make a board at the top. `+bbnewgroup <board>/<name>` makes one inside another.
-        - `+bbcleargroup <board>`: remove an empty board. `+bbcleargroup/confirm <board>` removes it with its posts.
+        - `+bbnewgroup <name>`: make a board at the top. `+bbnewgroup <board>/<name>` makes one inside another. `+bbcreate` is the same command.
+        - `+bbcleargroup <board>`: remove an empty board. `+bbcleargroup/confirm <board>`, or `+bbdelete <board>=<its name>`, removes it with its posts.
+        - `+bbrename <board>=<new name>`: give a board another name.
         - `+bbparent <board>=<board>`: move a board, with everything in it, inside another. `=top` moves it to the top.
         - `+bborder <board>=up`, `=down` or `=<number>`: move a board among the boards of its category.
         - `+bbcategory/create <name>` makes a category at the top, and `+bbcategory/create <board>/<name>` one inside a board.
         - `+bbcategory <board>=<category>` puts a board in a category, and `+bbcategory <board>=none` takes it out.
         - `+bbcategory/rename <name>=<new name>`, `+bbcategory/order <name>=<number>` and `+bbcategory/delete <name>` change a category at the top. For one inside a board, write `<board>/<name>`.
         - `+bbcategory/info <name>`: a category's boards and locks.
-        - `+bbinfo <board>`: a board's settings and locks.
+        - `+bbinfo <board>`, or `+bbexamine <board>`: a board's settings and locks.
         - `+bbconfig`: the defaults. `+bbconfig all`: every board's settings and locks. `+bbconfig all <board>` starts from one board.
         - `+bbconfig <board>/<option>=<value>`: set `description`, `color`, `timeout` (days, 0 for never), `pins` (0 to `max-pins`), `comments` (1 to `max-comments`), `anonymous` (a name shown in place of the poster's) or `name`.
         - `+config bboards`: the game-wide settings, for staff who change the game's configuration. `+config bboards/<setting>=<value>` changes one: `default-timeout`, `default-pins` and `default-comments` for boards that set none, `max-pins` and `max-comments` (the most `pins` and `comments` may be set to; 10 and 200 to start), `title-length` (120), `thread-page` (comments on a page of `+bbread`, 10), `cleanup-every` (how often timed-out posts are removed, a day) and `read-store` (where what each player has read is kept: `account`, the default, shared by every character on their account, or `character`, apart for each character; marks are not moved when it changes: the marks already kept the other way wait, and count again if it is changed back).
@@ -3118,7 +3200,7 @@ objects:
         - `+bblock <board>/comment=<lock>`: who may comment.
         - `+bblock <board>/moderate=<lock>`: who moderates it.
 
-        For example, `+bblock 5/post=role^approved` lets only approved players post on board 5. An empty lock clears it: `+bblock 5/post=`.
+        For example, `+bblock 5/post=role^approved` lets only approved players post on board 5. `+bbunlock 5/post` clears it, as an empty lock does: `+bblock 5/post=`. `ReadLock`, `PostLock` and `AdminLock` are other names for `read`, `post` and `moderate`.
 
         A category can have the same four locks, set with `+bbcategory/lock <name>/<read, post, comment or moderate>=<lock>`. `+bbcategory/lock Official/post=role^staff` sets who may post on every board in Official.
 
