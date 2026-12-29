@@ -8,7 +8,6 @@
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	justify-content: flex-start;
 	gap: var(--space-2);
 	min-width: 0;
 	padding: 0;
@@ -52,24 +51,6 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-}
-
-.here-thing-note {
-	margin-top: calc(-1 * var(--space-1));
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	overflow: hidden;
-	overflow-wrap: anywhere;
-	color: var(--text-dim);
-	font-size: var(--text-xs);
-}
-
-/* pictures in one row line up at the top, and the words under them start at the left edge, as an object's do */
-.here-grid ::deep .kit-portrait {
-	align-items: stretch;
-	justify-content: flex-start;
 }
 
 /* the full name wraps to a second line before an ellipsis cuts it ("The Foo" in a narrow column) */

@@ -135,8 +135,7 @@ public static class OobEntryParser
 			Idle: Count(item, "idle"),
 			Profile: True(item, "profile"),
 			You: True(item, "you"),
-			Actions: Actions(item),
-			Short: Text(item, "short"));
+			Actions: Actions(item));
 	}
 
 	private static RoomExit? ReadExit(JsonElement item, bool v2)

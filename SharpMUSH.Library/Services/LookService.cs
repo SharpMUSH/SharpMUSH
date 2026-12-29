@@ -551,27 +551,17 @@ public class LookService(
 			? MarkupText.Empty
 			: MarkupText.Concat(CollectionsMarshal.AsSpan(parts));
 
-		var formattedContents = await HasFormatAsync(look, "CONFORMAT")
-			? await EvaluateLookFormatAsync(look, "CONFORMAT", CallbackArguments.Of(
-				("contents", contentDbrefs.ToString()),
-				("names", contentNames.ToString()),
-				("entries", FormatEntries(defaultContents, contentsLabel))), defaultContents)
-			: defaultContents;
+		var conFormatArgs = CallbackArguments.Of(("contents", contentDbrefs.ToString()), ("names", contentNames.ToString()));
+
+		var formattedContents = await SkipsFormatAsync(look, "CONFORMAT")
+			? defaultContents
+			: await EvaluateLookFormatAsync(look, "CONFORMAT", conFormatArgs, defaultContents);
 
 		if (formattedContents.Length > 0)
 		{
 			await notifyService.Notify(look.Looker, formattedContents, look.Looker);
 		}
 	}
-
-	/// <summary>
-	/// The lines of the built-in contents list without its heading, separated by <c>|</c> as the names are: what a
-	/// CONFORMAT gets as <c>%&lt;entries&gt;</c>. Neither a name nor a flag letter can hold a <c>|</c>.
-	/// </summary>
-	private static MString FormatEntries(MString contentsList, string heading)
-		=> contentsList.Length <= heading.Length + 1
-			? MarkupText.Empty
-			: MarkupText.Join(MarkupText.Plain("|"), contentsList.Substring(heading.Length + 1).Split("\n"));
 
 	private async ValueTask ShowExitsAsync(Look look, List<AnySharpContent> visibleExits)
 	{

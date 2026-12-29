@@ -29,9 +29,6 @@ else
     /// <summary>Whether <see cref="Status"/> is written out. Off, it only dims the label, and the word is in the tooltip and the accessible name.</summary>
     [Parameter] public bool StatusWord { get; set; } = true;
 
-    /// <summary>A short text under the label, cut after two lines; the tooltip and the accessible name have all of it.</summary>
-    [Parameter] public string? Note { get; set; }
-
     /// <summary>Accent ring — the viewer's own tile.</summary>
     [Parameter] public bool Highlight { get; set; }
     [Parameter] public string? Href { get; set; }
@@ -42,24 +39,15 @@ else
     [Parameter] public string? AriaLabel { get; set; }
 
     /// <summary>The full name in place of a shortened label, still with its status: "idle 14m" is not only for the eye.</summary>
-    private string? AccessibleName => (LabelledName, HasNote) switch
-    {
-        ({ } name, true) => $"{name} · {Note}",
-        (null, true) => $"{Label ?? Name} · {Note}",
-        var (name, _) => name,
-    };
-
-    private string? LabelledName => (AriaLabel, Status) switch
+    private string? AccessibleName => (AriaLabel, Status) switch
     {
         (null, { } status) when !StatusWord => $"{Label ?? Name} · {status}",
         ({ } name, { } status) => $"{name} · {status}",
         _ => AriaLabel,
     };
 
-    private bool HasNote => !string.IsNullOrWhiteSpace(Note);
-
-    /// <summary>What the dimmed label stands for, when the word is not written out, and the whole note.</summary>
-    private string? Tip => HasNote || (Status is not null && !StatusWord) ? AccessibleName : null;
+    /// <summary>What the dimmed label stands for, when the word is not written out.</summary>
+    private string? Tip => Status is null || StatusWord ? null : AccessibleName;
 
     private string RootClass => Highlight ? "kit-portrait kit-portrait--highlight" : "kit-portrait";
 
@@ -74,9 +62,5 @@ else
                 <span class="kit-portrait-status"><span class="kit-portrait-sep"> · </span>@Status</span>
             }
         </span>
-        @if (HasNote)
-        {
-            <span class="kit-portrait-note">@Note</span>
-        }
     };
 }

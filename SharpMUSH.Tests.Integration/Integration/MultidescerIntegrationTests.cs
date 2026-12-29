@@ -5,7 +5,6 @@ using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
-using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
@@ -16,8 +15,8 @@ namespace SharpMUSH.Tests.Integration;
 
 /// <summary>
 /// The bundled multidescer package, installed from the catalogue and driven with typed commands: whole
-/// descriptions saved and worn, pieces put together by slot, covered and limited, outfits, /noisy and
-/// +shortdesc. Each test installs the package and removes it again. Not in parallel: the commands are global.
+/// descriptions saved and worn, pieces put together by slot, covered and limited, outfits and /noisy.
+/// Each test installs the package and removes it again. Not in parallel: the commands are global.
 /// </summary>
 [NotInParallel]
 public partial class MultidescerIntegrationTests
@@ -285,7 +284,7 @@ public partial class MultidescerIntegrationTests
 	}
 
 	[Test]
-	public async Task NoisyTellsTheRoomAndShortdescIsKept()
+	public async Task NoisyTellsTheRoom()
 	{
 		try
 		{
@@ -302,13 +301,6 @@ public partial class MultidescerIntegrationTests
 			await Assert.That(Heard(di)).Contains($"[DESC] {cy.Name} changes into {piece}.");
 			await Assert.That(await As(cy, $"+desc/view/noisy {piece}")).Contains("/noisy goes with a change to what you have on.");
 
-			var shortText = TestIsolationHelpers.GenerateUniqueName("MdShort");
-			await Assert.That(await As(cy, $"+shortdesc {shortText} in grey")).Contains($"Your short description is now: {shortText} in grey");
-			await Assert.That(await Eval($"get(#{cy.DbRef.Number}/SHORTDESC)")).IsEqualTo($"{shortText} in grey");
-			await Assert.That(await As(cy, $"+shortdesc {new string('x', 101)}")).Contains("Keep a short description to 100 characters. That one is 101.");
-			await Assert.That(await As(cy, "+shortdesc/clear")).Contains("Your short description is cleared.");
-			await Assert.That(await Eval($"hasattr(#{cy.DbRef.Number},SHORTDESC)")).IsEqualTo("0");
-
 			// +help carries the topics.
 			await Assert.That(await As(cy, "+help desc")).Contains("keeps more than one description");
 			await Assert.That(await As(cy, "+help wear")).Contains("change one piece of your description");
@@ -318,105 +310,6 @@ public partial class MultidescerIntegrationTests
 			await UninstallAsync();
 		}
 	}
-
-	/// <summary>
-	/// A piece and an outfit may have a short description of their own. SHORTDESC holds the one shown: that of what was
-	/// put on last and has one, else the usual one, which is also what a SHORTDESC set by hand becomes.
-	/// </summary>
-	[Test]
-	public async Task TheShortDescriptionFollowsWhatIsWorn()
-	{
-		try
-		{
-			await InstallAsync();
-			var ada = await Player("MdAda", await RoomAsync("MdShorts"));
-			var short_ = $"get(#{ada.DbRef.Number}/SHORTDESC)";
-
-			await God($"&SHORTDESC #{ada.DbRef.Number}=by hand");
-			await As(ada, "+desc/save top/shirt=A linen shirt.");
-			await As(ada, "+desc/save outer/coat=A long coat.");
-			await As(ada, "+desc/save bottom/kilt=A kilt.");
-
-			await Assert.That(await As(ada, "+shortdesc coat=a tall woman in a grey coat, buttoned"))
-				.Contains("The short description for 'coat' is now: a tall woman in a grey coat, buttoned");
-			await Assert.That(await Eval(short_)).IsEqualTo("by hand");
-			await Assert.That(await As(ada, "+wear coat")).Contains("Your short description is now: a tall woman in a grey coat, buttoned");
-			await Assert.That(await Eval(short_)).IsEqualTo("a tall woman in a grey coat, buttoned");
-
-			// The usual one changes underneath, and says that the coat's still shows.
-			await Assert.That(await As(ada, "+shortdesc a tall woman")).Contains("Your usual short description is now: a tall woman")
-				.And.Contains("What you wear has its own, so others still see: a tall woman in a grey coat, buttoned");
-			await Assert.That(await As(ada, "+remove coat")).Contains("Your short description is now: a tall woman");
-
-			// A covered piece does not count; the last one put on wins; an outfit beats the pieces in it.
-			await As(ada, "+shortdesc shirt=a woman in linen");
-			await As(ada, "+wear shirt");
-			await Assert.That(await Eval(short_)).IsEqualTo("a woman in linen");
-			await As(ada, "+shortdesc/clear coat");
-			await As(ada, "+wear coat");
-			await Assert.That(await Eval(short_)).IsEqualTo("a tall woman");
-			await As(ada, "+remove coat");
-			await As(ada, "+shortdesc kilt=a woman in a kilt");
-			await As(ada, "+wear kilt");
-			await Assert.That(await Eval(short_)).IsEqualTo("a woman in a kilt");
-			await As(ada, "+desc/outfit highland");
-			await As(ada, "+shortdesc highland=dressed for the games");
-			await Assert.That(await Eval(short_)).IsEqualTo("dressed for the games");
-
-			var list = await As(ada, "+shortdesc");
-			await Assert.That(list).Contains("usual").And.Contains("a tall woman").And.Contains("highland")
-				.And.Contains("dressed for the games").And.Contains("shown").And.Contains("kilt");
-			await As(ada, "+remove shirt");
-			await Assert.That(await Eval(short_)).IsEqualTo("a woman in a kilt");
-
-			// Deleting an entry takes its short description with it.
-			await Assert.That(await As(ada, "+desc/delete kilt")).Contains("Your short description is now: a tall woman");
-			await Assert.That(await As(ada, "+shortdesc nothing-here=text")).Contains("nothing-here");
-			await Assert.That(await As(ada, $"+shortdesc shirt={new string('x', 101)}")).Contains("That one is 101.");
-		}
-		finally
-		{
-			await UninstallAsync();
-		}
-	}
-
-	/// <summary>
-	/// multidescer-rooms arrives with multidescer: look and the Play page's list show each short description beside its
-	/// name. A room with a @conformat of its own keeps it, and a room where nobody has one shows the usual list.
-	/// </summary>
-	[Test]
-	public async Task RoomsShowShortDescriptionsBesideNames()
-	{
-		try
-		{
-			await InstallAsync();
-			await WebAppFactoryArg.Services.GetRequiredService<IBundledPackageBootstrap>().InstallBridgesAsync(CancellationToken.None);
-			await Assert.That((await Registry.GetInstalledPackageAsync("multidescer-rooms")).Value).IsTypeOf<InstalledPackageRecord>();
-			var room = await RoomAsync("MdBeside");
-			var bo = await Player("MdBo", room);
-			var cat = await Player("MdCat", room);
-
-			await Assert.That(await As(bo, "look")).Contains($"Contents:\n{cat.Name}");
-
-			await As(cat, "+desc/save coat=A coat.");
-			await As(cat, "+shortdesc coat=a small, wet cat [add(1,1)]");
-			await As(cat, "+wear coat");
-			var look = await As(bo, "look");
-			await Assert.That(look).Matches($@"Contents:\s+{cat.Name} +a small, wet cat");
-			await Assert.That(await Eval($"u(#9/FUN`ROOMCONTENTS`PAYLOAD`CONTENTS,{room},{bo.DbRef})")).Contains("\"short\":\"a small, wet cat");
-
-
-			await God($"&CONFORMAT {room}=OWN [words(%0)]");
-			await Assert.That(await As(bo, "look")).Contains("OWN 1").And.DoesNotContain("a small, wet cat");
-		}
-		finally
-		{
-			await UninstallAsync();
-		}
-
-		await Assert.That(await Eval("hasattr(#3,CONFORMAT)")).IsEqualTo("0");
-	}
-
 	[Test]
 	public async Task PlayersKeepAndChangeTheirOwnSlots()
 	{

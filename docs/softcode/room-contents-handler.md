@@ -29,7 +29,7 @@ by position, as `%0` and `%1`, for code written before the names):
 | Argument | Value |
 |----------|-------|
 | `%<room>` (`%0`) | Dbref of the affected room |
-| `%<cause>` (`%1`) | Cause: `move-in`, `move-out`, `connect`, `disconnect`, `resume`, `scene`, or `refresh` |
+| `%<cause>` (`%1`) | Cause: `move-in`, `move-out`, `connect`, `disconnect`, `resume`, or `scene` |
 | `%<mover>` (`%2`) | Objid of what moved, on `move-in` and `move-out`; empty otherwise |
 | `%#` | The object that **caused** the event — see below |
 
@@ -63,11 +63,6 @@ and it differs per viewer, so every connected viewer in the room gets a fresh
 enactor): the player who caused it may just have lost sight of a private scene
 by leaving it, and ``FUN`ROOMCONTENTS`SCENE`` finds the scene with the enactor's visibility. ``FUN`ROOMCONTENTS`PREPARE`` is skipped;
 the room's base info is the one register filled.
-
-**`refresh`** comes from another package, through
-``@include/args me/API`ROOMCONTENTS`REFRESH=room,<room>``, when something a row
-shows has changed and nobody moved. Every connected viewer in the room gets
-`room.contents` and `room.exits` again.
 
 What depends on who is looking, which is why one JSON for the whole room
 (what 1.0 did) is not enough: a DARK occupant or exit is omitted for a viewer
@@ -253,7 +248,7 @@ carries a comment per attribute; this is the map.
 
 | Attribute | Gives |
 |---|---|
-| ``FUN`ROOMCONTENTS`WHOBASE`` (`%0` occupant) | dbref, objid, type, name, cmd; for players image, color, status, idle, profile; then whatever the packages in the `occupant` slot add, such as `short` from `multidescer-rooms` |
+| ``FUN`ROOMCONTENTS`WHOBASE`` (`%0` occupant) | dbref, objid, type, name, cmd; for players image, color, status, idle, profile |
 | ``FUN`ROOMCONTENTS`EXITBASE`` (`%0` exit) | dbref, objid, name, aliases, cmd, confirm |
 | ``FUN`ROOMCONTENTS`EXITDESTINATION`` (`%0` exit) | the ``FUN`ROOMCONTENTS`DESTINATION`` of where it leads, or nothing |
 | ``FUN`ROOMCONTENTS`INFOBASE`` (`%0` room) | `room.info` without the scene block; its image is ``FUN`ROOMCONTENTS`BANNER`` |

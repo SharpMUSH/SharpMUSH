@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 
 @* D1 §5.6 Here: who and what is in the room, from room.contents. Characters as portrait tiles (the
-   full name, dimmed when their status is not "active", and their short description), then objects as square thumbnails. The viewer
+   full name, dimmed when their status is not "active"), then objects as square thumbnails. The viewer
    comes first, ringed in the accent. "you" and the status word are read out and shown on hover, not drawn. A character with a profile opens the
    character sheet; anything else runs its cmd. A right-click on a character (or the menu key) offers Look, Peek
    profile, Go to character and Page. *@
@@ -31,7 +31,7 @@ else
             {
                 @if (IsThing(o))
                 {
-                    <button type="button" class="here-thing" aria-label="@AccessibleNameOf(o)" title="@o.Short" disabled="@(string.IsNullOrWhiteSpace(o.Cmd))"
+                    <button type="button" class="here-thing" aria-label="@o.Name" disabled="@(string.IsNullOrWhiteSpace(o.Cmd))"
                             @onclick="() => OnCommand.InvokeAsync(o.Cmd!)">
                         @if (ImageUrlPolicy.IsRenderable(o.Image?.Url))
                         {
@@ -42,10 +42,6 @@ else
                             <span class="here-thing-img here-thing-fallback" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Small" /></span>
                         }
                         <span class="here-thing-label">@o.Name</span>
-                        @if (!string.IsNullOrWhiteSpace(o.Short))
-                        {
-                            <span class="here-thing-note">@o.Short</span>
-                        }
                     </button>
                 }
                 else
@@ -53,7 +49,7 @@ else
                     <ContextMenu Label="@Loc["NavPlayPortraitMenu", o.Name]" Disabled="@(!HasMenu(o))">
                         <ChildContent>
                             <PortraitTile Name="@o.Name" Label="@(string.IsNullOrWhiteSpace(o.Name) ? Loc["RolUntitled"].Value : null)" AriaLabel="@AccessibleNameOf(o)" ImageUrl="@o.Image?.Url" Alt="@o.Image?.Alt"
-                                          Status="@StatusOf(o)" StatusWord="false" Note="@o.Short" Highlight="@o.You" OnClick="() => Activate(o)" />
+                                          Status="@StatusOf(o)" StatusWord="false" Highlight="@o.You" OnClick="() => Activate(o)" />
                         </ChildContent>
                         <Items>
                             @if (!string.IsNullOrWhiteSpace(o.Cmd))
@@ -117,12 +113,8 @@ else
     private static string? StatusOf(RoomOccupant o) =>
         string.IsNullOrWhiteSpace(o.Status) || string.Equals(o.Status, "active", StringComparison.OrdinalIgnoreCase) ? null : o.Status;
 
-    /// <summary>The viewer's ring is only for the eye, so their tile's accessible name says "you". A thing's says its short
-    /// description, which <see cref="PortraitTile"/> adds for a character.</summary>
-    private string AccessibleNameOf(RoomOccupant o) =>
-        o.You ? $"{o.Name} · {Loc["NavCharYou"].Value}"
-        : IsThing(o) && !string.IsNullOrWhiteSpace(o.Short) ? $"{o.Name} · {o.Short}"
-        : o.Name;
+    /// <summary>The viewer's ring is only for the eye, so their tile's accessible name says "you".</summary>
+    private string AccessibleNameOf(RoomOccupant o) => o.You ? $"{o.Name} · {Loc["NavCharYou"].Value}" : o.Name;
 
     /// <summary>Someone else, who can be paged: the game's row offers Page.</summary>
     private bool CanPage(RoomOccupant o) =>

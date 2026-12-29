@@ -37,16 +37,6 @@ It manages only these attributes on the configured `event_handler` object
 install time, never a literal dbref. It never creates or destroys the object,
 and uninstalling leaves the handler object's other softcode untouched.
 
-## For other packages
-
-A package can add to each row of `who` through the `occupant` slot: its attribute gets the row, a JSON object, as `%0`
-and the player or thing as `%1`, and returns the row. The row is the same for every viewer.
-[`multidescer-rooms`](../multidescer-rooms/) adds `short` this way.
-
-When what a row shows has changed and nobody moved, run
-``@include/args me/API`ROOMCONTENTS`REFRESH=room,<room>`` from an attribute on the event handler. It sends
-`room.contents` and `room.exits` again to everyone connected in the room.
-
 The full payload shapes, the idioms the handler relies on, and the test
 harness are in
 [`docs/softcode/room-contents-handler.md`](../../../docs/softcode/room-contents-handler.md).

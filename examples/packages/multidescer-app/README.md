@@ -8,7 +8,7 @@ and can:
 - open a piece to wear it alone, put it on, take it off, change its name, slot and text, or delete it;
 - open an outfit to wear it, put it on over what they wear, take it off, rename it, save what they wear now as it,
   or delete it;
-- save what they wear now as a new outfit, take everything off, and set their short description.
+- save what they wear now as a new outfit, and take everything off.
 
 Each button runs the same routine as `+desc`, `+wear` or `+remove`, so the rules are the same: slot limits, covered
 slots, a hand-written description kept before it is replaced, and the same refusals, shown on the page.

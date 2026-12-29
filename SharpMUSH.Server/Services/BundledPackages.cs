@@ -197,7 +197,6 @@ public static class BundledPackages
 		new("multidescer", BundledPackageHandler.Http, InstallAtFirstBoot: false),
 		new("multidescer-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("multidescer-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
-		new("multidescer-rooms", BundledPackageHandler.Event, InstallAtFirstBoot: false, Bridge: true),
 		// The portal page for descriptions, as jobs-app is for jobs.
 		new("multidescer-app", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		// Available, not installed: +achievements is a name a game may already use, and a game chooses whether staff

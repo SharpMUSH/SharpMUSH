@@ -200,7 +200,7 @@ A hook can't refuse its command, so when a command named with `...` is given an 
 - @pageformat and @outpageformat: `%<message>`, `%<type>`, `%<alias>`, `%<recipients>`, `%<default>` (see [@pageformat]).
 - @speechmod: `%<message>`, `%<type>` (see [@speechmod]).
 - @mailfilter: `%<sender>`, `%<subject>`, `%<body>`, `%<flags>` (see [@mailfilter]).
-- Look formats: @nameformat's `%<object>` and `%<name>`, @descformat's and @idescformat's `%<description>`, @conformat's `%<contents>`, `%<names>` and `%<entries>`, @exitformat's `%<exits>` (see [@nameformat]).
+- Look formats: @nameformat's `%<object>` and `%<name>`, @descformat's and @idescformat's `%<description>`, @conformat's `%<contents>` and `%<names>`, @exitformat's `%<exits>` (see [@nameformat]).
 - rendermarkdowncustom() templates: `%<text>`, `%<url>` and the other names in their list (see [rendermarkdowncustom()]).
 - Regexp $-commands: each named capture.
 - mapsql(): each column, by its name.

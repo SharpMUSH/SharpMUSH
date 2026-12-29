@@ -1,10 +1,10 @@
 format: "1.16"
 package: multidescer-app
 title: "Descriptions in the portal"
-version: 1.0.0
+version: 1.0.1
 kind: application
 authors: [SharpMUSH]
-description: "The multidescer package as a portal page at /apps/descs: what a character wears now, their pieces by slot and their outfits, with forms to write, change, wear and delete them and set a short description."
+description: "The multidescer package as a portal page at /apps/descs: what a character wears now, their pieces by slot and their outfits, with forms to write, change, wear and delete them."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [portal, application, desc, outfit, wardrobe]
