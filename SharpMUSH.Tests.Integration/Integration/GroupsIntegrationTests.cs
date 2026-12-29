@@ -15,7 +15,7 @@ namespace SharpMUSH.Tests.Integration;
 
 /// <summary>
 /// The bundled groups package, and groups-bboards with it, installed from the catalogue and driven with typed commands:
-/// joining and leaving, ranks and powers, subgroups, channels and boards, and members made with <c>@role</c>. Each test
+/// joining and leaving, ranks and permissions, subgroups, channels and boards, and members made with <c>@role</c>. Each test
 /// removes what it installed. Not in parallel: <c>+group</c> is global.
 /// </summary>
 [NotInParallel]
@@ -132,7 +132,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(applicant, $"+group/apply {group}=Let me in")).Contains("takes no applications");
 			await As(leader, $"+group/set {group}/open=yes");
 			await As(applicant, $"+group/apply {group}=Let me in, please");
-			await Assert.That(await As(member, $"+group/admit {group}/{applicant.Name}")).Contains("You need the invite power");
+			await Assert.That(await As(member, $"+group/admit {group}/{applicant.Name}")).Contains("You need the invite permission");
 			await Assert.That(await As(leader, $"+group/requests {group}")).Contains("Let me in, please");
 			await As(leader, $"+group/admit {group}/{applicant.Name}");
 			await Assert.That(await Holds(applicant, $"group-{group}")).IsTrue();
@@ -150,7 +150,7 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
-	public async Task PowersComeFromTheLeaderAndNotFromARank()
+	public async Task PermissionsComeFromTheLeaderAndNotFromARank()
 	{
 		var groups = new List<string>();
 		try
@@ -166,32 +166,32 @@ public class GroupsIntegrationTests
 
 			await Assert.That(await HasRank(officer, group, 3)).IsTrue();
 			await Assert.That(await May(leader, $"group.{group}.invite")).IsTrue();
-			await Assert.That(await May(officer, $"group.{group}.invite")).IsFalse().Because("only rank 1 has powers of its own");
-			await Assert.That(await As(leader, $"+group/grant {group}/officer=invite")).Contains("A rank doesn't hold powers");
+			await Assert.That(await May(officer, $"group.{group}.invite")).IsFalse().Because("only rank 1 has permissions of its own");
+			await Assert.That(await As(leader, $"+group/grant {group}/officer=invite")).Contains("A rank doesn't hold permissions");
 
-			await Assert.That(await As(officer, $"+group/remove {group}/{member.Name}")).Contains("You need the members power");
-			await Assert.That(await As(officer, $"+group {group}")).DoesNotContain("Every power");
+			await Assert.That(await As(officer, $"+group/remove {group}/{member.Name}")).Contains("You need the members permission");
+			await Assert.That(await As(officer, $"+group {group}")).DoesNotContain("Every permission");
 			await As(leader, $"+group/grant {group}/{officer.Name}=members manage");
 			await Assert.That(await May(officer, $"group.{group}.members")).IsTrue();
 			var screen = await As(officer, $"+group {group}");
-			await Assert.That(screen).Matches($@"Every power: *{leader.Name}");
+			await Assert.That(screen).Matches($@"Every permission: *{leader.Name}");
 			await Assert.That(screen).Matches($@"members: *{officer.Name}");
-			await Assert.That(await As(member, $"+group {group}")).DoesNotContain("Every power")
+			await Assert.That(await As(member, $"+group {group}")).DoesNotContain("Every permission")
 				.Because("it is for those who moderate or manage the group");
 
 			await Assert.That(await As(officer, $"+group/remove {group}/{leader.Name}")).Contains("only group staff can do that");
 			await Assert.That(await As(officer, $"+group/rank {group}/{leader.Name}=2")).Contains("only group staff can change their rank");
 			await Assert.That(await As(officer, $"+group/rank {group}/{member.Name}=1")).Contains("Only rank 1 and group staff can give rank 1");
 			await Assert.That(await As(officer, $"+group/set {group}/start=1")).Contains("New members can't get rank 1");
-			await Assert.That(await As(officer, $"+group/grant {group}/{member.Name}=invite")).Contains("You can give only powers you have");
+			await Assert.That(await As(officer, $"+group/grant {group}/{member.Name}=invite")).Contains("You can give only permissions you have");
 			await As(officer, $"+group/rank {group}/{member.Name}=2");
 			await Assert.That(await HasRank(member, group, 2)).IsTrue()
-				.Because("a rank gives nothing, so the members power is enough to give any but rank 1");
+				.Because("a rank gives nothing, so the members permission is enough to give any but rank 1");
 			await As(leader, $"+group/rank {group}/{officer.Name}=4");
-			await Assert.That(await May(officer, $"group.{group}.members")).IsTrue().Because("powers don't change with the rank");
+			await Assert.That(await May(officer, $"group.{group}.members")).IsTrue().Because("permissions don't change with the rank");
 
 			var recruit = await Player("GrpRecruit");
-			await Assert.That(await As(member, $"+group/invite {group}/{recruit.Name}")).Contains("You need the invite power");
+			await Assert.That(await As(member, $"+group/invite {group}/{recruit.Name}")).Contains("You need the invite permission");
 			await Assert.That(await As(officer, $"+group/grant {group}/members=manage")).Contains("Only rank 1 and group staff");
 			await As(leader, $"+group/grant {group}/members=invite");
 			await Assert.That(await As(leader, $"+group {group}")).Matches("invite: *every member");
@@ -204,8 +204,8 @@ public class GroupsIntegrationTests
 			await Assert.That(await Holds(member, $"group-{group}")).IsFalse();
 			await Assert.That(string.Join("\n", Notifications.For(member.DbRef))).Contains("Gone quiet, sadly");
 
-			await Assert.That(await As(leader, $"+group/addpower {group}/vault=open the vault"))
-				.Contains($"{group} has a new power: vault (open the vault).");
+			await Assert.That(await As(leader, $"+group/addpermission {group}/vault=open the vault"))
+				.Contains($"{group} has a new permission: vault (open the vault).");
 			await As(leader, $"+group/grant {group}/{officer.Name}=vault");
 			await Assert.That(await May(officer, $"group.{group}.vault")).IsTrue();
 			await As(leader, $"+group/revoke {group}/{officer.Name}=vault");
@@ -220,7 +220,7 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
-	public async Task AnOocRoleGivesItsPowersWhateverTheRank()
+	public async Task AnOocRoleGivesItsPermissionsWhateverTheRank()
 	{
 		var groups = new List<string>();
 		try
@@ -232,7 +232,7 @@ public class GroupsIntegrationTests
 			groups.Add(group);
 			await God($"+group/add {group}/{member.Name}");
 
-			await Assert.That(await As(member, $"+group/assign {group}/{member.Name}=organizer")).Contains("You need the manage power");
+			await Assert.That(await As(member, $"+group/assign {group}/{member.Name}=organizer")).Contains("You need the manage permission");
 			await Assert.That(await As(leader, $"+group/assign {group}/{leader.Name}=organizer")).Contains("You are now Organizer")
 				.Because("rank 1 can have an OOC role too");
 			await Assert.That(await As(leader, $"+group/assign {group}/{member.Name}=recruiter"))
@@ -248,7 +248,7 @@ public class GroupsIntegrationTests
 			await As(leader, $"+group/revoke {group}/{member.Name}=invite manage");
 			await Assert.That(await May(member, $"group.{group}.invite")).IsFalse();
 
-			await As(leader, $"+group/addpower {group}/vault=open the vault");
+			await As(leader, $"+group/addpermission {group}/vault=open the vault");
 			await As(leader, $"+group/addrole {group}/Quartermaster=vault");
 			await As(leader, $"+group/assign {group}/{member.Name}=quartermaster");
 			await Assert.That(await May(member, $"group.{group}.vault")).IsTrue();
@@ -530,7 +530,7 @@ public class GroupsIntegrationTests
 			await God($"+group/channel {group}={channel}");
 			await God($"+group/board {group}={board}");
 
-			await Assert.That(await As(member, $"+group/allow {group}/{john.Name}={channel}")).Contains("You need the moderate power");
+			await Assert.That(await As(member, $"+group/allow {group}/{john.Name}={channel}")).Contains("You need the moderate permission");
 			await Assert.That(await As(john, $"@channel/on {channel}")).DoesNotContain("You have joined");
 			await Assert.That(await As(officer, $"+group/allow {group}/{john.Name}=nowhere")).Contains("has nothing called 'nowhere'");
 			await Assert.That(await As(officer, $"+group/allow {group}/{member.Name}={channel}")).Contains($"is in {group}");
@@ -637,7 +637,7 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
-	public async Task AHeadRunsEveryGroupBelowUntilTheyLoseThePowerOrItIsIndependent()
+	public async Task AHeadRunsEveryGroupBelowUntilTheyLoseThePermissionOrItIsIndependent()
 	{
 		var groups = new List<string>();
 		var channel = $"Ch{Guid.NewGuid().ToString("N")[..8]}";
