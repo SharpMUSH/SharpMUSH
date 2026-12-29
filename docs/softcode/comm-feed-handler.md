@@ -228,7 +228,9 @@ the slot. This is what `radio-play` sends for `+radio`:
   Material icon's name.
 - `commands` are the commands the portal runs as the player for the text box,
   the browser's switch and bell, and the row's menu. `{channel}` is replaced by
-  the row's `name` and `{text}` by what the player typed. The portal shows no
+  the row's `arg`, or its `name` when it has none, and `{text}` by what the
+  player typed. An `arg` that means one feed exactly keeps a line from going to
+  another feed that the player gave the same short name. The portal shows no
   control for a command that is absent.
 - Each row of `channels` is a feed the viewer is on or may join. `key` is the
   feed's key, so the feed is `<kind>/<key>`; `name`, `joined`, `gagged`,
