@@ -24,6 +24,8 @@ const COVERS = 8, HAZES = 4, TINTS = 8;
 const PUFFS = 9;
 /** Texels of light and cover to a tile, and the most either way. */
 const FINE = 8, WIDEST = 1536;
+/** The most tiles high that weather over a few places starts, so it is seen to be over them. */
+export const OVER = 3;
 /** The colour of the land under lightning. */
 const FLASH = 'vec3(1.1, 1.16, 1.28)';
 
@@ -204,6 +206,44 @@ export const flashes = made => made !== null && made.flash > 0;
 /** Whether a level's light or haze moves. */
 export const stirs = made => made !== null && (made.wavers || made.hazes.some(haze => haze.move > 0));
 
+/** How far from the middle of a place what lies on it reaches, and how far the edge of a haze wanders from there, in sixteenths of a tile. */
+const LIES = 27, WANDERS = 13;
+/** How many times its own length and size a drop can reach from where it is: a ring grows the most. */
+const LONG = 1.3, LARGE = 6.5;
+/** How far smoke leans over for how far it rises. */
+const LEANS = 1.5;
+
+/**
+ * What of a level's effects is in view, for a view to leave out the rest and to stand still when none of it moves. `made` is what
+ * laid() gives, or null. `shows(x, y, around, up)` says whether anything is in view that is less than `around` from a place and
+ * up to `up` over its ground, in sixteenths of a tile. `larger` is strewn() of the view. What is everywhere counts as in view, and so do
+ * plugins' scripts, as only they know how far they draw. Gives whether light or haze moves (`stirs`), whether there is anything
+ * for particles.js to draw (`falls`), and of that which `particles` and whether any `plumes`.
+ */
+export function sighted(made, shows, larger = 1) {
+    if (!made) return { stirs: false, falls: false, particles: [], plumes: false };
+    const { lights, covers, plumes, box } = made;
+    // On a large map a texel of light and cover is wider than a pixel of a tile, and blurs that much further.
+    const blur = 2 + (box ? 2 * Math.max(box.right - box.left, box.bottom - box.top) / WIDEST : 0);
+    const some = (list, each, found) => {
+        for (let i = 0; i < list.length; i += each) if (found(i)) return true;
+        return false;
+    };
+    const lying = (on, around, up) => on < 0 || some(covers, 3, i => covers[i + 2] === on && shows(covers[i], covers[i + 1], LIES + blur + around, up));
+    const particles = made.particles.map(({ on, size, length, height, picture }) =>
+        lying(on, larger * (LONG * length + LARGE * size * Math.max(1, picture ? picture.height / picture.width : 1)), 16 * Math.min(height * larger, OVER)));
+    // The puffs of one column stand one after another, all with the same foot.
+    const smokes = some(plumes, 12 * PUFFS, i => {
+        const [x, y, from, rise] = plumes.subarray(i, i + 4), wide = plumes[i + 8];
+        return shows(16 * x, 16 * y, 16 * (LEANS * rise + 2 * wide), 16 * (from + rise + wide));
+    });
+    return {
+        particles, plumes: smokes, falls: smokes || particles.includes(true) || made.scripts.length > 0,
+        stirs: made.hazes.some(({ on, move }) => move > 0 && lying(on, WANDERS, 0))
+            || made.wavers && some(lights, 9, i => lights[i + 8] > 0 && shows(lights[i], lights[i + 1], 1.1 * lights[i + 2] + blur, 0)),
+    };
+}
+
 const SPOT = `
 in vec2 corner; uniform vec4 field;
 vec4 spot(vec2 at, float reach) { return vec4((at + corner * reach - field.xy) * field.zw * 2. - 1., 0., 1.); }`;
@@ -225,7 +265,7 @@ void main() { float near = max(0., 1. - length(way)); shown = shine * min(1., ne
 const COVER = `#version 300 es
 ${SPOT}
 in vec3 at; uniform float first; out vec2 way; flat out vec4 which;
-void main() { way = corner; which = vec4(equal(vec4(at.z - first), vec4(0., 1., 2., 3.))); gl_Position = spot(at.xy, 27.); }`;
+void main() { way = corner; which = vec4(equal(vec4(at.z - first), vec4(0., 1., 2., 3.))); gl_Position = spot(at.xy, ${LIES}.); }`;
 
 // Those of neighbouring places add up to an even cover, and the outermost thin out over a tile.
 const COVER_INK = `#version 300 es

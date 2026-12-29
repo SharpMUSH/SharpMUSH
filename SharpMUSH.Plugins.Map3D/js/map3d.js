@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, SIDES, STEP, byPlace, clamp, chunks, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
+import { HEX, SIDES, STEP, byPlace, clamp, chunks, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seeing, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
 import { block } from './block.js';
 import { BEAM, BEAM_INK, BLOCK, CLIFF, DECAL, DECAL_INK, DECK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, surface, tube } from './shapes.js';
@@ -123,6 +123,9 @@ class Map3D {
 		this.hovered = null;
 		this.off = new AbortController();
 		this.still = matchMedia('(prefers-reduced-motion: reduce)');
+		/** Whether a box of space is in view, as the last frame was drawn: what seeing() gives. */
+		this.sees = null;
+		this.watch = null;
 		this.prepare();
 		this.listen();
 	}
@@ -206,6 +209,9 @@ class Map3D {
 	/** The module that colours tile pictures: js/map/view.js, which the page serves. */
 	async lend(address) {
 		this.tools ??= await import(address);
+		if (this.off.signal.aborted) return;
+		// Drawn only while someone can see it.
+		this.watch ??= this.tools.sight(this.canvas, () => this.draw());
 	}
 
 	/**
@@ -613,6 +619,7 @@ class Map3D {
 		this.off.abort();
 		this.marker?.picture.release();
 		this.watcher?.disconnect();
+		this.watch?.end();
 		this.sizes?.disconnect();
 		cancelAnimationFrame(this.frame);
 		clearTimeout(this.settling);
@@ -657,6 +664,10 @@ class Map3D {
 			if (edge) take(box, edge.x, edge.z, edge.w, edge.d);
 			level.box = box.left < box.right ? box : null;
 			level.land = land;
+			// With the cover over unexplored places, which goes further than those that are seen.
+			const extent = { ...box }, unseen = level.cells?.unexplored ?? [];
+			for (let i = 0; i < unseen.length; i += 2) take(extent, ...placeCentre(this.kind, unseen[i], unseen[i + 1]), 1, 1);
+			level.extent = extent.left < extent.right ? extent : null;
 			this.overhang(level);
 			if (level.box) take(all, (box.left + box.right) / 2, (box.top + box.bottom) / 2, box.right - box.left, box.bottom - box.top);
 		}
@@ -1419,8 +1430,9 @@ class Map3D {
 
 	// ── Drawing ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+	/** Asks for a frame. While the drawing is out of sight there is none; it is asked for again once it comes into view. */
 	draw() {
-		if (this.frame || this.off.signal.aborted) return;
+		if (this.frame || this.off.signal.aborted || this.watch?.seen === false) return;
 		this.frame = requestAnimationFrame(() => {
 			this.frame = 0;
 			this.render();
@@ -1435,7 +1447,9 @@ class Map3D {
 		if (width === 0 || height === 0) return;
 		if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
 		if (this.stale) this.upload();
-		const m = this.matrix(), { thick } = this, light = this.dyeSeen(m), shines = light !== null && (light.glow > 0 || light.blur > 0);
+		const m = this.matrix(), { thick } = this;
+		this.look(m);
+		const light = this.dyeSeen(), shines = light !== null && (light.glow > 0 || light.blur > 0);
 		const chosen = this.levels.find(level => level.index === this.indexOf(this.chosen.level)), tint = chosen && this.laid(chosen) && chosen.tiles.over?.tint || [1, 1, 1];
 		// Made the first time a palette glows or blurs; null where the browser cannot.
 		if (shines) this.lit ??= this.lit === undefined ? this.tools.stage(gl, { solid: true }) : null;
@@ -1462,7 +1476,7 @@ class Map3D {
 			gl.bindVertexArray(this.shapes.flat.bare);
 			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
 		}
-		const solid = this.levels.filter(level => this.alpha(level) > 0.995), faint = this.levels.filter(level => !solid.includes(level) && this.alpha(level) > 0);
+		const solid = this.levels.filter(level => level.viewed && this.alpha(level) > 0.995), faint = this.levels.filter(level => level.viewed && !solid.includes(level));
 		for (const level of solid) this.renderLevel(level, m, thick, 1);
 		// Lowest first: the camera is always above, so what is behind is drawn before what it is seen through.
 		for (const level of faint) this.renderLevel(level, m, thick, this.alpha(level));
@@ -1495,16 +1509,50 @@ class Map3D {
 	}
 
 	/** Whether any of a box of ground, in cells, is in view. */
-	inView(m, y, [x, z, w, d]) {
-		const points = [[x, z], [x + w, z], [x, z + d], [x + w, z + d]].map(([px, pz]) => [0, 1, 3].map(row => m[row] * px + m[4 + row] * y + m[8 + row] * pz + m[12 + row]));
-		return [0, 1].every(axis => [-1, 1].every(way => points.some(at => way * at[axis] <= at[2])));
-	}
+	inView(y, [x, z, w, d]) { return this.sees(x + w / 2, y, z + d / 2, w / 2, d / 2); }
 
 	/** Whether any of the tops of walls that a ground picture has are in view: they are higher than the ground, and lean. */
-	topsInView(m, y, lifts, { box: [x, z, w, d], tops }, walls) {
+	topsInView(y, lifts, { box: [x, z, w, d], tops }, walls) {
 		if (!walls || !tops?.length) return false;
 		const [east, up, south] = this.lean().map(part => part * walls.tall);
-		return [0, ...lifts].some(lift => this.inView(m, y + lift + up, [x + east, z + south, w, d]));
+		return [0, ...lifts].some(lift => this.inView(y + lift + up, [x + east, z + south, w, d]));
+	}
+
+	/** Finds what is in view: which levels are `viewed`, with all that stands on them and is in the air over them, and what of their pictures and effects is. */
+	look(m) {
+		const { camera } = this;
+		this.sees = seeing(m);
+		for (const level of this.levels) {
+			const { tiles } = level, box = level.extent ?? this.box, y = this.height(level.index), top = level.lifts?.[0] ?? 0, shown = this.laid(level) ? tiles : null, over = shown?.over ?? null;
+			level.viewed = this.alpha(level) > 0;
+			if (!level.viewed) continue;
+			const larger = over ? this.tools.strewn(this.airspace(level).reach) : 1, tall = shown ? this.tallest(shown) : ROOM + WALL;
+			const air = over ? Math.max(0, ...over.particles.map(one => one.height * larger), ...over.flocks.map(one => 2 * one.height)) : 0;
+			// What stands at the edge of the land leans or sways past it.
+			const past = 1 + tall;
+			level.viewed = this.sees((box.left + box.right) / 2, y - this.thick, (box.top + box.bottom) / 2, (box.right - box.left) / 2 + past, (box.bottom - box.top) / 2 + past, this.thick + top + past + air);
+			if (!shown || !level.viewed) continue;
+			const from = [camera.x, camera.z, camera.far, camera.yaw, camera.pitch, this.aspect, y, top, larger];
+			if (shown.found?.from.every((part, i) => part === from[i])) continue;
+			// A place is told in sixteenths of a cell.
+			const shows = (px, pz, around, up) => this.sees(px / 16, y, pz / 16, around / 16, around / 16, top + up / 16);
+			shown.found = { from, over: this.tools.sighted(over, shows, larger), moves: this.moving(shown).some(([x, z]) => this.sees(x, y, z, past, past, top + tall)) };
+		}
+	}
+
+	/** How high the tallest thing that stands on a level is, in cells. */
+	tallest(tiles) {
+		return tiles.tall ??= Math.max(ROOM + WALL, tiles.walls?.tall ?? 0, ...(tiles.standing?.cuts ?? []).map(({ width, height }) => Math.max(width * tiles.across, height * tiles.down) / UNIT));
+	}
+
+	/** Where on a level the things stand that have more than one frame, and where water falls. */
+	moving(tiles) {
+		return tiles.movers ??= [
+			...tiles.things.filter(thing => thing[6] > 1).map(thing => [thing[0], thing[2]]),
+			...tiles.solid.flatMap(({ parts, feet }) => feet.filter((_, i) => parts[i][6] > 1).map(([, x, z]) => [x, z])),
+			...tiles.blocks.filter(({ moves }) => moves).flatMap(({ at }) => at.map(([x, , z]) => [x, z])),
+			...[...tiles.rock?.falls.keys() ?? []].map(key => { const [x, y] = key.split(',').map(Number); return placeCentre(this.kind, x, y); }),
+		];
 	}
 
 	/** The dyed picture with most of a level's land in it: one past the land's sides may hold nothing but the top of a tree. */
@@ -1515,13 +1563,13 @@ class Map3D {
 	}
 
 	/** Colours the tile pictures in view for the frame and the palette they are at, and gives each level the light to draw it in. Gives the light of the level chosen, or of another when that is plain; null when none are shown. */
-	dyeSeen(m) {
+	dyeSeen() {
 		// Pictures wait for those of their palette's kind when a level gets another set.
 		const shown = this.levels.filter(level => this.laid(level) && this.alpha(level) > 0 && this.shades.get(level.level)?.smoothed === level.tiles.smooth);
 		if (shown.length === 0) return null;
 		const { gl, tools } = this, now = performance.now();
 		let airs = false, bolt = Infinity, next = Infinity, fading = false;
-		for (const { level, index, tiles, lifts } of shown) {
+		for (const { level, index, tiles, lifts, viewed } of shown) {
 			const shade = this.shades.get(level), part = this.faded(shade, now), dyer = this.dyer(shade.smoothed);
 			const step = this.quiet ? 0 : shade.smoothed ? Math.floor(now / tools.MELT_MS * 6) / 6 : Math.floor(now / tools.FRAME_MS), first = Math.floor(step), melt = step - first;
 			const fade = Math.round(part * 12) / 12, colours = `${shade.number}:${fade}`;
@@ -1529,10 +1577,11 @@ class Map3D {
 			fading ||= part < 1;
 			tiles.step = { first, melt };
 			tiles.light = tools.lightBetween(shade.lightBefore, shade.light, part);
+			if (!viewed) continue;
 			airs ||= tools.drifts(tiles.light);
 			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
 			for (const picture of tiles.pictures) {
-				picture.seen = this.inView(m, y, picture.box) || this.topsInView(m, y, lifts, picture, tiles.walls);
+				picture.seen = this.inView(y, picture.box) || this.topsInView(y, lifts, picture, tiles.walls);
 				if (!picture.seen) continue;
 				moves ||= picture.frames > 1;
 				const stamp = picture.frames > 1 ? `${colours}:${step}` : colours;
@@ -1555,7 +1604,7 @@ class Map3D {
 				tiles.field ??= tools.fields(gl);
 				tiles.field?.show(tiles.over);
 				tiles.field?.waver(this.quiet ? 0 : now);
-				airs ||= tools.stirs(tiles.over);
+				airs ||= tiles.found.over.stirs;
 				if (!this.quiet && tools.flashes(tiles.over)) bolt = Math.min(bolt, Math.max(FLY_MS, tools.lightning(now).next - now));
 			}
 			if (tiles.air && tiles.air.stamp !== colours) {
@@ -1571,8 +1620,7 @@ class Map3D {
 				dyer.dye(tiles.rock.cloth, tiles.rock.sheet, { fade });
 			}
 			const { standing } = tiles;
-			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1) || [...tiles.solid, ...tiles.blocks].some(({ moves }) => moves);
-			if (tiles.rock?.falls.size > 0) moves = true;
+			moves ||= tiles.found.moves;
 			if (moves) next = Math.min(next, shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS);
 			if (!standing || standing.stamp === colours) continue;
 			standing.stamp = colours;
@@ -1599,7 +1647,8 @@ class Map3D {
 		const { x, z } = this.camera, reach = Math.max(6, 0.6 * this.across() * Math.max(1, this.aspect));
 		for (const level of shown) {
 			level.flying = [];
-			if (!this.quiet && this.alpha(level) >= TRACE && this.tools.falls(level.tiles.over)) wait = FLY_MS;
+			if (!level.viewed) continue;
+			if (!this.quiet && this.alpha(level) >= TRACE && level.tiles.found.over.falls) wait = FLY_MS;
 			if (!level.flock || !level.tiles.air || this.quiet || this.alpha(level) < TRACE) continue;
 			const b = level.box ?? this.box;
 			const view = { left: Math.max(b.left, x - reach), right: Math.min(b.right, x + reach), top: Math.max(b.top, z - reach), bottom: Math.min(b.bottom, z + reach), upright: true };
@@ -1610,18 +1659,23 @@ class Map3D {
 		return wait;
 	}
 
+	/** The middle of the air to fill over a level, and how far across it is. A view wider than the land needs drops over the land alone. */
+	airspace({ box }) {
+		const { camera } = this, b = box ?? this.box, seen = Math.max(6, 1.2 * this.across() * Math.max(1, this.aspect)), land = 1.5 * Math.max(b.right - b.left, b.bottom - b.top);
+		return seen < land ? { middle: [camera.x, camera.z], reach: seen } : { middle: [(b.left + b.right) / 2, (b.top + b.bottom) / 2], reach: land };
+	}
+
 	/** Rain, snow or whatever falls over a level, behind what stands in front of it. */
-	renderParticles({ index, tiles, box }, m, alpha) {
+	renderParticles(level, m, alpha) {
+		const { index, tiles, box } = level;
 		if (!this.tools.falls(tiles.over)) return tiles.falling?.rest();
-		if (!tiles.field || this.quiet) return;
-		const { gl, camera } = this, base = this.height(index), above = this.levels[index + 1], b = box ?? this.box;
-		const seen = Math.max(6, 1.2 * this.across() * Math.max(1, this.aspect)), land = 1.5 * Math.max(b.right - b.left, b.bottom - b.top);
+		if (!tiles.field || this.quiet || !tiles.found.over.falls) return;
+		const { gl } = this, base = this.height(index), above = this.levels[index + 1], b = box ?? this.box;
 		tiles.falling ??= this.tools.particles(gl);
 		gl.depthMask(false);
 		tiles.falling?.draw(tiles.over, {
 			view: m, base, canvas: [this.canvas.width, this.canvas.height], scale: this.canvas.height / (2 * Math.tan(FOV / 2)),
-			// A view wider than the land needs drops over the land alone.
-			...(seen < land ? { middle: [camera.x, camera.z], reach: seen } : { middle: [(b.left + b.right) / 2, (b.top + b.bottom) / 2], reach: land }),
+			...this.airspace(level), seen: tiles.found.over,
 			room: above ? 0.75 * (this.height(above.index) - base) : Infinity,
 			bounds: [b.left, b.top, b.right, b.bottom], round: 1, alpha, smooth: tiles.smooth, light: tiles.light, field: tiles.field, now: performance.now(),
 		});

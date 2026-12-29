@@ -11,10 +11,12 @@
 
 import { AIR_MS, drifts, lightBetween, lightOf, seen, unlit } from './air.js';
 import { Flock } from './flock.js';
-import { falls, flashes, laid, stirs } from './effects.js';
+import { flashes, laid, sighted } from './effects.js';
 import { lightning } from './lightning.js';
-import { painted, shaded } from './painter.js';
+import { meets, painted, shaded } from './painter.js';
 import { alike, between, paletteRows } from './palette.js';
+import { strewn } from './particles.js';
+import { sight } from './sight.js';
 
 const FRAME_MS = 345;
 // A smooth set's frames each melt into the next over this long, in steps this far apart.
@@ -62,6 +64,7 @@ export const overlaps = (place, box) =>
  * `effects`, the level's (MapEffectsDto) or null.
  * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
  * picture it listed: the list it then gives has another address for it.
+ * It draws only while the map is in sight, and moves only what is in view.
  * With `under` they are of a floor seen through the one on show, which data-pictured is not about.
  */
 export function mount(canvas, dotNet, under = false) {
@@ -72,10 +75,12 @@ export function mount(canvas, dotNet, under = false) {
     let lightBefore = null, lightAfter = null, last = null;
     // What lies over the land, what flies over it and the sheet that is cut from; whether the land is to be drawn again, and else when.
     let laidOver = null, flock = null, sheet = null, dirty = true, due = Infinity, shownLight = null, shownPart = 1;
+    // What the frame shows of the map, as survey() finds it. It stays so until the land is drawn again.
+    let inView = null;
 
     const still = () => motion.matches || document.documentElement.dataset.reduceMotion === 'on';
     const fade = now => still() ? 1 : Math.min(1, (now - faded) / FADE_MS);
-    const ask = () => { if (!asked && !over) asked = requestAnimationFrame(draw); };
+    const ask = () => { if (!asked && !over && watch.seen) asked = requestAnimationFrame(draw); };
     const soon = () => { dirty = true; ask(); };
 
     function load(address) {
@@ -142,8 +147,11 @@ export function mount(canvas, dotNet, under = false) {
         }
     }
 
-    /** The part of the map in view, in tiles, and where a creature and its shadow come on the canvas. */
-    function airspace(across, down) {
+    /**
+     * What the frame shows: the part of the map, in tiles, and where a creature and its shadow come on the canvas; `clip`, that part of
+     * the canvas; whether there is any `land` in it; and which effects are (sighted).
+     */
+    function survey(across, down) {
         const { originX, originY, scaleX, scaleY, left, top, size, smooth } = state, zoomed = state.zoom;
         const tile = (x, y) => [((x / zoomed + left - originX) / scaleX) / size, ((y / zoomed + top - originY) / scaleY) / size];
         const { view } = cover(frame, figure, 0), [x0, y0] = tile(view.left, view.top), [x1, y1] = tile(view.right, view.bottom);
@@ -154,13 +162,20 @@ export function mount(canvas, dotNet, under = false) {
             return { left: middle[0] - half[0], top: middle[1] - half[1], right: middle[0] + half[0], bottom: middle[1] + half[1] };
         };
         const wide = size * scaleX * zoomed * across, high = size * scaleY * zoomed * down;
-        const east = (originX - left) * zoomed - box.left, south = (originY - top) * zoomed - box.top;
+        const east = (originX - left) * zoomed - box.left, south = (originY - top) * zoomed - box.top, reach = Math.max(x1 - x0, y1 - y0);
+        // Height is drawn as a way north.
+        const shows = (x, y, around, up) => x + around > 16 * x0 && x - around < 16 * x1 && y + around > 16 * y0 && y - around - up < 16 * y1;
         return {
             view: { left: x0, top: y0, right: x1, bottom: y1 },
+            clip: {
+                left: Math.max(0, Math.floor((view.left - box.left) * across)), top: Math.max(0, Math.floor((view.top - box.top) * down)),
+                right: Math.min(canvas.width, Math.ceil((view.right - box.left) * across)), bottom: Math.min(canvas.height, Math.ceil((view.bottom - box.top) * down)),
+            },
+            land: state.pictures.some(entry => overlaps(placed(state, entry), view)),
+            seen: sighted(laidOver, shows, strewn(reach)),
             air: {
-                // Height is drawn as a way north.
                 view: [2 * wide / canvas.width, 0, 0, 0, 0, 2 * high / canvas.height, 0, 0, 0, -2 * high / canvas.height, 0, 0, 2 * east * across / canvas.width - 1, 1 - 2 * south * down / canvas.height, 0, 1],
-                scale: wide, middle: [(x0 + x1) / 2, (y0 + y1) / 2 + 3], reach: Math.max(x1 - x0, y1 - y0),
+                scale: wide, middle: [(x0 + x1) / 2, (y0 + y1) / 2 + 3], reach,
             },
             put: one => ({
                 ...one, box: at(whole(one.x), whole(one.y - one.height), one.cut[2], one.cut[3]),
@@ -171,23 +186,28 @@ export function mount(canvas, dotNet, under = false) {
 
     function draw() {
         asked = 0;
-        if (!state || over || lost) return;
-        const now = performance.now(), recast = cast(), moving = painter.moves && !still(), crossed = moving && flock !== null && sheet?.ready === true;
-        const rains = moving && falls(laidOver), flies = crossed || rains;
-        const across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
-        if (dirty || recast || now >= due) land(now, across, down, moving, flies);
+        if (!state || over || lost || !watch.seen) return;
+        const now = performance.now(), recast = cast(), across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
+        const whole = dirty || recast;
+        if (whole) inView = survey(across, down);
+        const { view, clip, seen, air, put } = inView, moving = painter.moves && !still() && inView.land;
+        const crossed = moving && flock !== null && sheet?.ready === true, rains = moving && seen.falls, flies = crossed || rains;
+        const laidDown = (whole || now >= due) && land(now, across, down, moving, flies, whole);
         let wait = due - now;
-        if (flies) {
-            const { view, put, air } = airspace(across, down), creatures = crossed ? flock.step(now, view).map(put) : [];
-            painter.fly(creatures, state, shownPart, shownLight, now, rains ? { made: laidOver, at: air } : null);
-            wait = Math.min(wait, rains ? GLIDE_MS : creatures.length > 0 ? (state.smooth ? GLIDE_MS : FLY_MS) : Math.max(FLY_MS, flock.next - now));
+        if (flies || laidDown) {
+            const creatures = crossed ? flock.step(now, view).map(put) : [];
+            painter.fly(creatures, state, shownPart, shownLight, now, rains ? { made: laidOver, at: { ...air, seen } } : null, clip);
+            if (flies) wait = Math.min(wait, rains ? GLIDE_MS : creatures.length > 0 ? (state.smooth ? GLIDE_MS : FLY_MS) : Math.max(FLY_MS, flock.next - now));
         }
         clearTimeout(timer);
         if (wait < Infinity) timer = setTimeout(ask, Math.max(0, wait));
     }
 
-    /** Draws the land; `flies` when creatures are to go over it. */
-    function land(now, across, down, moving, flies) {
+    /**
+     * Draws the land; `flies` when something is to go over it. When only time has passed since the last one it is not drawn `whole`: just
+     * the part in view. Gives whether it is still to be put on the canvas, by the painter's fly().
+     */
+    function land(now, across, down, moving, flies, whole) {
         dirty = false;
         const items = [], former = [];
         let waiting = false, failed = false;
@@ -225,16 +245,19 @@ export function mount(canvas, dotNet, under = false) {
             }
         } else last = null;
         const part = fade(now), light = lightBetween(lightBefore, lightAfter, part);
-        painter.draw([...former, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, flies);
+        const airy = drifts(light) || inView.seen.stirs, flows = [...former, ...items].some(one => one.made.frames > 1 && meets(one, inView.clip));
+        const kept = moving && (flies || airy || flows || flashes(laidOver));
+        painter.draw([...former, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, kept, whole ? null : inView.clip);
         [shownLight, shownPart] = [light, part];
         if (under) { /* The level on show says whether the map is drawn plain. */ }
         else if (failed && !waiting) delete figure.dataset.pictured;
         else if (!waiting) figure.dataset.pictured = '';
         forget();
         if (part < 1) soon();
-        const airy = drifts(light) || stirs(laidOver), step = state.smooth ? SMOOTH_MS : airy ? AIR_MS : FRAME_MS;
-        due = moving && (state.frames > 1 || airy) ? now + step - now % step : Infinity;
+        const step = state.smooth ? SMOOTH_MS : airy ? AIR_MS : FRAME_MS;
+        due = moving && (flows || airy) ? now + step - now % step : Infinity;
         if (moving && flashes(laidOver)) due = Math.min(due, Math.max(now + FLASH_MS, lightning(now).next));
+        return kept;
     }
 
     /** Drops the pictures longest out of view. */
@@ -297,6 +320,7 @@ export function mount(canvas, dotNet, under = false) {
         soon();
     }
 
+    const watch = sight(frame, ask);
     const sizes = new ResizeObserver(() => { box = null; soon(); });
     sizes.observe(frame);
     sizes.observe(figure);
@@ -313,6 +337,7 @@ export function mount(canvas, dotNet, under = false) {
             over = true;
             cancelAnimationFrame(asked);
             clearTimeout(timer);
+            watch.end();
             sizes.disconnect();
             setting.disconnect();
             frame.removeEventListener('scroll', soon);

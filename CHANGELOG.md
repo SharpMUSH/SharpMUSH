@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Changed
 
+- Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
+  in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
+  The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
 - Queueing a package on the portal's Browse page also queues the packages it needs, from any source you have added or from
   the ones that come with the server. Each is marked with the package that needs it, and leaves the queue with it. The review
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.

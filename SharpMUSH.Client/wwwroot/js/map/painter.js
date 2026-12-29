@@ -5,7 +5,7 @@
 
 import { AIR, setAir } from './air.js';
 import { dyer } from './dye.js';
-import { program, release, target, texture } from './gl.js';
+import { only, program, release, target, texture } from './gl.js';
 import { EFFECTS, bare, fields } from './effects.js';
 import { DRAWN, NUMBERS, STEPS, coloured, stacked } from './palette.js';
 import { particles } from './particles.js';
@@ -122,6 +122,9 @@ void main() {
     else shown = vec4(layered(c.rgb / c.a, over, 1., lampAt(over, 1.), height) * c.a, c.a);
 }`;
 
+/** Whether two parts of the canvas have any of it in common. */
+export const meets = (one, other) => one.left < other.right && one.right > other.left && one.top < other.bottom && one.bottom > other.top;
+
 /** Draws with WebGL; null where the browser has none. */
 export function shaded(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
@@ -161,11 +164,11 @@ export function shaded(canvas) {
 
     if (!start()) return null;
 
-    /** Somewhere to keep the land while creatures cross it. */
+    /** Somewhere to keep the land, for drawing it again only where it is in view and for what crosses it. It is `whole` once all of it was drawn. */
     function keep(width, height) {
         if (kept?.width === width && kept.height === height) return kept;
         release(gl, kept);
-        kept = target(gl, width, height);
+        kept = { ...target(gl, width, height), whole: false };
         return kept;
     }
 
@@ -222,20 +225,23 @@ export function shaded(canvas) {
         },
         /**
          * Draws the land. `step` is the frame to show, and how far it has gone towards the next; `effects` what laid() gives for the
-         * level, or null. With `under` it is kept for fly() to put on the canvas.
+         * level, or null. With `under` it is kept for fly() to put on the canvas, and then with `clip`, the part of the canvas in view,
+         * only that is drawn again, as long as the rest has been drawn before.
          */
-        draw(items, { side, smooth }, step, fade, light, now, effects, under) {
+        draw(items, { side, smooth }, step, fade, light, now, effects, under, clip) {
             const { width, height } = canvas, glows = light.glow > 0 && items.length > 0 && (lit ??= stage(gl));
-            const uniforms = style(smooth), onto = under ? keep(width, height) : null;
+            const uniforms = style(smooth), onto = under ? keep(width, height) : null, part = onto?.whole ? clip : null;
             if (effects) field ??= fields(gl);
             field?.show(effects);
             field?.waver(now);
             if (glows) glows.begin(width, height);
             else gl.bindFramebuffer(gl.FRAMEBUFFER, onto?.buffer ?? null);
+            if (kept) kept.whole = onto !== null;
             gl.viewport(0, 0, width, height);
+            only(gl, height, part);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
-            if (!uniforms) return;
+            if (!uniforms) return only(gl, height, null);
             gl.useProgram(uniforms.program);
             gl.uniform1f(uniforms.side, side);
             gl.uniform1f(uniforms.fade, fade);
@@ -244,7 +250,7 @@ export function shaded(canvas) {
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(uniforms.kind, uniforms.palette);
             gl.activeTexture(gl.TEXTURE0);
-            for (const { made, x, y, size, left, top, right, bottom } of items) {
+            for (const { made, x, y, size, left, top, right, bottom } of part ? items.filter(item => meets(item, part)) : items) {
                 const corner = frame => [frame % 2 * side, (frame >> 1) * side], first = Math.floor(step) % made.frames;
                 if (smooth) {
                     gl.uniform4f(uniforms.frame, ...corner(first), ...corner((first + 1) % made.frames));
@@ -257,13 +263,14 @@ export function shaded(canvas) {
                 gl.uniform4f(uniforms.box, left / width * 2 - 1, 1 - top / height * 2, (right - left) / width * 2, -(bottom - top) / height * 2);
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             }
+            only(gl, height, null);
             // The flat map is seen from straight above, so none of it is out of focus.
             const { size, left, right } = items[0] ?? {};
-            if (glows) glows.end({ ...light, blur: 0 }, Math.min(SHINE_MOST, SHINE * (right - left) / side * size / 16), 0.5, onto);
+            if (glows) glows.end({ ...light, blur: 0 }, Math.min(SHINE_MOST, SHINE * (right - left) / side * size / 16), 0.5, onto, part);
         },
         /** Puts the land on the canvas, and over it what is in the air: `creatures` as Flock gives them, each with its `box` on the canvas and its shadow's; `raining`
-         * what laid() gives with where particles() is to draw it, or null. */
-        fly(creatures, { smooth }, fade, light, now, raining) {
+         * what laid() gives with where particles() is to draw it, or null. Only what is inside `clip` is drawn over the land. */
+        fly(creatures, { smooth }, fade, light, now, raining, clip) {
             const { width, height } = canvas, made = creatures.length > 0 ? flying(smooth) : null;
             if (!kept) return;
             if (made?.sheet && made.stamp !== fade) {
@@ -279,17 +286,23 @@ export function shaded(canvas) {
             gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             gl.viewport(0, 0, width, height);
+            only(gl, height, clip);
             if (made?.sheet) cross(made, creatures, smooth, light, now);
-            if (!raining) falling?.rest();
-            if (!raining || !field) return;
-            falling ??= particles(gl);
-            gl.enable(gl.BLEND);
-            gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            falling?.draw(raining.made, { ...raining.at, canvas: [width, height], round: 0.5, smooth, light, field, now });
-            gl.disable(gl.BLEND);
+            if (raining && field) rain(raining, smooth, light, now);
+            else if (!raining) falling?.rest();
+            only(gl, height, null);
         },
         end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };
+
+    /** Draws what falls or rises over the land that is on the canvas. */
+    function rain({ made, at }, smooth, light, now) {
+        falling ??= particles(gl);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        falling?.draw(made, { ...at, canvas: [canvas.width, canvas.height], round: 0.5, smooth, light, field, now });
+        gl.disable(gl.BLEND);
+    }
 
     /** Draws the creatures over the land that is on the canvas. */
     function cross(made, creatures, smooth, light, now) {
