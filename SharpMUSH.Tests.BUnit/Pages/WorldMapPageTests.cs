@@ -131,6 +131,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The answers of the batches that ran, by the id they were sent under.</summary>
 	private readonly Dictionary<string, PortalCommandBatchResponse> _ran = [];
 
+	/// <summary>What <c>api/maps/55</c> refuses with, when it does.</summary>
+	public HttpStatusCode? WorksRefused { get; set; }
+
 	/// <summary>Whether <c>api/maps/55</c> answers 500.</summary>
 	public bool WorksFail { get; set; }
 
@@ -366,6 +369,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			HttpResponseMessage Answered(PortalCommandBatchResponse response) => AnswersLost-- > 0 ? throw new HttpRequestException("The connection was closed.") : Json(response);
 		}
 		if (path == "api/maps/50/now") return Now is { } now ? Json(now) : new(HttpStatusCode.InternalServerError);
+		if (path == "api/maps/55" && WorksRefused is { } refused) return new(refused);
 		if (path == "api/maps/55" && WorksFail) return new(HttpStatusCode.InternalServerError);
 		if (path == "api/maps/62/cells")
 		{
@@ -519,7 +523,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 	private readonly IConnectionStateService _hub = Substitute.For<IConnectionStateService>();
 
-	private void Arrange(bool acting = true)
+	private void Arrange(bool acting = true, bool keeping = false)
 	{
 		var api = Track(new HttpClient(_api) { BaseAddress = new Uri("https://localhost:8081/") });
 		var factory = Substitute.For<IHttpClientFactory>();
@@ -535,13 +539,59 @@ public class WorldMapPageTests : TrackingBunitContext
 			.AddSingleton(_hub)
 			.AddSingleton<ServerInfoService>(serverInfo)
 			.AddSingleton<IStringLocalizer<SharedResource>, EchoLocalizer<SharedResource>>()
-			.AddSingleton(sp => new WorldMapService(sp.GetRequiredService<IHttpClientFactory>(), serverInfo))
+			.AddSingleton(sp => new WorldMapService(sp.GetRequiredService<IHttpClientFactory>(), serverInfo, keeping ? new KeptMaps(JSInterop.JSRuntime, auth) : null))
 			.AddSingleton(sp => new GameCommandService(sp.GetRequiredService<IHttpClientFactory>()))
 			.AddLogging()
 			.AddSingleton<PluginComponentLoader>()
 			.AddSingleton<WikiAssetService>()
 			.AddSingleton<TimeProvider>(new SkippedTime());
 		JSInterop.Mode = JSRuntimeMode.Loose;
+	}
+
+	/// <summary>What the tab kept of a map before the browser was reloaded.</summary>
+	private void Keep(string address, MapDto map) => JSInterop.Setup<string?>("SharpMUSH.mapKept", call => call.Arguments[1] is string asked && asked == address)
+		.SetResult(System.Text.Json.JsonSerializer.Serialize(map, System.Text.Json.JsonSerializerOptions.Web));
+
+	[Test]
+	public async Task AMapKeptFromBeforeAReloadGivesWayToTheOneTheGameHasNow()
+	{
+		Arrange(keeping: true);
+		Keep("api/maps/50", WorldMapApiHandler.HarbourMap with { Rooms = [new("#10", "Old quay", [0, 0, 0], null)], Exits = [] });
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Lighthouse")));
+		await Assert.That(cut.Markup).DoesNotContain("Old quay");
+	}
+
+	[Test]
+	[Arguments(HttpStatusCode.NotFound)]
+	[Arguments(HttpStatusCode.Forbidden)]
+	public async Task AKeptMapTheGameRefusesLeavesThePage(HttpStatusCode status)
+	{
+		Arrange(keeping: true);
+		Keep("api/maps/55", WorldMapApiHandler.WorksMap);
+		_api.WorksRefused = status;
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 55));
+
+		cut.WaitForAssertion(() => cut.Find(".kit-empty"));
+		await Assert.That(cut.FindAll(".map-room")).IsEmpty();
+	}
+
+	[Test]
+	public async Task EditingAfterAReloadStartsFromTheMapTheGameHasNow()
+	{
+		Arrange(keeping: true);
+		Keep("api/maps/55", WorldMapApiHandler.WorksMap with { Rooms = [new("#10", "Old quay", [0, 0, 0], null) { Editable = true }], Exits = [] });
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 55));
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+
+		await cut.FindAll("button").First(button => button.TextContent.Contains("NavMapEdit")).ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-frame--editing"));
+		await Assert.That(cut.Markup).DoesNotContain("Old quay");
+		await Assert.That(cut.FindAll(".map-room").Any(room => room.TextContent.Contains("Lighthouse"))).IsTrue();
 	}
 
 	[Test]

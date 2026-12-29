@@ -15,7 +15,8 @@
 		"slant": "2.5D",
 		"slantHint": "Seen from the south at a fixed slant; dragging moves the map.",
 		"missing": "This browser cannot draw in 3D. The flat map shows the same places.",
-		"places": "Rooms and named places on {0}"
+		"places": "Rooms and named places on {0}",
+		"loading": "Loading the map…"
 	},
 	"bg": {
 		"here": "Вие сте тук",
@@ -33,7 +34,8 @@
 		"slant": "2.5D",
 		"slantHint": "Поглед от юг под постоянен наклон; плъзгането мести картата.",
 		"missing": "Този браузър не може да рисува в 3D. Плоската карта показва същите места.",
-		"places": "Стаи и именувани места на {0}"
+		"places": "Стаи и именувани места на {0}",
+		"loading": "Картата се зарежда…"
 	},
 	"da": {
 		"here": "Du er her",
@@ -51,7 +53,8 @@
 		"slant": "2.5D",
 		"slantHint": "Set fra syd med fast hældning; træk flytter kortet.",
 		"missing": "Denne browser kan ikke tegne i 3D. Det flade kort viser de samme steder.",
-		"places": "Rum og navngivne steder på {0}"
+		"places": "Rum og navngivne steder på {0}",
+		"loading": "Indlæser kortet…"
 	},
 	"de": {
 		"here": "Du bist hier",
@@ -69,7 +72,8 @@
 		"slant": "2.5D",
 		"slantHint": "Von Süden mit fester Neigung gesehen; Ziehen bewegt die Karte.",
 		"missing": "Dieser Browser kann nicht in 3D zeichnen. Die flache Karte zeigt dieselben Orte.",
-		"places": "Räume und benannte Orte auf {0}"
+		"places": "Räume und benannte Orte auf {0}",
+		"loading": "Karte wird geladen…"
 	},
 	"es": {
 		"here": "Estás aquí",
@@ -87,7 +91,8 @@
 		"slant": "2.5D",
 		"slantHint": "Vista desde el sur con inclinación fija; arrastrar mueve el mapa.",
 		"missing": "Este navegador no puede dibujar en 3D. El mapa plano muestra los mismos lugares.",
-		"places": "Salas y lugares con nombre en {0}"
+		"places": "Salas y lugares con nombre en {0}",
+		"loading": "Cargando el mapa…"
 	},
 	"fr": {
 		"here": "Vous êtes ici",
@@ -105,7 +110,8 @@
 		"slant": "2.5D",
 		"slantHint": "Vue du sud avec une inclinaison fixe ; glisser déplace la carte.",
 		"missing": "Ce navigateur ne peut pas dessiner en 3D. La carte à plat montre les mêmes lieux.",
-		"places": "Salles et lieux nommés sur {0}"
+		"places": "Salles et lieux nommés sur {0}",
+		"loading": "Chargement de la carte…"
 	},
 	"hr": {
 		"here": "Ovdje ste",
@@ -123,7 +129,8 @@
 		"slant": "2.5D",
 		"slantHint": "Pogled s juga pod stalnim nagibom; povlačenje pomiče kartu.",
 		"missing": "Ovaj preglednik ne može crtati u 3D-u. Plošna karta prikazuje ista mjesta.",
-		"places": "Sobe i imenovana mjesta na {0}"
+		"places": "Sobe i imenovana mjesta na {0}",
+		"loading": "Učitavanje karte…"
 	},
 	"hu": {
 		"here": "Itt vagy",
@@ -141,7 +148,8 @@
 		"slant": "2.5D",
 		"slantHint": "Délről, állandó dőléssel; húzással mozog a térkép.",
 		"missing": "Ez a böngésző nem tud 3D-ben rajzolni. A síktérkép ugyanezeket a helyeket mutatja.",
-		"places": "Szobák és elnevezett helyek: {0}"
+		"places": "Szobák és elnevezett helyek: {0}",
+		"loading": "Térkép betöltése…"
 	},
 	"nb": {
 		"here": "Du er her",
@@ -159,7 +167,8 @@
 		"slant": "2.5D",
 		"slantHint": "Sett fra sør med fast helling; dra for å flytte kartet.",
 		"missing": "Denne nettleseren kan ikke tegne i 3D. Det flate kartet viser de samme stedene.",
-		"places": "Rom og navngitte steder på {0}"
+		"places": "Rom og navngitte steder på {0}",
+		"loading": "Laster kartet…"
 	},
 	"nl": {
 		"here": "Je bent hier",
@@ -177,7 +186,8 @@
 		"slant": "2.5D",
 		"slantHint": "Vanuit het zuiden onder een vaste hoek; slepen verplaatst de kaart.",
 		"missing": "Deze browser kan niet in 3D tekenen. De platte kaart toont dezelfde plaatsen.",
-		"places": "Kamers en plaatsen met een naam op {0}"
+		"places": "Kamers en plaatsen met een naam op {0}",
+		"loading": "Kaart laden…"
 	},
 	"pl": {
 		"here": "Jesteś tutaj",
@@ -195,7 +205,8 @@
 		"slant": "2.5D",
 		"slantHint": "Widok od południa pod stałym kątem; przeciąganie przesuwa mapę.",
 		"missing": "Ta przeglądarka nie potrafi rysować w 3D. Płaska mapa pokazuje te same miejsca.",
-		"places": "Pokoje i nazwane miejsca na {0}"
+		"places": "Pokoje i nazwane miejsca na {0}",
+		"loading": "Wczytywanie mapy…"
 	},
 	"pt-BR": {
 		"here": "Você está aqui",
@@ -213,7 +224,8 @@
 		"slant": "2.5D",
 		"slantHint": "Vista do sul com inclinação fixa; arrastar move o mapa.",
 		"missing": "Este navegador não consegue desenhar em 3D. O mapa plano mostra os mesmos lugares.",
-		"places": "Salas e lugares com nome em {0}"
+		"places": "Salas e lugares com nome em {0}",
+		"loading": "Carregando o mapa…"
 	},
 	"ro": {
 		"here": "Ești aici",
@@ -231,7 +243,8 @@
 		"slant": "2.5D",
 		"slantHint": "Văzută din sud, cu înclinare fixă; tragerea mută harta.",
 		"missing": "Acest browser nu poate desena în 3D. Harta plană arată aceleași locuri.",
-		"places": "Camere și locuri cu nume pe {0}"
+		"places": "Camere și locuri cu nume pe {0}",
+		"loading": "Se încarcă harta…"
 	},
 	"ru": {
 		"here": "Вы здесь",
@@ -249,7 +262,8 @@
 		"slant": "2.5D",
 		"slantHint": "Вид с юга под постоянным наклоном; перетаскивание двигает карту.",
 		"missing": "Этот браузер не умеет рисовать в 3D. На плоской карте показаны те же места.",
-		"places": "Комнаты и названные места: {0}"
+		"places": "Комнаты и названные места: {0}",
+		"loading": "Карта загружается…"
 	},
 	"sv": {
 		"here": "Du är här",
@@ -267,7 +281,8 @@
 		"slant": "2.5D",
 		"slantHint": "Sett från söder med fast lutning; dra för att flytta kartan.",
 		"missing": "Den här webbläsaren kan inte rita i 3D. Den platta kartan visar samma platser.",
-		"places": "Rum och namngivna platser på {0}"
+		"places": "Rum och namngivna platser på {0}",
+		"loading": "Läser in kartan…"
 	},
 	"zh-Hans": {
 		"here": "你在这里",
@@ -285,6 +300,7 @@
 		"slant": "2.5D",
 		"slantHint": "从南面以固定角度观看；拖动可移动地图。",
 		"missing": "此浏览器无法绘制 3D。平面地图显示相同的地点。",
-		"places": "{0} 上的房间和有名称的地点"
+		"places": "{0} 上的房间和有名称的地点",
+		"loading": "正在加载地图…"
 	}
 }

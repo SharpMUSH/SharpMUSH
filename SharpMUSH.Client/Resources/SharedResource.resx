@@ -18681,4 +18681,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Change the ground height of {0} places</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Loading the map…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Center on your character</value>
+  </data>
 </root>

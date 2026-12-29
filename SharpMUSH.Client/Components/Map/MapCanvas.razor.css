@@ -27,6 +27,26 @@
 	flex: 1 0 0;
 }
 
+/* A small map: half a frame of empty space on every side of the drawing, so a room at its edge can be in the middle. The two
+   pseudo-elements fill the corners, which makes the space part of what scrolls. */
+.map-frame[data-mini] {
+	display: grid;
+	grid-template: 50% max-content 50% / 50% max-content 50%;
+}
+
+.map-frame[data-mini]::before {
+	grid-area: 1 / 1;
+}
+
+.map-frame[data-mini]::after {
+	grid-area: 3 / 3;
+}
+
+.map-frame[data-mini] > .map-figure {
+	grid-area: 2 / 2;
+	margin: 0;
+}
+
 .map-figure {
 	position: relative;
 	flex: none;

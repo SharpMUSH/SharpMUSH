@@ -112,6 +112,7 @@ builder.Services.AddSingleton<RemoteBackupsService>();
 builder.Services.AddTerminalServices();
 builder.Services.AddSingleton<MushQueryService>();
 builder.Services.AddSingleton<ObjectApiService>();
+builder.Services.AddSingleton<KeptMaps>();
 builder.Services.AddSingleton<WorldMapService>();
 builder.Services.AddHttpClient("help", c =>
 {
@@ -132,6 +133,7 @@ builder.Services.AddSingleton<SharpCodeHighlighter>();
 // The play session resets for a sign-out before the terminals hang up, so it goes first.
 builder.Services.AddSingleton<IAccountSessionEndingHandler>(sp => sp.GetRequiredService<PlaySession>());
 builder.Services.AddSingleton<IAccountSessionEndingHandler, TerminalSessionTeardown>();
+builder.Services.AddSingleton<IAccountSessionEndingHandler, KeptMapsForgetter>();
 builder.Services.AddSingleton<AccountAuthService>();
 builder.Services.AddSingleton<IAccountAuthState>(sp => sp.GetRequiredService<AccountAuthService>());
 builder.Services.AddScoped<OnboardingService>();
