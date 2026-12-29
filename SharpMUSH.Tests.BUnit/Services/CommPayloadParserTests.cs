@@ -191,7 +191,7 @@ public class CommPayloadParserTests
 		var list = CommPayloadParser.ParseChannels("""
 			{"v":2,"channels":[{"name":"Public"}],"sources":[
 			 {"kind":"radio","title":"Radio","icon":"radio","commands":{"send":"+radio {channel}={text}"},"channels":[
-			  {"key":"3","name":"Police Band","joined":true,"gagged":true,"members":4,"description":"Dispatch","unread":6},
+			  {"key":"3","name":"Police Band","joined":true,"gagged":true,"members":4,"description":"Dispatch","unread":6,"as":"Sgt Vance"},
 			  {"name":"no key"},{"key":"5"},"bare"]},
 			 {"title":"no kind","channels":[]},7]}
 			""")!;
@@ -200,6 +200,7 @@ public class CommPayloadParserTests
 		var band = list.Channels[1];
 		await Assert.That(band.DisplayName).IsEqualTo("Police Band");
 		await Assert.That(band.Argument).IsEqualTo("Police Band");
+		await Assert.That(band.SpeakAs).IsEqualTo("Sgt Vance");
 		await Assert.That((band.Joined, band.Gagged, band.Members)).IsEqualTo((true, true, (int?)4));
 		await Assert.That(band.Source).IsEqualTo(new CommSource("radio", "Radio", new CommSourceCommands("+radio {channel}={text}"), "radio"));
 		await Assert.That(list.ServerUnread).IsEquivalentTo(new Dictionary<string, int> { ["feed radio/3"] = 6 });

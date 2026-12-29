@@ -172,7 +172,7 @@ public static class CommPayloadParser
 					&& row.ValueKind == JsonValueKind.Object
 					&& Text(row, "key") is { } key
 					&& FeedKey($"{kind}/{key}") is { } name)
-					yield return (listed with { Name = name, Label = listed.Name, Argument = Text(row, "arg") ?? listed.Name, Source = source },
+					yield return (listed with { Name = name, Label = listed.Name, Argument = Text(row, "arg") ?? listed.Name, SpeakAs = Text(row, "as"), Source = source },
 						Count(row, "unread"));
 			}
 		}

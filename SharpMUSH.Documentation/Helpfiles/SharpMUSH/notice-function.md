@@ -46,7 +46,7 @@ A message from a system, such as `+job` or `+scene`: *<source>* as a badge, then
 
 A client that says it is a screen reader is sent the badge without its brackets and the word in lower case, `JOBS error: Only a Job Admin can do that.`, and an info notice as `JOBS: Job 12 is due Friday.` The portal keeps the brackets from its screen reader the same way.
 
-The word takes the badge's colour. When the game sets `layout_theme`, the kinds take that theme's colours, as [BADGE()]'s do. An empty *<source>* leaves the badge out.
+The word takes the badge's colour, which comes from the reader's own theme, as [BADGE()]'s does. An empty *<source>* leaves the badge out.
 
 ## Examples
 

@@ -5273,7 +5273,7 @@
     <value>Разгъни {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Цвят на #{0}</value>
+    <value>Цвят на {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Автоматично</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Заглушаване: оставате вътре, без да чувате нищо.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Тук говорите като {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Скриване на съобщенията от канали и {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Показване на съобщенията от канали и {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Още няма лични съобщения. Напишете `page &lt;име&gt;=&lt;съобщение&gt;`, за да пишете някому насаме.</value>

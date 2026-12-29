@@ -731,6 +731,27 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 			.IsEquivalentTo(new[] { "Public", "Scenes" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
+	/// <summary>A group is made from a package's own browser too, and holds its feeds beside channels.</summary>
+	[Test]
+	public async Task APackagesBrowser_OffersNewGroup_WhichMixesItsFeedsWithChannels()
+	{
+		var radio = new CommSource("radio", "Radio", new CommSourceCommands(Send: "+radio {channel}={text}"));
+		_feed.ChannelList = [new CommChannel("Public", 0), new CommChannel("feed radio/1", 0) { Label = "Police Band", Source = radio }];
+		var cut = RenderSidebarWithDialogs();
+		await cut.FindAll(".play-side-browse")[1].ClickAsync();
+		await cut.Find(".play-side-group-new").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("#play-group-name"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".group-edit-channel")[1].TextContent).Contains("Police Band").And.Contains("Radio");
+		await cut.Find("#play-group-name").InputAsync("Night shift");
+		await cut.FindAll(".group-edit-channel input")[0].ChangeAsync(new ChangeEventArgs { Value = true });
+		await cut.FindAll(".group-edit-channel input")[1].ChangeAsync(new ChangeEventArgs { Value = true });
+		await cut.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Save").ClickAsync();
+
+		cut.WaitForState(() => _groupStore.Json is not null, TimeSpan.FromSeconds(5));
+		await Assert.That(CommGroup.FromJson(_groupStore.Json).Single().Channels)
+			.IsEquivalentTo(new[] { "Public", "feed radio/1" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
 	/// <summary>The sidebar beside a dialog provider, which the group editor's dialog renders through.</summary>
 	private IRenderedComponent<Bunit.Rendering.ContainerFragment> RenderSidebarWithDialogs() => Render(builder =>
 	{

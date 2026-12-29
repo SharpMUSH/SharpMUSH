@@ -551,7 +551,7 @@ public class CommViewTests : TrackingBunitContext
 	{
 		const string key = "feed radio/3";
 		var radio = new CommSource("radio", "Radio", new CommSourceCommands(Send: "+radio {channel}={text}"));
-		_feed.ChannelList = [new CommChannel(key, 0) { Label = "Police Band", Source = radio }];
+		_feed.ChannelList = [new CommChannel(key, 0) { Label = "Police Band", Source = radio, SpeakAs = "Sgt Wren" }];
 		_feed.Lines[key] = [new CommMessage("channel", key, [], "Sgt Vance", null, "Copy", Now.AddMinutes(-5))];
 		_server.Who[key] = [new("Wren", "#12:1")];
 		_api.Extra["POST /api/commands"] = "{\"output\":[\"RADIO: You are restricted.\"],\"result\":null,\"truncated\":false}";
@@ -560,6 +560,7 @@ public class CommViewTests : TrackingBunitContext
 		await Assert.That(cut.Find(".comm-title").TextContent).IsEqualTo("Police Band");
 		await Assert.That(cut.Find(".comm-sub").TextContent).IsEqualTo("Radio");
 		await Assert.That(cut.Find(".comm-compose textarea").GetAttribute("placeholder")).Contains("Police Band");
+		await Assert.That(cut.Find(".comm-speak-as").TextContent).Contains("Sgt Wren");
 		await Assert.That(cut.FindAll(".comm-member").Count).IsEqualTo(1);
 		await cut.Find(".comm-compose textarea").InputAsync("hello");
 		await cut.Instance.SendFromEnter();

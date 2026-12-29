@@ -5273,7 +5273,7 @@
     <value>Expandir {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Color de #{0}</value>
+    <value>Color de {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automático</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Silenciar: seguir dentro sin oír nada.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Aquí hablas como {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Ocultar mensajes de canales y {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Mostrar mensajes de canales y {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Aún no hay mensajes privados. Escriba `page &lt;nombre&gt;=&lt;mensaje&gt;` para escribir a alguien en privado.</value>

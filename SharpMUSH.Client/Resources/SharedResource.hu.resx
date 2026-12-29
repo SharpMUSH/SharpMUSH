@@ -5273,7 +5273,7 @@
     <value>{0} kibontása</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>#{0} színe</value>
+    <value>{0} színe</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatikus</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Némítás: maradjon bent, de ne halljon semmit.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Itt {0} néven beszél.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Csatorna- és {0}-üzenetek elrejtése</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Csatorna- és {0}-üzenetek megjelenítése</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Még nincs privát üzenet. Írja be: `page &lt;név&gt;=&lt;üzenet&gt;`, ha privátban írnál valakinek.</value>

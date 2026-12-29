@@ -23,6 +23,12 @@ public sealed record CommChannel(string Name, int Unread, bool Joined = true, bo
 		init;
 	}
 
+	/// <summary>
+	/// The name the viewer's own lines go out under there, when the package says it is not simply theirs: a title or an
+	/// alterego (<c>Sgt Nightowl</c>).
+	/// </summary>
+	public string? SpeakAs { get; init; }
+
 	/// <summary>Its name on screen: <c>#Public</c>, or a package's own name for it as it stands.</summary>
 	public string DisplayName => Source is null ? $"#{Name}" : Label ?? Name;
 

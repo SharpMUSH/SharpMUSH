@@ -212,6 +212,10 @@
         }
     </div>
     <div class="comm-compose">
+        @if (SpeakAs is { } speakAs)
+        {
+            <p class="comm-speak-as">@Loc["NavPlaySourceSpeakAs", speakAs]</p>
+        }
         <BottomBar>
             <div class="comm-compose-row">
                 @if (Group is not null && SendTo is not null)
@@ -474,6 +478,9 @@
     private string Target => Conversation is { } c ? string.Join(", ", c.With)
         : Group is not null ? SendTo is { } channel ? Feed.DisplayName(channel) : Title
         : Feed.DisplayName(Key);
+
+    /// <summary>The name the character speaks under where the composer writes to, when it is a title or an alterego.</summary>
+    private string? SpeakAs => IsConversation ? null : Feed.Channel(Group is null ? Key : SendTo)?.SpeakAs;
 
     /// <summary>Under the title: what kind of view it is; a group's channels, and those the character is not on.</summary>
     private string SubTitle => IsConversation ? Loc["NavPlayPagesSub"]

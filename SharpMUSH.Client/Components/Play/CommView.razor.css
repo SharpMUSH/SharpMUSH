@@ -325,6 +325,15 @@
 	padding: 0 var(--space-4) var(--space-4);
 }
 
+/* The title or alterego the next line goes out under. */
+.comm-speak-as {
+	margin: 0 0 var(--space-2);
+	padding: 0 var(--space-3);
+	color: var(--text-muted);
+	font-size: var(--text-sm);
+	overflow-wrap: anywhere;
+}
+
 .comm-compose-row {
 	display: flex;
 	align-items: flex-end;

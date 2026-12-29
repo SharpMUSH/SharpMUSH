@@ -218,7 +218,7 @@ the slot. This is what `radio-play` sends for `+radio`:
               "leave":"+radio/leave {channel}","gag":"+radio/gag {channel}",
               "ungag":"+radio/ungag {channel}","who":"+radio/who {channel}"},
   "channels":[{"key":"3","name":"Police Band","joined":true,"gagged":false,
-               "description":"Dispatch calls"}]}]
+               "description":"Dispatch calls","as":"Sgt Vance"}]}]
 ```
 
 - The attribute is named ``SOURCE`<KIND>``, where `<KIND>` is the feed kind. It
@@ -233,6 +233,11 @@ the slot. This is what `radio-play` sends for `+radio`:
 - Each row of `channels` is a feed the viewer is on or may join. `key` is the
   feed's key, so the feed is `<kind>/<key>`; `name`, `joined`, `gagged`,
   `description` and an optional `members` mean what they do for a channel.
+  `as` is the name the viewer's own lines go out under there, such as a title or
+  an alterego; the portal shows it above the text box, and shows nothing when it
+  is absent or empty.
+- A channel group can hold these feeds beside channels, and the switch that hides
+  channel messages from Play's main output hides these feeds' lines with them.
 
 The package taps its feed kind and sends each line to the players who received
 it, as a `comm.message` with `feed` in place of `channel`. Two functions on the

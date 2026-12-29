@@ -5273,7 +5273,7 @@
     <value>{0} uitvouwen</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Kleur van #{0}</value>
+    <value>Kleur van {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatisch</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Dempen: erin blijven maar niets horen.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>U spreekt hier als {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Berichten van kanalen en {0} verbergen</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Berichten van kanalen en {0} tonen</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Nog geen pages. Typ `page &lt;naam&gt;=&lt;bericht&gt;` om iemand een privébericht te sturen.</value>

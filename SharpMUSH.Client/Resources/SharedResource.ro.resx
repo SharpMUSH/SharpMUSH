@@ -5273,7 +5273,7 @@
     <value>Extinde {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Culoarea #{0}</value>
+    <value>Culoarea {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automat</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Amuțire: rămâneți înăuntru, dar nu auziți nimic.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Aici vorbiți ca {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Ascunde mesajele de pe canale și {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Afișează mesajele de pe canale și {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Încă nu aveți mesaje private. Scrieți `page &lt;nume&gt;=&lt;mesaj&gt;` ca să-i scrieți cuiva în privat.</value>

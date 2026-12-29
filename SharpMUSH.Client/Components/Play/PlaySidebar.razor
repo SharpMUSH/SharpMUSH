@@ -90,32 +90,7 @@
     }
     @if (!Collapsed && IsBrowsing(null))
     {
-        @* Existing groups stay editable with no channels to list; a new group needs channels to choose from. *@
-        @if (Feed.Channels.Count > 0 || Groups.Groups.Count > 0)
-        {
-            <div class="play-side-groups-edit" role="group" aria-label="@Loc["NavPlayGroups"]">
-                @foreach (var group in Groups.Groups)
-                {
-                    var editing = group;
-                    <div class="play-side-group-edit-row">
-                        <MudIcon Icon="@GroupIcon" Size="Size.Small" />
-                        <span class="play-side-group-edit-name">@group.Name</span>
-                        <button type="button" class="play-side-group-edit" aria-label="@Loc["NavPlayGroupEdit", group.Name]"
-                                title="@Loc["NavPlayGroupEdit", group.Name]" @onclick="() => OpenEditor(editing)">
-                            <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
-                        </button>
-                    </div>
-                }
-                @if (Feed.Channels.Count > 0)
-                {
-                    <button type="button" class="play-side-group-new" disabled="@(Groups.Groups.Count >= CommGroup.GroupLimit)"
-                            @onclick="() => OpenEditor(null)">
-                        <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
-                        <span>@Loc["NavPlayGroupNew"]</span>
-                    </button>
-                }
-            </div>
-        }
+        @GroupsEdit
         <ChannelBrowser OnCommand="OnCommand" />
     }
     else if (Channels.Any(c => c.Source is null) || Groups.Groups.Count > 0)
@@ -169,6 +144,7 @@
         }
         @if (!Collapsed && IsBrowsing(source))
         {
+            @GroupsEdit
             <ChannelBrowser @key="@($"browse {source.Kind}")" Source="source" OnCommand="OnCommand" />
         }
         else if (rows.Count > 0)
@@ -324,6 +300,37 @@
     /// </summary>
     private IReadOnlyList<CommChannel> Ungrouped(CommSource? source) =>
         Channels.Where(c => c.Source?.Kind == source?.Kind && (Collapsed || !Groups.Groups.Any(g => g.Holds(c.Name)))).ToList();
+
+    /// <summary>The account's groups to edit and the button that makes one, above every browser: a group mixes channels and packages' feeds.</summary>
+    private RenderFragment GroupsEdit => __builder =>
+    {
+        @* Existing groups stay editable with no channels to list; a new group needs channels to choose from. *@
+        @if (Feed.Channels.Count > 0 || Groups.Groups.Count > 0)
+        {
+            <div class="play-side-groups-edit" role="group" aria-label="@Loc["NavPlayGroups"]">
+                @foreach (var group in Groups.Groups)
+                {
+                    var editing = group;
+                    <div class="play-side-group-edit-row">
+                        <MudIcon Icon="@GroupIcon" Size="Size.Small" />
+                        <span class="play-side-group-edit-name">@group.Name</span>
+                        <button type="button" class="play-side-group-edit" aria-label="@Loc["NavPlayGroupEdit", group.Name]"
+                                title="@Loc["NavPlayGroupEdit", group.Name]" @onclick="() => OpenEditor(editing)">
+                            <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
+                        </button>
+                    </div>
+                }
+                @if (Feed.Channels.Count > 0)
+                {
+                    <button type="button" class="play-side-group-new" disabled="@(Groups.Groups.Count >= CommGroup.GroupLimit)"
+                            @onclick="() => OpenEditor(null)">
+                        <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
+                        <span>@Loc["NavPlayGroupNew"]</span>
+                    </button>
+                }
+            </div>
+        }
+    };
 
     /// <summary>A section's heading with its Browse button: Channels, or a source's.</summary>
     private RenderFragment BrowseHead(CommSource? source) => __builder =>

@@ -5273,7 +5273,7 @@
     <value>{0} ausklappen</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Farbe von #{0}</value>
+    <value>Farbe von {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatisch</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Stummschalten: dabeibleiben, aber nichts hören.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Sie sprechen hier als {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Nachrichten aus Kanälen und {0} ausblenden</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Nachrichten aus Kanälen und {0} anzeigen</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Noch keine Pages. Geben Sie `page &lt;Name&gt;=&lt;Nachricht&gt;` ein, um jemandem privat zu schreiben.</value>

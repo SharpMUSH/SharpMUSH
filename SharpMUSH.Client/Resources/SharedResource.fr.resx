@@ -4587,7 +4587,7 @@
     <value>Déplier {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Couleur de #{0}</value>
+    <value>Couleur de {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatique</value>
@@ -4711,6 +4711,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Mettre en sourdine : rester présent sans rien entendre.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Vous parlez ici en tant que {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Masquer les messages des canaux et de {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Afficher les messages des canaux et de {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Aucun message privé pour l'instant. Tapez `page &lt;nom&gt;=&lt;message&gt;` pour écrire à quelqu'un en privé.</value>

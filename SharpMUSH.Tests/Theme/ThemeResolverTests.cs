@@ -96,6 +96,22 @@ public class ThemeResolverTests
 		}
 	}
 
+	/// <summary>
+	/// A layout's gauge bars and striped rows take each theme's own colours: a striped row stays readable, on a light
+	/// theme as on a dark one, and a gauge is the accent.
+	/// </summary>
+	[Test]
+	public async Task ALayoutsStripesAndGauges_TakeEveryThemesColours()
+	{
+		foreach (var builtIn in BuiltInThemes.All)
+		{
+			var theme = ThemeResolver.Resolve(builtIn);
+			await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("text")), ThemeColor.Parse(theme.Token("ms-stripe"))))
+				.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast).Because(builtIn.Name);
+			await Assert.That(theme.Token("ms-gauge")).IsEqualTo(theme.Token("accent")).Because(builtIn.Name);
+		}
+	}
+
 	[Test]
 	public async Task RailIconsReadOnEveryBuiltInThemesRail()
 	{

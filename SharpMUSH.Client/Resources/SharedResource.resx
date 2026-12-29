@@ -5022,7 +5022,7 @@
     <value>Expand {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Colour of #{0}</value>
+    <value>Colour of {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Auto</value>
@@ -5146,6 +5146,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Gag: stay on but hear nothing.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>You speak here as {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Hide channel and {0} messages</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Show channel and {0} messages</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>No pages yet. Type `page &lt;name&gt;=&lt;message&gt;` to send someone a private message.</value>

@@ -5273,7 +5273,7 @@
     <value>Fold {0} ud</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Farve for #{0}</value>
+    <value>Farve for {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatisk</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Slå lyden fra: bliv med, men hør intet.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Du taler her som {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Skjul beskeder fra kanaler og {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Vis beskeder fra kanaler og {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Ingen beskeder endnu. Skriv `page &lt;navn&gt;=&lt;besked&gt;` for at sende en privat besked.</value>

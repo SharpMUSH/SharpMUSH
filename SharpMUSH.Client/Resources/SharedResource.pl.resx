@@ -5273,7 +5273,7 @@
     <value>Rozwiń {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Kolor #{0}</value>
+    <value>Kolor {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatycznie</value>
@@ -5397,6 +5397,15 @@
   </data>
   <data name="NavPlaySourceGagHint" xml:space="preserve">
     <value>Wycisz: nadal uczestnicz, ale nic nie słysz.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Mówisz tu jako {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Ukryj wiadomości z kanałów i {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Pokaż wiadomości z kanałów i {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Brak wiadomości prywatnych. Wpisz `page &lt;imię&gt;=&lt;wiadomość&gt;`, aby napisać do kogoś prywatnie.</value>

@@ -730,7 +730,7 @@ public sealed record ResolvedTheme(
 {
 	/// <summary>The tokens a character's own accent sets, laid again after a theme's stylesheet so it keeps them.</summary>
 	public static readonly IReadOnlyList<string> AccentTokens =
-		[ThemeTokens.Accent, "accent-dim", "accent-on", "glow", "rail-accent", "ms-border", "ms-title", "ms-heading", "ms-bullet"];
+		[ThemeTokens.Accent, "accent-dim", "accent-on", "glow", "rail-accent", "ms-border", "ms-title", "ms-heading", "ms-bullet", "ms-gauge"];
 
 	/// <summary>
 	/// A <c>:root</c> rule that sets every token, then the theme's stylesheet. Unlayered, so it wins over
@@ -1172,14 +1172,19 @@ public static class ThemeResolver
 			tokens[name] = ReadableAgainst(ThemeColor.Parse(hex), dark, ThemeTokens.TextContrast, codeBg, surface).Hex;
 		}
 
-		// MarkupString's layout HTML reads these (border = primary, title and label = secondary, guide = muted,
-		// bullet = tertiary), so a layout drawn in the portal follows the theme with no markup of its own.
+		// MarkupString's layout HTML reads these for a layout's borders, titles, bars and stripes, so a layout drawn in the portal follows the theme with no markup of its own.
 		tokens["ms-border"] = tokens["accent-dim"];
 		tokens["ms-title"] = accent.Hex;
 		tokens["ms-heading"] = accent.Hex;
 		tokens["ms-label"] = tokens[ThemeTokens.TextDim];
 		tokens["ms-bullet"] = accent.Hex;
 		tokens["ms-guide"] = tokens[ThemeTokens.Border];
+		tokens["ms-separator"] = tokens[ThemeTokens.Border];
+		tokens["ms-header-rule"] = tokens[ThemeTokens.Border];
+		tokens["ms-gauge"] = accent.Hex;
+		tokens["ms-gauge-empty"] = tokens[ThemeTokens.Border];
+		// Every second row of a striped table: the output's own background moved a little toward its text, which stays readable.
+		tokens["ms-stripe"] = surface3.Mix(text, 0.05).Hex;
 		tokens["ms-muted"] = tokens[ThemeTokens.TextFaint];
 	}
 }
