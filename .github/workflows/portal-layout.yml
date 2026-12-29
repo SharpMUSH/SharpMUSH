@@ -7,7 +7,6 @@ on:
       - 'SharpMUSH.Client/Components/GlobalTerminal.razor*'
       - 'tools/responsive-sweep/**'
       - 'tools/ClientData/**'
-      - 'Directory.Build.props'
       - '.github/workflows/portal-layout.yml'
   push:
     branches: [main]

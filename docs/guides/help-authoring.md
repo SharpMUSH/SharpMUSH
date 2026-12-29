@@ -197,7 +197,7 @@ search another corpus. Administrator access gates still apply.
 
 Run `dotnet run --project SharpMUSH.Tests -- --treenode-filter
 "/*/*/HelpArticleTests/*"` and the help service/command tests. The normal CI test
-suite and the dedicated `help-integrity` CI job run the shipped-corpus check. Invalid declarations, missing section
+suite runs the shipped-corpus check. Invalid declarations, missing section
 targets, duplicate declared IDs or lookups, unresolved/deprecated declared links,
 redirect chains, and numbered continuations fail. Unresolved links in aggregate
 files do not block unrelated edits.

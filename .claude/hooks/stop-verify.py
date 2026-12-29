@@ -5,7 +5,7 @@ A turn may not end while any of these is true, checked in this order:
 
   1. A build/test job the agent started in the background is still running. Ending the turn
      kills it (headless runs exit), and whatever it would have reported is lost.
-  2. Changed C# files do not match .editorconfig. This is the CI `format` job, run on the
+  2. Changed C# files do not match .editorconfig. This is the CI `checks` job, run on the
      changed files only.
   3. A test project that depends on the changed files fails, or the client JS tests fail when
      the client scripts changed.
@@ -321,7 +321,7 @@ def check_format(root: Path, cs_files: list[str], whole_repo: bool, log: Path) -
     if code == 2:
         fix = " ".join(c if "*" not in c else f"'{c}'" for c in cmd)
         return (
-            "Formatting does not match .editorconfig, so CI's `format` job will fail.\n"
+            "Formatting does not match .editorconfig, so CI's `checks` job will fail.\n"
             f"Fix it with:\n  {fix}\n"
             "Run it until it reports no changes: the formatter needs two passes to converge.\n\n"
             f"{tail}"

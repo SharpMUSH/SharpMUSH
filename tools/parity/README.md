@@ -179,9 +179,10 @@ and unauthorized override. No page-command step is added to the baseline.
 ## CI
 
 `.github/workflows/parity.yml` runs the offline tests, builds PennMUSH at a pinned commit, runs the
-harness with `--baseline`, and uploads the report. It runs on every pull request to `main` and every
-push to `main` that touches server code (`SharpMUSH.*/`, `Directory.Build.*`, `global.json`,
-`SharpMUSH.sln`) or the harness itself, and can also be started by hand (`workflow_dispatch`).
+harness with `--baseline`, and uploads the report. It runs on every push to `main` that touches server
+code (`SharpMUSH.*/`, `Directory.Build.*`, `global.json`, `SharpMUSH.sln`) or the harness itself. On a
+pull request it runs only when the harness changes. To compare a server change before it merges, start
+the workflow on its branch (`gh workflow run parity.yml --ref <branch>`).
 
 The reference PennMUSH always runs with the shipped default config (`game/*.dst` copied to
 `mush.cnf`, `alias.cnf`, `restrict.cnf`, `names.cnf`), never with a checkout's own `*.cnf`: `make`
