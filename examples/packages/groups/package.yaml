@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.2.2
+version: 1.3.0
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -18,8 +18,9 @@ requires_server: ">=1.3.1"
 # member. It gives no permissions, except rank 1, the leader's: whoever has it is allowed every permission the group has.
 #
 # Who runs every group is a permission too: @role/assign <player>=groups-admin, or
-# @permission/allow <player>=softcode.groups.admin for one person. Nobody holds it until something allows it, wizards
-# included; God and administrator holders hold every permission.
+# @permission/allow <player>=softcode.groups.admin for one person. Wizards always hold it, and with it every permission of
+# every group: the package can't change the wizard role when a group is made, so it keeps those on a role of its own,
+# groups-wizards, and sees to it that every wizard holds that. See INC`WIZARD`SYNC.
 categories:
   roles:
     - name: Groups
@@ -42,6 +43,15 @@ roles:
     priority: 10
     permissions:
       softcode.groups.admin: allow
+  - slug: groups-wizards
+    name: Wizards in Groups
+    category: Staff
+    priority: 10
+    permissions:
+      softcode.groups.admin: allow
+
+grants:
+  wizard: [softcode.groups.admin]
 
 # Every character's GROUPS tree holds their rank, OOC roles, title and joining date in each group, their invitations, their
 # applications and the group they chose with +group/select. Only wizards write it, only staff who see everything read it,
@@ -1058,13 +1068,43 @@ objects:
         value: |-
           @assert hasrole(%<player>,%<role>); @break hasrole(%<player>,wizard,1)={@force/inline %<player>=@role/unassign me=%<role>}; @role/unassign %<player>=%<role>
         flags: [cmdsyntax]
+      # One permission of a group for one player. A wizard has them all, and this object may not change theirs: what they should
+      # have is set when they stop being one.
       INC`ROLE`ALLOW:
         value: |-
-          @break hasrole(%<player>,wizard,1)={@force/inline %<player>=@permission/allow me=%<permission>}; @permission/allow %<player>=%<permission>
+          @break permission(%<player>,game.wizard); @permission/allow %<player>=%<permission>
         flags: [cmdsyntax]
       INC`ROLE`CLEAR:
         value: |-
-          @break hasrole(%<player>,wizard,1)={@force/inline %<player>=@permission/clear me=%<permission>}; @permission/clear %<player>=%<permission>
+          @break permission(%<player>,game.wizard); @permission/clear %<player>=%<permission>
+        flags: [cmdsyntax]
+      # Gives %<player> the role groups-wizards when they are a wizard. When they are one no longer, takes it away, and sets
+      # the permissions they have as a member of each group.
+      INC`WIZARD`SYNC:
+        value: |-
+          @assert u(%!/FUN`IS`ELIGIBLE,%<player>); think setq(sync_wizard,permission(%<player>,game.wizard)); @break eq(%q<sync_wizard>,hasrole(%<player>,groups-wizards)); @break %q<sync_wizard>={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,groups-wizards}; @include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,groups-wizards; @dolist/inline u(%!/FUN`GROUP`ALL)={@include/args/nobreak %!/INC`MEMBER`RESET=player,%<player>,key,##}
+        flags: [cmdsyntax]
+      # Allows %<player> the permissions they have themselves in group %<key>, and clears the others.
+      INC`MEMBER`RESET:
+        value: |-
+          think setq(reset_own,u(%!/FUN`PERMISSION`OWN,%<player>,%<key>)); @dolist/inline u(%!/FUN`PERMISSION`LIST,%<key>)={@include/args/nobreak %!/INC`ROLE`[if(member(%q<reset_own>,##),ALLOW,CLEAR)]=player,%<player>,permission,group.%<key>.##}
+        flags: [cmdsyntax]
+      # Every wizard, and whoever was one: after an install, an update and each start, for changes made while nothing listened.
+      INC`WIZARD`SYNCALL:
+        value: |-
+          @dolist/inline lsearch(all,type,player,elock,perm^game.wizard|role^groups-wizards)={@include/args/nobreak %!/INC`WIZARD`SYNC=player,##}
+        flags: [cmdsyntax]
+      AINSTALL:
+        value: |-
+          @include %!/INC`WIZARD`SYNCALL
+        flags: [cmdsyntax]
+      AUPDATE:
+        value: |-
+          @dolist/inline u(%!/FUN`GROUP`ALL)={@role/allow groups-wizards=iter(u(%!/FUN`PERMISSION`LIST,##),group.##.%i0)}; @include %!/INC`WIZARD`SYNCALL
+        flags: [cmdsyntax]
+      STARTUP:
+        value: |-
+          @include %!/INC`WIZARD`SYNCALL
         flags: [cmdsyntax]
 
       # ---- changes: groups ------------------------------------------------------
@@ -1121,10 +1161,10 @@ objects:
           think setq(own_before,%<before>); think setqm(own_after,u(%!/FUN`PERMISSION`OWN,%<player>,%<key>),
           own_lost,setdiff(%q<own_before>,%q<own_after>)); @dolist/inline setdiff(%q<own_after>,%q<own_before>)={@include/args/nobreak %!/INC`ROLE`ALLOW=player,%<player>,permission,group.%<key>.##}; @dolist/inline %q<own_lost>={@include/args/nobreak %!/INC`ROLE`CLEAR=player,%<player>,permission,group.%<key>.##}; @if member(%q<own_lost>,subgroups)={@include/args/nobreak %!/INC`MEMBER`SWEEP=player,%<player>,key,%<key>}
         flags: [cmdsyntax]
-      # Defines permission %<permission> of group %<key> for the game.
+      # Defines permission %<permission> of group %<key> for the game, and allows it to wizards.
       INC`PERMISSION`DEFINE:
         value: |-
-          @if strmatch(permission(%!,group.%<key>.%<permission>),#-1*)={@permission/define group.%<key>.%<permission>=Groups/[u(%!/FUN`GROUP`NAME,%<key>)]: [u(%!/FUN`PERMISSION`DESCRIBE,%<key>,%<permission>)]}
+          @if strmatch(permission(%!,group.%<key>.%<permission>),#-1*)={@permission/define group.%<key>.%<permission>=Groups/[u(%!/FUN`GROUP`NAME,%<key>)]: [u(%!/FUN`PERMISSION`DESCRIBE,%<key>,%<permission>)]}; @role/allow groups-wizards=group.%<key>.%<permission>
         flags: [cmdsyntax]
 
       # ---- changes: members -----------------------------------------------------
@@ -1349,15 +1389,20 @@ objects:
         value: |-
           @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/EVENT`UNASSIGN=player,##,role,%<role>}}; think setq(role_group,u(%!/FUN`ROLE`GROUP,%<role>)); @assert cand(strlen(%q<role_group>),strlen(%<player>),u(%!/FUN`IS`ELIGIBLE,%<player>),not(u(%!/FUN`MEMBER`IS,%<player>,%q<role_group>)),not(strlen(u(%!/FUN`MEMBER`GET,%<player>,%q<role_group>,LEAVING)))); @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%<player>,key,%q<role_group>,how,removed; @if strlen(%q<groups_error>)={@include/args/nobreak %!/INC`ROLE`GIVE=player,%<player>,role,group-%q<role_group>; @if hastype(%#,player)={@pemit %#=notice(GROUPS,name(%<player>) stays in [u(%!/FUN`GROUP`NAME,%q<role_group>)]: %q<groups_error>,warn)}},{@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,%q<role_group>,how,removed}
         flags: [cmdsyntax]
+      # Any other role was given or taken: it may have made %<player> a wizard, or no longer one.
+      EVENT`WIZARD:
+        value: |-
+          @break cand(not(strlen(%<player>)),strlen(%<account>))={@dolist/inline u(%!/FUN`ACCOUNT`PLAYERS,%<account>)={@include/args/nobreak %!/INC`WIZARD`SYNC=player,##}}; @include/args/nobreak %!/INC`WIZARD`SYNC=player,%<player>
+        flags: [cmdsyntax]
       # PLAYER`LINK and PLAYER`UNLINK, from the Event Handler: %<player> joined or left an account. Its roles count for the
       # account's characters, so they are now in the groups it is in, or no longer.
       EVENT`LINK:
         value: |-
-          @dolist/inline iter(u(%!/FUN`GROUP`ALL),if(cand(u(%!/FUN`MEMBER`IS,%<player>,%i0),not(strlen(u(%!/FUN`MEMBER`GET,%<player>,%i0,SINCE)))),%i0))={@include/args/nobreak %!/EVENT`ASSIGN=player,%<player>,role,group-##}
+          @dolist/inline iter(u(%!/FUN`GROUP`ALL),if(cand(u(%!/FUN`MEMBER`IS,%<player>,%i0),not(strlen(u(%!/FUN`MEMBER`GET,%<player>,%i0,SINCE)))),%i0))={@include/args/nobreak %!/EVENT`ASSIGN=player,%<player>,role,group-##}; @include/args/nobreak %!/INC`WIZARD`SYNC=player,%<player>
         flags: [cmdsyntax]
       EVENT`UNLINK:
         value: |-
-          @dolist/inline iter(u(%!/FUN`GROUP`ALL),if(cand(strlen(u(%!/FUN`MEMBER`GET,%<player>,%i0,SINCE)),not(u(%!/FUN`MEMBER`IS,%<player>,%i0))),%i0))={@include/args/nobreak %!/EVENT`UNASSIGN=player,%<player>,role,group-##}
+          @dolist/inline iter(u(%!/FUN`GROUP`ALL),if(cand(strlen(u(%!/FUN`MEMBER`GET,%<player>,%i0,SINCE)),not(u(%!/FUN`MEMBER`IS,%<player>,%i0))),%i0))={@include/args/nobreak %!/EVENT`UNASSIGN=player,%<player>,role,group-##}; @include/args/nobreak %!/INC`WIZARD`SYNC=player,%<player>
         flags: [cmdsyntax]
 
       # ---- everyone -------------------------------------------------------------
@@ -2114,9 +2159,9 @@ objects:
     target: "{{$event_handler}}"
     attributes:
       ROLE`ASSIGN`GROUPS: |-
-        @assert strmatch(%<role>,group-*); @trigger/args {{groups}}/EVENT`ASSIGN=player,%<objid>,role,%<role>,account,%<account>
+        @break regmatch(%<role>,^%(access-|groups-%)); @assert strmatch(%<role>,group-*)={@trigger/args {{groups}}/EVENT`WIZARD=player,%<objid>,account,%<account>}; @trigger/args {{groups}}/EVENT`ASSIGN=player,%<objid>,role,%<role>,account,%<account>
       ROLE`UNASSIGN`GROUPS: |-
-        @assert strmatch(%<role>,group-*); @trigger/args {{groups}}/EVENT`UNASSIGN=player,%<objid>,role,%<role>,account,%<account>
+        @break regmatch(%<role>,^%(access-|groups-%)); @assert strmatch(%<role>,group-*)={@trigger/args {{groups}}/EVENT`WIZARD=player,%<objid>,account,%<account>}; @trigger/args {{groups}}/EVENT`UNASSIGN=player,%<objid>,role,%<role>,account,%<account>
       PLAYER`LINK`GROUPS: |-
         @trigger/args {{groups}}/EVENT`LINK=player,%<objid>
       PLAYER`UNLINK`GROUPS: |-
@@ -2363,7 +2408,7 @@ objects:
         > @lock vault door=perm^group.navy.vault
         ```
 
-        Output: the exit lets through every member `vault` is granted to. Rank 1 always has it.
+        Output: the exit lets through every member `vault` is granted to. Rank 1 always has it, and so does every wizard.
 
         `navy` is the group's key: its first name, in lower case, with only its letters a to z and digits. It stays the same when the group is renamed, and the last line of `+group/settings` gives it.
 
@@ -2371,7 +2416,7 @@ objects:
       LOCK`GROUPS`STAFF: |-
         perm^softcode.groups.admin
       HELP`GROUPS`STAFF: |-
-        Staff with the `softcode.groups.admin` permission, which the `groups-admin` role allows, run every group: they may do everything a rank 1 member may, in every group, without being in it.
+        Staff with the `softcode.groups.admin` permission, which the `groups-admin` role allows, run every group: they may do everything a rank 1 member may, in every group, without being in it. Wizards are always group staff, and have every permission of every group, so a lock that asks for one lets them through too. Being a wizard makes nobody a member.
 
         - `+group/create <name>\[=<leader>\]` makes a group. Name a leader, or give it one later.
         - `+group/add \[<group>/\]<player>\[=<rank>\]` puts a player in a group without an invitation, and in every group above it.
