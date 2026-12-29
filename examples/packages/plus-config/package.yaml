@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-config
 title: "+config"
-version: 1.7.0
+version: 1.7.1
 authors: [SharpMUSH]
 description: "+config — one command for the settings softcode systems keep for themselves, each checked against the type and limits the system declares."
 license: MIT
@@ -169,11 +169,11 @@ objects:
           config_attribute,DATA`CONFIG`%q<cmd_setting>,
           config_name,%q<cmd_system>/%q<cmd_setting>,
           config_entry,,
-          config_field,); @assert cor(strmatch(%q<setting_type>,TABLE),not(strlen(%q<cmd_entry>)))=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> is one setting%, not a table: +config %q<cmd_system>/%q<cmd_setting> shows it.,warn)
+          config_field,); @assert cor(strmatch(%q<setting_type>,TABLE),not(strlen(%q<cmd_entry>)))=@pemit %#=notice(CONFIG,{%q<cmd_system>/%q<cmd_setting> is one setting, not a table: +config %q<cmd_system>/%q<cmd_setting> shows it.},warn)
       # The setting named is a table whose store the registry may write. Sets table_store and table_path.
       INC`NEED`TABLE:
         value: |-
-          @assert strmatch(%q<setting_type>,TABLE)=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> is not a table.,warn); @assert isdbref(setr(table_store,u(%!/FUN`TABLE`STORE,%q<system_object>,%q<cmd_setting>)))=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> keeps its entries on an object +config may not change: its STORE must have the same owner as [name(%q<system_object>)].,error); @assert strlen(setr(table_path,u(%!/FUN`TABLE`PATH,%q<system_object>,%q<cmd_setting>)))=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> names no PATH for its entries%, or one that is not an attribute name.,error); @assert u(%!/FUN`TABLE`GUARDED,%q<table_store>,%q<table_path>)=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> keeps its entries where they could run as commands: give [name(%q<table_store>)] the NO_COMMAND flag%, or its %q<table_path> attribute the no_command flag.,error)
+          @assert strmatch(%q<setting_type>,TABLE)=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> is not a table.,warn); @assert isdbref(setr(table_store,u(%!/FUN`TABLE`STORE,%q<system_object>,%q<cmd_setting>)))=@pemit %#=notice(CONFIG,%q<cmd_system>/%q<cmd_setting> keeps its entries on an object +config may not change: its STORE must have the same owner as [name(%q<system_object>)].,error); @assert strlen(setr(table_path,u(%!/FUN`TABLE`PATH,%q<system_object>,%q<cmd_setting>)))=@pemit %#=notice(CONFIG,{%q<cmd_system>/%q<cmd_setting> names no PATH for its entries, or one that is not an attribute name.},error); @assert u(%!/FUN`TABLE`GUARDED,%q<table_store>,%q<table_path>)=@pemit %#=notice(CONFIG,{%q<cmd_system>/%q<cmd_setting> keeps its entries where they could run as commands: give [name(%q<table_store>)] the NO_COMMAND flag, or its %q<table_path> attribute the no_command flag.},error)
       # The entry named, in the table named. Sets table_key, the entry's attribute name part.
       INC`NEED`ENTRY:
         value: |-
@@ -279,13 +279,13 @@ objects:
       # %<stored> a value in stored form. Writes it, tells the setter, and runs the system's ACONFIG.
       INC`DO`STORE:
         value: |-
-          @break not(comp(setr(store_previous,get(%q<config_target>/%q<config_attribute>)),%<stored>))=@pemit %#=notice(CONFIG,%q<config_name> is already [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%<stored>)].,warn); &%q<config_attribute> %q<config_target>=%<stored>; @pemit %#=notice(CONFIG,%q<config_name> is now [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%<stored>)]%, was [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%q<store_previous>)].,ok); @if hasattr(%q<system_object>,ACONFIG)={@trigger/args %q<system_object>/ACONFIG=setting,%q<cmd_setting>,entry,%q<config_entry>,field,%q<config_field>,action,set,value,%<stored>,previous,%q<store_previous>,by,%:}
+          @break not(comp(setr(store_previous,get(%q<config_target>/%q<config_attribute>)),%<stored>))=@pemit %#=notice(CONFIG,%q<config_name> is already [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%<stored>)].,warn); &%q<config_attribute> %q<config_target>=%<stored>; @pemit %#=notice(CONFIG,{%q<config_name> is now [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%<stored>)], was [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%q<store_previous>)].},ok); @if hasattr(%q<system_object>,ACONFIG)={@trigger/args %q<system_object>/ACONFIG=setting,%q<cmd_setting>,entry,%q<config_entry>,field,%q<config_field>,action,set,value,%<stored>,previous,%q<store_previous>,by,%:}
       INC`CMD`REGISTER:
         value: |-
-          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_system>),strlen(%q<cmd_right_side>))=@pemit %#=notice(CONFIG,+config/register <system>=<object>,warn); @assert u(%!/FUN`NAME`VALID,%q<cmd_system>)=@pemit %#=notice(CONFIG,A system's name is letters%, digits%, - and _.,warn); @assert isdbref(setr(register_object,locate(%#,%q<cmd_right_side>,*)))=@pemit %#=notice(CONFIG,There is no %q<cmd_right_side> here or by that dbref.,warn); @assert words(u(%!/FUN`SETTING`ALL,%q<register_object>))=@pemit %#=notice(CONFIG,[name(%q<register_object>)] declares no settings: give it a DATA`CONFIG`<name> with a TYPE leaf first. +help config writing,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,%q<cmd_system> is registered by its package.,warn); &SYSTEM`%q<cmd_system> %!=objid(%q<register_object>); @pemit %#=notice(CONFIG,%q<cmd_system> is [name(%q<register_object>)]'s settings. +config %q<cmd_system> lists them.,ok)
+          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_system>),strlen(%q<cmd_right_side>))=@pemit %#=notice(CONFIG,+config/register <system>=<object>,warn); @assert u(%!/FUN`NAME`VALID,%q<cmd_system>)=@pemit %#=notice(CONFIG,{A system's name is letters, digits, - and _.},warn); @assert isdbref(setr(register_object,locate(%#,%q<cmd_right_side>,*)))=@pemit %#=notice(CONFIG,There is no %q<cmd_right_side> here or by that dbref.,warn); @assert words(u(%!/FUN`SETTING`ALL,%q<register_object>))=@pemit %#=notice(CONFIG,[name(%q<register_object>)] declares no settings: give it a DATA`CONFIG`<name> with a TYPE leaf first. +help config writing,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,%q<cmd_system> is registered by its package.,warn); &SYSTEM`%q<cmd_system> %!=objid(%q<register_object>); @pemit %#=notice(CONFIG,%q<cmd_system> is [name(%q<register_object>)]'s settings. +config %q<cmd_system> lists them.,ok)
       INC`CMD`UNREGISTER:
         value: |-
-          @include %!/INC`NEED`ADMIN; @assert strlen(%q<cmd_system>)=@pemit %#=notice(CONFIG,+config/unregister <system>,warn); @assert cand(u(%!/FUN`NAME`VALID,%q<cmd_system>),hasattr(%!,SYSTEM`%q<cmd_system>))=@pemit %#=notice(CONFIG,No system is called %q<cmd_system>.,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,%q<cmd_system> is registered by its package%, and leaves when the package is uninstalled.,warn); &SYSTEM`%q<cmd_system> %!; @pemit %#=notice(CONFIG,%q<cmd_system> is no longer registered. Its settings stay on its object.,ok)
+          @include %!/INC`NEED`ADMIN; @assert strlen(%q<cmd_system>)=@pemit %#=notice(CONFIG,+config/unregister <system>,warn); @assert cand(u(%!/FUN`NAME`VALID,%q<cmd_system>),hasattr(%!,SYSTEM`%q<cmd_system>))=@pemit %#=notice(CONFIG,No system is called %q<cmd_system>.,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,{%q<cmd_system> is registered by its package, and leaves when the package is uninstalled.},warn); &SYSTEM`%q<cmd_system> %!; @pemit %#=notice(CONFIG,%q<cmd_system> is no longer registered. Its settings stay on its object.,ok)
 
       # ── The registry ────────────────────────────────────────────────────────
       # %0 a name: 1 when it is letters, digits, - and _, which is what a system or setting may be called.
@@ -376,7 +376,7 @@ objects:
       # setting, entry and field it is told of.
       FUN`VALUE`PROBLEM:
         value: |-
-          if(u(%!/FUN`TYPE`KNOWN,%<object>,%<meta>),firstof(u(%!/FUN`TYPE`[u(%!/FUN`SETTING`TYPE,%<object>,%<meta>)]`PROBLEM,%<object>,%<meta>,%<value>),uargs(%!/FUN`VALUE`CHECKED,object,%<object>,meta,%<meta>,value,u(%!/FUN`VALUE`STORE,%<object>,%<meta>,%<value>),setting,%<setting>,entry,%<entry>,field,%<field>)),Its type is [lcstr(u(%!/FUN`SETTING`TYPE,%<object>,%<meta>))]%, which +config does not know.)
+          if(u(%!/FUN`TYPE`KNOWN,%<object>,%<meta>),firstof(u(%!/FUN`TYPE`[u(%!/FUN`SETTING`TYPE,%<object>,%<meta>)]`PROBLEM,%<object>,%<meta>,%<value>),uargs(%!/FUN`VALUE`CHECKED,object,%<object>,meta,%<meta>,value,u(%!/FUN`VALUE`STORE,%<object>,%<meta>,%<value>),setting,%<setting>,entry,%<entry>,field,%<field>)),{Its type is [lcstr(u(%!/FUN`SETTING`TYPE,%<object>,%<meta>))], which +config does not know.})
         flags: [funsyntax]
       # Named as PROBLEM, with value as stored: what the system's CHECK attribute, on its own object, says
       # of it.
@@ -418,7 +418,7 @@ objects:
       FUN`TYPE`TEXT`ALLOWED:
         value: |-
           Text[setqm(text_min,u(%!/FUN`SETTING`META,%0,%1,MIN),
-          text_max,u(%!/FUN`SETTING`META,%0,%1,MAX))][if(cor(strlen(%q<text_min>),strlen(%q<text_max>)),%,[u(%!/FUN`DISPLAY`RANGE,,%q<text_min>,%q<text_max>)] [if(cand(xor(strlen(%q<text_min>),strlen(%q<text_max>)),eq(firstof(%q<text_max>,%q<text_min>),1)),character,characters)])][if(strlen(setr(text_pattern,u(%!/FUN`SETTING`META,%0,%1,PATTERN))),%, matching %q<text_pattern>)]
+          text_max,u(%!/FUN`SETTING`META,%0,%1,MAX))][if(cor(strlen(%q<text_min>),strlen(%q<text_max>)),{,[u(%!/FUN`DISPLAY`RANGE,,%q<text_min>,%q<text_max>)] [if(cand(xor(strlen(%q<text_min>),strlen(%q<text_max>)),eq(firstof(%q<text_max>,%q<text_min>),1)),character,characters)]})][if(strlen(setr(text_pattern,u(%!/FUN`SETTING`META,%0,%1,PATTERN))),{, matching %q<text_pattern>})]
         flags: [funsyntax]
 
       # integer: a whole number from MIN to MAX.
@@ -465,7 +465,7 @@ objects:
       # are MIN and MAX.
       FUN`TYPE`DURATION`PROBLEM:
         value: |-
-          if(cand(strlen(%2),isint(setr(duration_seconds,stringsecs(%2)))),u(%!/FUN`DISPLAY`OUTSIDE,%q<duration_seconds>,u(%!/FUN`SETTING`META,%0,%1,MIN),u(%!/FUN`SETTING`META,%0,%1,MAX),DURATION),Give a length of time%, such as 4h%, 30m or 1d 12h.)
+          if(cand(strlen(%2),isint(setr(duration_seconds,stringsecs(%2)))),u(%!/FUN`DISPLAY`OUTSIDE,%q<duration_seconds>,u(%!/FUN`SETTING`META,%0,%1,MIN),u(%!/FUN`SETTING`META,%0,%1,MAX),DURATION),{Give a length of time, such as 4h, 30m or 1d 12h.})
         flags: [funsyntax]
       FUN`TYPE`DURATION`STORE: |-
         stringsecs(%2)
@@ -542,12 +542,12 @@ objects:
         flags: [funsyntax]
       FUN`TYPE`LIST`SHOW:
         value: |-
-          iter(%2,%i0,u(%!/FUN`TYPE`LIST`DELIMITER,%0,%1),%,%b)
+          iter(%2,%i0,u(%!/FUN`TYPE`LIST`DELIMITER,%0,%1),{,%b})
         flags: [funsyntax]
       FUN`TYPE`LIST`ALLOWED:
         value: |-
-          if(strlen(trim(setr(list_delim,u(%!/FUN`TYPE`LIST`DELIMITER,%0,%1)))),Items separated by %q<list_delim>,Words)[if(strlen(setr(list_choices,u(%!/FUN`SETTING`META,%0,%1,CHOICES))),%, from [itemize(%q<list_choices>,%q<list_delim>)])][if(strlen(setr(list_pattern,u(%!/FUN`SETTING`META,%0,%1,PATTERN))),%, each matching %q<list_pattern>)][setqm(list_min,u(%!/FUN`SETTING`META,%0,%1,MIN),
-          list_max,u(%!/FUN`SETTING`META,%0,%1,MAX))][if(cor(strlen(%q<list_min>),strlen(%q<list_max>)),%,[u(%!/FUN`DISPLAY`RANGE,,%q<list_min>,%q<list_max>)] [if(cand(xor(strlen(%q<list_min>),strlen(%q<list_max>)),eq(firstof(%q<list_max>,%q<list_min>),1)),item,items)])]
+          if(strlen(trim(setr(list_delim,u(%!/FUN`TYPE`LIST`DELIMITER,%0,%1)))),Items separated by %q<list_delim>,Words)[if(strlen(setr(list_choices,u(%!/FUN`SETTING`META,%0,%1,CHOICES))),{, from [itemize(%q<list_choices>,%q<list_delim>)]})][if(strlen(setr(list_pattern,u(%!/FUN`SETTING`META,%0,%1,PATTERN))),{, each matching %q<list_pattern>})][setqm(list_min,u(%!/FUN`SETTING`META,%0,%1,MIN),
+          list_max,u(%!/FUN`SETTING`META,%0,%1,MAX))][if(cor(strlen(%q<list_min>),strlen(%q<list_max>)),{,[u(%!/FUN`DISPLAY`RANGE,,%q<list_min>,%q<list_max>)] [if(cand(xor(strlen(%q<list_min>),strlen(%q<list_max>)),eq(firstof(%q<list_max>,%q<list_min>),1)),item,items)]})]
         flags: [funsyntax]
 
       # pattern: a regular expression the game can read.
@@ -584,7 +584,7 @@ objects:
       # timezone: a time zone the game knows, such as Europe/London.
       FUN`TYPE`TIMEZONE`PROBLEM:
         value: |-
-          if(valid(timezone,%2),,Give a time zone%, such as Europe/London or UTC.)
+          if(valid(timezone,%2),,{Give a time zone, such as Europe/London or UTC.})
         flags: [funsyntax]
       FUN`TYPE`TIMEZONE`STORE: |-
         %2
@@ -597,14 +597,14 @@ objects:
       # registry's own, so a player in it is kept by dbref and a later rename doesn't change who passes.
       FUN`TYPE`LOCK`PROBLEM:
         value: |-
-          if(cand(strlen(%2),not(strmatch(testlock(%2,%!),#-1*))),,Give a lock%, such as role^staff or perm^config.admin.)
+          if(cand(strlen(%2),not(strmatch(testlock(%2,%!),#-1*))),,{Give a lock, such as role^staff or perm^config.admin.})
         flags: [funsyntax]
       FUN`TYPE`LOCK`STORE: |-
         lock(%!/user:config,%2)
       FUN`TYPE`LOCK`SHOW: |-
         %2
       FUN`TYPE`LOCK`ALLOWED: |-
-        A lock%, as @lock takes it
+        A lock, as @lock takes it
 
       # table: entries kept on the STORE object under PATH, each with the fields FIELD`<field> declares.
       # A table has no value of its own: +config changes one field of one entry at a time, and /add and
@@ -670,7 +670,7 @@ objects:
       # %2 a new entry's name: why it will not do, or nothing.
       FUN`TABLE`KEYPROBLEM:
         value: |-
-          cond(not(u(%!/FUN`NAME`VALID,%2)),An entry's name is letters%, digits%, - and _.,cand(strlen(setr(table_keypattern,u(%!/FUN`SETTING`META,%0,%1,KEYPATTERN))),not(regmatchi(%2,%q<table_keypattern>))),An entry's name must match %q<table_keypattern>.)
+          cond(not(u(%!/FUN`NAME`VALID,%2)),{An entry's name is letters, digits, - and _.},cand(strlen(setr(table_keypattern,u(%!/FUN`SETTING`META,%0,%1,KEYPATTERN))),not(regmatchi(%2,%q<table_keypattern>))),An entry's name must match %q<table_keypattern>.)
         flags: [funsyntax]
       # %2 a store, %3 an entry: its fields in a line, "Label: value" each.
       FUN`TABLE`SUMMARY:
@@ -694,7 +694,7 @@ objects:
       # %0 empty, the bounds alone, to follow a comma.
       FUN`DISPLAY`RANGE:
         value: |-
-          %0[cond(cand(strlen(%1),strlen(%2)),%bfrom %1 to %2,strlen(%1),[if(strlen(%0),%,)] at least %1,strlen(%2),[if(strlen(%0),%,)] at most %2)]
+          %0[cond(cand(strlen(%1),strlen(%2)),%bfrom %1 to %2,strlen(%1),[if(strlen(%0),{,})] at least %1,strlen(%2),[if(strlen(%0),{,})] at most %2)]
         flags: [funsyntax]
       # %0 seconds: as a person reads them, 0 as 0s.
       FUN`DISPLAY`DURATION:
@@ -751,7 +751,7 @@ objects:
         flags: [funsyntax]
       FUN`SCREEN`SETTINGFOOTER:
         value: |-
-          +config %0/%2=<value> sets it[if(strmatch(u(%!/FUN`SETTING`TYPE,%1,%2),LIST),%, /add and /remove change items)]%, /reset goes back to the default.
+          +config %0/%2=<value> sets it[if(strmatch(u(%!/FUN`SETTING`TYPE,%1,%2),LIST),{, /add and /remove change items})], /reset goes back to the default.
         flags: [funsyntax]
 
       # %0 the system, %1 its object, %2 the table.
@@ -762,13 +762,13 @@ objects:
         flags: [funsyntax]
       FUN`SCREEN`TABLEFOOTER:
         value: |-
-          +config %0/%2/<entry> shows one[if(not(u(%!/FUN`SETTING`META,%1,%2,FIXED)),. +config/add %0/%2/<entry>[if(strlen(setr(screen_entry_field,u(%!/FUN`SETTING`META,%1,%2,ENTRY))),=<[lcstr(u(%!/FUN`TABLE`LABEL,%1,%2,%q<screen_entry_field>))]>)] adds one%, /remove takes one away)].
+          +config %0/%2/<entry> shows one[if(not(u(%!/FUN`SETTING`META,%1,%2,FIXED)),{. +config/add %0/%2/<entry>[if(strlen(setr(screen_entry_field,u(%!/FUN`SETTING`META,%1,%2,ENTRY))),=<[lcstr(u(%!/FUN`TABLE`LABEL,%1,%2,%q<screen_entry_field>))]>)] adds one, /remove takes one away})].
         flags: [funsyntax]
       # %0 the system, %1 its object, %2 the table, %3 the entry.
       FUN`SCREEN`ENTRY:
         value: |-
           setqm(screen_store,u(%!/FUN`TABLE`STORE,%1,%2),
-          screen_fields,u(%!/FUN`TABLE`FIELDS,%1,%2))[box(datacolumns(u(%!/FUN`DISPLAY`OPTIONS,1,1%r1%r3%r2,%r%r%r1,%r%r%r12),[tone(strong,Field)]%r[iter(%q<screen_fields>,%i0,%b,%r)],[tone(strong,Value)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`SHOW,%1,%2`FIELD`%i0,u(%!/FUN`TABLE`VALUE,%1,%2,%q<screen_store>,%3,%i0)),%b,%r)],[tone(strong,Allowed)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`ALLOWED,%1,%2`FIELD`%i0),%b,%r)],[tone(strong,What it does)]%r[iter(%q<screen_fields>,u(%!/FUN`DISPLAY`DESCRIBED,u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,LABEL),u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,DESCRIPTION)),%b,%r)])[u(%!/FUN`DISPLAY`FOOTER,+config %0/%2/%3/<field>=<value> changes a field%, /reset sets it to a new entry's.)],%0/%2/%3)]
+          screen_fields,u(%!/FUN`TABLE`FIELDS,%1,%2))[box(datacolumns(u(%!/FUN`DISPLAY`OPTIONS,1,1%r1%r3%r2,%r%r%r1,%r%r%r12),[tone(strong,Field)]%r[iter(%q<screen_fields>,%i0,%b,%r)],[tone(strong,Value)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`SHOW,%1,%2`FIELD`%i0,u(%!/FUN`TABLE`VALUE,%1,%2,%q<screen_store>,%3,%i0)),%b,%r)],[tone(strong,Allowed)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`ALLOWED,%1,%2`FIELD`%i0),%b,%r)],[tone(strong,What it does)]%r[iter(%q<screen_fields>,u(%!/FUN`DISPLAY`DESCRIBED,u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,LABEL),u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,DESCRIPTION)),%b,%r)])[u(%!/FUN`DISPLAY`FOOTER,{+config %0/%2/%3/<field>=<value> changes a field, /reset sets it to a new entry's.})],%0/%2/%3)]
         flags: [funsyntax]
 
 

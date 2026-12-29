@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.3.0
+version: 1.3.1
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -597,7 +597,7 @@ objects:
       # %<text> a group as typed, or nothing for the one the player selected: sets group_key.
       INC`NEED`GROUP:
         value: |-
-          @assert strlen(setr(group_key,if(strlen(%<text>),u(%!/FUN`GROUP`FIND,%<text>,%#),u(%!/FUN`MEMBER`SELECTED,%#))))=@pemit %#=notice(GROUPS,if(strlen(%<text>),There is no group called '%<text>'. +group lists them.,Which group? Name one%, or choose one for every command with +group/select <group>.),warn)
+          @assert strlen(setr(group_key,if(strlen(%<text>),u(%!/FUN`GROUP`FIND,%<text>,%#),u(%!/FUN`MEMBER`SELECTED,%#))))=@pemit %#=notice(GROUPS,if(strlen(%<text>),There is no group called '%<text>'. +group lists them.,{Which group? Name one, or choose one for every command with +group/select <group>.}),warn)
         flags: [cmdsyntax]
       # The argument is [<group>/]<rest>: sets group_key, and cmd_rest to what follows the slash, or to all of it.
       INC`NEED`GROUPREST:
@@ -623,7 +623,7 @@ objects:
       # Player %<player> is in the group above group_key, when there is one.
       INC`NEED`PARENT:
         value: |-
-          think setq(group_parent,u(%!/FUN`GROUP`GET,%q<group_key>,PARENT)); @assert cor(not(strlen(%q<group_parent>)),u(%!/FUN`MEMBER`IS,%<player>,%q<group_parent>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) is part of [u(%!/FUN`GROUP`NAME,%q<group_parent>)]%, and [if(strmatch(%<player>,%:),you are,name(%<player>) is)] not a member of that group.,warn)
+          think setq(group_parent,u(%!/FUN`GROUP`GET,%q<group_key>,PARENT)); @assert cor(not(strlen(%q<group_parent>)),u(%!/FUN`MEMBER`IS,%<player>,%q<group_parent>))=@pemit %#=notice(GROUPS,{[u(%!/FUN`GROUP`NAME,%q<group_key>)] is part of [u(%!/FUN`GROUP`NAME,%q<group_parent>)], and [if(strmatch(%<player>,%:),you are,name(%<player>) is)] not a member of that group.},warn)
         flags: [cmdsyntax]
       # The player holds permission %<permission> in group_key, or runs it as staff.
       INC`NEED`PERMISSION:
@@ -637,7 +637,7 @@ objects:
       # The player may act on member target: staff may on anyone, a member on anyone else who is not rank 1.
       INC`NEED`NOTLEADER:
         value: |-
-          @assert cor(u(%!/FUN`IS`STAFF,%#,%q<group_key>),cand(not(strmatch(%q<target>,%:)),neq(u(%!/FUN`RANK`NUMBER,%q<target>,%q<group_key>),1)))=@pemit %#=notice(GROUPS,Permission denied. [if(strmatch(%q<target>,%:),You can't do that to yourself.,name(%q<target>) is rank 1 of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, so only group staff can do that.)],error)
+          @assert cor(u(%!/FUN`IS`STAFF,%#,%q<group_key>),cand(not(strmatch(%q<target>,%:)),neq(u(%!/FUN`RANK`NUMBER,%q<target>,%q<group_key>),1)))=@pemit %#=notice(GROUPS,Permission denied. [if(strmatch(%q<target>,%:),You can't do that to yourself.,{[name(%q<target>)] is rank 1 of [u(%!/FUN`GROUP`NAME,%q<group_key>)], so only group staff can do that.})],error)
         flags: [cmdsyntax]
       # +group/<switch> <group>=<value> for a channel, or whatever another package gives a group: the player is group
       # staff, or has the manage permission while +config groups/leader-channels is on.
@@ -660,7 +660,7 @@ objects:
       # What is wrong with a name, %0 being the most characters it may have.
       FUN`CHECK`NAMERULE:
         value: |-
-          A name is 2 to %0 letters%, digits%, spaces and any of ' - %, . &%, and starts with a letter or digit.
+          A name is 2 to %0 letters, digits, spaces and any of ' - , . &, and starts with a letter or digit.
         flags: [funsyntax]
       # %0 a player, %1 a group: 1 when they run it without being ranked in it, as group staff or as one of its heads.
       FUN`IS`STAFF:
@@ -689,7 +689,7 @@ objects:
       # %0 a name, %1 the most characters it may have.
       FUN`IS`NAME:
         value: |-
-          cand(gte(strlen(%0),2),lte(strlen(%0),%1),regmatch(%0,^%[%\p%{L%}%\p%{N%}%]%[%\p%{L%}%\p%{N%} '%,.&-%]*$),gte(strlen(u(%!/FUN`GROUP`KEYOF,%0)),2))
+          cand(gte(strlen(%0),2),lte(strlen(%0),%1),regmatch(%0,{^%[%\p%{L%}%\p%{N%}%]%[%\p%{L%}%\p%{N%} ',.&-%]*$}),gte(strlen(u(%!/FUN`GROUP`KEYOF,%0)),2))
         flags: [funsyntax]
       FUN`IS`CONNECTED:
         value: |-
@@ -1148,7 +1148,7 @@ objects:
       # letter a role's name can't have, such as an accented one.
       FUN`ROLE`LABEL:
         value: |-
-          if(regmatch(%0,^%[ -~%]+$),trim(left(squish(regeditall(%0,%[%,&%],)),32)),%1)
+          if(regmatch(%0,^%[ -~%]+$),trim(left(squish(regeditall(%0,{%[,&%]},)),32)),%1)
         flags: [funsyntax]
       # Gives %<player> rank %<number> in group %<key>, or none when it is empty.
       INC`RANK`SET:
@@ -1191,13 +1191,13 @@ objects:
       # listeners, and telling the group.
       INC`MEMBER`SETTLE:
         value: |-
-          @break strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE)); &GROUPS`MEMBER`%<key>`SINCE %<player>=secs(); @include/args/nobreak %!/INC`MEMBER`CLEARWAITING=player,%<player>,key,%<key>; @dolist/inline iter(roles(%<player>,Group access),if(strmatch(%i0,access-%<key>-*),%i0))={@include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,##}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@channel/on ##=%<player>}; @dolist/inline v(SLOT`ON`JOIN)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,name(%<player>) joined [u(%!/FUN`GROUP`NAME,%<key>)].,you,You are in [u(%!/FUN`GROUP`NAME,%<key>)] now%, as [u(%!/FUN`RANK`NAME,%<key>,u(%!/FUN`RANK`NUMBER,%<player>,%<key>))]. +group %<key> shows it.
+          @break strlen(u(%!/FUN`MEMBER`GET,%<player>,%<key>,SINCE)); &GROUPS`MEMBER`%<key>`SINCE %<player>=secs(); @include/args/nobreak %!/INC`MEMBER`CLEARWAITING=player,%<player>,key,%<key>; @dolist/inline iter(roles(%<player>,Group access),if(strmatch(%i0,access-%<key>-*),%i0))={@include/args/nobreak %!/INC`ROLE`TAKE=player,%<player>,role,##}; @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@channel/on ##=%<player>}; @dolist/inline v(SLOT`ON`JOIN)={@trigger/args ##=player,%<player>,group,%<key>,actor,%<actor>}; @include/args/nobreak %!/INC`MEMBER`TELL=key,%<key>,player,%<player>,them,name(%<player>) joined [u(%!/FUN`GROUP`NAME,%<key>)].,you,{You are in [u(%!/FUN`GROUP`NAME,%<key>)] now, as [u(%!/FUN`RANK`NAME,%<key>,u(%!/FUN`RANK`NUMBER,%<player>,%<key>))]. +group %<key> shows it.}
         flags: [cmdsyntax]
       # %<player> leaves group %<key> and every group below it, the lowest first. %<how> is left, removed or deleted, and
       # %<reason> why. One they can't leave stops it, since they must stay in the groups above that one: groups_error says so.
       INC`MEMBER`LEAVE:
         value: |-
-          think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if cand(not(strlen(%q<groups_error>)),u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>; think setq(groups_error,if(u(%!/FUN`MEMBER`IS,%<player>,##),name(%<player>) still holds the role group-##. If their account holds it%, @role/unassign/account takes it away.))}}
+          think setq(groups_error,); @dolist/inline revwords(u(%!/FUN`GROUP`DESCENDANTS,%<key>)) %<key>={@if cand(not(strlen(%q<groups_error>)),u(%!/FUN`MEMBER`IS,%<player>,##))={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,%<player>,key,##,actor,%<actor>,how,%<how>,reason,%<reason>; think setq(groups_error,if(u(%!/FUN`MEMBER`IS,%<player>,##),{[name(%<player>)] still holds the role group-##. If their account holds it, @role/unassign/account takes it away.}))}}
         flags: [cmdsyntax]
       # One group alone. When their account holds the group's role, it can't be taken from the character, and they stay a member.
       # Taking the role runs EVENT`UNASSIGN beside this, which knows neither who did it nor why: LEAVING tells it to stay out.
@@ -1367,7 +1367,7 @@ objects:
       # was let in.
       INC`CMD`ALLOW:
         value: |-
-          @break not(%q<cmd_has_equals>)={@include %!/INC`ACCESS`SHOW}; @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,moderate; @include %!/INC`NEED`PLAYER; @include %!/INC`NEED`PLACE; @break u(%!/FUN`MEMBER`IS,%q<target>,%q<group_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is in [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, and so may use %q<access_place> already.,warn); @break cand(strlen(%q<access_role>),hasrole(%q<target>,%q<access_role>))=@pemit %#=notice(GROUPS,name(%q<target>) may use %q<access_place> already.,warn); think setq(access_closed,if(u(%!/FUN`ACCESS`HAS,%q<access_entry>,CLOSED),u(%!/FUN`ACCESS`ASK,%q<access_entry>,CLOSED))); @break strlen(%q<access_closed>)=@pemit %#=notice(GROUPS,You can't let [name(%q<target>)] into %q<access_place> now. %q<access_closed>,warn); @if not(strlen(%q<access_role>))={@include/args/nobreak %!/INC`ACCESS`OPEN=entry,%q<access_entry>,key,%q<group_key>}; @include/args/nobreak %!/INC`ROLE`GIVE=player,%q<target>,role,%q<access_role>; @assert t(hasrole(%q<target>,%q<access_role>))=@pemit %#=notice(GROUPS,name(%q<target>) could not be given access.,error); @include/args/nobreak %!/INC`ACCESS`RUN=step,ADMIT,entry,%q<access_entry>,player,%q<target>; @pemit %q<target>=notice(GROUPS,name(%#) gave you access to %q<access_place>%, which belongs to [u(%!/FUN`GROUP`NAME,%q<group_key>)]. [u(%!/FUN`ACCESS`ASK,%q<access_entry>,HOW)]); @pemit %#=notice(GROUPS,name(%q<target>) may use %q<access_place> now%, without being in [u(%!/FUN`GROUP`NAME,%q<group_key>)]. +group/disallow %q<group_key>/[name(%q<target>)]=%q<access_place> takes that away.,ok)
+          @break not(%q<cmd_has_equals>)={@include %!/INC`ACCESS`SHOW}; @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,moderate; @include %!/INC`NEED`PLAYER; @include %!/INC`NEED`PLACE; @break u(%!/FUN`MEMBER`IS,%q<target>,%q<group_key>)=@pemit %#=notice(GROUPS,{[name(%q<target>)] is in [u(%!/FUN`GROUP`NAME,%q<group_key>)], and so may use %q<access_place> already.},warn); @break cand(strlen(%q<access_role>),hasrole(%q<target>,%q<access_role>))=@pemit %#=notice(GROUPS,name(%q<target>) may use %q<access_place> already.,warn); think setq(access_closed,if(u(%!/FUN`ACCESS`HAS,%q<access_entry>,CLOSED),u(%!/FUN`ACCESS`ASK,%q<access_entry>,CLOSED))); @break strlen(%q<access_closed>)=@pemit %#=notice(GROUPS,You can't let [name(%q<target>)] into %q<access_place> now. %q<access_closed>,warn); @if not(strlen(%q<access_role>))={@include/args/nobreak %!/INC`ACCESS`OPEN=entry,%q<access_entry>,key,%q<group_key>}; @include/args/nobreak %!/INC`ROLE`GIVE=player,%q<target>,role,%q<access_role>; @assert t(hasrole(%q<target>,%q<access_role>))=@pemit %#=notice(GROUPS,name(%q<target>) could not be given access.,error); @include/args/nobreak %!/INC`ACCESS`RUN=step,ADMIT,entry,%q<access_entry>,player,%q<target>; @pemit %q<target>=notice(GROUPS,{[name(%#)] gave you access to %q<access_place>, which belongs to [u(%!/FUN`GROUP`NAME,%q<group_key>)]. [u(%!/FUN`ACCESS`ASK,%q<access_entry>,HOW)]}); @pemit %#=notice(GROUPS,{[name(%q<target>)] may use %q<access_place> now, without being in [u(%!/FUN`GROUP`NAME,%q<group_key>)]. +group/disallow %q<group_key>/[name(%q<target>)]=%q<access_place> takes that away.},ok)
         flags: [cmdsyntax]
       INC`CMD`DISALLOW:
         value: |-
@@ -1437,7 +1437,7 @@ objects:
       # +group/members [<group>]: its members by rank, with their titles.
       INC`CMD`MEMBERS:
         value: |-
-          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert u(%!/FUN`GROUP`SHOWSMEMBERS,%q<group_key>,%#)=@pemit %#=notice(GROUPS,Permission denied. Only members of [u(%!/FUN`GROUP`NAME,%q<group_key>)] can see who is in it.,error); think setq(member_list,u(%!/FUN`MEMBER`SORTED,%q<group_key>)); @assert words(%q<member_list>)=@pemit %#=notice(GROUPS,Nobody is in [u(%!/FUN`GROUP`NAME,%q<group_key>)].); @include/args %!/INC`PAGE`CHECK=list,%q<member_list>; @pemit %#=box(u(%!/FUN`DISPLAY`MEMBERS,%q<group_key>,u(%!/FUN`PAGE`OF,%q<member_list>))%r[u(%!/FUN`PAGE`FOOTER,u(%!/FUN`DISPLAY`COUNT,words(%q<member_list>),member)%, [words(filterbool(%!/FUN`IS`CONNECTED,%q<member_list>))] connected.)],u(%!/FUN`GROUP`NAME,%q<group_key>))
+          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert u(%!/FUN`GROUP`SHOWSMEMBERS,%q<group_key>,%#)=@pemit %#=notice(GROUPS,Permission denied. Only members of [u(%!/FUN`GROUP`NAME,%q<group_key>)] can see who is in it.,error); think setq(member_list,u(%!/FUN`MEMBER`SORTED,%q<group_key>)); @assert words(%q<member_list>)=@pemit %#=notice(GROUPS,Nobody is in [u(%!/FUN`GROUP`NAME,%q<group_key>)].); @include/args %!/INC`PAGE`CHECK=list,%q<member_list>; @pemit %#=box(u(%!/FUN`DISPLAY`MEMBERS,%q<group_key>,u(%!/FUN`PAGE`OF,%q<member_list>))%r[u(%!/FUN`PAGE`FOOTER,{[u(%!/FUN`DISPLAY`COUNT,words(%q<member_list>),member)], [words(filterbool(%!/FUN`IS`CONNECTED,%q<member_list>))] connected.})],u(%!/FUN`GROUP`NAME,%q<group_key>))
         flags: [cmdsyntax]
       # +group/ranks [<group>]: its ranks. For members and staff.
       INC`CMD`RANKS:
@@ -1488,7 +1488,7 @@ objects:
       # +group/leave <group>: the group is always named, so nobody leaves one by mistake.
       INC`CMD`LEAVE:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(GROUPS,Name the group to leave: +group/leave <group>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert u(%!/FUN`MEMBER`IS,%#,%q<group_key>)=@pemit %#=notice(GROUPS,You are not in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,warn); @assert cor(u(%!/FUN`GROUP`GET,%q<group_key>,LEAVE),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,Permission denied. Members can't leave [u(%!/FUN`GROUP`NAME,%q<group_key>)] by themselves. Ask its leaders or group staff.,error); think setq(leaving_below,squish(iter(u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>),if(u(%!/FUN`MEMBER`IS,%#,%i0),%i0)))); think setq(leaving_barred,if(not(permission(%#,softcode.groups.admin)),squish(iter(%q<leaving_below>,if(not(u(%!/FUN`GROUP`GET,%i0,LEAVE)),%i0))))); @assert not(words(%q<leaving_barred>))=@pemit %#=notice(GROUPS,Permission denied. Leaving [u(%!/FUN`GROUP`NAME,%q<group_key>)] would take you out of [itemize(iter(%q<leaving_barred>,u(%!/FUN`GROUP`NAME,%i0),,|),|)] too%, whose members can't leave by themselves. Ask its leaders or group staff.,error); think setq(stepping_down,%q<group_key> %q<leaving_below>); @include %!/INC`NEED`OTHERLEADER; @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%:,key,%q<group_key>,actor,%:,how,left; @include %!/INC`NEED`NOERROR; @pemit %#=notice(GROUPS,You left [u(%!/FUN`GROUP`NAME,%q<group_key>)][if(words(%q<leaving_below>),%, and with it [itemize(iter(%q<leaving_below>,u(%!/FUN`GROUP`NAME,%i0),,|),|)])].,ok)
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(GROUPS,Name the group to leave: +group/leave <group>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert u(%!/FUN`MEMBER`IS,%#,%q<group_key>)=@pemit %#=notice(GROUPS,You are not in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,warn); @assert cor(u(%!/FUN`GROUP`GET,%q<group_key>,LEAVE),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,Permission denied. Members can't leave [u(%!/FUN`GROUP`NAME,%q<group_key>)] by themselves. Ask its leaders or group staff.,error); think setq(leaving_below,squish(iter(u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>),if(u(%!/FUN`MEMBER`IS,%#,%i0),%i0)))); think setq(leaving_barred,if(not(permission(%#,softcode.groups.admin)),squish(iter(%q<leaving_below>,if(not(u(%!/FUN`GROUP`GET,%i0,LEAVE)),%i0))))); @assert not(words(%q<leaving_barred>))=@pemit %#=notice(GROUPS,{Permission denied. Leaving [u(%!/FUN`GROUP`NAME,%q<group_key>)] would take you out of [itemize(iter(%q<leaving_barred>,u(%!/FUN`GROUP`NAME,%i0),,|),|)] too, whose members can't leave by themselves. Ask its leaders or group staff.},error); think setq(stepping_down,%q<group_key> %q<leaving_below>); @include %!/INC`NEED`OTHERLEADER; @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%:,key,%q<group_key>,actor,%:,how,left; @include %!/INC`NEED`NOERROR; @pemit %#=notice(GROUPS,You left [u(%!/FUN`GROUP`NAME,%q<group_key>)][if(words(%q<leaving_below>),{, and with it [itemize(iter(%q<leaving_below>,u(%!/FUN`GROUP`NAME,%i0),,|),|)]})].,ok)
         flags: [cmdsyntax]
       # +group/title [<group>/]<player>=<title>: a member's title. Members set their own where the group lets them.
       INC`CMD`TITLE:
@@ -1500,7 +1500,7 @@ objects:
       # +group/invite [<group>/]<player>. A player who has applied is let in at once.
       INC`CMD`INVITE:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,invite; @include %!/INC`NEED`PLAYER; @include %!/INC`NEED`OUTSIDER; @include/args %!/INC`NEED`PARENT=player,%q<target>; @break u(%!/FUN`MEMBER`APPLIED,%q<target>,%q<group_key>)={@include %!/INC`CMD`ADMIT}; @break u(%!/FUN`MEMBER`INVITED,%q<target>,%q<group_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is invited to [u(%!/FUN`GROUP`NAME,%q<group_key>)] already.,warn); &GROUPS`INVITED`%q<group_key> %q<target>=secs(); &GROUPS`INVITED`%q<group_key>`BY %q<target>=%:; @pemit %q<target>=notice(GROUPS,name(%#) invites you to join [u(%!/FUN`GROUP`NAME,%q<group_key>)]. [u(%!/FUN`DISPLAY`LINK,+group/accept %q<group_key>)] or [u(%!/FUN`DISPLAY`LINK,+group/decline %q<group_key>)]); @pemit %#=notice(GROUPS,You invited [name(%q<target>)] to [u(%!/FUN`GROUP`NAME,%q<group_key>)].[if(u(%!/FUN`IS`CONNECTED,%q<target>),,%bThey are not connected%, and see it in +group/mine.)],ok)
+          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,invite; @include %!/INC`NEED`PLAYER; @include %!/INC`NEED`OUTSIDER; @include/args %!/INC`NEED`PARENT=player,%q<target>; @break u(%!/FUN`MEMBER`APPLIED,%q<target>,%q<group_key>)={@include %!/INC`CMD`ADMIT}; @break u(%!/FUN`MEMBER`INVITED,%q<target>,%q<group_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is invited to [u(%!/FUN`GROUP`NAME,%q<group_key>)] already.,warn); &GROUPS`INVITED`%q<group_key> %q<target>=secs(); &GROUPS`INVITED`%q<group_key>`BY %q<target>=%:; @pemit %q<target>=notice(GROUPS,name(%#) invites you to join [u(%!/FUN`GROUP`NAME,%q<group_key>)]. [u(%!/FUN`DISPLAY`LINK,+group/accept %q<group_key>)] or [u(%!/FUN`DISPLAY`LINK,+group/decline %q<group_key>)]); @pemit %#=notice(GROUPS,You invited [name(%q<target>)] to [u(%!/FUN`GROUP`NAME,%q<group_key>)].[if(u(%!/FUN`IS`CONNECTED,%q<target>),,{%bThey are not connected, and see it in +group/mine.})],ok)
         flags: [cmdsyntax]
       INC`CMD`RESCIND:
         value: |-
@@ -1533,12 +1533,12 @@ objects:
       # and only rank 1 and staff give rank 1.
       INC`CMD`RANK:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/rank <group>/<player>=<rank>%, by number or name.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`MEMBER; @include/args %!/INC`NEED`RANK=text,%q<cmd_right_side>; think setq(rank_before,u(%!/FUN`RANK`NUMBER,%q<target>,%q<group_key>)); @break eq(%q<rank_number>,%q<rank_before>)=@pemit %#=notice(GROUPS,name(%q<target>) is [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] already.,warn); @include %!/INC`RANK`MAYCHANGE; @include/args/nobreak %!/INC`RANK`SET=player,%q<target>,key,%q<group_key>,number,%q<rank_number>; @assert eq(u(%!/FUN`RANK`NUMBER,%q<target>,%q<group_key>),%q<rank_number>)=@pemit %#=notice(GROUPS,name(%q<target>)'s rank could not be changed.,error); @include/args/nobreak %!/INC`MEMBER`TELL=key,%q<group_key>,player,%q<target>,them,name(%q<target>) is [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)] now.,you,You are [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)] now.; @pemit %#=notice(GROUPS,name(%q<target>) is [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)] now.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,{+group/rank <group>/<player>=<rank>, by number or name.},warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`MEMBER; @include/args %!/INC`NEED`RANK=text,%q<cmd_right_side>; think setq(rank_before,u(%!/FUN`RANK`NUMBER,%q<target>,%q<group_key>)); @break eq(%q<rank_number>,%q<rank_before>)=@pemit %#=notice(GROUPS,name(%q<target>) is [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] already.,warn); @include %!/INC`RANK`MAYCHANGE; @include/args/nobreak %!/INC`RANK`SET=player,%q<target>,key,%q<group_key>,number,%q<rank_number>; @assert eq(u(%!/FUN`RANK`NUMBER,%q<target>,%q<group_key>),%q<rank_number>)=@pemit %#=notice(GROUPS,name(%q<target>)'s rank could not be changed.,error); @include/args/nobreak %!/INC`MEMBER`TELL=key,%q<group_key>,player,%q<target>,them,name(%q<target>) is [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)] now.,you,You are [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)] now.; @pemit %#=notice(GROUPS,name(%q<target>) is [u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)] now.,ok)
         flags: [cmdsyntax]
       # Stops +group/rank unless the player may move target to rank rank_number.
       INC`RANK`MAYCHANGE:
         value: |-
-          think setq(rank_own_lower,cand(strmatch(%q<target>,%:),gt(%q<rank_number>,%q<rank_before>))); @assert cor(%q<rank_own_lower>,u(%!/FUN`IS`ABLE,%#,%q<group_key>,members))=@pemit %#=notice(GROUPS,Permission denied. You need the members permission in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,error); @assert cor(%q<rank_own_lower>,neq(%q<rank_before>,1),u(%!/FUN`IS`STAFF,%#,%q<group_key>))=@pemit %#=notice(GROUPS,Permission denied. [name(%q<target>)] is rank 1 of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, so only group staff can change their rank.,error); @assert cor(%q<rank_own_lower>,u(%!/FUN`RANK`MAYGIVE,%#,%q<group_key>,%q<rank_number>))=@pemit %#=notice(GROUPS,Permission denied. Only rank 1 and group staff can give rank 1.,error); think setq(stepping_down,if(%q<rank_own_lower>,%q<group_key>)); @include %!/INC`NEED`OTHERLEADER
+          think setq(rank_own_lower,cand(strmatch(%q<target>,%:),gt(%q<rank_number>,%q<rank_before>))); @assert cor(%q<rank_own_lower>,u(%!/FUN`IS`ABLE,%#,%q<group_key>,members))=@pemit %#=notice(GROUPS,Permission denied. You need the members permission in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,error); @assert cor(%q<rank_own_lower>,neq(%q<rank_before>,1),u(%!/FUN`IS`STAFF,%#,%q<group_key>))=@pemit %#=notice(GROUPS,{Permission denied. [name(%q<target>)] is rank 1 of [u(%!/FUN`GROUP`NAME,%q<group_key>)], so only group staff can change their rank.},error); @assert cor(%q<rank_own_lower>,u(%!/FUN`RANK`MAYGIVE,%#,%q<group_key>,%q<rank_number>))=@pemit %#=notice(GROUPS,Permission denied. Only rank 1 and group staff can give rank 1.,error); think setq(stepping_down,if(%q<rank_own_lower>,%q<group_key>)); @include %!/INC`NEED`OTHERLEADER
         flags: [cmdsyntax]
       # %0 a player, %1 a group: 1 when they are its only rank 1 and others are in it.
       FUN`IS`ONLYLEADER:
@@ -1556,7 +1556,7 @@ objects:
       # +group/addrank [<group>/]<name>: a new lowest rank.
       INC`CMD`ADDRANK:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,manage; @assert strlen(%q<cmd_rest>)=@pemit %#=notice(GROUPS,+group/addrank <group>/<name>.,warn); @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_rest>; think setq(rank_number,inc(last(u(%!/FUN`RANK`LIST,%q<group_key>)))); @assert lte(words(u(%!/FUN`RANK`LIST,%q<group_key>)),sub(v(DATA`LIMIT`RANKS),1))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`RANKS)] ranks.,warn); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_rest>; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has rank %q<rank_number>%, %q<cmd_rest>. +group/rank %q<group_key>/<player>=%q<rank_number> gives it to a member.,ok)
+          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,manage; @assert strlen(%q<cmd_rest>)=@pemit %#=notice(GROUPS,+group/addrank <group>/<name>.,warn); @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_rest>; think setq(rank_number,inc(last(u(%!/FUN`RANK`LIST,%q<group_key>)))); @assert lte(words(u(%!/FUN`RANK`LIST,%q<group_key>)),sub(v(DATA`LIMIT`RANKS),1))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`RANKS)] ranks.,warn); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_rest>; @pemit %#=notice(GROUPS,{[u(%!/FUN`GROUP`NAME,%q<group_key>)] has rank %q<rank_number>, %q<cmd_rest>. +group/rank %q<group_key>/<player>=%q<rank_number> gives it to a member.},ok)
         flags: [cmdsyntax]
       # No rank of group_key other than %<except> is called %<name>, and it is not a number.
       INC`RANK`NAMEFREE:
@@ -1566,7 +1566,7 @@ objects:
       # +group/namerank [<group>/]<rank>=<name>
       INC`CMD`NAMERANK:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/namerank <group>/<rank>=<new name>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @include %!/INC`NEED`LOWRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_right_side>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_right_side>,except,%q<rank_number>; think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_right_side>; @pemit %#=notice(GROUPS,Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, %q<rank_old>%, is called %q<cmd_right_side> now.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/namerank <group>/<rank>=<new name>.,warn); @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @include %!/INC`NEED`LOWRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_right_side>,most,v(DATA`LIMIT`RANKNAME); @include/args %!/INC`RANK`NAMEFREE=name,%q<cmd_right_side>,except,%q<rank_number>; think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); &GROUP`%q<group_key>`RANK`%q<rank_number> {{store}}=%q<cmd_right_side>; @pemit %#=notice(GROUPS,{Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)], %q<rank_old>, is called %q<cmd_right_side> now.},ok)
         flags: [cmdsyntax]
       # The player may rename rank rank_number: only rank 1 and staff rename rank 1.
       INC`NEED`LOWRANK:
@@ -1576,12 +1576,12 @@ objects:
       # +group/delrank [<group>/]<rank>: its members go to the starting rank.
       INC`CMD`DELRANK:
         value: |-
-          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @assert gt(%q<rank_number>,4)=@pemit %#=notice(GROUPS,Every group keeps ranks 1 to 4. +group/namerank renames them.,warn); @assert neq(%q<rank_number>,u(%!/FUN`RANK`START,%q<group_key>))=@pemit %#=notice(GROUPS,New members get that rank. Choose another first: +group/set %q<group_key>/start=<rank>.,warn); think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); @dolist/inline iter(u(%!/FUN`MEMBER`LIST,%q<group_key>),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%q<group_key>),%q<rank_number>),%i0))={@include/args/nobreak %!/INC`RANK`SET=player,##,key,%q<group_key>,number,u(%!/FUN`RANK`START,%q<group_key>)}; @wipe {{store}}/GROUP`%q<group_key>`RANK`%q<rank_number>; @pemit %#=notice(GROUPS,Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)]%, %q<rank_old>%, is deleted. Its members have the rank [u(%!/FUN`RANK`NAME,%q<group_key>,u(%!/FUN`RANK`START,%q<group_key>))] now.,ok)
+          @include %!/INC`NEED`GROUPREST; @include/args %!/INC`NEED`PERMISSION=permission,manage; @include/args %!/INC`NEED`RANK=text,%q<cmd_rest>; @assert gt(%q<rank_number>,4)=@pemit %#=notice(GROUPS,Every group keeps ranks 1 to 4. +group/namerank renames them.,warn); @assert neq(%q<rank_number>,u(%!/FUN`RANK`START,%q<group_key>))=@pemit %#=notice(GROUPS,New members get that rank. Choose another first: +group/set %q<group_key>/start=<rank>.,warn); think setq(rank_old,u(%!/FUN`RANK`NAME,%q<group_key>,%q<rank_number>)); @dolist/inline iter(u(%!/FUN`MEMBER`LIST,%q<group_key>),if(eq(u(%!/FUN`RANK`NUMBER,%i0,%q<group_key>),%q<rank_number>),%i0))={@include/args/nobreak %!/INC`RANK`SET=player,##,key,%q<group_key>,number,u(%!/FUN`RANK`START,%q<group_key>)}; @wipe {{store}}/GROUP`%q<group_key>`RANK`%q<rank_number>; @pemit %#=notice(GROUPS,{Rank %q<rank_number> of [u(%!/FUN`GROUP`NAME,%q<group_key>)], %q<rank_old>, is deleted. Its members have the rank [u(%!/FUN`RANK`NAME,%q<group_key>,u(%!/FUN`RANK`START,%q<group_key>))] now.},ok)
         flags: [cmdsyntax]
       # +group/grant [<group>/]<player or members>=<permissions>
       INC`CMD`GRANT:
         value: |-
-          @include %!/INC`PERMISSION`TARGET; @assert not(words(setr(permission_lacking,squish(iter(%q<permission_list>,if(u(%!/FUN`IS`ABLE,%#,%q<group_key>,%i0),,%i0))))))=@pemit %#=notice(GROUPS,Permission denied. You can give only permissions you have%, and you don't have [itemize(%q<permission_lacking>)].,error); think setq(permission_after,setunion(%q<permission_before>,%q<permission_list>)); @include %!/INC`PERMISSION`WRITE; @pemit %#=notice(GROUPS,%q<permission_who> of [u(%!/FUN`GROUP`NAME,%q<group_key>)] may now: [u(%!/FUN`DISPLAY`PERMISSIONLIST,%q<group_key>,%q<permission_list>)].,ok)
+          @include %!/INC`PERMISSION`TARGET; @assert not(words(setr(permission_lacking,squish(iter(%q<permission_list>,if(u(%!/FUN`IS`ABLE,%#,%q<group_key>,%i0),,%i0))))))=@pemit %#=notice(GROUPS,{Permission denied. You can give only permissions you have, and you don't have [itemize(%q<permission_lacking>)].},error); think setq(permission_after,setunion(%q<permission_before>,%q<permission_list>)); @include %!/INC`PERMISSION`WRITE; @pemit %#=notice(GROUPS,%q<permission_who> of [u(%!/FUN`GROUP`NAME,%q<group_key>)] may now: [u(%!/FUN`DISPLAY`PERMISSIONLIST,%q<group_key>,%q<permission_list>)].,ok)
         flags: [cmdsyntax]
       # +group/revoke [<group>/]<player or members>=<permissions>
       INC`CMD`REVOKE:
@@ -1591,7 +1591,7 @@ objects:
       # After +group/revoke: says which of the permissions taken away the member has all the same, or nothing.
       FUN`PERMISSION`STILL:
         value: |-
-          if(strmatch(%q<permission_kind>,member),if(words(setr(permission_still,squish(iter(%q<permission_list>,if(u(%!/FUN`PERMISSION`HELD,%q<target>,%q<group_key>,%i0),%i0))))),%bThey still have [itemize(%q<permission_still>)]%, through their rank%, an OOC role or a grant to every member.))
+          if(strmatch(%q<permission_kind>,member),if(words(setr(permission_still,squish(iter(%q<permission_list>,if(u(%!/FUN`PERMISSION`HELD,%q<target>,%q<group_key>,%i0),%i0))))),{%bThey still have [itemize(%q<permission_still>)], through their rank, an OOC role or a grant to every member.}))
         flags: [funsyntax]
       # Parses both: sets permission_list (the permissions), permission_kind (member or members), target, permission_who
       # (their name) and permission_before (what they were given so far).
@@ -1602,7 +1602,7 @@ objects:
       # cmd_right_side names permissions of group_key: sets permission_list.
       INC`NEED`PERMISSIONS:
         value: |-
-          think setqm(permission_list,lcstr(squish(edit(%q<cmd_right_side>,%,,%b))),
+          think setqm(permission_list,lcstr(squish(edit(%q<cmd_right_side>,{,},%b))),
           permission_unknown,setdiff(%q<permission_list>,u(%!/FUN`PERMISSION`LIST,%q<group_key>))); @assert not(words(%q<permission_unknown>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no permission called [itemize(%q<permission_unknown>)]. Its permissions are [itemize(u(%!/FUN`PERMISSION`LIST,%q<group_key>))].,warn)
         flags: [cmdsyntax]
       INC`PERMISSION`TARGET`MEMBERS:
@@ -1612,7 +1612,7 @@ objects:
         flags: [cmdsyntax]
       INC`PERMISSION`TARGET`MEMBER:
         value: |-
-          @break cand(not(isdbref(pmatch(%q<cmd_rest>))),strlen(u(%!/FUN`RANK`FIND,%q<group_key>,%q<cmd_rest>)))=@pemit %#=notice(GROUPS,A rank doesn't hold permissions. Name a player%, or 'members' for every member.,warn); @include %!/INC`NEED`MEMBER; @include %!/INC`NEED`NOTLEADER; think setqm(permission_who,name(%q<target>),
+          @break cand(not(isdbref(pmatch(%q<cmd_rest>))),strlen(u(%!/FUN`RANK`FIND,%q<group_key>,%q<cmd_rest>)))=@pemit %#=notice(GROUPS,{A rank doesn't hold permissions. Name a player, or 'members' for every member.},warn); @include %!/INC`NEED`MEMBER; @include %!/INC`NEED`NOTLEADER; think setqm(permission_who,name(%q<target>),
           permission_before,u(%!/FUN`MEMBER`GET,%q<target>,%q<group_key>,PERMISSIONS))
         flags: [cmdsyntax]
       # Makes permission_after what the target was given, in the permissions and in the record the screens read.
@@ -1654,7 +1654,7 @@ objects:
       # +group/assign [<group>/]<player>=<OOC role>
       INC`CMD`ASSIGN:
         value: |-
-          @include %!/INC`OOC`TARGET; @break member(%q<role_before>,%q<role_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is %q<role_name> already.,warn); @assert not(words(setr(permission_lacking,squish(iter(u(%!/FUN`OOC`PERMISSIONS,%q<group_key>,%q<role_key>),if(u(%!/FUN`IS`ABLE,%#,%q<group_key>,%i0),,%i0))))))=@pemit %#=notice(GROUPS,Permission denied. %q<role_name> brings [itemize(%q<permission_lacking>)]%, and you can give only permissions you have.,error); @include/args/nobreak %!/INC`MEMBER`WRITE=player,%q<target>,key,%q<group_key>,leaf,ROLES,value,setunion(%q<role_before>,%q<role_key>); @include/args/nobreak %!/INC`OOC`TELL=word,now
+          @include %!/INC`OOC`TARGET; @break member(%q<role_before>,%q<role_key>)=@pemit %#=notice(GROUPS,name(%q<target>) is %q<role_name> already.,warn); @assert not(words(setr(permission_lacking,squish(iter(u(%!/FUN`OOC`PERMISSIONS,%q<group_key>,%q<role_key>),if(u(%!/FUN`IS`ABLE,%#,%q<group_key>,%i0),,%i0))))))=@pemit %#=notice(GROUPS,{Permission denied. %q<role_name> brings [itemize(%q<permission_lacking>)], and you can give only permissions you have.},error); @include/args/nobreak %!/INC`MEMBER`WRITE=player,%q<target>,key,%q<group_key>,leaf,ROLES,value,setunion(%q<role_before>,%q<role_key>); @include/args/nobreak %!/INC`OOC`TELL=word,now
         flags: [cmdsyntax]
       # +group/unassign [<group>/]<player>=<OOC role>
       INC`CMD`UNASSIGN:
@@ -1671,7 +1671,7 @@ objects:
       INC`CMD`ADDROLE:
         value: |-
           @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/addrole <group>/<name>=<permissions>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; @include/args %!/INC`NEED`NAME=name,%q<cmd_rest>,most,v(DATA`LIMIT`RANKNAME); @include %!/INC`NEED`PERMISSIONS; think setqm(role_key,u(%!/FUN`GROUP`KEYOF,%q<cmd_rest>),
-          role_list,u(%!/FUN`OOC`LIST,%q<group_key>)); @assert cor(member(%q<role_list>,%q<role_key>),lt(words(%q<role_list>),v(DATA`LIMIT`ROLES)))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`ROLES)] OOC roles.,warn); think setq(role_holders,u(%!/FUN`OOC`HOLDERS,%q<group_key>,%q<role_key>)); think setq(role_permissions,u(%!/FUN`OOC`PERMISSIONS,%q<group_key>,%q<role_key>)); &GROUP`%q<group_key>`ROLE`%q<role_key> {{store}}=%q<cmd_rest>; @if words(%q<permission_list>)={&GROUP`%q<group_key>`ROLE`%q<role_key>`PERMISSIONS {{store}}=%q<permission_list>},{&GROUP`%q<group_key>`ROLE`%q<role_key>`PERMISSIONS {{store}}}; @dolist/inline %q<role_holders>={@include/args/nobreak %!/INC`MEMBER`REALLOW=player,##,key,%q<group_key>,before,setunion(setdiff(u(%!/FUN`PERMISSION`OWN,##,%q<group_key>),setdiff(%q<permission_list>,%q<role_permissions>)),%q<role_permissions>)}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has the OOC role %q<cmd_rest>[if(words(%q<permission_list>),%, which may: [u(%!/FUN`DISPLAY`PERMISSIONLIST,%q<group_key>,%q<permission_list>)],%, which brings no permissions)]. +group/assign %q<group_key>/<player>=%q<cmd_rest> gives it to a member.,ok)
+          role_list,u(%!/FUN`OOC`LIST,%q<group_key>)); @assert cor(member(%q<role_list>,%q<role_key>),lt(words(%q<role_list>),v(DATA`LIMIT`ROLES)))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`ROLES)] OOC roles.,warn); think setq(role_holders,u(%!/FUN`OOC`HOLDERS,%q<group_key>,%q<role_key>)); think setq(role_permissions,u(%!/FUN`OOC`PERMISSIONS,%q<group_key>,%q<role_key>)); &GROUP`%q<group_key>`ROLE`%q<role_key> {{store}}=%q<cmd_rest>; @if words(%q<permission_list>)={&GROUP`%q<group_key>`ROLE`%q<role_key>`PERMISSIONS {{store}}=%q<permission_list>},{&GROUP`%q<group_key>`ROLE`%q<role_key>`PERMISSIONS {{store}}}; @dolist/inline %q<role_holders>={@include/args/nobreak %!/INC`MEMBER`REALLOW=player,##,key,%q<group_key>,before,setunion(setdiff(u(%!/FUN`PERMISSION`OWN,##,%q<group_key>),setdiff(%q<permission_list>,%q<role_permissions>)),%q<role_permissions>)}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has the OOC role %q<cmd_rest>[if(words(%q<permission_list>),{, which may: [u(%!/FUN`DISPLAY`PERMISSIONLIST,%q<group_key>,%q<permission_list>)]},{, which brings no permissions})]. +group/assign %q<group_key>/<player>=%q<cmd_rest> gives it to a member.,ok)
         flags: [cmdsyntax]
       # Takes OOC role %<key> from everyone in role_holders.
       INC`OOC`DROP:
@@ -1686,7 +1686,7 @@ objects:
       # +group/addpermission [<group>/]<name>=<what it lets a member do>: a permission of the group's own, for its locks.
       INC`CMD`ADDPERMISSION:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/addpermission <group>/<name>=<what it lets a member do>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; think setq(permission_name,lcstr(%q<cmd_rest>)); @assert regmatch(%q<permission_name>,^%[a-z%]%[a-z0-9_%]%{1%,19%}$)=@pemit %#=notice(GROUPS,A permission's name is 2 to 20 letters%, digits and _%, starting with a letter.,warn); @assert not(member(u(%!/FUN`PERMISSION`LIST,%q<group_key>),%q<permission_name>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a permission called %q<permission_name> already.,warn); @assert lt(words(lattr({{store}}/GROUP`%q<group_key>`PERMISSION`*)),v(DATA`LIMIT`PERMISSIONS))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`PERMISSIONS)] permissions of its own.,warn); @assert lte(strlen(%q<cmd_right_side>),100)=@pemit %#=notice(GROUPS,Say what it lets a member do in at most 100 characters.,warn); &GROUP`%q<group_key>`PERMISSION`%q<permission_name> {{store}}=%q<cmd_right_side>; @include/args/nobreak %!/INC`PERMISSION`DEFINE=key,%q<group_key>,permission,%q<permission_name>; @dolist/inline u(%!/FUN`RANK`LEADERS,%q<group_key>)={@include/args/nobreak %!/INC`ROLE`ALLOW=player,##,permission,group.%q<group_key>.%q<permission_name>}; @pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a new permission: %q<permission_name> %(%q<cmd_right_side>%). +group/grant %q<group_key>/<player or members>=%q<permission_name> gives it%, and a lock asks for it as perm%^group.%q<group_key>.%q<permission_name>.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/addpermission <group>/<name>=<what it lets a member do>.,warn); @include %!/INC`NEED`GROUPREST; @include %!/INC`NEED`TOPRANK; think setq(permission_name,lcstr(%q<cmd_rest>)); @assert regmatch(%q<permission_name>,{^%[a-z%]%[a-z0-9_%]%{1,19%}$})=@pemit %#=notice(GROUPS,{A permission's name is 2 to 20 letters, digits and _, starting with a letter.},warn); @assert not(member(u(%!/FUN`PERMISSION`LIST,%q<group_key>),%q<permission_name>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has a permission called %q<permission_name> already.,warn); @assert lt(words(lattr({{store}}/GROUP`%q<group_key>`PERMISSION`*)),v(DATA`LIMIT`PERMISSIONS))=@pemit %#=notice(GROUPS,A group has at most [v(DATA`LIMIT`PERMISSIONS)] permissions of its own.,warn); @assert lte(strlen(%q<cmd_right_side>),100)=@pemit %#=notice(GROUPS,Say what it lets a member do in at most 100 characters.,warn); &GROUP`%q<group_key>`PERMISSION`%q<permission_name> {{store}}=%q<cmd_right_side>; @include/args/nobreak %!/INC`PERMISSION`DEFINE=key,%q<group_key>,permission,%q<permission_name>; @dolist/inline u(%!/FUN`RANK`LEADERS,%q<group_key>)={@include/args/nobreak %!/INC`ROLE`ALLOW=player,##,permission,group.%q<group_key>.%q<permission_name>}; @pemit %#=notice(GROUPS,{[u(%!/FUN`GROUP`NAME,%q<group_key>)] has a new permission: %q<permission_name> %(%q<cmd_right_side>%). +group/grant %q<group_key>/<player or members>=%q<permission_name> gives it, and a lock asks for it as perm%^group.%q<group_key>.%q<permission_name>.},ok)
         flags: [cmdsyntax]
       # The player is rank 1 of group_key, or staff for it.
       INC`NEED`TOPRANK:
@@ -1729,7 +1729,7 @@ objects:
       # A picture's address: one on the web, or a path on the game's own site.
       INC`SETTING`READ`PICTURE:
         value: |-
-          @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @assert regmatchi(%q<setting_value>,^%(https?://|/%(?!/%)%)%[^%\s"<>%]+$)={think setq(setting_error,A logo is the address of a picture%, such as https://example.com/navy.png%, or a path on the game's own site%, such as /assets/navy.png.)}
+          @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @assert regmatchi(%q<setting_value>,^%(https?://|/%(?!/%)%)%[^%\s"<>%]+$)={think setq(setting_error,{A logo is the address of a picture, such as https://example.com/navy.png, or a path on the game's own site, such as /assets/navy.png.})}
         flags: [cmdsyntax]
       # A wiki page the player can read, by its title, or one section of it: <page>#<heading>.
       INC`SETTING`READ`PAGE:
@@ -1747,15 +1747,15 @@ objects:
       # One of the staff's categories, when they listed any.
       INC`SETTING`READ`CATEGORY:
         value: |-
-          @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @break strlen(u(%!/FUN`GROUP`GET,%q<group_key>,PARENT))={think setq(setting_error,u(%!/FUN`GROUP`NAME,%q<group_key>) is listed under [u(%!/FUN`GROUP`NAME,u(%!/FUN`GROUP`GET,%q<group_key>,PARENT))]%, in that group's category.)}; @break not(strlen(v(DATA`CONFIG`CATEGORIES))); think setq(setting_found,trim(iter(v(DATA`CONFIG`CATEGORIES),if(not(comp(lcstr(%i0),lcstr(%q<setting_value>))),%i0),|,))); @assert strlen(%q<setting_found>)={think setq(setting_error,There is no category '%q<setting_value>'. The categories are [itemize(v(DATA`CONFIG`CATEGORIES),|)].)}; think setq(setting_value,%q<setting_found>)
+          @include %!/INC`SETTING`READ`TEXT; @break cor(strlen(%q<setting_error>),not(strlen(%q<setting_value>))); @break strlen(u(%!/FUN`GROUP`GET,%q<group_key>,PARENT))={think setq(setting_error,{[u(%!/FUN`GROUP`NAME,%q<group_key>)] is listed under [u(%!/FUN`GROUP`NAME,u(%!/FUN`GROUP`GET,%q<group_key>,PARENT))], in that group's category.})}; @break not(strlen(v(DATA`CONFIG`CATEGORIES))); think setq(setting_found,trim(iter(v(DATA`CONFIG`CATEGORIES),if(not(comp(lcstr(%i0),lcstr(%q<setting_value>))),%i0),|,))); @assert strlen(%q<setting_found>)={think setq(setting_error,There is no category '%q<setting_value>'. The categories are [itemize(v(DATA`CONFIG`CATEGORIES),|)].)}; think setq(setting_value,%q<setting_found>)
         flags: [cmdsyntax]
       INC`SETTING`READ`SHORT:
         value: |-
-          think setq(setting_value,ucstr(%q<setting_value>)); @assert regmatch(%q<setting_value>,^%[A-Z%]%{0%,3%}$)={think setq(setting_error,An abbreviation is 1 to 3 letters.)}; @assert cor(not(strlen(%q<setting_value>)),not(words(iter(u(%!/FUN`GROUP`ALL),if(cand(comp(%i0,%q<group_key>),strmatch(u(%!/FUN`GROUP`GET,%i0,ABBREVIATION),%q<setting_value>)),%i0)))))={think setq(setting_error,Another group has that abbreviation.)}
+          think setq(setting_value,ucstr(%q<setting_value>)); @assert regmatch(%q<setting_value>,{^%[A-Z%]%{0,3%}$})={think setq(setting_error,An abbreviation is 1 to 3 letters.)}; @assert cor(not(strlen(%q<setting_value>)),not(words(iter(u(%!/FUN`GROUP`ALL),if(cand(comp(%i0,%q<group_key>),strmatch(u(%!/FUN`GROUP`GET,%i0,ABBREVIATION),%q<setting_value>)),%i0)))))={think setq(setting_error,Another group has that abbreviation.)}
         flags: [cmdsyntax]
       INC`SETTING`READ`RANK:
         value: |-
-          think setq(setting_value,u(%!/FUN`RANK`FIND,%q<group_key>,%q<setting_value>)); @assert strlen(%q<setting_value>)={think setq(setting_error,Name a rank of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. +group/ranks %q<group_key> lists them.)}; @assert gt(%q<setting_value>,1)={think setq(setting_error,New members can't get rank 1%, which has every permission.)}
+          think setq(setting_value,u(%!/FUN`RANK`FIND,%q<group_key>,%q<setting_value>)); @assert strlen(%q<setting_value>)={think setq(setting_error,Name a rank of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. +group/ranks %q<group_key> lists them.)}; @assert gt(%q<setting_value>,1)={think setq(setting_error,{New members can't get rank 1, which has every permission.})}
         flags: [cmdsyntax]
       INC`SETTING`READ`GROUP:
         value: |-
@@ -1790,17 +1790,17 @@ objects:
       INC`PAGE`DESCRIBE:
         value: |-
           think setqm(page_name,u(%!/FUN`GROUP`GET,%q<group_key>,WIKI),
-          page_label,if(strlen(u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)),the wiki page '%q<page_name>',a wiki page you can't read)); @break not(strlen(%q<setting_value>))={@if strlen(%q<page_name>)={think setq(setting_error,The description is on %q<page_label>. Change it there%, or unlink the page: +group/set %q<group_key>/wiki=)},{&GROUP`%q<group_key>`DESC {{store}}}}; think setq(page_text,regeditall(stripansi(%q<setting_value>),v(DATA`PATTERN`LINEBREAK),%\%r)); @break strlen(%q<page_name>)={@include/nobreak %!/INC`PAGE`EDIT}; @break not(permission(%#,wiki.create))={&GROUP`%q<group_key>`DESC {{store}}=%q<setting_value>; think setq(setting_place,%bon the group%, because you can't make wiki pages)}; @include/nobreak %!/INC`PAGE`CREATE
+          page_label,if(strlen(u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)),the wiki page '%q<page_name>',a wiki page you can't read)); @break not(strlen(%q<setting_value>))={@if strlen(%q<page_name>)={think setq(setting_error,{The description is on %q<page_label>. Change it there, or unlink the page: +group/set %q<group_key>/wiki=})},{&GROUP`%q<group_key>`DESC {{store}}}}; think setq(page_text,regeditall(stripansi(%q<setting_value>),v(DATA`PATTERN`LINEBREAK),%\%r)); @break strlen(%q<page_name>)={@include/nobreak %!/INC`PAGE`EDIT}; @break not(permission(%#,wiki.create))={&GROUP`%q<group_key>`DESC {{store}}=%q<setting_value>; think setq(setting_place,{%bon the group, because you can't make wiki pages})}; @include/nobreak %!/INC`PAGE`CREATE
         flags: [cmdsyntax]
       # A new page, named after the group. Only those with the manage permission in the group edit it.
       INC`PAGE`CREATE:
         value: |-
-          think setq(page_name,u(%!/FUN`GROUP`NAME,%q<group_key>)); @assert strmatch(wiki(%q<page_name>,revision),#-*)={think setq(setting_error,There is a wiki page called '%q<page_name>' already. If it is about the group%, link it: +group/set %q<group_key>/wiki=%q<page_name>)}; @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/create/[if(u(%!/FUN`GROUP`ISHIDDEN,%q<group_key>),private/)]quiet [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),#-*)={think setq(setting_error,The wiki did not take a page called '%q<page_name>'%, so nothing was saved.)}; &GROUP`%q<group_key>`WIKI {{store}}=%q<page_name>; &GROUP`%q<group_key>`OWNPAGE {{store}}=%q<page_name>; &GROUP`%q<group_key>`DESC {{store}}; @wiki/require %q<page_name>=edit group.%q<group_key>.manage; @include/nobreak/args %!/INC`PAGE`HIDE=key,%q<group_key>; think setq(setting_place,%bon the wiki page '%q<page_name>')
+          think setq(page_name,u(%!/FUN`GROUP`NAME,%q<group_key>)); @assert strmatch(wiki(%q<page_name>,revision),#-*)={think setq(setting_error,{There is a wiki page called '%q<page_name>' already. If it is about the group, link it: +group/set %q<group_key>/wiki=%q<page_name>})}; @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/create/[if(u(%!/FUN`GROUP`ISHIDDEN,%q<group_key>),private/)]quiet [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),#-*)={think setq(setting_error,{The wiki did not take a page called '%q<page_name>', so nothing was saved.})}; &GROUP`%q<group_key>`WIKI {{store}}=%q<page_name>; &GROUP`%q<group_key>`OWNPAGE {{store}}=%q<page_name>; &GROUP`%q<group_key>`DESC {{store}}; @wiki/require %q<page_name>=edit group.%q<group_key>.manage; @include/nobreak/args %!/INC`PAGE`HIDE=key,%q<group_key>; think setq(setting_place,%bon the wiki page '%q<page_name>')
         flags: [cmdsyntax]
       # The page the group has. One section of a page is changed on the wiki.
       INC`PAGE`EDIT:
         value: |-
-          @break strlen(after(%q<page_name>,#))={think setq(setting_error,The description is one section%, %q<page_label>. Change it on the wiki.)}; @assert strmatch(wikiaccess(%q<page_name>,edit,%#),1)={think setq(setting_error,Permission denied. The description is on %q<page_label>%, and you can't edit that page.)}; think setq(page_before,wiki(%q<page_name>,revision)); @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/edit [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),%q<page_before>)={think setq(setting_error,Nothing was saved. The page may say that already.)}; &GROUP`%q<group_key>`DESC {{store}}; think setq(setting_place,%bon the wiki page '%q<page_name>')
+          @break strlen(after(%q<page_name>,#))={think setq(setting_error,{The description is one section, %q<page_label>. Change it on the wiki.})}; @assert strmatch(wikiaccess(%q<page_name>,edit,%#),1)={think setq(setting_error,{Permission denied. The description is on %q<page_label>, and you can't edit that page.})}; think setq(page_before,wiki(%q<page_name>,revision)); @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/edit [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),%q<page_before>)={think setq(setting_error,Nothing was saved. The page may say that already.)}; &GROUP`%q<group_key>`DESC {{store}}; think setq(setting_place,%bon the wiki page '%q<page_name>')
         flags: [cmdsyntax]
       # %<command> a wiki command, already escaped, run as the player. God, who can't be forced and may do anything, has it run here.
       INC`PAGE`RUN:
@@ -1818,13 +1818,13 @@ objects:
       # +group/subgroup <group>=<name>: a group inside this one, led by whoever makes it when they are a member.
       INC`CMD`SUBGROUP:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/subgroup <group>=<name of the new subgroup>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_left_side>; @include/args %!/INC`NEED`PERMISSION=permission,subgroups; think setq(new_parent,%q<group_key>); @assert lt(add(words(u(%!/FUN`GROUP`ANCESTORS,%q<new_parent>)),1),v(DATA`LIMIT`DEPTH))=@pemit %#=notice(GROUPS,Groups nest at most [v(DATA`LIMIT`DEPTH)] deep.,warn); @assert cor(permission(%#,softcode.groups.admin),lt(words(u(%!/FUN`GROUP`CHILDREN,%q<new_parent>)),v(DATA`CONFIG`MAX-SUBGROUPS)))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<new_parent>) has [v(DATA`CONFIG`MAX-SUBGROUPS)] subgroups%, the most a group may have.,warn); think setqm(new_name,%q<cmd_right_side>,
-          new_leader,if(u(%!/FUN`MEMBER`IS,%#,%q<new_parent>),%:)); @include %!/INC`GROUP`NEW; @pemit %#=notice(GROUPS,%q<new_name> is a subgroup of [u(%!/FUN`GROUP`NAME,%q<new_parent>)][if(strlen(%q<new_leader>),%, and you are its [u(%!/FUN`RANK`NAME,%q<new_key>,1)])]. +group %q<new_key> shows it.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/subgroup <group>=<name of the new subgroup>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_left_side>; @include/args %!/INC`NEED`PERMISSION=permission,subgroups; think setq(new_parent,%q<group_key>); @assert lt(add(words(u(%!/FUN`GROUP`ANCESTORS,%q<new_parent>)),1),v(DATA`LIMIT`DEPTH))=@pemit %#=notice(GROUPS,Groups nest at most [v(DATA`LIMIT`DEPTH)] deep.,warn); @assert cor(permission(%#,softcode.groups.admin),lt(words(u(%!/FUN`GROUP`CHILDREN,%q<new_parent>)),v(DATA`CONFIG`MAX-SUBGROUPS)))=@pemit %#=notice(GROUPS,{[u(%!/FUN`GROUP`NAME,%q<new_parent>)] has [v(DATA`CONFIG`MAX-SUBGROUPS)] subgroups, the most a group may have.},warn); think setqm(new_name,%q<cmd_right_side>,
+          new_leader,if(u(%!/FUN`MEMBER`IS,%#,%q<new_parent>),%:)); @include %!/INC`GROUP`NEW; @pemit %#=notice(GROUPS,%q<new_name> is a subgroup of [u(%!/FUN`GROUP`NAME,%q<new_parent>)][if(strlen(%q<new_leader>),{, and you are its [u(%!/FUN`RANK`NAME,%q<new_key>,1)]})]. +group %q<new_key> shows it.,ok)
         flags: [cmdsyntax]
       # Checks new_name and makes the group, in new_parent and led by new_leader when those are set. Sets new_key.
       INC`GROUP`NEW:
         value: |-
-          @include/args %!/INC`NEED`NAME=name,%q<new_name>,most,v(DATA`LIMIT`NAME); think setq(new_key,u(%!/FUN`GROUP`KEYOF,%q<new_name>)); @assert not(u(%!/FUN`GROUP`TAKEN,%q<new_key>))=@pemit %#=notice(GROUPS,A group has that name%, or one too much like it.,warn); @assert cor(strmatch(hasrole(%!,group-%q<new_key>,1),#-1*),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,That name is taken.,warn); @assert lte(add(nattr({{store}}/**),20),config(max_attrs_per_obj))=@pemit %#=notice(GROUPS,There is no room for another group.,error); @include/args/nobreak %!/INC`GROUP`CREATE=key,%q<new_key>,name,%q<new_name>,parent,%q<new_parent>,leader,%q<new_leader>,actor,%:; @include %!/INC`NEED`NOERROR
+          @include/args %!/INC`NEED`NAME=name,%q<new_name>,most,v(DATA`LIMIT`NAME); think setq(new_key,u(%!/FUN`GROUP`KEYOF,%q<new_name>)); @assert not(u(%!/FUN`GROUP`TAKEN,%q<new_key>))=@pemit %#=notice(GROUPS,{A group has that name, or one too much like it.},warn); @assert cor(strmatch(hasrole(%!,group-%q<new_key>,1),#-1*),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,That name is taken.,warn); @assert lte(add(nattr({{store}}/**),20),config(max_attrs_per_obj))=@pemit %#=notice(GROUPS,There is no room for another group.,error); @include/args/nobreak %!/INC`GROUP`CREATE=key,%q<new_key>,name,%q<new_name>,parent,%q<new_parent>,leader,%q<new_leader>,actor,%:; @include %!/INC`NEED`NOERROR
         flags: [cmdsyntax]
       # %0 a key: 1 when a group has it, by its key or by the name it was given since.
       FUN`GROUP`TAKEN:
@@ -1837,7 +1837,7 @@ objects:
       # hand over.
       INC`CMD`CHANNEL:
         value: |-
-          @include %!/INC`NEED`PLACES; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/channel <group>=<channel>.,warn); think setq(channel_exists,u(%!/FUN`CHANNEL`EXISTS,%q<cmd_right_side>)); @assert cor(%q<channel_exists>,valid(channel,%q<cmd_right_side>))=@pemit %#=notice(GROUPS,'%q<cmd_right_side>' can't be a channel's name.,warn); @assert cor(not(%q<channel_exists>),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,Permission denied. There is a channel called that already%, and only group staff can give it to a group.,error); @if %q<channel_exists>={think setq(channel_name,cinfo(%q<cmd_right_side>,name))},{think setq(channel_name,%q<cmd_right_side>); @channel/add %q<cmd_right_side>=player}; @assert u(%!/FUN`CHANNEL`EXISTS,%q<channel_name>)=@pemit %#=notice(GROUPS,The channel %q<channel_name> could not be created.,error); @include/args/nobreak %!/INC`CHANNEL`CLAIM=channel,%q<channel_name>,key,%q<group_key>; @pemit %#=notice(GROUPS,%q<channel_name> is [if(%q<channel_exists>,only for,a new channel%, only for)] members of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. They are on it now%, and those with the moderate permission can change it.,ok)
+          @include %!/INC`NEED`PLACES; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/channel <group>=<channel>.,warn); think setq(channel_exists,u(%!/FUN`CHANNEL`EXISTS,%q<cmd_right_side>)); @assert cor(%q<channel_exists>,valid(channel,%q<cmd_right_side>))=@pemit %#=notice(GROUPS,'%q<cmd_right_side>' can't be a channel's name.,warn); @assert cor(not(%q<channel_exists>),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,{Permission denied. There is a channel called that already, and only group staff can give it to a group.},error); @if %q<channel_exists>={think setq(channel_name,cinfo(%q<cmd_right_side>,name))},{think setq(channel_name,%q<cmd_right_side>); @channel/add %q<cmd_right_side>=player}; @assert u(%!/FUN`CHANNEL`EXISTS,%q<channel_name>)=@pemit %#=notice(GROUPS,The channel %q<channel_name> could not be created.,error); @include/args/nobreak %!/INC`CHANNEL`CLAIM=channel,%q<channel_name>,key,%q<group_key>; @pemit %#=notice(GROUPS,{%q<channel_name> is [if(%q<channel_exists>,only for,{a new channel, only for})] members of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. They are on it now, and those with the moderate permission can change it.},ok)
         flags: [cmdsyntax]
       FUN`MEMBER`COUNT:
         value: |-
@@ -1846,7 +1846,7 @@ objects:
       # +group/nochannel <group>=<channel>: the channel stays, for group staff.
       INC`CMD`NOCHANNEL:
         value: |-
-          @include %!/INC`NEED`PLACES; think setq(channel_name,first(squish(iter(u(%!/FUN`CHANNEL`LIST,%q<group_key>),if(strmatch(%i0,%q<cmd_right_side>),%i0))))); @assert strlen(%q<channel_name>)=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no channel called '%q<cmd_right_side>'.,warn); @include/args/nobreak %!/INC`CHANNEL`RELEASE=channel,%q<channel_name>; @pemit %#=notice(GROUPS,%q<channel_name> is no longer a channel of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. Everyone is off it%, and only group staff can join it until its locks are changed with @clock.,ok)
+          @include %!/INC`NEED`PLACES; think setq(channel_name,first(squish(iter(u(%!/FUN`CHANNEL`LIST,%q<group_key>),if(strmatch(%i0,%q<cmd_right_side>),%i0))))); @assert strlen(%q<channel_name>)=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no channel called '%q<cmd_right_side>'.,warn); @include/args/nobreak %!/INC`CHANNEL`RELEASE=channel,%q<channel_name>; @pemit %#=notice(GROUPS,{%q<channel_name> is no longer a channel of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. Everyone is off it, and only group staff can join it until its locks are changed with @clock.},ok)
         flags: [cmdsyntax]
 
       # ---- staff ----------------------------------------------------------------
@@ -1863,9 +1863,9 @@ objects:
       # +group/create <name>[=<leader>]. Staff name the leader, or leave the group empty; a player leads what they start.
       INC`CMD`CREATE:
         value: |-
-          @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/create <name>.,warn); @assert u(%!/FUN`MAY`CREATE,%#)=@pemit %#=notice(GROUPS,Permission denied. [if(v(DATA`CONFIG`PLAYER-GROUPS),You have started [u(%!/FUN`DISPLAY`COUNT,v(DATA`CONFIG`PLAYER-GROUPS),group)]%, as many as a player may.,Only group staff can start a group: it needs the softcode.groups.admin permission.)],error); think setqm(new_name,%q<cmd_left_side>,
+          @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/create <name>.,warn); @assert u(%!/FUN`MAY`CREATE,%#)=@pemit %#=notice(GROUPS,Permission denied. [if(v(DATA`CONFIG`PLAYER-GROUPS),{You have started [u(%!/FUN`DISPLAY`COUNT,v(DATA`CONFIG`PLAYER-GROUPS),group)], as many as a player may.},Only group staff can start a group: it needs the softcode.groups.admin permission.)],error); think setqm(new_name,%q<cmd_left_side>,
           new_parent,,
-          new_leader,if(not(permission(%#,softcode.groups.admin)),%:,if(strlen(%q<cmd_right_side>),objid(pmatch(%q<cmd_right_side>))))); @assert cor(not(strlen(%q<cmd_right_side>)),isdbref(%q<new_leader>))=@pemit %#=notice(GROUPS,There is no player called '%q<cmd_right_side>'.,warn); @assert cor(not(strlen(%q<new_leader>)),u(%!/FUN`IS`ELIGIBLE,%q<new_leader>))=@pemit %#=notice(GROUPS,Guests and #1 can't be in a group.,warn); @include %!/INC`GROUP`NEW; @pemit %#=notice(GROUPS,%q<new_name> is a group now[if(strlen(%q<new_leader>),%, led by [if(strmatch(%q<new_leader>,%:),you,name(%q<new_leader>))].,. +group/add %q<new_key>/<player>=1 gives it a leader.)] +group %q<new_key> shows it.,ok)
+          new_leader,if(not(permission(%#,softcode.groups.admin)),%:,if(strlen(%q<cmd_right_side>),objid(pmatch(%q<cmd_right_side>))))); @assert cor(not(strlen(%q<cmd_right_side>)),isdbref(%q<new_leader>))=@pemit %#=notice(GROUPS,There is no player called '%q<cmd_right_side>'.,warn); @assert cor(not(strlen(%q<new_leader>)),u(%!/FUN`IS`ELIGIBLE,%q<new_leader>))=@pemit %#=notice(GROUPS,Guests and #1 can't be in a group.,warn); @include %!/INC`GROUP`NEW; @pemit %#=notice(GROUPS,%q<new_name> is a group now[if(strlen(%q<new_leader>),{, led by [if(strmatch(%q<new_leader>,%:),you,name(%q<new_leader>))].},. +group/add %q<new_key>/<player>=1 gives it a leader.)] +group %q<new_key> shows it.,ok)
         flags: [cmdsyntax]
       # +group/add [<group>/]<player>[=<rank>]: into the group, and every group above it, without an invitation.
       INC`CMD`ADD:
@@ -1875,7 +1875,7 @@ objects:
       # +group/delete <group>, then +group/delete <group>=confirm.
       INC`CMD`DELETE:
         value: |-
-          @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/delete <group>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_left_side>; @assert u(%!/FUN`MAY`DELETE,%#,%q<group_key>)=@pemit %#=notice(GROUPS,Permission denied. Only group staff%, or the player who started [u(%!/FUN`GROUP`NAME,%q<group_key>)] while they lead it%, can delete it.,error); @assert not(words(u(%!/FUN`GROUP`CHILDREN,%q<group_key>)))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has subgroups: [itemize(iter(u(%!/FUN`GROUP`CHILDREN,%q<group_key>),u(%!/FUN`GROUP`NAME,%i0),,|),|)]. Delete them first.,warn); @assert strmatch(%q<cmd_right_side>,confirm)=@pemit %#=notice(GROUPS,Deleting [u(%!/FUN`GROUP`NAME,%q<group_key>)] takes out its [u(%!/FUN`DISPLAY`COUNT,u(%!/FUN`MEMBER`COUNT,%q<group_key>),member)] and removes its ranks and settings. Its channels stay%, for group staff only. To go ahead: [u(%!/FUN`DISPLAY`LINK,+group/delete %q<group_key>=confirm)],warn); think setq(group_old,u(%!/FUN`GROUP`NAME,%q<group_key>)); @include/args/nobreak %!/INC`GROUP`DELETE=key,%q<group_key>,actor,%:; @pemit %#=notice(GROUPS,%q<group_old> is deleted.,ok)
+          @assert strlen(%q<cmd_left_side>)=@pemit %#=notice(GROUPS,+group/delete <group>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_left_side>; @assert u(%!/FUN`MAY`DELETE,%#,%q<group_key>)=@pemit %#=notice(GROUPS,{Permission denied. Only group staff, or the player who started [u(%!/FUN`GROUP`NAME,%q<group_key>)] while they lead it, can delete it.},error); @assert not(words(u(%!/FUN`GROUP`CHILDREN,%q<group_key>)))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has subgroups: [itemize(iter(u(%!/FUN`GROUP`CHILDREN,%q<group_key>),u(%!/FUN`GROUP`NAME,%i0),,|),|)]. Delete them first.,warn); @assert strmatch(%q<cmd_right_side>,confirm)=@pemit %#=notice(GROUPS,{Deleting [u(%!/FUN`GROUP`NAME,%q<group_key>)] takes out its [u(%!/FUN`DISPLAY`COUNT,u(%!/FUN`MEMBER`COUNT,%q<group_key>),member)] and removes its ranks and settings. Its channels stay, for group staff only. To go ahead: [u(%!/FUN`DISPLAY`LINK,+group/delete %q<group_key>=confirm)]},warn); think setq(group_old,u(%!/FUN`GROUP`NAME,%q<group_key>)); @include/args/nobreak %!/INC`GROUP`DELETE=key,%q<group_key>,actor,%:; @pemit %#=notice(GROUPS,%q<group_old> is deleted.,ok)
         flags: [cmdsyntax]
       FUN`MAY`DELETE:
         value: |-
@@ -1991,7 +1991,7 @@ objects:
       # %0 a group, %1 its members, %2 a rank's number: who holds that rank, the first three by name.
       FUN`DISPLAY`HOLDING:
         value: |-
-          setq(holding,squish(iter(%1,if(eq(u(%!/FUN`RANK`NUMBER,%i0,%0),%2),%i0))))[iter(extract(%q<holding>,1,3),name(%i0),,%,%b)][if(gt(words(%q<holding>),3),%b+[sub(words(%q<holding>),3)])]
+          setq(holding,squish(iter(%1,if(eq(u(%!/FUN`RANK`NUMBER,%i0,%0),%2),%i0))))[iter(extract(%q<holding>,1,3),name(%i0),,{,%b})][if(gt(words(%q<holding>),3),%b+[sub(words(%q<holding>),3)])]
         flags: [funsyntax]
       # %0 members: how many of them are connected and seen to be, out of all of them.
       FUN`DISPLAY`ONLINE:
@@ -2025,7 +2025,7 @@ objects:
       # The lines under a group's description, as <label>|<value> joined by a marked ^, empty ones left out.
       FUN`DISPLAY`GROUPLINES:
         value: |-
-          setq(card_parent,u(%!/FUN`GROUP`GET,%0,PARENT))[u(%!/FUN`DISPLAY`JOIN,Abbreviation|[u(%!/FUN`GROUP`GET,%0,ABBREVIATION)],Category|[u(%!/FUN`GROUP`CATEGORY,%0)],Part of|[if(u(%!/FUN`GROUP`VISIBLE,%q<card_parent>,%1),u(%!/FUN`DISPLAY`NAME,%q<card_parent>)[if(u(%!/FUN`GROUP`GET,%0,INDEPENDENT),%, independent)])],Heads|[u(%!/FUN`DISPLAY`HEADS,%0,%1)],Your rank|[if(u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`DISPLAY`RANK,%0,u(%!/FUN`RANK`NUMBER,%1,%0)))][if(cand(u(%!/FUN`MEMBER`IS,%1,%0),strlen(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))),%, [unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))])],Channels|[if(%q<card_inside>,itemize(u(%!/FUN`CHANNEL`LIST,%0)))],Applications|[if(u(%!/FUN`GROUP`GET,%0,OPEN),open)],Wiki page|[setq(card_page,u(%!/FUN`GROUP`PAGE,%0,%1))][if(strlen(%q<card_page>),cmdlink(%q<card_page>,@wiki [escape(%q<card_page>)]))])][if(%q<card_inside>,iter(v(SLOT`CARD),setq(card_added,u(%i0,%0,%1))[if(strlen(after(%q<card_added>,|)),%*<^>%q<card_added>)],,))]
+          setq(card_parent,u(%!/FUN`GROUP`GET,%0,PARENT))[u(%!/FUN`DISPLAY`JOIN,Abbreviation|[u(%!/FUN`GROUP`GET,%0,ABBREVIATION)],Category|[u(%!/FUN`GROUP`CATEGORY,%0)],Part of|[if(u(%!/FUN`GROUP`VISIBLE,%q<card_parent>,%1),u(%!/FUN`DISPLAY`NAME,%q<card_parent>)[if(u(%!/FUN`GROUP`GET,%0,INDEPENDENT),{, independent})])],Heads|[u(%!/FUN`DISPLAY`HEADS,%0,%1)],Your rank|[if(u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`DISPLAY`RANK,%0,u(%!/FUN`RANK`NUMBER,%1,%0)))][if(cand(u(%!/FUN`MEMBER`IS,%1,%0),strlen(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))),{, [unmark(u(%!/FUN`MEMBER`GET,%1,%0,TITLE))]})],Channels|[if(%q<card_inside>,itemize(u(%!/FUN`CHANNEL`LIST,%0)))],Applications|[if(u(%!/FUN`GROUP`GET,%0,OPEN),open)],Wiki page|[setq(card_page,u(%!/FUN`GROUP`PAGE,%0,%1))][if(strlen(%q<card_page>),cmdlink(%q<card_page>,@wiki [escape(%q<card_page>)]))])][if(%q<card_inside>,iter(v(SLOT`CARD),setq(card_added,u(%i0,%0,%1))[if(strlen(after(%q<card_added>,|)),%*<^>%q<card_added>)],,))]
         flags: [funsyntax]
       # %0 a group, %1 a viewer: who runs it from the groups above, as in "Raya and Tomas (Navy); Marlo (Fleet)".
       FUN`DISPLAY`HEADS:
@@ -2052,7 +2052,7 @@ objects:
       # %0 players: their names, the first 20 of them, with the connected ones in the success colour.
       FUN`DISPLAY`NAMES:
         value: |-
-          setq(names_online,mwho())[iter(extract(%0,1,20),if(member(%q<names_online>,num(%i0)),tone(success,name(%i0)),name(%i0)),,%,%b)][if(gt(words(%0),20),%, and [sub(words(%0),20)] more)]
+          setq(names_online,mwho())[iter(extract(%0,1,20),if(member(%q<names_online>,num(%i0)),tone(success,name(%i0)),name(%i0)),,{,%b})][if(gt(words(%0),20),{, and [sub(words(%0),20)] more})]
         flags: [funsyntax]
       # %0 a group, %1 a viewer: the commands they can use next, as links.
       FUN`DISPLAY`ACTIONS:
@@ -2137,16 +2137,16 @@ objects:
         flags: [funsyntax]
       FUN`DISPLAY`INVITATION:
         value: |-
-          setq(invited_by,get(%1/GROUPS`INVITED`%0`BY))[u(%!/FUN`GROUP`NAME,%0)][if(isdbref(%q<invited_by>),%, from [name(%q<invited_by>)])]%b%b[u(%!/FUN`DISPLAY`LINK,+group/accept %0)]%b[u(%!/FUN`DISPLAY`LINK,+group/decline %0)]
+          setq(invited_by,get(%1/GROUPS`INVITED`%0`BY))[u(%!/FUN`GROUP`NAME,%0)][if(isdbref(%q<invited_by>),{, from [name(%q<invited_by>)]})]%b%b[u(%!/FUN`DISPLAY`LINK,+group/accept %0)]%b[u(%!/FUN`DISPLAY`LINK,+group/decline %0)]
         flags: [funsyntax]
       # %0 a group: the +group/requests screen.
       FUN`DISPLAY`REQUESTS:
         value: |-
-          [if(words(%q<waiting_applied>),tone(strong,Applications)%r[iter(%q<waiting_applied>,u(%!/FUN`DISPLAY`APPLICATION,%i0,%0),,%r)])][if(cand(words(%q<waiting_applied>),words(%q<waiting_invited>)),%r%r)][if(words(%q<waiting_invited>),tone(strong,Invited)%r[iter(%q<waiting_invited>,name(%i0)%, [u(%!/FUN`DISPLAY`DATE,get(%i0/GROUPS`INVITED`%0))]%b%b[u(%!/FUN`DISPLAY`LINK,+group/rescind %0/[name(%i0)])],,%r)])]
+          [if(words(%q<waiting_applied>),tone(strong,Applications)%r[iter(%q<waiting_applied>,u(%!/FUN`DISPLAY`APPLICATION,%i0,%0),,%r)])][if(cand(words(%q<waiting_applied>),words(%q<waiting_invited>)),%r%r)][if(words(%q<waiting_invited>),tone(strong,Invited)%r[iter(%q<waiting_invited>,{[name(%i0)], [u(%!/FUN`DISPLAY`DATE,get(%i0/GROUPS`INVITED`%0))]%b%b[u(%!/FUN`DISPLAY`LINK,+group/rescind %0/[name(%i0)])]},,%r)])]
         flags: [funsyntax]
       FUN`DISPLAY`APPLICATION:
         value: |-
-          setq(applied_text,get(%0/GROUPS`APPLIED`%1`MESSAGE))[name(%0)]%, [u(%!/FUN`DISPLAY`DATE,get(%0/GROUPS`APPLIED`%1))][if(strlen(%q<applied_text>),: %q<applied_text>)]%r%b%b[u(%!/FUN`DISPLAY`LINK,+group/admit %1/[name(%0)])]%b%b[u(%!/FUN`DISPLAY`LINK,+group/refuse %1/[name(%0)])]
+          setq(applied_text,get(%0/GROUPS`APPLIED`%1`MESSAGE))[name(%0)], [u(%!/FUN`DISPLAY`DATE,get(%0/GROUPS`APPLIED`%1))][if(strlen(%q<applied_text>),: %q<applied_text>)]%r%b%b[u(%!/FUN`DISPLAY`LINK,+group/admit %1/[name(%0)])]%b%b[u(%!/FUN`DISPLAY`LINK,+group/refuse %1/[name(%0)])]
         flags: [funsyntax]
       # %0 a group, %1 how a member left it, %2 the reason: what they are told.
       FUN`DISPLAY`GONE:

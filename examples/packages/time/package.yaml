@@ -1,7 +1,7 @@
 format: "1.28"
 package: time
 title: "Time and time zones"
-version: 1.11.0
+version: 1.11.1
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -241,7 +241,7 @@ objects:
       # reads back as another hour, and is refused.
       FUN`READ`ERROR:
         value: |-
-          case(1,not(u(%!/FUN`READ`CLOCKOK)),'[firstof(%q<read_clock>,%q<cmd_argument>)]' is not a time. Write 20:00%, 8pm or 8:30 am.,gt(words(%q<read_zone_typed>),1),Give one time zone after the time%, such as America/New_York.,cand(strlen(%q<read_zone_typed>),not(strlen(%q<read_zone>))),There is no time zone called '%q<read_zone_typed>'.[u(%!/FUN`HINT,ZONES)],not(isnum(%q<read_instant>)),'%q<read_date>' is not a date. Write it as 2026-10-20.,comp(timefmt($H:$M,%q<read_instant>,%q<read_zone>),[rjust(%q<read_hour24>,2,0)]:%q<read_minute>),There is no [rjust(%q<read_hour24>,2,0)]:%q<read_minute> on %q<read_date> in %q<read_zone>: the clocks go forward past it.)
+          case(1,not(u(%!/FUN`READ`CLOCKOK)),{'[firstof(%q<read_clock>,%q<cmd_argument>)]' is not a time. Write 20:00, 8pm or 8:30 am.},gt(words(%q<read_zone_typed>),1),{Give one time zone after the time, such as America/New_York.},cand(strlen(%q<read_zone_typed>),not(strlen(%q<read_zone>))),There is no time zone called '%q<read_zone_typed>'.[u(%!/FUN`HINT,ZONES)],not(isnum(%q<read_instant>)),'%q<read_date>' is not a date. Write it as 2026-10-20.,comp(timefmt($H:$M,%q<read_instant>,%q<read_zone>),[rjust(%q<read_hour24>,2,0)]:%q<read_minute>),There is no [rjust(%q<read_hour24>,2,0)]:%q<read_minute> on %q<read_date> in %q<read_zone>: the clocks go forward past it.)
         flags: [funsyntax]
       # The moment FUN`READ`TIME read, in its zone, the game's, the reader's, how far off it is, and, when the Clock's
       # DATA`CONFIG`DISCORD-LINE is on, a Discord timestamp, which Discord shows to each reader in their own time.
@@ -287,7 +287,7 @@ objects:
         flags: [cmdsyntax]
       INC`ZONE`SHOW:
         value: |-
-          @assert strlen(%q<viewer_zone>)=@pemit %#=notice(TIME,You have not set a time zone. [if(strlen(setr(client_zone,u(%!/FUN`ZONE`CLIENT,%#))),Your client says yours is %q<client_zone>: +timezone/detect sets it.,[if(u(%!/FUN`LOOKUP`OK,%#),+timezone/detect looks yours up from where you connect.%b)]+timezone <zone> sets it%, such as +timezone America/New_York%, and +timezone/match <your time> finds yours from the time where you are.)]); @pemit %#=notice(TIME,Your time zone is [u({{clock}}/FUN`ZONE`LABEL,%q<viewer_zone>,%q<now>)]. It is [u({{clock}}/FUN`OOC`SHOW,%q<now>,%q<viewer_zone>)] for you.[if(u(%!/FUN`ZONE`HIDDEN,%#),%bOnly you and staff see it.)])
+          @assert strlen(%q<viewer_zone>)=@pemit %#=notice(TIME,You have not set a time zone. [if(strlen(setr(client_zone,u(%!/FUN`ZONE`CLIENT,%#))),Your client says yours is %q<client_zone>: +timezone/detect sets it.,{[if(u(%!/FUN`LOOKUP`OK,%#),+timezone/detect looks yours up from where you connect.%b)]+timezone <zone> sets it, such as +timezone America/New_York, and +timezone/match <your time> finds yours from the time where you are.})]); @pemit %#=notice(TIME,Your time zone is [u({{clock}}/FUN`ZONE`LABEL,%q<viewer_zone>,%q<now>)]. It is [u({{clock}}/FUN`OOC`SHOW,%q<now>,%q<viewer_zone>)] for you.[if(u(%!/FUN`ZONE`HIDDEN,%#),%bOnly you and staff see it.)])
         flags: [cmdsyntax]
       # +timezone <zone>. The zone is kept in TZ (INC`ZONE`WRITE), which the engine makes visual, so other packages
       # read it through the Clock or timezone().
@@ -323,7 +323,7 @@ objects:
       # way to the account's; otherwise clears the character's and the one +timezone writes.
       INC`ZONE`CLEAR:
         value: |-
-          @assert strlen(setr(zone_clear_keeper,u(%!/FUN`ZONE`KEEPER,%#)))=@pemit %#=notice(TIME,You have not set a time zone.,warn); @assert cor(comp(get({{clock}}/DATA`CONFIG`ZONE-STORE),both),strmatch(%q<zone_clear_keeper>,#acct:*),not(strlen(account(%#))))={&TZ %#; @assert strlen(u(%!/FUN`ZONE`KEEPER,%#))=@pemit %#=notice(TIME,Your time zone is cleared. Times are shown in the game's.,ok); @pemit %#=notice(TIME,This character's own time zone is cleared. It uses your account's%, [timezone(%#)].,ok)}; think setq(zone_clear_scope,u(%!/FUN`ZONE`SCOPE,%#)); &TZ %#; &TZ [u(%!/FUN`ZONE`HOME,%#)]; @assert not(strlen(u(%!/FUN`ZONE`KEEPER,%#)))=@pemit %#=notice(TIME,Your time zone is [timezone(%#)] on your account%, which only staff change.,warn); @pemit %#=notice(TIME,Your time zone is cleared. Times are shown in the game's.%q<zone_clear_scope>,ok)
+          @assert strlen(setr(zone_clear_keeper,u(%!/FUN`ZONE`KEEPER,%#)))=@pemit %#=notice(TIME,You have not set a time zone.,warn); @assert cor(comp(get({{clock}}/DATA`CONFIG`ZONE-STORE),both),strmatch(%q<zone_clear_keeper>,#acct:*),not(strlen(account(%#))))={&TZ %#; @assert strlen(u(%!/FUN`ZONE`KEEPER,%#))=@pemit %#=notice(TIME,Your time zone is cleared. Times are shown in the game's.,ok); @pemit %#=notice(TIME,{This character's own time zone is cleared. It uses your account's, [timezone(%#)].},ok)}; think setq(zone_clear_scope,u(%!/FUN`ZONE`SCOPE,%#)); &TZ %#; &TZ [u(%!/FUN`ZONE`HOME,%#)]; @assert not(strlen(u(%!/FUN`ZONE`KEEPER,%#)))=@pemit %#=notice(TIME,{Your time zone is [timezone(%#)] on your account, which only staff change.},warn); @pemit %#=notice(TIME,Your time zone is cleared. Times are shown in the game's.%q<zone_clear_scope>,ok)
         flags: [cmdsyntax]
 
       # %0 a player: the zone their client reported (clientzone()), or nothing.
@@ -345,19 +345,19 @@ objects:
       # DATA`CONFIG`DETECT-IP not off, asks the zone service where they connect from (INC`ZONE`LOOKUP).
       INC`ZONE`DETECT:
         value: |-
-          think setq(client_zone,u(%!/FUN`ZONE`CLIENT,%#)); @assert cor(strlen(%q<client_zone>),not(u(%!/FUN`LOOKUP`OK,%#)))=@include/args %!/INC`ZONE`LOOKUP=player,%:,mode,detect; @assert strlen(%q<client_zone>)=@pemit %#=notice(TIME,Your client has not reported a time zone. +timezone/match <your time> finds yours from the time where you are%, such as +timezone/match 8:15pm.,warn); @include/args %!/INC`ZONE`TAKE=player,%:,zone,%q<client_zone>,from,client
+          think setq(client_zone,u(%!/FUN`ZONE`CLIENT,%#)); @assert cor(strlen(%q<client_zone>),not(u(%!/FUN`LOOKUP`OK,%#)))=@include/args %!/INC`ZONE`LOOKUP=player,%:,mode,detect; @assert strlen(%q<client_zone>)=@pemit %#=notice(TIME,{Your client has not reported a time zone. +timezone/match <your time> finds yours from the time where you are, such as +timezone/match 8:15pm.},warn); @include/args %!/INC`ZONE`TAKE=player,%:,zone,%q<client_zone>,from,client
         flags: [cmdsyntax]
       # %<player>, %<zone> and %<from> (client or ip): sets the zone the player asked for with +timezone/detect.
       INC`ZONE`TAKE:
         value: |-
-          think setq(now,secs()); @assert comp(%<zone>,timezone(%<player>))=@pemit %<player>=notice(TIME,Your time zone is already %<zone>.); @include/args %!/INC`ZONE`WRITE=player,%<player>,zone,%<zone>,hidden,0,home,; @pemit %<player>=notice(TIME,Your time zone is [u({{clock}}/FUN`ZONE`LABEL,%<zone>,%q<now>)]%, [u(%!/FUN`ZONE`SOURCE,%<from>)]. It is [u({{clock}}/FUN`OOC`SHOW,%q<now>,%<zone>)] for you.[u(%!/FUN`ZONE`SCOPE,%<player>)],ok)
+          think setq(now,secs()); @assert comp(%<zone>,timezone(%<player>))=@pemit %<player>=notice(TIME,Your time zone is already %<zone>.); @include/args %!/INC`ZONE`WRITE=player,%<player>,zone,%<zone>,hidden,0,home,; @pemit %<player>=notice(TIME,{Your time zone is [u({{clock}}/FUN`ZONE`LABEL,%<zone>,%q<now>)], [u(%!/FUN`ZONE`SOURCE,%<from>)]. It is [u({{clock}}/FUN`OOC`SHOW,%q<now>,%<zone>)] for you.[u(%!/FUN`ZONE`SCOPE,%<player>)]},ok)
         flags: [cmdsyntax]
       # +timezone/match <time>: the zones on the Clock's match-zones list whose clock reads that time now, each a
       # link to +timezone <zone>. A player types a round time a few minutes off, so the nearest time within half an
       # hour counts; zones that share an offset share it, so every zone at the nearest one is listed.
       INC`ZONE`MATCH:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(TIME,Give the time where you are: +timezone/match 8:15pm.,warn); think u(%!/FUN`READ`TIME,%q<cmd_argument>); @assert cand(u(%!/FUN`READ`CLOCKOK),not(strlen(%q<read_zone_typed>)),not(u(%!/FUN`READ`ISDATE,first(%q<cmd_argument>))))=@pemit %#=notice(TIME,'%q<cmd_argument>' is not a time. Write the time where you are%, such as 20:15%, 8pm or 8:15 pm.,warn); think u(%!/FUN`MATCH`FIND,add(mul(%q<read_hour24>,60),%q<read_minute>)); @assert words(%q<match_found>)=@pemit %#=notice(TIME,No zone on the game's list is at [rjust(%q<read_hour24>,2,0)]:%q<read_minute> now. +timezone <zone> sets yours by name.[u(%!/FUN`HINT,ZONES)],warn); @pemit %#=u(%!/FUN`SCREEN`MATCH)
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(TIME,Give the time where you are: +timezone/match 8:15pm.,warn); think u(%!/FUN`READ`TIME,%q<cmd_argument>); @assert cand(u(%!/FUN`READ`CLOCKOK),not(strlen(%q<read_zone_typed>)),not(u(%!/FUN`READ`ISDATE,first(%q<cmd_argument>))))=@pemit %#=notice(TIME,{'%q<cmd_argument>' is not a time. Write the time where you are, such as 20:15, 8pm or 8:15 pm.},warn); think u(%!/FUN`MATCH`FIND,add(mul(%q<read_hour24>,60),%q<read_minute>)); @assert words(%q<match_found>)=@pemit %#=notice(TIME,No zone on the game's list is at [rjust(%q<read_hour24>,2,0)]:%q<read_minute> now. +timezone <zone> sets yours by name.[u(%!/FUN`HINT,ZONES)],warn); @pemit %#=u(%!/FUN`SCREEN`MATCH)
         flags: [cmdsyntax]
       # %0 a time of day in minutes. Sets match_minutes, match_zones (the Clock's list), match_offsets (how many
       # minutes each zone's clock is ahead of that time, -720 to 719), match_nearest (the offset nearest 0) and
@@ -394,7 +394,7 @@ objects:
       # player did not choose to share where they are; when it is offer, says so once a login.
       INC`ZONE`SETTLE:
         value: |-
-          think setq(zone_detect,get({{clock}}/DATA`CONFIG`[if(strmatch(%<from>,ip),DETECT-IP,DETECT)])); @break cor(strmatch(%q<zone_detect>,off),not(hastype(%<player>,player)),strlen(u(%!/FUN`ZONE`KEEPER,%<player>)),not(u({{clock}}/FUN`ZONE`VALID,%<zone>))); @break cand(strmatch(%q<zone_detect>,offer),not(%<login>)); @assert strmatch(%q<zone_detect>,set)=@pemit %<player>=notice(TIME,[u(%!/FUN`ZONE`SUGGESTED,%<zone>,%<from>)]. +timezone/detect sets it.); @include/args %!/INC`ZONE`WRITE=player,%<player>,zone,%<zone>,hidden,1,home,; @assert strmatch(timezone(%<player>),%<zone>); @pemit %<player>=notice(TIME,Your time zone is now [u({{clock}}/FUN`ZONE`LABEL,%<zone>,secs())]%, [u(%!/FUN`ZONE`SOURCE,%<from>)]. Only you and staff see it: +timezone/unhide shares it%, and +timezone <zone> changes it.,ok)
+          think setq(zone_detect,get({{clock}}/DATA`CONFIG`[if(strmatch(%<from>,ip),DETECT-IP,DETECT)])); @break cor(strmatch(%q<zone_detect>,off),not(hastype(%<player>,player)),strlen(u(%!/FUN`ZONE`KEEPER,%<player>)),not(u({{clock}}/FUN`ZONE`VALID,%<zone>))); @break cand(strmatch(%q<zone_detect>,offer),not(%<login>)); @assert strmatch(%q<zone_detect>,set)=@pemit %<player>=notice(TIME,[u(%!/FUN`ZONE`SUGGESTED,%<zone>,%<from>)]. +timezone/detect sets it.); @include/args %!/INC`ZONE`WRITE=player,%<player>,zone,%<zone>,hidden,1,home,; @assert strmatch(timezone(%<player>),%<zone>); @pemit %<player>=notice(TIME,{Your time zone is now [u({{clock}}/FUN`ZONE`LABEL,%<zone>,secs())], [u(%!/FUN`ZONE`SOURCE,%<from>)]. Only you and staff see it: +timezone/unhide shares it, and +timezone <zone> changes it.},ok)
         flags: [cmdsyntax]
 
       # ---- the zone service --------------------------------------------------------
@@ -430,7 +430,7 @@ objects:
       # the reply's DATA`CONFIG`IP-FIELD, is settled as a login's (INC`ZONE`SETTLE) or taken for +timezone/detect.
       INC`ZONE`REPLY:
         value: |-
-          &[u(%!/FUN`LOOKUP`ATTR,%<player>)] %!; think setq(zone_found,if(eq(%<status>,200),u({{clock}}/FUN`ZONE`CHECK,json_query(%<body>,extract,$.[get({{clock}}/DATA`CONFIG`IP-FIELD)])))); @assert strmatch(%<mode>,detect)=@include/args %!/INC`ZONE`SETTLE=player,%<player>,zone,%q<zone_found>,from,ip,login,1; @assert strlen(%q<zone_found>)=@pemit %<player>=notice(TIME,Your client has not reported a time zone%, and where you connect from did not give one. +timezone/match <your time> finds yours from the time where you are%, such as +timezone/match 8:15pm.,warn); @include/args %!/INC`ZONE`TAKE=player,%<player>,zone,%q<zone_found>,from,ip
+          &[u(%!/FUN`LOOKUP`ATTR,%<player>)] %!; think setq(zone_found,if(eq(%<status>,200),u({{clock}}/FUN`ZONE`CHECK,json_query(%<body>,extract,$.[get({{clock}}/DATA`CONFIG`IP-FIELD)])))); @assert strmatch(%<mode>,detect)=@include/args %!/INC`ZONE`SETTLE=player,%<player>,zone,%q<zone_found>,from,ip,login,1; @assert strlen(%q<zone_found>)=@pemit %<player>=notice(TIME,{Your client has not reported a time zone, and where you connect from did not give one. +timezone/match <your time> finds yours from the time where you are, such as +timezone/match 8:15pm.},warn); @include/args %!/INC`ZONE`TAKE=player,%<player>,zone,%q<zone_found>,from,ip
         flags: [cmdsyntax]
 
   # The Clock: what a game sets, and the functions any code reads the time through, u(<Clock>/FUN`IC`DATE) and
@@ -683,10 +683,10 @@ objects:
         if(every(%!/FUN`ZONE`VALID,%0,%b,zone_unknown),,The server knows no zone called [itemize(%q<zone_unknown>)].)
       # +config's CHECK for IP-SERVICE (%0 the address): https, with <ip> in it.
       CHECK`IP`SERVICE: |-
-        if(cand(strmatch(%0,https://*),strmatch(%0,*<ip>*)),,Give an https address with <ip> where the address goes%, such as https://ipinfo.io/<ip>/json.)
+        if(cand(strmatch(%0,https://*),strmatch(%0,*<ip>*)),,{Give an https address with <ip> where the address goes, such as https://ipinfo.io/<ip>/json.})
       # +config's CHECK for IC-MONTHS and IC-WEEKDAYS (%0 the names, %1 the setting): every name or none.
       CHECK`IC`NAMES: |-
-        setq(ic_need,if(strmatch(%1,ic-months),12,7))[if(cand(words(%0,|),neq(words(%0,|),%q<ic_need>)),Give all %q<ic_need> names%, or none for the real ones.)]
+        setq(ic_need,if(strmatch(%1,ic-months),12,7))[if(cand(words(%0,|),neq(words(%0,|),%q<ic_need>)),{Give all %q<ic_need> names, or none for the real ones.})]
       # A time of day, 0:00 to 23:59.
       DATA`PATTERN`CLOCK: |-
         ^([01]?[0-9]|2[0-3]):[0-5][0-9]$

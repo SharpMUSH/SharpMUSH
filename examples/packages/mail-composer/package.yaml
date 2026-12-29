@@ -1,7 +1,7 @@
 format: "1.25"
 package: mail-composer
 title: "Mail composer"
-version: 1.0.4
+version: 1.0.5
 authors: [SharpMUSH]
 description: "+compose: write a mail message a line at a time from any client, prompted for who it is to and the subject, with commands to proofread, edit a line, and send or stop."
 license: MIT
@@ -57,7 +57,7 @@ objects:
       # writes it from then on. Clears nothing: written with &, which SAFE does not stop, where @wipe would be refused.
       INC`ROOT`PROTECT:
         value: |-
-          @if not(hasflag(%#/MAILDRAFT,wizard))={&MAILDRAFT %#=v(DATA`ROOT); @set %#/MAILDRAFT=wizard; @set %#/MAILDRAFT=no_command}; @assert hasflag(%#/MAILDRAFT,wizard)=@pemit/port %j=u(%!/FUN`NOTICE,Your draft could not be protected%, so +compose did not start.,error)
+          @if not(hasflag(%#/MAILDRAFT,wizard))={&MAILDRAFT %#=v(DATA`ROOT); @set %#/MAILDRAFT=wizard; @set %#/MAILDRAFT=no_command}; @assert hasflag(%#/MAILDRAFT,wizard)=@pemit/port %j=u(%!/FUN`NOTICE,{Your draft could not be protected, so +compose did not start.},error)
         flags: [cmdsyntax]
       # Empties the draft. The protected root stays, ready for the next one.
       INC`DRAFT`CLEAR: |-
@@ -69,11 +69,11 @@ objects:
         @input/start/regex u(%!/FUN`PROMPT)=^\\.(send|quit|abort)(?: .*)?$,INPUT`EXIT,^\\.(\\.\[a-z\].*)$,INPUT`DOTTED,^\\.(\[a-z\]+)(?: +(.*))?$,INPUT`COMMAND,*,INPUT`LINE,3600
       FUN`PROMPT:
         value: |-
-          switch(get(%#/MAILDRAFT`STAGE),to,To \(names separated by commas or spaces%, or .abort to stop\):,subject,Subject \(or .abort to stop\):,Line [inc(get(%#/MAILDRAFT`LINES))]> .send to send · .help for more)
+          switch(get(%#/MAILDRAFT`STAGE),to,{To \(names separated by commas or spaces, or .abort to stop\):},subject,Subject \(or .abort to stop\):,Line [inc(get(%#/MAILDRAFT`LINES))]> .send to send · .help for more)
         flags: [funsyntax]
       FUN`INTRO:
         value: |-
-          u(%!/FUN`NOTICE,Write your message a line at a time. .send sends it%, .proof shows it%, .help lists the rest.)
+          u(%!/FUN`NOTICE,{Write your message a line at a time. .send sends it, .proof shows it, .help lists the rest.})
         flags: [funsyntax]
 
       # A line answers the prompt of the stage the draft is at. %0 is the line exactly as typed.
@@ -83,14 +83,14 @@ objects:
       INPUT`DOTTED: |-
         @include/nobreak %!/INC`STAGE`[ucstr(get(%#/MAILDRAFT`STAGE))]=%1; @input/prompt u(%!/FUN`PROMPT)
       INC`STAGE`TO: |-
-        @assert strlen(trim(%0))=@pemit/port %j=u(%!/FUN`NOTICE,Type at least one name%, or .abort to stop.,warn); @include %!/INC`RECIPIENTS`SET=TO,%0; &MAILDRAFT`STAGE %#=subject
+        @assert strlen(trim(%0))=@pemit/port %j=u(%!/FUN`NOTICE,{Type at least one name, or .abort to stop.},warn); @include %!/INC`RECIPIENTS`SET=TO,%0; &MAILDRAFT`STAGE %#=subject
       INC`STAGE`SUBJECT: |-
         @include %!/INC`SUBJECT`SET=%0; &MAILDRAFT`STAGE %#=body; @pemit/port %j=u(%!/FUN`INTRO)
       # Adds %0 to the message. A line of only a dot is a blank line, for a client that does not send an empty one.
       INC`STAGE`BODY: |-
         think setqm(mc_body,get(%#/MAILDRAFT`BODY),
         mc_lines,get(%#/MAILDRAFT`LINES),
-        mc_line,if(strmatch(%0,.),,%0)); @assert not(strmatch(attrib_set(%#/MAILDRAFT`BODY,%q<mc_body>[if(%q<mc_lines>,%r)]%q<mc_line>),#-1*))=@pemit/port %j=u(%!/FUN`NOTICE,That line would make the message longer than [config(max_attribute_value_length)] bytes%, so it is left out.,warn); &MAILDRAFT`LINES %#=inc(%q<mc_lines>)
+        mc_line,if(strmatch(%0,.),,%0)); @assert not(strmatch(attrib_set(%#/MAILDRAFT`BODY,%q<mc_body>[if(%q<mc_lines>,%r)]%q<mc_line>),#-1*))=@pemit/port %j=u(%!/FUN`NOTICE,{That line would make the message longer than [config(max_attribute_value_length)] bytes, so it is left out.},warn); &MAILDRAFT`LINES %#=inc(%q<mc_lines>)
 
       # Resolves the players in %1 and keeps them as the draft's %0 (TO), or names the ones not found and
       # keeps the draft as it was.
@@ -98,14 +98,14 @@ objects:
         think setq(mc_good,u(%!/FUN`RESOLVE,%1)); @assert not(strlen(%q<mc_bad>))=@pemit/port %j=u(%!/FUN`NOTICE,u(%!/FUN`BADNAMES),warn); &MAILDRAFT`%0 %#=%q<mc_good>
       # Keeps %0 as the subject, cut to the 60 characters @mail keeps.
       INC`SUBJECT`SET: |-
-        &MAILDRAFT`SUBJECT %#=trim(left(%0,60)); @if gt(strlen(%0),60)={@pemit/port %j=u(%!/FUN`NOTICE,A subject is at most 60 characters%, so it was cut to: [trim(left(%0,60))],warn)}
+        &MAILDRAFT`SUBJECT %#=trim(left(%0,60)); @if gt(strlen(%0),60)={@pemit/port %j=u(%!/FUN`NOTICE,{A subject is at most 60 characters, so it was cut to: [trim(left(%0,60))]},warn)}
 
       # A player list as typed: names separated by commas, or by spaces, as @mail takes them. A part between commas
       # that is one player's whole name is that player, so "Carol Ann" needs no quotes. Sets %q<mc_bad> to the names
       # that found nobody, separated by |, and returns the players and +aliases found, space separated.
       FUN`RESOLVE:
         value: |-
-          [setq(mc_bad,)][squish(iter(%0,u(%!/FUN`RESOLVE`PART,trim(%i0)),%,,%b))]
+          [setq(mc_bad,)][squish(iter(%0,u(%!/FUN`RESOLVE`PART,trim(%i0)),{,},%b))]
         flags: [funsyntax]
       FUN`RESOLVE`PART:
         value: |-
@@ -118,12 +118,12 @@ objects:
         flags: [funsyntax]
       FUN`BADNAMES:
         value: |-
-          I can't find [iter(trim(%q<mc_bad>,|,b),'%i0',|,%,%b)]. Type whole names%, dbrefs or +aliases%, and separate them with commas when a name has a space in it.
+          I can't find [iter(trim(%q<mc_bad>,|,b),'%i0',|,{,%b})]. Type whole names, dbrefs or +aliases, and separate them with commas when a name has a space in it.
         flags: [funsyntax]
       # Recipients %0 as names.
       FUN`NAMES:
         value: |-
-          iter(%0,if(strmatch(%i0,+*),%i0,name(%i0)),%b,%,%b)
+          iter(%0,if(strmatch(%i0,+*),%i0,name(%i0)),%b,{,%b})
         flags: [funsyntax]
       # " to Bob (Plans)", for the messages about a draft, or nothing when it has neither yet.
       FUN`DRAFT`SUMMARY:
@@ -133,7 +133,7 @@ objects:
 
       # .<word> [<text>]: %1 is the word and %2 the rest of the line.
       INPUT`COMMAND: |-
-        think setq(mc_command,u(%!/FUN`COMMAND,%1)); @break not(strlen(%q<mc_command>))={@pemit/port %j=u(%!/FUN`NOTICE,There is no .%1 command. .help lists them. To write a line that starts with a dot%, start it with two.,warn); @input/prompt u(%!/FUN`PROMPT)}; @include/nobreak %!/DOT`%q<mc_command>=%2; @input/prompt u(%!/FUN`PROMPT)
+        think setq(mc_command,u(%!/FUN`COMMAND,%1)); @break not(strlen(%q<mc_command>))={@pemit/port %j=u(%!/FUN`NOTICE,{There is no .%1 command. .help lists them. To write a line that starts with a dot, start it with two.},warn); @input/prompt u(%!/FUN`PROMPT)}; @include/nobreak %!/DOT`%q<mc_command>=%2; @input/prompt u(%!/FUN`PROMPT)
       FUN`COMMAND:
         value: |-
           switch(lcstr(%0),proof,PROOF,edit,EDIT,delete,DELETE,insert,INSERT,to,TO,subject,SUBJECT,urgent,URGENT,help,HELP)
@@ -142,7 +142,7 @@ objects:
         @pemit/port %j=u(%!/FUN`HELP)
       FUN`HELP:
         value: |-
-          [rule(+compose)]%r[iter(v(DATA`HELP),[ljust(before(%i0,~),20)][after(%i0,~)],|,%r)]%r[rule()]%rA line of only . is a blank line. A line starting with two dots adds a line starting with one. @input/cancel also stops%, and keeps the draft.
+          [rule(+compose)]%r[iter(v(DATA`HELP),[ljust(before(%i0,~),20)][after(%i0,~)],|,%r)]%r[rule()]%rA line of only . is a blank line. A line starting with two dots adds a line starting with one. @input/cancel also stops, and keeps the draft.
         flags: [funsyntax]
       # The rows of .help: command~what it does, separated by |.
       DATA`HELP:
@@ -160,11 +160,11 @@ objects:
       # still an item of the list, and keep them again without it.
       DOT`EDIT: |-
         think setqm(mc_n,first(%0),
-        mc_text,rest(%0)); @assert u(%!/FUN`LINE`VALID,%q<mc_n>,0)=@pemit/port %j=u(%!/FUN`NOTICE,u(%!/FUN`LINE`RANGE,.edit <n> <text>,0),warn); @assert not(strmatch(attrib_set(%#/MAILDRAFT`BODY,u(%!/FUN`LINES`UNMARK,replace(u(%!/FUN`LINES`MARK),%q<mc_n>,_%q<mc_text>,%r,%r))),#-1*))=@pemit/port %j=u(%!/FUN`NOTICE,That would make the message longer than [config(max_attribute_value_length)] bytes%, so the draft is unchanged.,warn); @pemit/port %j=u(%!/FUN`NOTICE,Line %q<mc_n> is now: %q<mc_text>,ok)
+        mc_text,rest(%0)); @assert u(%!/FUN`LINE`VALID,%q<mc_n>,0)=@pemit/port %j=u(%!/FUN`NOTICE,u(%!/FUN`LINE`RANGE,.edit <n> <text>,0),warn); @assert not(strmatch(attrib_set(%#/MAILDRAFT`BODY,u(%!/FUN`LINES`UNMARK,replace(u(%!/FUN`LINES`MARK),%q<mc_n>,_%q<mc_text>,%r,%r))),#-1*))=@pemit/port %j=u(%!/FUN`NOTICE,{That would make the message longer than [config(max_attribute_value_length)] bytes, so the draft is unchanged.},warn); @pemit/port %j=u(%!/FUN`NOTICE,Line %q<mc_n> is now: %q<mc_text>,ok)
       DOT`INSERT: |-
         think setqm(mc_n,first(%0),
         mc_text,rest(%0),
-        mc_lines,get(%#/MAILDRAFT`LINES)); @assert u(%!/FUN`LINE`VALID,%q<mc_n>,1)=@pemit/port %j=u(%!/FUN`NOTICE,u(%!/FUN`LINE`RANGE,.insert <n> <text>,1),warn); @assert not(strmatch(attrib_set(%#/MAILDRAFT`BODY,u(%!/FUN`LINES`UNMARK,if(gt(%q<mc_n>,%q<mc_lines>),u(%!/FUN`LINES`MARK)[if(%q<mc_lines>,%r)]_%q<mc_text>,insert(u(%!/FUN`LINES`MARK),%q<mc_n>,_%q<mc_text>,%r,%r)))),#-1*))=@pemit/port %j=u(%!/FUN`NOTICE,That would make the message longer than [config(max_attribute_value_length)] bytes%, so the draft is unchanged.,warn); &MAILDRAFT`LINES %#=inc(%q<mc_lines>); @pemit/port %j=u(%!/FUN`NOTICE,Line %q<mc_n> is now: %q<mc_text>,ok)
+        mc_lines,get(%#/MAILDRAFT`LINES)); @assert u(%!/FUN`LINE`VALID,%q<mc_n>,1)=@pemit/port %j=u(%!/FUN`NOTICE,u(%!/FUN`LINE`RANGE,.insert <n> <text>,1),warn); @assert not(strmatch(attrib_set(%#/MAILDRAFT`BODY,u(%!/FUN`LINES`UNMARK,if(gt(%q<mc_n>,%q<mc_lines>),u(%!/FUN`LINES`MARK)[if(%q<mc_lines>,%r)]_%q<mc_text>,insert(u(%!/FUN`LINES`MARK),%q<mc_n>,_%q<mc_text>,%r,%r)))),#-1*))=@pemit/port %j=u(%!/FUN`NOTICE,{That would make the message longer than [config(max_attribute_value_length)] bytes, so the draft is unchanged.},warn); &MAILDRAFT`LINES %#=inc(%q<mc_lines>); @pemit/port %j=u(%!/FUN`NOTICE,Line %q<mc_n> is now: %q<mc_text>,ok)
       DOT`DELETE: |-
         think setqm(mc_n,first(%0),
         mc_lines,get(%#/MAILDRAFT`LINES)); @assert u(%!/FUN`LINE`VALID,%q<mc_n>,0)=@pemit/port %j=u(%!/FUN`NOTICE,u(%!/FUN`LINE`RANGE,.delete <n>,0),warn); &MAILDRAFT`BODY %#=if(gt(%q<mc_lines>,1),u(%!/FUN`LINES`UNMARK,ldelete(u(%!/FUN`LINES`MARK),%q<mc_n>,%r,%r))); &MAILDRAFT`LINES %#=dec(%q<mc_lines>); @pemit/port %j=u(%!/FUN`NOTICE,Line %q<mc_n> is taken out.,ok)

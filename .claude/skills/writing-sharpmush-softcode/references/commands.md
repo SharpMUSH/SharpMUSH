@@ -71,7 +71,7 @@ The same feature needs a different shape depending on who owns it.
 ```sharp
 &CMD`NOTE Notepad=$+note:@assert strmatch(%#,owner(me))=@pemit %#=This is not your notepad.; &DATA`DRAFT me; @input/start Type your note. Send .done on a line by itself to save it.=.done,INPUT`NOTE`DONE,*,INPUT`NOTE`LINE,1800
 &INPUT`NOTE`LINE Notepad=&DATA`DRAFT me=v(DATA`DRAFT)[if(hasattr(me,DATA`DRAFT),%r)]%0; @input/prompt Next line, or .done to save:
-&INPUT`NOTE`DONE Notepad=&DATA`NOTE me=v(DATA`DRAFT); @pemit %#=if(strmatch(r(reason,args),timeout),Time ran out%, so your note was saved as it was.,Note saved.)
+&INPUT`NOTE`DONE Notepad=&DATA`NOTE me=v(DATA`DRAFT); @pemit %#=if(strmatch(r(reason,args),timeout),{Time ran out, so your note was saved as it was.},Note saved.)
 ```
 
 This notepad is one player's. On an object several players share, keep each draft on the player or in a leaf of its own, or two of them write into one text.

@@ -20,6 +20,7 @@ Check finished code against this table.
 | `ibreak()add(…)` trailing function unevaluated | `ibreak()[add(…)]` |
 | `[…]` round a whole attribute body, argument or command argument (`think [setq(…)]`, `if(%0,[u(…)])`) | Drop them: a call that starts the code evaluates on its own. Brackets are for a call after text, a substitution or another call |
 | `[[]x[]]` to print `[x]`; a bare `(` inside `rule()`/`align()` | `%[x%]`; `%(` `%)`. An empty `[]` evaluates to nothing, and a bare paren closes the call |
+| `%,` or `\,` for each comma in a message | Put the whole argument in braces: `notice(JOBS,{Give its number, as in +job 12.},warn)`. A call at its start then needs brackets, and an argument inside another braced one keeps `%,`: see [language.md](language.md) |
 | `and(…)`/`or(…)` as the default boolean | `cand()`/`cor()` stop at the first deciding argument; `and()`/`or()` evaluate everything |
 | `if(t(<x>),…)`, `@assert t(<x>)`, `not(t(<x>))` | Drop the `t()`: every condition already tests truthiness the same way. Keep it only where the value is compared or counted (`switch(1,t(…),…)`, `add(t(…),…)`); use `filterbool()` over `filter()` with `t()` |
 | `##`/`#@` in a nested `iter()`/`@dolist`, meant for the inner loop | They name the outermost loop they are written in, as in PennMUSH (the innermost one with `innermost_tokens` on, as in TinyMUX). Use `%i0`/`inum(0)` for the inner loop and `%i1` for the one around it. The value is inserted as text and never run as code. In `lsearch` eval classes `##` is the object being tested |

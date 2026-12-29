@@ -1,7 +1,7 @@
 format: "1.28"
 package: autoset
 title: "Roles on game events"
-version: 1.3.1
+version: 1.3.2
 authors: [SharpMUSH]
 description: "Gives characters roles, and takes roles away, when something happens to them: when they are created, log in for the first time or every time, are linked to an account, or gain or lose a role, such as approved. The game keeps its rules as a table; +autoset lists them and runs one on a character now."
 license: MIT
@@ -206,7 +206,7 @@ objects:
       # nothing; a change to a player the guard has stopped is logged instead, and sets rule_stopped.
       INC`RULE`CHANGE:
         value: |-
-          @break not(words(%q<rule_give> %q<rule_take>)); @assert u(%!/FUN`GUARD`ALLOWS,%<player>)={think setq(rule_stopped,1); @log/wiz Autoset: rule [u(%!/FUN`RULE`NAME,%<rule>)] left [name(%<player>)] alone. Their roles changed over 20 times in 10 seconds%, so two rules may undo each other.}; &GUARD`[after(num(%<player>),#)] %!=u(%!/FUN`GUARD`NEXT,%<player>); @dolist/inline %q<rule_give>={@role/assign %<player>=##}; @dolist/inline %q<rule_take>={@role/unassign %<player>=##}
+          @break not(words(%q<rule_give> %q<rule_take>)); @assert u(%!/FUN`GUARD`ALLOWS,%<player>)={think setq(rule_stopped,1); @log/wiz Autoset: rule [u(%!/FUN`RULE`NAME,%<rule>)] left [name(%<player>)] alone. Their roles changed over 20 times in 10 seconds, so two rules may undo each other.}; &GUARD`[after(num(%<player>),#)] %!=u(%!/FUN`GUARD`NEXT,%<player>); @dolist/inline %q<rule_give>={@role/assign %<player>=##}; @dolist/inline %q<rule_take>={@role/unassign %<player>=##}
         flags: [cmdsyntax]
       # The rule's TRIGGER, queued with who, which rule, why, and the roles it gave and took (those that went through). Not after the guard stopped it.
       INC`RULE`TRIGGER:
@@ -329,7 +329,7 @@ objects:
       # A trigger is empty, or #<dbref>/<attribute> naming an attribute that object has.
       FUN`CONFIG`CHECK`TRIGGER:
         value: |-
-          if(cor(not(strlen(%0)),cand(regmatch(%0,^#%[0-9:%]+/%[^/ %]+$),hasattr(before(%0,/),after(%0,/)))),,Give an object's dbref and one of its attributes%, such as #123/AUTOSET`DONE.)
+          if(cor(not(strlen(%0)),cand(regmatch(%0,^#%[0-9:%]+/%[^/ %]+$),hasattr(before(%0,/),after(%0,/)))),,{Give an object's dbref and one of its attributes, such as #123/AUTOSET`DONE.})
         flags: [funsyntax]
       # Each role must exist, be one that is ever assigned and rank below this object, and the setter must be a wizard. Every
       # refusal is listed.
@@ -339,7 +339,7 @@ objects:
         flags: [funsyntax]
       FUN`CONFIG`CHECK`GRANT:
         value: |-
-          cond(not(u(%!/FUN`RANK`EXISTS,%0)),There is no role '%0'. @role/list lists them.,match(everyone player god,%0),%0 is never assigned.,not(u(%!/FUN`RANK`ABOVE,%!,%0)),Autoset gives only roles ranked below its own%, and %0 is not.,not(u(%!/FUN`RANK`WIZARD,%#)),Only a wizard can name the roles Autoset gives or takes%, since it changes them with its own rank.)
+          cond(not(u(%!/FUN`RANK`EXISTS,%0)),There is no role '%0'. @role/list lists them.,match(everyone player god,%0),%0 is never assigned.,not(u(%!/FUN`RANK`ABOVE,%!,%0)),{Autoset gives only roles ranked below its own, and %0 is not.},not(u(%!/FUN`RANK`WIZARD,%#)),{Only a wizard can name the roles Autoset gives or takes, since it changes them with its own rank.})
         flags: [funsyntax]
 
       # ---- display --------------------------------------------------------------

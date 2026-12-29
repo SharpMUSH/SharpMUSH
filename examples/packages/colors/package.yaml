@@ -1,7 +1,7 @@
 format: "1.28"
 package: colors
 title: "Name colours"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "+color: choose how names and quoted words look on your own screen in poses, says and emits, one colour for each person or one for everybody. Colours follow each reader's theme."
 license: MIT
@@ -195,7 +195,7 @@ objects:
       # runs the switch's routine.
       INC`COMMAND`RUN:
         value: |-
-          @assert cand(hastype(%#,player),not(haspower(%#,Guest)))=@pemit %#=notice(COLOR,Guests share their character%, so it keeps no colours.,warn); think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switches>),1)=@pemit %#=notice(COLOR,Use one switch at a time.,warn); @assert words(%q<cmd_routines>,|)=@pemit %#=notice(COLOR,+color has no /%q<cmd_switches> switch. It has [u(%!/FUN`LISTED,v(DATA`SHOWN),and)].[u(%!/FUN`HINT,SWITCHES)],warn); @assert eq(words(%q<cmd_routines>,|),1)=@pemit %#=notice(COLOR,+color/%q<cmd_switches> could be [u(%!/FUN`LISTED,iter(u(%!/FUN`SWITCH`LIKE,%q<cmd_switches>),/[lcstr(last(%i0,`))]),or)].,warn); @include/args %!/INC`[first(%q<cmd_routines>)]=group,rest(%q<cmd_routines>)
+          @assert cand(hastype(%#,player),not(haspower(%#,Guest)))=@pemit %#=notice(COLOR,{Guests share their character, so it keeps no colours.},warn); think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switches>),1)=@pemit %#=notice(COLOR,Use one switch at a time.,warn); @assert words(%q<cmd_routines>,|)=@pemit %#=notice(COLOR,+color has no /%q<cmd_switches> switch. It has [u(%!/FUN`LISTED,v(DATA`SHOWN),and)].[u(%!/FUN`HINT,SWITCHES)],warn); @assert eq(words(%q<cmd_routines>,|),1)=@pemit %#=notice(COLOR,+color/%q<cmd_switches> could be [u(%!/FUN`LISTED,iter(u(%!/FUN`SWITCH`LIKE,%q<cmd_switches>),/[lcstr(last(%i0,`))]),or)].,warn); @include/args %!/INC`[first(%q<cmd_routines>)]=group,rest(%q<cmd_routines>)
         flags: [cmdsyntax]
       # %0 the switches and %1 the argument, as typed. Sets cmd_switches, cmd_argument, cmd_routines (what the switch
       # does; two or more, split by |, when it is short for two), and home (where the player's colours are kept).
@@ -220,7 +220,7 @@ objects:
       # %0 a list, %1 the word before the last: a, b and c.
       FUN`LISTED:
         value: |-
-          itemize(%0,,%1,%,)
+          itemize(%0,,%1,{,})
         flags: [funsyntax]
 
       # ---- shared reads -----------------------------------------------------------
@@ -354,13 +354,13 @@ objects:
       # %0 a character: their other names, with commas.
       FUN`SHOW`NAMES:
         value: |-
-          edit(u(%!/FUN`NAMES`OF,%0),|,%,%b)
+          edit(u(%!/FUN`NAMES`OF,%0),|,{,%b})
         flags: [funsyntax]
 
       # +color/list [<text>]: every colour, on the text or on the player's name.
       INC`LIST:
         value: |-
-          @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`LIST`ROWS,firstof(%q<cmd_argument>,name(%#) says%, "Hello."))%r[rule()]%r[tone(muted,The shades come from your theme: @theme on telnet%, or the portal's theme.)],Colours)
+          @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`LIST`ROWS,firstof(%q<cmd_argument>,{[name(%#)] says, "Hello."}))%r[rule()]%r[tone(muted,{The shades come from your theme: @theme on telnet, or the portal's theme.})],Colours)
         flags: [cmdsyntax]
       FUN`LIST`ROWS:
         value: |-
@@ -381,7 +381,7 @@ objects:
       # +color <person>=<colour>, also +color/person and +color/name. With no =, says what that person's colour is.
       INC`PERSON:
         value: |-
-          @assert strlen(%q<cmd_argument>)={@include %!/INC`SHOW}; think setq(person_typed,trim(before(%q<cmd_argument>,=)),person_colour,trim(after(%q<cmd_argument>,=))); think setq(person,if(strmatch(%q<person_typed>,me),%#,pmatch(%q<person_typed>))); @assert isdbref(%q<person>)=@pemit %#=notice(COLOR,if(u(%!/FUN`TONE`FIND,%q<person_typed>),Say whose name to colour: +color <person>=%q<person_typed>%, or +color/others %q<person_typed> for everybody.,There is no player called '%q<person_typed>'.),warn); @break strmatch(%q<person>,%#)={think setq(cmd_argument,%q<person_colour>); @include/args %!/INC`GROUP=group,me}; @assert strlen(%q<person_colour>)=@pemit %#=notice(COLOR,[name(%q<person>)]: [if(hasattr(%q<home>,setr(person_attr,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)])),u(%!/FUN`SHOW`PERSON,%q<person>),no colour of their own)]. +color [name(%q<person>)]=<colour> sets one.,info); @include/args %!/INC`NEED`TONE=typed,%q<person_colour>; @assert cor(strmatch(%q<tone>,none),lt(nattr(%q<home>/**),dec(config(max_attrs_per_obj))))=@pemit %#=notice(COLOR,There is no room to keep another colour.,warn); @include/args %!/INC`WRITE=name,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[name(%q<person>)] has no colour of their own now.,[tone(%q<tone>,name(%q<person>))] is %q<tone> on your screen now.),ok)
+          @assert strlen(%q<cmd_argument>)={@include %!/INC`SHOW}; think setq(person_typed,trim(before(%q<cmd_argument>,=)),person_colour,trim(after(%q<cmd_argument>,=))); think setq(person,if(strmatch(%q<person_typed>,me),%#,pmatch(%q<person_typed>))); @assert isdbref(%q<person>)=@pemit %#=notice(COLOR,if(u(%!/FUN`TONE`FIND,%q<person_typed>),{Say whose name to colour: +color <person>=%q<person_typed>, or +color/others %q<person_typed> for everybody.},There is no player called '%q<person_typed>'.),warn); @break strmatch(%q<person>,%#)={think setq(cmd_argument,%q<person_colour>); @include/args %!/INC`GROUP=group,me}; @assert strlen(%q<person_colour>)=@pemit %#=notice(COLOR,[name(%q<person>)]: [if(hasattr(%q<home>,setr(person_attr,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)])),u(%!/FUN`SHOW`PERSON,%q<person>),no colour of their own)]. +color [name(%q<person>)]=<colour> sets one.,info); @include/args %!/INC`NEED`TONE=typed,%q<person_colour>; @assert cor(strmatch(%q<tone>,none),lt(nattr(%q<home>/**),dec(config(max_attrs_per_obj))))=@pemit %#=notice(COLOR,There is no room to keep another colour.,warn); @include/args %!/INC`WRITE=name,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[name(%q<person>)] has no colour of their own now.,[tone(%q<tone>,name(%q<person>))] is %q<tone> on your screen now.),ok)
         flags: [cmdsyntax]
       # +color/set <what>=<colour>: +color/me, /speaker, /others or /quotes when <what> is one of those words in full,
       # and otherwise +color <person>=<colour>.
@@ -404,7 +404,7 @@ objects:
       # +color/aliases <name>|<name>: other names people call this character. With no names, lists them.
       INC`ALIASES:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,if(u(%!/FUN`NAMES`OF,%#),People also call you [u(%!/FUN`SHOW`NAMES,%#)].,You have no other names. +color/aliases <name>|<name> adds them.),info); @break strmatch(%q<cmd_argument>,none)={&COLORS`NAMES %#; @pemit %#=notice(COLOR,Your other names are cleared.,ok)}; think setq(names,setunion(iter(%q<cmd_argument>,trim(squish(%i0)),|,|),,|,,|)); @assert lte(words(%q<names>,|),v(DATA`NAMES`MOST))=@pemit %#=notice(COLOR,Give at most [v(DATA`NAMES`MOST)] names.,warn); @assert every(%!/FUN`NAMES`SHAPED,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' cannot be one of your names. A name has [v(DATA`NAMES`SHORTEST)] to [v(DATA`NAMES`LONGEST)] letters%, digits%, spaces or any of ' . _ -%, and starts and ends with a letter or digit.,warn); @assert every(%!/FUN`NAMES`FREE,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' is another player's name.,warn); &COLORS`NAMES %#=%q<names>; @pemit %#=notice(COLOR,People also call you [u(%!/FUN`SHOW`NAMES,%#)]. Anyone who colours your name sees these coloured too.,ok)
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,if(u(%!/FUN`NAMES`OF,%#),People also call you [u(%!/FUN`SHOW`NAMES,%#)].,You have no other names. +color/aliases <name>|<name> adds them.),info); @break strmatch(%q<cmd_argument>,none)={&COLORS`NAMES %#; @pemit %#=notice(COLOR,Your other names are cleared.,ok)}; think setq(names,setunion(iter(%q<cmd_argument>,trim(squish(%i0)),|,|),,|,,|)); @assert lte(words(%q<names>,|),v(DATA`NAMES`MOST))=@pemit %#=notice(COLOR,Give at most [v(DATA`NAMES`MOST)] names.,warn); @assert every(%!/FUN`NAMES`SHAPED,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,{'[first(%q<names_bad>,|)]' cannot be one of your names. A name has [v(DATA`NAMES`SHORTEST)] to [v(DATA`NAMES`LONGEST)] letters, digits, spaces or any of ' . _ -, and starts and ends with a letter or digit.},warn); @assert every(%!/FUN`NAMES`FREE,%q<names>,|,names_bad)=@pemit %#=notice(COLOR,'[first(%q<names_bad>,|)]' is another player's name.,warn); &COLORS`NAMES %#=%q<names>; @pemit %#=notice(COLOR,People also call you [u(%!/FUN`SHOW`NAMES,%#)]. Anyone who colours your name sees these coloured too.,ok)
         flags: [cmdsyntax]
       # %0 a name: 1 when it may be somebody's other name.
       FUN`NAMES`SHAPED:
@@ -420,7 +420,7 @@ objects:
       # +color/clear: says what it would remove. +color/clear yes removes it. Other names stay.
       INC`CLEAR:
         value: |-
-          @assert strmatch(%q<cmd_argument>,yes)=@pemit %#=notice(COLOR,This removes every colour you have set%, for [words(u(%!/FUN`PEOPLE,%q<home>))] people and for your general colours. Type +color/clear yes to do it.,warn); @dolist/inline lattr(%q<home>/COLORS`PERSON`*)={&%i0 %q<home>}; @dolist/inline v(DATA`GROUPS)={&PREF`COLORS`NAMES`%i0 %q<home>}; @pemit %#=notice(COLOR,Your colours are cleared. Names look as they were sent.,ok)
+          @assert strmatch(%q<cmd_argument>,yes)=@pemit %#=notice(COLOR,{This removes every colour you have set, for [words(u(%!/FUN`PEOPLE,%q<home>))] people and for your general colours. Type +color/clear yes to do it.},warn); @dolist/inline lattr(%q<home>/COLORS`PERSON`*)={&%i0 %q<home>}; @dolist/inline v(DATA`GROUPS)={&PREF`COLORS`NAMES`%i0 %q<home>}; @pemit %#=notice(COLOR,Your colours are cleared. Names look as they were sent.,ok)
         flags: [cmdsyntax]
 
   - ref: colors_help

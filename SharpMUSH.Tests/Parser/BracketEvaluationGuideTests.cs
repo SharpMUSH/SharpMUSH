@@ -4,7 +4,7 @@ using SharpMUSH.Library.Services.Interfaces;
 namespace SharpMUSH.Tests.Parser;
 
 /// <summary>
-/// The examples in the softcode skill's "Brackets" section, SharpMUSH.Guide's Code Style guide and
+/// The examples in the softcode skill's "Brackets" and "Text with a comma" sections, SharpMUSH.Guide's Code Style guide and
 /// <c>help functions</c>: where a call evaluates without <c>[]</c>, where it needs them, and what an
 /// unneeded or missing pair does.
 /// </summary>
@@ -51,6 +51,26 @@ public class BracketEvaluationGuideTests : ServerTestBase
 	// Braces in an argument stop recognition; brackets inside them start it again.
 	[Arguments("if(1,{add(1,2)})", "add(1,2)")]
 	[Arguments("if(1,{[add(1,2)]})", "3")]
+	// "Text with a comma: braces". Braces round an argument keep its commas and don't print.
+	[Arguments("strcat({a, b},|)", "a, b|")]
+	[Arguments("iter(1 2 3,%i0,%b,{,%b})", "1, 2, 3")]
+	[Arguments("strcat({%#, with [words(a b)] others},|)", "#1, with 2 others|")]
+	[Arguments("if(1,add(1,2)%, b)", "3, b")]
+	[Arguments("if(1,{[add(1,2)], b})", "3, b")]
+	[Arguments("if(1,{add(1,2), b})", "add(1,2), b")]
+	[Arguments("strcat({%[a%]; b (c), d})", "[a]; b (c), d")]
+	[Arguments("strcat({a {b}, c})", "a {b}, c")]
+	[Arguments("Hello, [ucstr(b)], c", "Hello, B, c")]
+	// Braces inside another braced argument print, except those if(), ifelse(), cond() and localize() take off.
+	[Arguments("strcat({a, [ucstr({b, c})]})", "a, {B, C}")]
+	[Arguments("strcat({a, [ucstr(b%, c)]})", "a, B, C")]
+	[Arguments("strcat({a, [if(1,{b, c})]})", "a, b, c")]
+	[Arguments("strcat({a, [ifelse(1,{b, c},d)]})", "a, b, c")]
+	[Arguments("strcat({a, [cond(1,{b, c})]})", "a, b, c")]
+	[Arguments("strcat({a, [localize({b, c})]})", "a, b, c")]
+	[Arguments("lit({a, b})", "{a, b}")]
+	[Arguments("lit(a%, b)", "a%, b")]
+	[Arguments("lit(a, b)", "a, b")]
 	// A word that is a function's name, straight before a paren at the start, is a call; an unknown
 	// name stays text, except inside brackets.
 	[Arguments("Last(minute) changes are fine", "minute changes are fine")]
@@ -75,8 +95,23 @@ public class BracketEvaluationGuideTests : ServerTestBase
 	[Arguments("think cat(a,b add(1,2))", "a b add(1 2)")]
 	[Arguments("think Last(minute) changes are fine", "minute changes are fine")]
 	[Arguments("think \\Last(minute) changes are fine", "Last(minute) changes are fine")]
+	[Arguments("think {x [ucstr({a, b})]}", "x {A, B}")]
 	public async Task CommandArguments(string command, string expected)
 		=> await Assert.That(await Cmd(command)).IsEqualTo(expected);
+
+	[Test]
+	[Arguments("@include me/{0}`STEP={a, b},c", "a, b|c")]
+	[Arguments("@include me/{0}`STEP=a%, b,c", "a, b|c")]
+	[Arguments("@if 1={@include me/{0}`STEP=ucstr({a, b}),c}", "A, B|c")]
+	public async Task BracesKeepTheCommasOfACommandsArgument(string command, string expected)
+	{
+		var attribute = "BRC" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
+		await Cmd($"&{attribute}`STEP me=&{attribute}`OUT me=%0|%1");
+
+		await Cmd(command.Replace("{0}", attribute));
+
+		await Assert.That(await Eval($"get(me/{attribute}`OUT)")).IsEqualTo(expected);
+	}
 
 	[Test]
 	public async Task EachArgumentOfACommandStartsAfresh()

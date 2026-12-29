@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.3.2
+version: 1.3.3
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -265,13 +265,13 @@ objects:
       # %0 terms split by /, %1 1 for the scope setting: each term added to query_filters or query_groups, or
       # census_error set. query_own counts the filters the reader typed.
       FUN`QUERY`READ: |-
-        null(iter(%0,if(cand(not(strlen(%q<census_error>)),strlen(trim(%i0))),u(%!/FUN`QUERY`TERM,trim(%i0),%1)),/))[setq(census_error,if(strlen(%q<census_error>),%q<census_error>,if(gt(words(%q<query_groups>),2),+census counts by two dimensions at most%, such as theme/gender.,if(gt(words(%q<query_filters>,|),8),+census takes eight filters at most.))))][if(not(%1),setq(query_own,words(%q<query_filters>,|)))]
+        null(iter(%0,if(cand(not(strlen(%q<census_error>)),strlen(trim(%i0))),u(%!/FUN`QUERY`TERM,trim(%i0),%1)),/))[setq(census_error,if(strlen(%q<census_error>),%q<census_error>,if(gt(words(%q<query_groups>),2),{+census counts by two dimensions at most, such as theme/gender.},if(gt(words(%q<query_filters>,|),8),+census takes eight filters at most.))))][if(not(%1),setq(query_own,words(%q<query_filters>,|)))]
       # The scope setting, read as filters before the reader's, unless /all asks for every character.
       FUN`QUERY`SCOPE: |-
         if(cand(not(%q<cmd_all>),strlen(setr(census_scope,trim(v(DATA`CONFIG`SCOPE))))),[u(%!/FUN`QUERY`READ,%q<census_scope>,1)][if(strlen(%q<census_error>),setq(census_error,The census's scope cannot be read: %q<census_error>))],setq(census_scope,))
       # %0 a term, %1 1 for the scope: a filter, such as theme=Marvel, or a dimension to count by, such as gender.
       FUN`QUERY`TERM: |-
-        if(regmatchi(%0,^%(%[A-Za-z0-9_%]+%) *%(!=|>=|<=|=|>|<%) *%(.*%)$,-1 term_dim term_op term_operand),u(%!/FUN`QUERY`FILTER,%1),if(regmatch(%0,^%[A-Za-z0-9_%]+$),u(%!/FUN`QUERY`GROUP,%0,%1),setq(census_error,'%0' is not a census term. A term is a dimension%, such as gender%, or a dimension%, a comparison and a value%, such as gender=female or offline>30d.)))
+        if(regmatchi(%0,^%(%[A-Za-z0-9_%]+%) *%(!=|>=|<=|=|>|<%) *%(.*%)$,-1 term_dim term_op term_operand),u(%!/FUN`QUERY`FILTER,%1),if(regmatch(%0,^%[A-Za-z0-9_%]+$),u(%!/FUN`QUERY`GROUP,%0,%1),setq(census_error,{'%0' is not a census term. A term is a dimension, such as gender, or a dimension, a comparison and a value, such as gender=female or offline>30d.})))
       # The query of /unlisted, a dimension, and of /list and /unlist, a dimension and a value, which may hold a /.
       # The values are counted by that dimension.
       FUN`QUERY`VALUES: |-
@@ -286,10 +286,10 @@ objects:
       # %0 how the dimension compares: why the comparison or value will not do, or nothing, with term_operand
       # made ready to compare: a duration in seconds, a number alone counted as days.
       FUN`QUERY`OPERAND: |-
-        if(regmatch(%q<term_operand>,%[|%t%]),A census value cannot hold |.,if(cand(not(strlen(%q<term_operand>)),not(member(= !=,%q<term_op>))),%q<term_dim>%q<term_op> needs a value to compare with.,case(%0,TEXT,if(not(member(= !=,%q<term_op>)),%q<term_dim> counts words%, so it takes only = or !=.),NUMBER,if(cand(strlen(%q<term_operand>),not(isnum(%q<term_operand>))),%q<term_dim> counts numbers%, such as %q<term_dim>>=2.),DURATION,if(strlen(%q<term_operand>),if(isnum(%q<term_operand>),setq(term_operand,mul(%q<term_operand>,86400)),if(isnum(setr(term_seconds,stringsecs(%q<term_operand>))),setq(term_operand,%q<term_seconds>),%q<term_dim> counts time%, such as %q<term_dim>>30d or %q<term_dim><2w.))))))
+        if(regmatch(%q<term_operand>,%[|%t%]),A census value cannot hold |.,if(cand(not(strlen(%q<term_operand>)),not(member(= !=,%q<term_op>))),%q<term_dim>%q<term_op> needs a value to compare with.,case(%0,TEXT,if(not(member(= !=,%q<term_op>)),{%q<term_dim> counts words, so it takes only = or !=.}),NUMBER,if(cand(strlen(%q<term_operand>),not(isnum(%q<term_operand>))),{%q<term_dim> counts numbers, such as %q<term_dim>>=2.}),DURATION,if(strlen(%q<term_operand>),if(isnum(%q<term_operand>),setq(term_operand,mul(%q<term_operand>,86400)),if(isnum(setr(term_seconds,stringsecs(%q<term_operand>))),setq(term_operand,%q<term_seconds>),{%q<term_dim> counts time, such as %q<term_dim>>30d or %q<term_dim><2w.}))))))
       # %0 a dimension's key, %1 1 for the scope: added to query_groups.
       FUN`QUERY`GROUP: |-
-        if(%1,setq(census_error,The scope can only hold filters%, such as role=approved.),if(not(u(%!/FUN`DIMENSION`KNOWN,lcstr(%0),%1)),setq(census_error,u(%!/FUN`DISPLAY`UNKNOWN,%0)),if(strlen(setr(census_error,u(%!/FUN`DIMENSION`PROBLEM,lcstr(%0)))),,if(member(%q<query_groups>,lcstr(%0)),,setq(query_groups,trim(%q<query_groups> [lcstr(%0)]))))))
+        if(%1,setq(census_error,{The scope can only hold filters, such as role=approved.}),if(not(u(%!/FUN`DIMENSION`KNOWN,lcstr(%0),%1)),setq(census_error,u(%!/FUN`DISPLAY`UNKNOWN,%0)),if(strlen(setr(census_error,u(%!/FUN`DIMENSION`PROBLEM,lcstr(%0)))),,if(member(%q<query_groups>,lcstr(%0)),,setq(query_groups,trim(%q<query_groups> [lcstr(%0)]))))))
 
       # ---- the dimensions ---------------------------------------------------------------
       # %0 a key, %1 1 when staff-only ones count: 1 when it is a dimension the reader may use.
@@ -297,7 +297,7 @@ objects:
         cand(hasattr({{store}},DIM`%0),cor(%1,%q<viewer_staff>,not(comp(lcstr(get({{store}}/DIM`%0`ACCESS)),everyone))))
       # %0 a key: why it cannot be counted, or nothing.
       FUN`DIMENSION`PROBLEM: |-
-        if(not(u(%!/FUN`KIND`KNOWN,u(%!/FUN`DIMENSION`KIND,%0))),The %0 dimension reads a kind called '[lcstr(u(%!/FUN`DIMENSION`KIND,%0))]'%, which nothing provides.)
+        if(not(u(%!/FUN`KIND`KNOWN,u(%!/FUN`DIMENSION`KIND,%0))),{The %0 dimension reads a kind called '[lcstr(u(%!/FUN`DIMENSION`KIND,%0))]', which nothing provides.})
       # %0 a key: its kind, ATTRIBUTE when it has none.
       FUN`DIMENSION`KIND: |-
         ucstr(firstof(trim(get({{store}}/DIM`%0`KIND)),attribute))
@@ -340,7 +340,7 @@ objects:
         cand(strmatch(last(u(%!/FUN`DIMENSION`SPEC,%0),%t),TEXT),cor(u(%!/FUN`VALUE`WAITS,%0),words(lattr({{store}}/VALUE`%0`*))))
       # %0 a dimension: why the values switches will not take it, or nothing.
       FUN`VALUE`REFUSED: |-
-        cond(not(strmatch(last(u(%!/FUN`DIMENSION`SPEC,%0),%t),TEXT)),%0 doesn't count words%, so its values are always listed.,cand(strmatch(%q<cmd_verb>,unlisted),not(u(%!/FUN`VALUE`SHOWN,%0))),Only staff see the unlisted values of %0.)
+        cond(not(strmatch(last(u(%!/FUN`DIMENSION`SPEC,%0),%t),TEXT)),{%0 doesn't count words, so its values are always listed.},cand(strmatch(%q<cmd_verb>,unlisted),not(u(%!/FUN`VALUE`SHOWN,%0))),Only staff see the unlisted values of %0.)
       # %0 a dimension: 1 when the reader may see its unlisted values.
       FUN`VALUE`SHOWN: |-
         cor(%q<viewer_staff>,strmatch(get({{store}}/DIM`%0`UNLISTED),everyone))
@@ -567,7 +567,7 @@ objects:
         {"delim":"","nowrap":"","grow":""}
       # The overview: how many characters are counted and the dimensions the reader may use.
       FUN`DISPLAY`OVERVIEW: |-
-        box(if(words(setr(display_dims,u(%!/FUN`DIMENSION`ALL))),ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`OVERVIEW),/delim,%r,/nowrap,1%r3,/grow,%r1%r),tone(strong,Dimension)%r[tone(strong,Shows)]%r[tone(strong,Compares)],iter(%q<display_dims>,u(%!/FUN`DISPLAY`DIMENSION,%i0),,%*<|>),%*<|>),tone(muted,There are no census dimensions yet.))%r[rule()]%r[tone(muted,[words(%0)] characters counted%, [words(setinter(%0,%q<census_online>))] connected now.[u(%!/FUN`DISPLAY`COUNTED)]%r+census <dimension> counts them by it%, +census <dimension>=<value> lists who matches%, and / joins terms%, such as +census theme=Marvel/gender.)],Census)
+        box(if(words(setr(display_dims,u(%!/FUN`DIMENSION`ALL))),ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`OVERVIEW),/delim,%r,/nowrap,1%r3,/grow,%r1%r),tone(strong,Dimension)%r[tone(strong,Shows)]%r[tone(strong,Compares)],iter(%q<display_dims>,u(%!/FUN`DISPLAY`DIMENSION,%i0),,%*<|>),%*<|>),tone(muted,There are no census dimensions yet.))%r[rule()]%r[tone(muted,{[words(%0)] characters counted, [words(setinter(%0,%q<census_online>))] connected now.[u(%!/FUN`DISPLAY`COUNTED)]%r+census <dimension> counts them by it, +census <dimension>=<value> lists who matches, and / joins terms, such as +census theme=Marvel/gender.})],Census)
       # %0 a DIM` attribute: its row in the overview.
       FUN`DISPLAY`DIMENSION: |-
         lcstr(after(%0,`))%r[unmark(get({{store}}/%0))][if(not(comp(lcstr(get({{store}}/%0`ACCESS)),everyone)),,%b[tone(muted,\(staff\))])]%r[case(lcstr(firstof(get({{store}}/%0`COMPARE),text)),number,numbers,duration,time,words)]
@@ -588,13 +588,13 @@ objects:
         ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`LISTTABLE),/delim,%r,/grow,%r[iter(%q<display_dims>,1,,%r)]),tone(strong,Name)[iter(%q<display_dims>,%r[tone(strong,u(%!/FUN`DIMENSION`LABEL,%i0))],,)],iter(%0,unmark(name(%i0))[iter(%q<display_dims>,%r[u(%!/FUN`DISPLAY`CELL,%i0,%i1)],,)],%r,%*<|>),%*<|>)
       # %0 how many lines, %1 a page's: , page n of m, when there is more than one page.
       FUN`DISPLAY`PAGEOF: |-
-        if(gt(%0,%1),%, page %q<cmd_page> of [ceil(fdiv(%0,%1))])
+        if(gt(%0,%1),{, page %q<cmd_page> of [ceil(fdiv(%0,%1))]})
 
       # %0 the lines the parts kept, each a character's values: how many characters hold each value, most first,
       # or in order when one number or time dimension is counted.
       FUN`DISPLAY`GROUP: |-
         if(words(%q<census_guarded>),setqm(display_lines,u(%!/FUN`VALUE`LINES,%0,0),
-        census_left,add(%q<census_left>,sub(words(%0,%r),words(%q<display_lines>,%r)))),setq(display_lines,%0))[u(%!/FUN`DISPLAY`TALLY,%q<display_lines>)][if(gt(words(%q<display_values>,%r),v(DATA`LIMIT`VALUES)),notice(CENSUS,There are [words(%q<display_values>,%r)] different values to count. Add a filter to narrow them%, such as [first(%q<query_groups>)]=a*.,warn),u(%!/FUN`DISPLAY`GROUPPAGE,u(%!/FUN`DISPLAY`GROUPROWS)))]
+        census_left,add(%q<census_left>,sub(words(%0,%r),words(%q<display_lines>,%r)))),setq(display_lines,%0))[u(%!/FUN`DISPLAY`TALLY,%q<display_lines>)][if(gt(words(%q<display_values>,%r),v(DATA`LIMIT`VALUES)),notice(CENSUS,{There are [words(%q<display_values>,%r)] different values to count. Add a filter to narrow them, such as [first(%q<query_groups>)]=a*.},warn),u(%!/FUN`DISPLAY`GROUPPAGE,u(%!/FUN`DISPLAY`GROUPROWS)))]
       # %0 lines, each a character's values: sorted and counted into the display_ registers GROUPROWS reads.
       FUN`DISPLAY`TALLY: |-
         setqm(display_sorted,sort(%0,a,%r),
@@ -647,7 +647,7 @@ objects:
         change_name,u(%!/FUN`VALUE`TIDY,extract(%q<query_filters>,7,1,%t)),
         change_values,squish(iter(u(%!/FUN`DISPLAY`GROUPROWS),if(strmatch(last(%i0,%t),%q<change_name>),last(%i0,%t)),%r,%r),%r))][setq(change_broad,regmatch(%q<change_name>,%[*?%]))][if(cand(not(%q<change_broad>),not(strlen(%q<change_values>)),cor(%q<change_listed>,strlen(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%q<change_name>))))),setq(change_values,%q<change_name>))][setq(change_due,squish(iter(%q<change_values>,if(if(%q<change_listed>,u(%!/FUN`VALUE`HIDDEN,%q<display_dim>,%i0),not(strmatch(get(u(%!/FUN`VALUE`PATH,%q<display_dim>,%i0)`LISTED),0))),%i0),%r,%r),%r))][null(iter(%q<change_due>,u(%!/FUN`VALUE`KEEP,%q<display_dim>,%i0,%q<change_listed>),%r))][u(%!/FUN`DISPLAY`CHANGED)]
       FUN`DISPLAY`CHANGED: |-
-        cond(not(strlen(%q<change_values>)),notice(CENSUS,Nobody has the %q<display_dim> '%q<change_name>'.,warn),not(strlen(%q<change_due>)),notice(CENSUS,if(%q<change_broad>,Those values are,%q<change_values> is) %q<cmd_verb>ed already.,warn),notice(CENSUS,[itemize(edit(%q<change_due>,%r,|),|)] [if(eq(words(%q<change_due>,%r),1),is,are)] %q<cmd_verb>ed now.[if(%q<change_listed>,,%b+census leaves [if(eq(words(%q<change_due>,%r),1),it,them)] out%, and an exact name still finds [if(eq(words(%q<change_due>,%r),1),it,them)].)],ok))
+        cond(not(strlen(%q<change_values>)),notice(CENSUS,Nobody has the %q<display_dim> '%q<change_name>'.,warn),not(strlen(%q<change_due>)),notice(CENSUS,if(%q<change_broad>,Those values are,%q<change_values> is) %q<cmd_verb>ed already.,warn),notice(CENSUS,[itemize(edit(%q<change_due>,%r,|),|)] [if(eq(words(%q<change_due>,%r),1),is,are)] %q<cmd_verb>ed now.[if(%q<change_listed>,,{%b+census leaves [if(eq(words(%q<change_due>,%r),1),it,them)] out, and an exact name still finds [if(eq(words(%q<change_due>,%r),1),it,them)].})],ok))
 
   # The dimensions, one branch each, named as staff typed it, and the parts of a census while it is worked out.
   # Inside the Census, so no player can reach it, and no_command, so nothing kept on it is ever matched as a

@@ -1,7 +1,7 @@
 format: "1.25"
 package: world-grid
 title: "World grid"
-version: 1.6.7
+version: 1.6.8
 authors: [SharpMUSH]
 description: "Walking a world map the World plugin keeps: direction exits on the map lead from place to place through the rooms it lends them, and a parent describes those rooms from the map's legend. +map, from world-map, draws the places around you."
 license: MIT
@@ -74,7 +74,7 @@ objects:
       DATA`ZONE`EXITS: |-
         [setq(zoneexits_own,lcstr(iter(lexits(%0),fullname(%i0),,;)))][squish(iter(lexits(me),if(cand(hasattr(%i0,MAP`WAY),not(hasattr(%i0,MAP`SHARED)),not(member(%q<zoneexits_own>,lcstr(name(%i0)),;)),cor(not(hasflag(%i0,DARK)),hasflag(%1,WIZARD),hasflag(%1,ROYALTY),haspower(%1,See_All)),t(match(open oneway,worldway(me,worldplace(%0,x),worldplace(%0,y),worldplace(%0,z),get(%i0/MAP`WAY),state,%1)))),%i0)))]
       DATA`ZONE`EXITS`TO: |-
-        [setq(zoneexits_to,worldway(me,worldplace(%0,x),worldplace(%0,y),worldplace(%0,z),get(%1/MAP`WAY),to))][if(eq(words(%q<zoneexits_to>,%,),3),worldcell(me,extract(%q<zoneexits_to>,1,1,%,),extract(%q<zoneexits_to>,2,1,%,),extract(%q<zoneexits_to>,3,1,%,),room))]
+        [setq(zoneexits_to,worldway(me,worldplace(%0,x),worldplace(%0,y),worldplace(%0,z),get(%1/MAP`WAY),to))][if(eq(words(%q<zoneexits_to>,{,}),3),worldcell(me,extract(%q<zoneexits_to>,1,1,{,}),extract(%q<zoneexits_to>,2,1,{,}),extract(%q<zoneexits_to>,3,1,{,}),room))]
 
       # ---- commands -------------------------------------------------------------
       CMD`MAP`KEEP:
@@ -226,7 +226,7 @@ objects:
       # The room's name, in the reality the looker has the map drawn in: the room itself keeps the ordinary one. It is
       # drawn as the ancestor's rooms are, where the map's owner may read how.
       NAMEFORMAT: |-
-        [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(place,worldplace(me,x)%,[worldplace(me,y)]%,[worldplace(me,z)])][setq(named,if(strlen(%q<reality>),edit(%1,name(me),strfirstof(worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),name),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label) %(%q<place>%))),%1))][if(visible(me,config(ancestor_room)/NAMEFORMAT),u(config(ancestor_room)/NAMEFORMAT,%0,%q<named>),rule(stripansi(%q<named>),,json(object,title,json(string,left))))]
+        [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(place,{[worldplace(me,x)],[worldplace(me,y)],[worldplace(me,z)]})][setq(named,if(strlen(%q<reality>),edit(%1,name(me),strfirstof(worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),name),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label) %(%q<place>%))),%1))][if(visible(me,config(ancestor_room)/NAMEFORMAT),u(config(ancestor_room)/NAMEFORMAT,%0,%q<named>),rule(stripansi(%q<named>),,json(object,title,json(string,left))))]
       # The legend's description of the place's terrain, else its label, in the reality the looker has the map drawn in.
       # A map's MAP`REALITY`<layer> holds what is said otherwise there, and none leaves the ordinary description out.
       DESCRIBE: |-

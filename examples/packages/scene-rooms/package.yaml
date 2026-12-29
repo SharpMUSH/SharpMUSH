@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.4.0
+version: 1.4.1
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
@@ -185,7 +185,7 @@ objects:
         words(squish(iter(lattr({{rooms}}/ROOM`*),if(strmatch(extract(get({{rooms}}/%i0),3,1),objid(%0)),x))))
       # Why player %0 may not copy room %1, or nothing when they may.
       FUN`REFUSAL: |-
-        cond(not(hastype(%1,ROOM)),You need to stand in a room to copy it.,hasflag(%1,SCENE_ROOM),This room is already a copy for a scene. Copy the room it was made from.,hasflag(%0,FIXED),Permission denied. You are FIXED\, so you can't move to a copy.,u({{scene/logger}}/FUN`NOTEL,%0),Permission denied. You can't teleport out of this room\, so you can't move to a copy of it.,gte(u({{rooms}}/FUN`COUNT,%0),get({{rooms}}/DATA`CONFIG`PER-PLAYER)),You have as many room copies as a player may: [get({{rooms}}/DATA`CONFIG`PER-PLAYER)]. One goes when its scene ends.,gte(words(lattr({{rooms}}/ROOM`*)),get({{rooms}}/DATA`CONFIG`TOTAL)),The game has as many room copies as it allows. Try again when a scene ends.)
+        cond(not(hastype(%1,ROOM)),You need to stand in a room to copy it.,hasflag(%1,SCENE_ROOM),This room is already a copy for a scene. Copy the room it was made from.,hasflag(%0,FIXED),{Permission denied. You are FIXED, so you can't move to a copy.},u({{scene/logger}}/FUN`NOTEL,%0),{Permission denied. You can't teleport out of this room, so you can't move to a copy of it.},gte(u({{rooms}}/FUN`COUNT,%0),get({{rooms}}/DATA`CONFIG`PER-PLAYER)),You have as many room copies as a player may: [get({{rooms}}/DATA`CONFIG`PER-PLAYER)]. One goes when its scene ends.,gte(words(lattr({{rooms}}/ROOM`*)),get({{rooms}}/DATA`CONFIG`TOTAL)),The game has as many room copies as it allows. Try again when a scene ends.)
       # The copy scene %0 runs in, as a dbref, when it runs in a live one; nothing otherwise.
       FUN`CURRENT: |-
         if(cand(scene(%0,istemp),isdbref(setr(current_room,num(scene(%0,room)))),hasflag(%q<current_room>,SCENE_ROOM),strmatch(first(get({{rooms}}/ROOM`[after(%q<current_room>,#)])),%0)),%q<current_room>)
@@ -199,7 +199,7 @@ objects:
         setq(stale_scene,first(%1))[setq(stale_status,scene(%q<stale_scene>,status))][setq(stale_keep,get({{rooms}}/DATA`CONFIG`KEEP-PAUSED))][cond(strmatch(%q<stale_status>,#-1*),over,match(finished cancelled,%q<stale_status>),over,not(strmatch(num(scene(%q<stale_scene>,room)),num(%0))),moved,cand(gt(setr(stale_days,get({{rooms}}/DATA`CONFIG`MAX-DAYS)),0),isint(extract(%1,4,1)),gte(sub(secs(),extract(%1,4,1)),mul(%q<stale_days>,86400))),expired,cand(strmatch(%q<stale_status>,paused),gt(%q<stale_keep>,0),isint(setr(stale_paused,extract(%1,5,1))),gte(sub(secs(),%q<stale_paused>),%q<stale_keep>)),paused,)]
       # What those in a copy that goes are told: %0 the reason (FUN`STALE), %1 the scene.
       FUN`CLOSE`TEXT: |-
-        switch(%0,expired,Scene %1's room copy reached the game's limit of [get({{rooms}}/DATA`CONFIG`MAX-DAYS)] days\, so it is gone. +scene/start/copy %1 makes another.,paused,Scene %1 was paused for a while\, so its room copy is gone. +scene/start/copy %1 makes another.,moved,Scene %1 moved\, so this room copy is gone.,Scene %1 is over\, so its room copy is gone.)
+        switch(%0,expired,{Scene %1's room copy reached the game's limit of [get({{rooms}}/DATA`CONFIG`MAX-DAYS)] days, so it is gone. +scene/start/copy %1 makes another.},paused,{Scene %1 was paused for a while, so its room copy is gone. +scene/start/copy %1 makes another.},moved,{Scene %1 moved, so this room copy is gone.},{Scene %1 is over, so its room copy is gone.})
       # The live copies of scene %0, as dbrefs.
       FUN`ROOMS`OF: |-
         squish(iter(lattr({{rooms}}/ROOM`*),if(strmatch(first(get({{rooms}}/%i0)),%0),#[after(%i0,`)])))
@@ -272,7 +272,7 @@ objects:
         @assert isdbref(open(get({{rooms}}/DATA`CONFIG`EXIT),%<source>,%<room>))
       # Scene %q<scene_id> (status %q<scene_status>) already has copy %q<room_copy>: back there, and started if it is not running.
       INC`ROOMS`RETURN: |-
-        @if not(strmatch(num(%L),%q<room_copy>))={@assert not(hasflag(%#,FIXED))=@pemit %#=notice(SCENE,Permission denied. You are FIXED\, so you can't move to the scene's room.,error); @assert not(u(%!/FUN`NOTEL,%#))=@pemit %#=notice(SCENE,Permission denied. You can't teleport out of this room\, so you can't move to the scene's room.,error); @tel %#=%q<room_copy>}; @select/inline %q<scene_status>=active,{@pemit %#=notice(SCENE,Scene %q<scene_id> is running in its room copy.,ok)},{@include %!/INC`START`ID=%q<scene_id>}
+        @if not(strmatch(num(%L),%q<room_copy>))={@assert not(hasflag(%#,FIXED))=@pemit %#=notice(SCENE,{Permission denied. You are FIXED, so you can't move to the scene's room.},error); @assert not(u(%!/FUN`NOTEL,%#))=@pemit %#=notice(SCENE,{Permission denied. You can't teleport out of this room, so you can't move to the scene's room.},error); @tel %#=%q<room_copy>}; @select/inline %q<scene_status>=active,{@pemit %#=notice(SCENE,Scene %q<scene_id> is running in its room copy.,ok)},{@include %!/INC`START`ID=%q<scene_id>}
       # Scene %q<scene_id> (status %q<scene_status>) moves to a new copy of the room %# stands in, and starts if it is not running.
       INC`ROOMS`MOVE: |-
         @assert not(strlen(setr(copy_refusal,u({{rooms}}/FUN`REFUSAL,%#,%L))))=@pemit %#=notice(SCENE,%q<copy_refusal>,warn); think setq(copy_source,num(%L))[setq(copy_before,scene(%q<scene_id>,room))]; @include/args %!/INC`ROOMS`COPY=source,%q<copy_source>,player,%#,scene,%q<scene_id>; @scene/set %q<scene_id>/room=%q<room_copy>; @scene/set %q<scene_id>/istemp=1; @tel %#=%q<room_copy>; @select/inline %q<scene_status>=active,{@trigger %!/HERE`SYNC=%q<copy_before> %q<room_copy>; @pemit %#=notice(SCENE,Scene %q<scene_id> moved to a copy of [name(%q<copy_source>)].,ok)},{@include %!/INC`START`ID=%q<scene_id>}; @include %!/INC`ROOMS`TELL
@@ -291,7 +291,7 @@ objects:
       # When scene %0's copy, with record %1, goes: when the scene ends or a paused scene's time is up, and at the latest
       # when the copy reaches Copies last at most.
       FUN`ROOMS`GOES: |-
-        [if(cand(strmatch(scene(%0,status),paused),isint(extract(%1,5,1)),gt(setr(goes_keep,get({{rooms}}/DATA`CONFIG`KEEP-PAUSED)),0)),in [timestring(max(0,sub(add(extract(%1,5,1),%q<goes_keep>),secs())))] unless the scene resumes,when the scene ends)][if(gt(setr(goes_days,get({{rooms}}/DATA`CONFIG`MAX-DAYS)),0),\, and in [timestring(max(0,sub(add(extract(%1,4,1),mul(%q<goes_days>,86400)),secs())))] at the latest)]
+        [if(cand(strmatch(scene(%0,status),paused),isint(extract(%1,5,1)),gt(setr(goes_keep,get({{rooms}}/DATA`CONFIG`KEEP-PAUSED)),0)),in [timestring(max(0,sub(add(extract(%1,5,1),%q<goes_keep>),secs())))] unless the scene resumes,when the scene ends)][if(gt(setr(goes_days,get({{rooms}}/DATA`CONFIG`MAX-DAYS)),0),{, and in [timestring(max(0,sub(add(extract(%1,4,1),mul(%q<goes_days>,86400)),secs())))] at the latest})]
 
       # +scene/room/name [<id>=]<name> and +scene/room/desc [<id>=]<text>: the scene's owner changes its copy, which
       # they do not own.

@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.13.0
+version: 1.13.1
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -820,7 +820,7 @@ objects:
       # %q<cmd_rest> — <topic>, or <topic>=<topic> to be sure: two different names delete nothing.
       INC`SWITCH`DELETE:
         value: |-
-          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN=The two names differ%, so nothing was deleted.; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
+          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN={The two names differ, so nothing was deleted.}; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
         flags: [cmdsyntax]
       # A game topic's lock is a LOCK leaf on Game Help at the topic's path, as a package declares
       # one. The key is tried on the writer first, so one that does not parse is refused rather than

@@ -1,7 +1,7 @@
 format: "1.28"
 package: gmcp-mudforge
 title: "GMCP for MudForge"
-version: 1.2.1
+version: 1.2.2
 authors: [SharpMUSH]
 description: "A gmcp add-on for MudForge's graphical map: the people and creatures in the rooms around a player, locked and closed doors, kinds of building, and the hour and weather (MudForge.Map), and the player's own figure (Char.Base)."
 license: MIT
@@ -128,7 +128,7 @@ objects:
         cand(u(me/FUN`GMCP`VIEWER,%0),switch(u(me/FUN`MUDFORGE`SETTING,PEOPLE),none,0,here,strmatch(num(loc(%1)),num(%2)),cor(strmatch(num(loc(%1)),num(%2)),cand(cor(not(hidden(%0)),visible(%1,%0)),isdbref(objeval(%1,loc(%0)))))))
       # %0 an object, %1 the player looking, %2 its room: its line.
       FUN`MUDFORGE`ENT: |-
-        after(num(%0),#)%,[u(me/FUN`MUDFORGE`NUMBER,%2)]%,[u(me/FUN`MUDFORGE`FLAGS,%0)]%,0%,[json(string,left(stripansi(name(%0)),64))][if(strlen(setr(mudforge_icon,if(hastype(%0,player),u(me/FUN`MUDFORGE`FIGURE,%0,%1),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)))),%,[json(string,left(%q<mudforge_icon>,64))])]
+        after(num(%0),#),[u(me/FUN`MUDFORGE`NUMBER,%2)],[u(me/FUN`MUDFORGE`FLAGS,%0)],0,[json(string,left(stripansi(name(%0)),64))][if(strlen(setr(mudforge_icon,if(hastype(%0,player),u(me/FUN`MUDFORGE`FIGURE,%0,%1),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)))),{,[json(string,left(%q<mudforge_icon>,64))]})]
       # %0 an object: 32 for a player, else 1 for a creature and what MUDFORGE`MARKS adds. The largest rank wins.
       FUN`MUDFORGE`FLAGS: |-
         if(hastype(%0,player),32,if(not(hasattrval(%0,MUDFORGE`MARKS)),1,[setq(mudforge_marks,u(me/FUN`MUDFORGE`WORDS,%0,MARKS))][add(1,if(member(%q<mudforge_marks>,aggressive),4,0),if(member(%q<mudforge_marks>,shop),8,0),cond(member(%q<mudforge_marks>,superboss),192,member(%q<mudforge_marks>,boss),128,member(%q<mudforge_marks>,miniboss),64,0))]))
@@ -151,14 +151,14 @@ objects:
         school:library university:library museum:library laboratory:library restaurant:inn cafe:inn diner:inn nightclub:inn healer:shop garage:smithy factory:smithy police:barracks fire-station:barracks armoury:barracks armory:barracks bunker:barracks dining:kitchen mess:kitchen canteen:kitchen ward:bedroom storage:cellar home:home house:home houses:home cottage:home residential:home apartments:home shop:shop store:shop market:shop shops:shop inn:inn tavern:inn bar:inn pub:inn hotel:inn smithy:smithy forge:smithy blacksmith:smithy workshop:smithy temple:temple church:temple shrine:temple chapel:temple library:library archive:library study:library hall:hall palace:hall manor:hall government:hall castle:hall fort:hall fortress:hall keep:hall stronghold:hall base:hall barracks:barracks guard:barracks garrison:barracks stable:stable stables:stable kitchen:kitchen scullery:kitchen bedroom:bedroom quarters:bedroom bath:bath bathroom:bath cellar:cellar vault:cellar
       # %0 rooms: a line for each that has a kind. The attribute with a room's type is read once, for all of them.
       FUN`MUDFORGE`KINDS: |-
-        [setq(mudforge_ground,u(me/FUN`GMCP`SETTING,ENVIRONMENT))][squish(iter(%0,if(strlen(setr(mudforge_kind,u(me/FUN`MUDFORGE`KIND,%i0))),u(me/FUN`MUDFORGE`NUMBER,%i0)%,"%q<mudforge_kind>"),,%r),%r)]
+        [setq(mudforge_ground,u(me/FUN`GMCP`SETTING,ENVIRONMENT))][squish(iter(%0,if(strlen(setr(mudforge_kind,u(me/FUN`MUDFORGE`KIND,%i0))),{[u(me/FUN`MUDFORGE`NUMBER,%i0)],"%q<mudforge_kind>"}),,%r),%r)]
       # %0 a room: its kind, from MUDFORGE`DRAW if it has one, else from its landmark, else from its terrain; empty for none.
       FUN`MUDFORGE`KIND: |-
         if(hasattrval(%0,MUDFORGE`DRAW),setinter(v(DATA`MUDFORGE`KINDS),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)),after(grab(v(DATA`MUDFORGE`KIND`WORDS),[edit(lcstr(squish(stripansi(get(%0/[if(hasattrval(%0,MAP`LANDMARK),MAP`LANDMARK,%q<mudforge_ground>)])))),*,,?,)]:*),:))
       # %0 a player: a line with the doors of the room they are in, 0 when there are none or the doors setting is
       # off, which clears those the connection was sent before. Of several exits on one side the easiest to pass counts, since each side has room for one state.
       FUN`MUDFORGE`DOORS: |-
-        u(me/FUN`MUDFORGE`NUMBER,loc(%0))%,[if(u(me/FUN`MUDFORGE`SETTING,DOORS),[setq(mudforge_sides,iter(objeval(%0,lvexits(loc(%0))),u(me/FUN`MUDFORGE`DOOR,%i0,%0)))][lmath(add,iter(1 4 16 64 256 1024,mul(%i0,first(sort(edit(graball(%q<mudforge_sides>,%i0:*),%i0:,)) 0))))],0)]
+        u(me/FUN`MUDFORGE`NUMBER,loc(%0)),[if(u(me/FUN`MUDFORGE`SETTING,DOORS),[setq(mudforge_sides,iter(objeval(%0,lvexits(loc(%0))),u(me/FUN`MUDFORGE`DOOR,%i0,%0)))][lmath(add,iter(1 4 16 64 256 1024,mul(%i0,first(sort(edit(graball(%q<mudforge_sides>,%i0:*),%i0:,)) 0))))],0)]
       # %0 an exit, %1 the player: its side and state, 0 none, 1 open, 2 closed, 3 locked; nothing for one that goes no such way. An exit without a
       # state of its own is locked when its lock refuses the player.
       FUN`MUDFORGE`DOOR: |-
@@ -187,7 +187,7 @@ objects:
         if(strlen(%0),u(me/FUN`MUDFORGE`ARRAY,%0),null)
       # %0 lines: what each is about, the number it starts with.
       FUN`MUDFORGE`IDS: |-
-        iter(%0,first(%i0,%,),%r,%b)
+        iter(%0,first(%i0,{,}),%r,%b)
       # %0 a descriptor, %1 its player, %2 1 for a player who only moved: works out what is around them, in
       # mudforge_rooms, mudforge_ents, mudforge_kinds and mudforge_doors.
       FUN`MUDFORGE`LOOK: |-
@@ -199,7 +199,7 @@ objects:
       # lines of the rooms in %q<mudforge_rooms>. Those kept are still right, but for the rooms that came into range
       # and the two the player left and reached, where being in the room decides who is seen.
       FUN`MUDFORGE`STEP: |-
-        [setq(mudforge_fresh,setinter(%q<mudforge_rooms>,setunion(setdiff(%q<mudforge_rooms>,%2),first(%2) [first(%q<mudforge_rooms>)])))][setq(mudforge_stay,u(me/FUN`MUDFORGE`NUMBERS,setdiff(%q<mudforge_rooms>,%q<mudforge_fresh>)))][extract(squish(iter(u(me/FUN`MUDFORGE`KEPT,%0,ENTS),if(member(%q<mudforge_stay>,elements(%i0,2,%,)),%i0),%r,%r)%r[u(me/FUN`MUDFORGE`ENTS,%1,%q<mudforge_fresh>)],%r),1,150,%r)]
+        [setq(mudforge_fresh,setinter(%q<mudforge_rooms>,setunion(setdiff(%q<mudforge_rooms>,%2),first(%2) [first(%q<mudforge_rooms>)])))][setq(mudforge_stay,u(me/FUN`MUDFORGE`NUMBERS,setdiff(%q<mudforge_rooms>,%q<mudforge_fresh>)))][extract(squish(iter(u(me/FUN`MUDFORGE`KEPT,%0,ENTS),if(member(%q<mudforge_stay>,elements(%i0,2,{,})),%i0),%r,%r)%r[u(me/FUN`MUDFORGE`ENTS,%1,%q<mudforge_fresh>)],%r),1,150,%r)]
       # %0 a descriptor: keeps what FUN`MUDFORGE`LOOK worked out as what the connection was last sent.
       FUN`MUDFORGE`KEEPALL: |-
         [u(me/FUN`MUDFORGE`KEEP,%0,ROOMS,%q<mudforge_rooms>)][u(me/FUN`MUDFORGE`KEEP,%0,ENTS,%q<mudforge_ents>)][u(me/FUN`MUDFORGE`KEEP,%0,KINDS,%q<mudforge_kinds>)][u(me/FUN`MUDFORGE`KEEP,%0,DOORS,%q<mudforge_doors>)]
@@ -211,16 +211,16 @@ objects:
       FUN`MUDFORGE`CHANGES: |-
         [u(me/FUN`MUDFORGE`LOOK,%0,%1,%2)][setqm(mudforge_was,u(me/FUN`MUDFORGE`KEPT,%0,ENTS),
         mudforge_new,setdiff(%q<mudforge_ents>,%q<mudforge_was>,%r,,%r),
-        mudforge_moved,iter(%q<mudforge_new>,if(u(me/FUN`MUDFORGE`SAME,%i0,grab(%q<mudforge_was>,first(%i0,%,)%,*,%r)),%i0),%r,%r),
+        mudforge_moved,iter(%q<mudforge_new>,if(u(me/FUN`MUDFORGE`SAME,%i0,grab(%q<mudforge_was>,{[first(%i0,%,)],*},%r)),%i0),%r,%r),
         mudforge_moved,squish(%q<mudforge_moved>,%r),
-        mudforge_update,json_mod(json(object),patch,json(object,del,if(words(setr(mudforge_gone,setdiff(u(me/FUN`MUDFORGE`IDS,%q<mudforge_was>),u(me/FUN`MUDFORGE`IDS,%q<mudforge_ents>)))),json_array(%q<mudforge_gone>),null),add,u(me/FUN`MUDFORGE`ANY,setdiff(%q<mudforge_new>,%q<mudforge_moved>,%r,,%r)),move,u(me/FUN`MUDFORGE`ANY,iter(%q<mudforge_moved>,elements(%i0,1 2 3,%,),%r,%r)),doors,u(me/FUN`MUDFORGE`ANY,if(comp(%q<mudforge_doors>,u(me/FUN`MUDFORGE`KEPT,%0,DOORS)),%q<mudforge_doors>)),kinds,u(me/FUN`MUDFORGE`ANY,u(me/FUN`MUDFORGE`NEWKINDS,u(me/FUN`MUDFORGE`KEPT,%0,KINDS))))))][if(comp(%q<mudforge_update>,json(object)),null(oob(%0,MudForge.Map.Update,%q<mudforge_update>)))][u(me/FUN`MUDFORGE`KEEPALL,%0)]
+        mudforge_update,json_mod(json(object),patch,json(object,del,if(words(setr(mudforge_gone,setdiff(u(me/FUN`MUDFORGE`IDS,%q<mudforge_was>),u(me/FUN`MUDFORGE`IDS,%q<mudforge_ents>)))),json_array(%q<mudforge_gone>),null),add,u(me/FUN`MUDFORGE`ANY,setdiff(%q<mudforge_new>,%q<mudforge_moved>,%r,,%r)),move,u(me/FUN`MUDFORGE`ANY,iter(%q<mudforge_moved>,elements(%i0,1 2 3,{,}),%r,%r)),doors,u(me/FUN`MUDFORGE`ANY,if(comp(%q<mudforge_doors>,u(me/FUN`MUDFORGE`KEPT,%0,DOORS)),%q<mudforge_doors>)),kinds,u(me/FUN`MUDFORGE`ANY,u(me/FUN`MUDFORGE`NEWKINDS,u(me/FUN`MUDFORGE`KEPT,%0,KINDS))))))][if(comp(%q<mudforge_update>,json(object)),null(oob(%0,MudForge.Map.Update,%q<mudforge_update>)))][u(me/FUN`MUDFORGE`KEEPALL,%0)]
       # %0 and %1 two lines of one entity: whether only its room or flags differ, so that it walks there.
       FUN`MUDFORGE`SAME: |-
-        cand(strlen(%1),not(comp(ldelete(%0,2 3,%,),ldelete(%1,2 3,%,))))
+        cand(strlen(%1),not(comp(ldelete(%0,2 3,{,}),ldelete(%1,2 3,{,}))))
       # %0 the kinds the connection was last sent: the lines to send now. A room still in range that lost its kind is
       # sent an empty one.
       FUN`MUDFORGE`NEWKINDS: |-
-        squish(setdiff(%q<mudforge_kinds>,%0,%r,,%r)%r[iter(setinter(setdiff(u(me/FUN`MUDFORGE`IDS,%0),u(me/FUN`MUDFORGE`IDS,%q<mudforge_kinds>)),u(me/FUN`MUDFORGE`NUMBERS,%q<mudforge_rooms>)),%i0%,"",,%r)],%r)
+        squish(setdiff(%q<mudforge_kinds>,%0,%r,,%r)%r[iter(setinter(setdiff(u(me/FUN`MUDFORGE`IDS,%0),u(me/FUN`MUDFORGE`IDS,%q<mudforge_kinds>)),u(me/FUN`MUDFORGE`NUMBERS,%q<mudforge_rooms>)),{%i0,""},,%r)],%r)
       # The terrain MudForge draws for the words a World map knows and MudForge does not.
       DATA`MUDFORGE`TERRAINS: |-
         {"grass":"field","plains":"field","plain":"field","meadow":"field","grassland":"field","pasture":"field","farmland":"field","farm":"field","crops":"field","wheat":"field","woods":"forest","wood":"forest","rainforest":"jungle","bog":"swamp","fen":"swamp","highland":"hills","mountains":"mountain","peak":"mountain","stone":"rock","cliff":"rock","cliffs":"rock","sand":"beach","shore":"beach","coast":"beach","badlands":"wasteland","barren":"wasteland","waste":"wasteland","snow":"tundra","magma":"lava","volcano":"lava","lake":"water","sea":"water","pond":"water","harbour":"water","harbor":"water","port":"water","dock":"water","docks":"water","pier":"water","cavern":"cave","tunnel":"cave","mine":"cave","crypt":"underground","tomb":"underground","dungeon":"underground","crystals":"crystal","ruin":"ruins","rubble":"ruins","sky":"air","clouds":"air","void":"air","space":"air","street":"city","square":"city","plaza":"city","paving":"city","village":"town","settlement":"town","hamlet":"town","home":"building","house":"building","houses":"building","cottage":"building","residential":"building","apartments":"building","shop":"building","store":"building","market":"building","shops":"building","inn":"building","tavern":"building","bar":"building","pub":"building","hotel":"building","smithy":"building","forge":"building","blacksmith":"building","workshop":"building","temple":"building","church":"building","shrine":"building","chapel":"building","library":"building","archive":"building","study":"building","hall":"building","palace":"building","manor":"building","government":"building","castle":"building","fort":"building","fortress":"building","keep":"building","stronghold":"building","base":"building","barracks":"building","guard":"building","garrison":"building","tower":"building","spire":"building","lighthouse":"building","stable":"building","stables":"building","indoors":"inside","room":"inside","floor":"inside","corridor":"inside","passage":"inside","hallway":"inside","kitchen":"inside","scullery":"inside","bedroom":"inside","quarters":"inside","bath":"inside","bathroom":"inside","cellar":"inside","vault":"inside","prison":"inside","jail":"inside","cell":"inside","brig":"inside","school":"building","university":"building","academy":"building","college":"building","theatre":"building","theater":"building","cinema":"building","opera":"building","arena":"building","stadium":"building","graveyard":"building","cemetery":"building","graves":"building","healer":"building","apothecary":"building","herbalist":"building","mill":"building","windmill":"building","watermill":"building","camp":"building","campsite":"building","tents":"building","outpost":"building","storage":"inside","storeroom":"inside","cargo":"inside","armoury":"inside","armory":"inside","dining":"inside","canteen":"inside","mess":"inside","lounge":"inside","parlour":"inside","parlor":"inside","classroom":"inside","ward":"inside","medbay":"inside","stage":"inside","control":"inside","command":"inside","reactor":"inside","generator":"inside","airlock":"inside","hospital":"building","clinic":"building","infirmary":"building","police":"building","police-station":"building","fire-station":"building","office":"building","offices":"building","bank":"building","restaurant":"building","cafe":"building","diner":"building","nightclub":"building","club":"building","casino":"building","museum":"building","gallery":"building","factory":"building","works":"building","industry":"building","plant":"building","refinery":"building","warehouse":"building","depot":"building","garage":"building","station":"building","terminus":"building","airport":"building","airfield":"building","hangar":"building","spaceport":"building","starport":"building","landing":"building","laboratory":"building","lab":"building","observatory":"building","greenhouse":"building","biodome":"building","hydroponics":"building","bunker":"building","pillbox":"building","scrapyard":"building","scrap":"building","junkyard":"building","antenna":"building","dish":"building","mast":"building"}
@@ -245,8 +245,8 @@ objects:
       # %0 a descriptor, %1 its player, %2 an object: its new line, against the one the connection was last sent.
       FUN`MUDFORGE`CHANGED: |-
         [setqm(mudforge_ents,u(me/FUN`MUDFORGE`KEPT,%0,ENTS),
-        mudforge_was,grab(%q<mudforge_ents>,after(num(%2),#)%,*,%r),
-        mudforge_new,if(cand(member(u(me/FUN`MUDFORGE`KEPT,%0,ROOMS),num(loc(%2))),u(me/FUN`MUDFORGE`SHOWN,%2,%1,loc(%2))),u(me/FUN`MUDFORGE`ENT,%2,%1,loc(%2))))][if(comp(%q<mudforge_was>,%q<mudforge_new>),null(oob(%0,MudForge.Map.Update,cond(not(strlen(%q<mudforge_new>)),json(object,del,json_array(after(num(%2),#))),u(me/FUN`MUDFORGE`SAME,%q<mudforge_new>,%q<mudforge_was>),json(object,move,u(me/FUN`MUDFORGE`ARRAY,elements(%q<mudforge_new>,1 2 3,%,))),json(object,add,u(me/FUN`MUDFORGE`ARRAY,%q<mudforge_new>)))))[u(me/FUN`MUDFORGE`KEEP,%0,ENTS,squish(setdiff(%q<mudforge_ents>,%q<mudforge_was>,%r,,%r)%r%q<mudforge_new>,%r))])]
+        mudforge_was,grab(%q<mudforge_ents>,{[after(num(%2),#)],*},%r),
+        mudforge_new,if(cand(member(u(me/FUN`MUDFORGE`KEPT,%0,ROOMS),num(loc(%2))),u(me/FUN`MUDFORGE`SHOWN,%2,%1,loc(%2))),u(me/FUN`MUDFORGE`ENT,%2,%1,loc(%2))))][if(comp(%q<mudforge_was>,%q<mudforge_new>),null(oob(%0,MudForge.Map.Update,cond(not(strlen(%q<mudforge_new>)),json(object,del,json_array(after(num(%2),#))),u(me/FUN`MUDFORGE`SAME,%q<mudforge_new>,%q<mudforge_was>),json(object,move,u(me/FUN`MUDFORGE`ARRAY,elements(%q<mudforge_new>,1 2 3,{,}))),json(object,add,u(me/FUN`MUDFORGE`ARRAY,%q<mudforge_new>)))))[u(me/FUN`MUDFORGE`KEEP,%0,ENTS,squish(setdiff(%q<mudforge_ents>,%q<mudforge_was>,%r,,%r)%r%q<mudforge_new>,%r))])]
       # %0 a player: their own feeds are sent what is around them where they are now.
       FUN`MUDFORGE`ARRIVE: |-
         null(iter(u(me/FUN`MUDFORGE`FEEDS),if(strmatch(u(me/FUN`MUDFORGE`PLAYER,%i0),num(%0)),u(me/FUN`MUDFORGE`SENDENV,%i0,%0)[u(me/FUN`MUDFORGE`CHANGES,%i0,%0,1)])))
@@ -416,7 +416,7 @@ objects:
         first(squish(iter(%0,u(me/FUN`TERRAIN`ERROR,%i0),|,|),|),|)
       # %0 an entry: what is wrong with it, or nothing.
       FUN`TERRAIN`ERROR: |-
-        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),Write each as environment=terrain%, such as canal=water.,not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge terrains lists them.)
+        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),{Write each as environment=terrain, such as canal=water.},not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge terrains lists them.)
 
       # ---- help -----------------------------------------------------------
       HELP: |-

@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen
 title: "Character applications"
-version: 2.14.0
+version: 2.14.1
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. +app/approve approves a character with or without an application, and +app/unapprove takes the approval back; +approve and +unapprove are aliases of them. The routes chargen-app shows in the portal."
 license: MIT
@@ -635,7 +635,7 @@ objects:
         value: |-
           setqm(slot_typed_field,before(%0,/),
           slot_field,u(%!/FUN`FIELD`FIND,%q<slot_typed_field>),
-          slot_chapter,u(%!/FUN`CHAPTER`KEY,trim(after(%0,/))))[cond(not(strlen(%q<slot_field>)),#-1 There is no field '%q<slot_typed_field>'. +app lists them.,not(u(%!/FUN`FIELD`CHAPTERED,%q<slot_field>)),if(strmatch(%0,*/*),#-1 [u(%!/FUN`FIELD`LABEL,%q<slot_field>)] has no chapters.,%q<slot_field>),cand(strmatch(%0,*/*),not(strlen(%q<slot_chapter>))),#-1 A chapter is one word of up to 20 letters%, digits%, - and _.,%q<slot_field>.[firstof(%q<slot_chapter>,1)])]
+          slot_chapter,u(%!/FUN`CHAPTER`KEY,trim(after(%0,/))))[cond(not(strlen(%q<slot_field>)),#-1 There is no field '%q<slot_typed_field>'. +app lists them.,not(u(%!/FUN`FIELD`CHAPTERED,%q<slot_field>)),if(strmatch(%0,*/*),#-1 [u(%!/FUN`FIELD`LABEL,%q<slot_field>)] has no chapters.,%q<slot_field>),cand(strmatch(%0,*/*),not(strlen(%q<slot_chapter>))),{#-1 A chapter is one word of up to 20 letters, digits, - and _.},%q<slot_field>.[firstof(%q<slot_chapter>,1)])]
         flags: [funsyntax]
       # %0 a key, %1 a slot, %2 typed text: nothing when the text fits the slot, else the reason. A new chapter
       # needs room for it.
@@ -672,7 +672,7 @@ objects:
       # %0 a field, %1 typed text: nothing when the text fits the field, else the reason.
       FUN`FIELD`PROBLEM:
         value: |-
-          switch(1,gt(strlen(%1),u(%!/FUN`FIELD`MAX,%0)),Keep [lcstr(u(%!/FUN`FIELD`LABEL,%0))] to [u(%!/FUN`FIELD`MAX,%0)] characters.,cand(strlen(%1),strmatch(u(%!/FUN`FIELD`TYPE,%0),choice),not(strlen(u(%!/FUN`FIELD`CHOICE,%0,%1)))),u(%!/FUN`FIELD`LABEL,%0) is one of: [edit(get({{store}}/FIELD`%0`CHOICES),|,%,%b)].,)
+          switch(1,gt(strlen(%1),u(%!/FUN`FIELD`MAX,%0)),Keep [lcstr(u(%!/FUN`FIELD`LABEL,%0))] to [u(%!/FUN`FIELD`MAX,%0)] characters.,cand(strlen(%1),strmatch(u(%!/FUN`FIELD`TYPE,%0),choice),not(strlen(u(%!/FUN`FIELD`CHOICE,%0,%1)))),u(%!/FUN`FIELD`LABEL,%0) is one of: [edit(get({{store}}/FIELD`%0`CHOICES),|,{,%b})].,)
         flags: [funsyntax]
       # %0 a field, %1 text that fits it: the text as it is kept. A choice is kept as the form writes it.
       FUN`FIELD`STORED:
@@ -808,7 +808,7 @@ objects:
       # too, or nothing when it can. A character on no account is never refused.
       FUN`ACCOUNT`PROBLEM:
         value: |-
-          setq(account_cap,default(%!/DATA`CONFIG`ACCOUNT-CAP,0))[if(cand(gt(%q<account_cap>,0),gte(setr(account_taken,words(filterbool(%!/FUN`IS`ADMITTED,setdiff(accountchars(%0),%0)))),%q<account_cap>)),[if(%1,Your,name(%0)'s)] account already has %q<account_taken> other approved character[if(neq(%q<account_taken>,1),s)]%, and this game allows %q<account_cap> per account.[if(%1,%bStaff can retire one to make room.)])]
+          setq(account_cap,default(%!/DATA`CONFIG`ACCOUNT-CAP,0))[if(cand(gt(%q<account_cap>,0),gte(setr(account_taken,words(filterbool(%!/FUN`IS`ADMITTED,setdiff(accountchars(%0),%0)))),%q<account_cap>)),{[if(%1,Your,name(%0)'s)] account already has %q<account_taken> other approved character[if(neq(%q<account_taken>,1),s)], and this game allows %q<account_cap> per account.[if(%1,%bStaff can retire one to make room.)]})]
         flags: [funsyntax]
       # %0 a character's objid (empty when nobody has the name typed, %2), %1 the reviewer's: why %1 cannot approve
       # them now, or nothing when they can.
@@ -921,7 +921,7 @@ objects:
       # next, in a line.
       FUN`DISPLAY`HINT:
         value: |-
-          if(%1,switch(firstof(%2,draft),submitted,Staff have it. +app/withdraw takes it back to change something.,approved,Approved.,waitlist,Approved. You get a place when one opens.,switch(%2,changes,Staff asked for changes.%b,unapproved,Staff took your approval back.%b,)+app/set <field>=<text> fills in a field%, +app/write <field> a long one. +app/submit sends it to staff.[if(strlen(setr(hint_account,u(%!/FUN`ACCOUNT`PROBLEM,edit(#%0,_,:),1))),%b%q<hint_account>)][if(%4,%b* marks what you changed since you last submitted.)]),+app/comment [u(%!/FUN`APP`NAME,%0)]/<section>=<text>[switch(%2,submitted,%b· +app/return [u(%!/FUN`APP`NAME,%0)]=<what to change> · +app/approve [u(%!/FUN`APP`NAME,%0)],approved,%b· +app/retire [u(%!/FUN`APP`NAME,%0)] · +app/unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,waitlist,%b· +app/unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,%b· +app/approve [u(%!/FUN`APP`NAME,%0)])][if(%4,%b· * changed since round [dec(%3)]: +app/diff [u(%!/FUN`APP`NAME,%0)])])
+          if(%1,switch(firstof(%2,draft),submitted,Staff have it. +app/withdraw takes it back to change something.,approved,Approved.,waitlist,Approved. You get a place when one opens.,{[switch(%2,changes,Staff asked for changes.%b,unapproved,Staff took your approval back.%b,)]+app/set <field>=<text> fills in a field, +app/write <field> a long one. +app/submit sends it to staff.[if(strlen(setr(hint_account,u(%!/FUN`ACCOUNT`PROBLEM,edit(#%0,_,:),1))),%b%q<hint_account>)][if(%4,%b* marks what you changed since you last submitted.)]}),+app/comment [u(%!/FUN`APP`NAME,%0)]/<section>=<text>[switch(%2,submitted,%b· +app/return [u(%!/FUN`APP`NAME,%0)]=<what to change> · +app/approve [u(%!/FUN`APP`NAME,%0)],approved,%b· +app/retire [u(%!/FUN`APP`NAME,%0)] · +app/unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,waitlist,%b· +app/unapprove [u(%!/FUN`APP`NAME,%0)]=<reason>,%b· +app/approve [u(%!/FUN`APP`NAME,%0)])][if(%4,%b· * changed since round [dec(%3)]: +app/diff [u(%!/FUN`APP`NAME,%0)])])
         flags: [funsyntax]
       # %0 a key, %1 and %2 two rounds, either empty for the draft, %3 the heading: each field that differs, what it
       # said and what it says.
@@ -1018,7 +1018,7 @@ objects:
       # and any other is quoted.
       FUN`ROLE`WHY:
         value: |-
-          cond(not(permission(%!,roles.admin)),The [name(%!)] object needs the roles.admin permission to change roles. @permission/allow [num(%!)]=roles.admin gives it.,strmatch(%0,*highest role is not below yours*),[name(%1)]'s highest role is not below the [name(%!)] object's. Someone who ranks above [name(%1)] has to do it.,strmatch(%0,*is not below your highest role*),The %2 role is not below the [name(%!)] object's highest role. Choose a lower one with +config chargen/approved-role.,strmatch(%0,*guards its holders*),The %2 role is guarded%, and the [name(%!)] object does not pass its guard. Choose another with +config chargen/approved-role.,strmatch(%0,*no longer holds*),Their account holds it%, which gives it to every character on the account. @role/unassign/account \*[name(%1)]=%2 takes it from the account.,strlen(%0),@role answered: %0,@role gave no reason.)
+          cond(not(permission(%!,roles.admin)),The [name(%!)] object needs the roles.admin permission to change roles. @permission/allow [num(%!)]=roles.admin gives it.,strmatch(%0,*highest role is not below yours*),[name(%1)]'s highest role is not below the [name(%!)] object's. Someone who ranks above [name(%1)] has to do it.,strmatch(%0,*is not below your highest role*),The %2 role is not below the [name(%!)] object's highest role. Choose a lower one with +config chargen/approved-role.,strmatch(%0,*guards its holders*),{The %2 role is guarded, and the [name(%!)] object does not pass its guard. Choose another with +config chargen/approved-role.},strmatch(%0,*no longer holds*),{Their account holds it, which gives it to every character on the account. @role/unassign/account \*[name(%1)]=%2 takes it from the account.},strlen(%0),@role answered: %0,@role gave no reason.)
         flags: [funsyntax]
       # Gives %q<app_objid> the approved role when they do not have it. Sets role_problem to why the game refused, or to
       # nothing when they have the role.
@@ -1026,7 +1026,7 @@ objects:
         value: |-
           think setqm(role_problem,,
           role_answer,,
-          admit_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<admit_role>),not(hasrole(%q<app_objid>,%q<admit_role>)))={@role/assign %q<app_objid>=%q<admit_role> ;| think setq(role_answer,%|); @if not(hasrole(%q<app_objid>,%q<admit_role>))={think setq(role_problem,The game refused to give [name(%q<app_objid>)] the %q<admit_role> role%, so they are not approved. [u(%!/FUN`ROLE`WHY,%q<role_answer>,%q<app_objid>,%q<admit_role>)])}}
+          admit_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<admit_role>),not(hasrole(%q<app_objid>,%q<admit_role>)))={@role/assign %q<app_objid>=%q<admit_role> ;| think setq(role_answer,%|); @if not(hasrole(%q<app_objid>,%q<admit_role>))={think setq(role_problem,{The game refused to give [name(%q<app_objid>)] the %q<admit_role> role, so they are not approved. [u(%!/FUN`ROLE`WHY,%q<role_answer>,%q<app_objid>,%q<admit_role>)]})}}
         flags: [cmdsyntax]
       # The same unless %q<approve_full>, and stops the command with the reason when the game refuses.
       INC`DO`GIVEROLE:
@@ -1048,7 +1048,7 @@ objects:
       # Puts the approved character on the waitlist: %<actor> who approved them, %<message> what they said, if anything.
       INC`DO`WAITLIST:
         value: |-
-          &APP`%q<app_key>`STATE {{store}}=waitlist; &APP`%q<app_key>`WAITLISTED {{store}}=secs(); &APP`%q<app_key>`DECIDED {{store}}=secs(); @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approved. Every place is taken%, so it waits for one.),private,0,kind,waitlist; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,capstr(u(%!/FUN`APPROVED`TEXT,%q<app_key>)) and waiting for a place%, because every place is taken. You get one when it opens.[if(strlen(%<message>),%b[name(%<actor>)] said: %<message>)]; @include/args %!/INC`ON`RUN=step,WAITLIST,character,%q<app_objid>,actor,%<actor>,message,%<message>
+          &APP`%q<app_key>`STATE {{store}}=waitlist; &APP`%q<app_key>`WAITLISTED {{store}}=secs(); &APP`%q<app_key>`DECIDED {{store}}=secs(); @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,{Approved. Every place is taken, so it waits for one.}),private,0,kind,waitlist; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,{[capstr(u(%!/FUN`APPROVED`TEXT,%q<app_key>))] and waiting for a place, because every place is taken. You get one when it opens.[if(strlen(%<message>),%b[name(%<actor>)] said: %<message>)]}; @include/args %!/INC`ON`RUN=step,WAITLIST,character,%q<app_objid>,actor,%<actor>,message,%<message>
         flags: [cmdsyntax]
       # Approves the character, who has the role, for good: the state, the comment (%<record> 1 to write it) and the hook.
       INC`DO`ADMIT:
@@ -1093,7 +1093,7 @@ objects:
       # character given the role by hand stays with staff. The other reviewers are told.
       INC`DO`UNAPPROVE:
         value: |-
-          @include/args %!/INC`NEED`ROOM=need,16; think setq(take_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<take_role>),hasrole(%q<app_objid>,%q<take_role>))={@role/unassign %q<app_objid>=%q<take_role> ;| think setq(role_answer,%|)}; @assert cor(not(strlen(%q<take_role>)),not(hasrole(%q<app_objid>,%q<take_role>)))={think setq(role_problem,The game refused to take the %q<take_role> role from [name(%q<app_objid>)]%, so they are still approved. [u(%!/FUN`ROLE`WHY,%q<role_answer>,%q<app_objid>,%q<take_role>)]); @include/args %!/INC`REFUSE=text,%q<role_problem>,style,error}; @include %!/INC`DO`TOUCH; @if not(strmatch(%q<app_state>,submitted))={&APP`%q<app_key>`STATE {{store}}=unapproved}; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`BY {{store}}=%<actor>; &APP`%q<app_key>`WAITLISTED {{store}}; @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approval taken back.),private,0,kind,unapprove; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your approval,text,name(%<actor>) took your approval back.[if(strlen(%<message>),%bThey said: %<message>)] +app shows your application.; @include/args %!/INC`DO`TELLSTAFF=except,%<actor>,text,name(%<actor>) took [name(%q<app_objid>)]'s approval back.[if(strlen(%<message>),%bThey said: %<message>)]; @include/args %!/INC`ON`RUN=step,UNAPPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>; @include/localize %!/INC`DO`ADMITNEXT
+          @include/args %!/INC`NEED`ROOM=need,16; think setq(take_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<take_role>),hasrole(%q<app_objid>,%q<take_role>))={@role/unassign %q<app_objid>=%q<take_role> ;| think setq(role_answer,%|)}; @assert cor(not(strlen(%q<take_role>)),not(hasrole(%q<app_objid>,%q<take_role>)))={think setq(role_problem,{The game refused to take the %q<take_role> role from [name(%q<app_objid>)], so they are still approved. [u(%!/FUN`ROLE`WHY,%q<role_answer>,%q<app_objid>,%q<take_role>)]}); @include/args %!/INC`REFUSE=text,%q<role_problem>,style,error}; @include %!/INC`DO`TOUCH; @if not(strmatch(%q<app_state>,submitted))={&APP`%q<app_key>`STATE {{store}}=unapproved}; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`BY {{store}}=%<actor>; &APP`%q<app_key>`WAITLISTED {{store}}; @include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approval taken back.),private,0,kind,unapprove; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your approval,text,name(%<actor>) took your approval back.[if(strlen(%<message>),%bThey said: %<message>)] +app shows your application.; @include/args %!/INC`DO`TELLSTAFF=except,%<actor>,text,name(%<actor>) took [name(%q<app_objid>)]'s approval back.[if(strlen(%<message>),%bThey said: %<message>)]; @include/args %!/INC`ON`RUN=step,UNAPPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>; @include/localize %!/INC`DO`ADMITNEXT
         flags: [cmdsyntax]
 
       # ---- guards ---------------------------------------------------------------
@@ -1170,12 +1170,12 @@ objects:
       # +app/write <field>[/<chapter>]: collects lines until .done, then saves them as the field or the chapter.
       INC`APP`WRITE:
         value: |-
-          @include %!/INC`NEED`MINE; @include %!/INC`NEED`EDITABLE; @assert not(strmatch(setr(field_slot,u(%!/FUN`SLOT`FIND,%q<cmd_argument>)),#-1 *))=@pemit %#=notice(APP,after(%q<field_slot>,#-1%b),warn); @assert not(u(%!/FUN`SLOT`CROWDED,%q<app_key>,%q<field_slot>))=@pemit %#=notice(APP,u(%!/FUN`SLOT`CROWDED`TEXT,%q<field_slot>),warn); @include/args %!/INC`NEED`ROOM=need,6; @include %!/INC`DO`TOUCH; &APP`%q<app_key>`WRITING {{store}}; &APP`%q<app_key>`WRITING`FIELD {{store}}=%q<field_slot>; @input/start Type [lcstr(u(%!/FUN`SLOT`LABEL,%q<field_slot>))]%, as many lines as you like. It replaces what is there. Send .done on a line by itself to save it.=.done,INPUT`WRITE`DONE,*,INPUT`WRITE`LINE,1800
+          @include %!/INC`NEED`MINE; @include %!/INC`NEED`EDITABLE; @assert not(strmatch(setr(field_slot,u(%!/FUN`SLOT`FIND,%q<cmd_argument>)),#-1 *))=@pemit %#=notice(APP,after(%q<field_slot>,#-1%b),warn); @assert not(u(%!/FUN`SLOT`CROWDED,%q<app_key>,%q<field_slot>))=@pemit %#=notice(APP,u(%!/FUN`SLOT`CROWDED`TEXT,%q<field_slot>),warn); @include/args %!/INC`NEED`ROOM=need,6; @include %!/INC`DO`TOUCH; &APP`%q<app_key>`WRITING {{store}}; &APP`%q<app_key>`WRITING`FIELD {{store}}=%q<field_slot>; @input/start Type [lcstr(u(%!/FUN`SLOT`LABEL,%q<field_slot>))], as many lines as you like. It replaces what is there. Send .done on a line by itself to save it.=.done,INPUT`WRITE`DONE,*,INPUT`WRITE`LINE,1800
         flags: [cmdsyntax]
       # One line typed for +app/write: %0, never evaluated.
       INPUT`WRITE`LINE:
         value: |-
-          think setq(app_key,u(%!/FUN`APP`KEY,%#)); think setq(write_old,get({{store}}/APP`%q<app_key>`WRITING)); @assert not(strmatch(attrib_set({{store}}/APP`%q<app_key>`WRITING,%q<write_old>[if(strlen(%q<write_old>),%r)]%0),#-1*))=@input/prompt notice(APP,That line would take it past [config(max_attribute_value_length)] bytes%, so it is left out. .done saves the rest.,warn); @input/prompt Next line, or .done to save:
+          think setq(app_key,u(%!/FUN`APP`KEY,%#)); think setq(write_old,get({{store}}/APP`%q<app_key>`WRITING)); @assert not(strmatch(attrib_set({{store}}/APP`%q<app_key>`WRITING,%q<write_old>[if(strlen(%q<write_old>),%r)]%0),#-1*))=@input/prompt notice(APP,{That line would take it past [config(max_attribute_value_length)] bytes, so it is left out. .done saves the rest.},warn); @input/prompt Next line, or .done to save:
         flags: [cmdsyntax]
       # The end of +app/write: .done, or the time running out.
       INPUT`WRITE`DONE:
@@ -1183,7 +1183,7 @@ objects:
           think setqm(app_key,u(%!/FUN`APP`KEY,%#),
           app_objid,objid(%#),
           field_slot,get({{store}}/APP`%q<app_key>`WRITING`FIELD),
-          field_text,get({{store}}/APP`%q<app_key>`WRITING)); &APP`%q<app_key>`WRITING {{store}}; &APP`%q<app_key>`WRITING`FIELD {{store}}; @assert strlen(%q<field_slot>); @assert u(%!/FUN`STATE`EDITABLE,u(%!/FUN`APP`STATE,%q<app_key>))=@pemit %#=notice(APP,Your application cannot be changed now%, so nothing was saved.,warn); @assert not(strlen(setr(field_problem,u(%!/FUN`SLOT`PROBLEM,%q<app_key>,%q<field_slot>,%q<field_text>))))=@pemit %#=notice(APP,%q<field_problem> Nothing was saved.,warn); @include/args %!/INC`DO`SET=slot,%q<field_slot>,value,%q<field_text>; @pemit %#=notice(APP,u(%!/FUN`SLOT`LABEL,%q<field_slot>) saved[if(strmatch(r(reason,args),timeout),%b- time ran out%, so it was saved as it was)].,ok)
+          field_text,get({{store}}/APP`%q<app_key>`WRITING)); &APP`%q<app_key>`WRITING {{store}}; &APP`%q<app_key>`WRITING`FIELD {{store}}; @assert strlen(%q<field_slot>); @assert u(%!/FUN`STATE`EDITABLE,u(%!/FUN`APP`STATE,%q<app_key>))=@pemit %#=notice(APP,{Your application cannot be changed now, so nothing was saved.},warn); @assert not(strlen(setr(field_problem,u(%!/FUN`SLOT`PROBLEM,%q<app_key>,%q<field_slot>,%q<field_text>))))=@pemit %#=notice(APP,%q<field_problem> Nothing was saved.,warn); @include/args %!/INC`DO`SET=slot,%q<field_slot>,value,%q<field_text>; @pemit %#=notice(APP,u(%!/FUN`SLOT`LABEL,%q<field_slot>) saved[if(strmatch(r(reason,args),timeout),{%b- time ran out, so it was saved as it was})].,ok)
         flags: [cmdsyntax]
       # +app/submit
       INC`APP`SUBMIT:
@@ -1193,7 +1193,7 @@ objects:
       # +app/withdraw: takes a submitted application back, to change it.
       INC`APP`WITHDRAW:
         value: |-
-          @include %!/INC`NEED`MINE; @assert strmatch(%q<app_state>,submitted)=@pemit %#=notice(APP,Your application is not with staff.,warn); @include %!/INC`DO`WITHDRAW; @pemit %#=notice(APP,Your application is back with you. Change it%, then +app/submit.,ok)
+          @include %!/INC`NEED`MINE; @assert strmatch(%q<app_state>,submitted)=@pemit %#=notice(APP,Your application is not with staff.,warn); @include %!/INC`DO`WITHDRAW; @pemit %#=notice(APP,{Your application is back with you. Change it, then +app/submit.},ok)
         flags: [cmdsyntax]
       # +app/diff [<round>] for the owner, +app/diff <name>[=<round>] for a reviewer: what changed since that round,
       # by default the one before the last.
@@ -1206,12 +1206,12 @@ objects:
       INC`APP`DIFF`READ:
         value: |-
           @assert hasattr({{store}},APP`%q<app_key>)=@pemit %#=notice(APP,You have no application.,warn); think setqm(diff_owner,strmatch(%q<app_objid>,%q<viewer_objid>),
-          diff_round,default({{store}}/APP`%q<app_key>`ROUND,0)); @assert %q<diff_round>=@pemit %#=notice(APP,It has not been submitted yet%, so there is nothing to compare.,warn); think setq(diff_to,if(cand(%q<diff_owner>,u(%!/FUN`STATE`EDITABLE,%q<app_state>)),,%q<diff_round>)); think setq(diff_from,firstof(%q<diff_from>,if(strlen(%q<diff_to>),dec(%q<diff_round>),%q<diff_round>))); @assert cand(isint(%q<diff_from>),gt(%q<diff_from>,0),lte(%q<diff_from>,%q<diff_round>))=@pemit %#=notice(APP,if(gt(%q<diff_round>,1),Name a round from 1 to %q<diff_round>.,It has been submitted once%, so there is nothing earlier to compare.),warn)
+          diff_round,default({{store}}/APP`%q<app_key>`ROUND,0)); @assert %q<diff_round>=@pemit %#=notice(APP,{It has not been submitted yet, so there is nothing to compare.},warn); think setq(diff_to,if(cand(%q<diff_owner>,u(%!/FUN`STATE`EDITABLE,%q<app_state>)),,%q<diff_round>)); think setq(diff_from,firstof(%q<diff_from>,if(strlen(%q<diff_to>),dec(%q<diff_round>),%q<diff_round>))); @assert cand(isint(%q<diff_from>),gt(%q<diff_from>,0),lte(%q<diff_from>,%q<diff_round>))=@pemit %#=notice(APP,if(gt(%q<diff_round>,1),Name a round from 1 to %q<diff_round>.,{It has been submitted once, so there is nothing earlier to compare.}),warn)
         flags: [cmdsyntax]
       # +app/comment <section>=<text> for the owner, +app/comment <name>[/<section>]=<text> for a reviewer.
       INC`APP`COMMENT:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(APP,if(%q<viewer_staff>,+app/comment <name>/<section>=<text>%, or <name>=<text> for the whole application.,+app/comment <section>=<text>%, or =<text> for the whole application.),warn); @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(APP,Say something after the =.,warn); @assert lte(strlen(%q<cmd_right_side>),u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH)))=@pemit %#=notice(APP,Keep a comment to [u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH))] characters.,warn); @include %!/INC`APP`COMMENT`TARGET; @include/args %!/INC`DO`COMMENT=section,%q<comment_section>,author,%q<viewer_objid>,text,%q<cmd_right_side>,private,0,kind,comment; @pemit %#=notice(APP,Comment added.,ok); @if strmatch(%q<app_objid>,%q<viewer_objid>)={@if strmatch(%q<app_state>,submitted)={@include/args %!/INC`DO`TELLSTAFF=text,name(%#) commented on their application. +app [name(%#)] reads it.}},{@include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,name(%#) commented on your application. +app shows it.}
+          @assert %q<cmd_has_equals>=@pemit %#=notice(APP,if(%q<viewer_staff>,{+app/comment <name>/<section>=<text>, or <name>=<text> for the whole application.},{+app/comment <section>=<text>, or =<text> for the whole application.}),warn); @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(APP,Say something after the =.,warn); @assert lte(strlen(%q<cmd_right_side>),u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH)))=@pemit %#=notice(APP,Keep a comment to [u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH))] characters.,warn); @include %!/INC`APP`COMMENT`TARGET; @include/args %!/INC`DO`COMMENT=section,%q<comment_section>,author,%q<viewer_objid>,text,%q<cmd_right_side>,private,0,kind,comment; @pemit %#=notice(APP,Comment added.,ok); @if strmatch(%q<app_objid>,%q<viewer_objid>)={@if strmatch(%q<app_state>,submitted)={@include/args %!/INC`DO`TELLSTAFF=text,name(%#) commented on their application. +app [name(%#)] reads it.}},{@include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,name(%#) commented on your application. +app shows it.}
         flags: [cmdsyntax]
       # The application +app/comment is about, and the section: a reviewer names the character, an applicant comments
       # on their own. Sets app_key, app_objid, app_state and comment_section.
@@ -1222,7 +1222,7 @@ objects:
       # +app/note <name>[/<section>]=<text>: a comment only reviewers read.
       INC`APP`NOTE:
         value: |-
-          @include %!/INC`NEED`REVIEWER; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(APP,+app/note <name>/<section>=<text>%, or <name>=<text> for the whole application.,warn); @assert lte(strlen(%q<cmd_right_side>),u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH)))=@pemit %#=notice(APP,Keep a comment to [u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH))] characters.,warn); @include/args %!/INC`NEED`TARGET=name,before(%q<cmd_left_side>,/); think setq(comment_typed,trim(after(%q<cmd_left_side>,/))); @assert cor(not(strlen(%q<comment_typed>)),strlen(setr(comment_section,u(%!/FUN`SECTION`FIND,%q<comment_typed>))))=@pemit %#=notice(APP,There is no section '%q<comment_typed>'.,warn); @include/args %!/INC`DO`COMMENT=section,%q<comment_section>,author,%q<viewer_objid>,text,%q<cmd_right_side>,private,1,kind,comment; @pemit %#=notice(APP,Staff note added. [name(%q<app_objid>)] does not see it.,ok)
+          @include %!/INC`NEED`REVIEWER; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(APP,{+app/note <name>/<section>=<text>, or <name>=<text> for the whole application.},warn); @assert lte(strlen(%q<cmd_right_side>),u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH)))=@pemit %#=notice(APP,Keep a comment to [u(%!/FUN`CAP,get(%!/DATA`CONFIG`COMMENT-LENGTH))] characters.,warn); @include/args %!/INC`NEED`TARGET=name,before(%q<cmd_left_side>,/); think setq(comment_typed,trim(after(%q<cmd_left_side>,/))); @assert cor(not(strlen(%q<comment_typed>)),strlen(setr(comment_section,u(%!/FUN`SECTION`FIND,%q<comment_typed>))))=@pemit %#=notice(APP,There is no section '%q<comment_typed>'.,warn); @include/args %!/INC`DO`COMMENT=section,%q<comment_section>,author,%q<viewer_objid>,text,%q<cmd_right_side>,private,1,kind,comment; @pemit %#=notice(APP,Staff note added. [name(%q<app_objid>)] does not see it.,ok)
         flags: [cmdsyntax]
 
       # ---- reviewers --------------------------------------------------------------
@@ -1250,7 +1250,7 @@ objects:
       # %0 a key just approved: what the reviewer is told.
       FUN`APPROVE`DONE:
         value: |-
-          Approved [u(%!/FUN`APP`NAME,%0)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),%bEvery place is taken%, so they wait until one opens. [u(%!/FUN`QUEUE`TEXT,%0)])]
+          Approved [u(%!/FUN`APP`NAME,%0)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),{%bEvery place is taken, so they wait until one opens. [u(%!/FUN`QUEUE`TEXT,%0)]})]
         flags: [funsyntax]
       # %0 a key whose approval was just taken back, %1 the waitlist before: what the reviewer is told.
       FUN`UNAPPROVE`DONE:
@@ -1264,7 +1264,7 @@ objects:
         value: |-
           @assert cor(%q<viewer_staff>,get(%!/DATA`CONFIG`SHOW-QUEUE))=@pemit %#=notice(APP,This game does not show the queue.,warn); think setqm(public_queue,words(u(%!/FUN`LIST`QUEUE)),
           public_wait,u(%!/FUN`WAIT`TYPICAL),
-          public_cap,default(%!/DATA`CONFIG`CAP,0)); @pemit %#=box(fields(,Waiting,%q<public_queue> application[if(neq(%q<public_queue>,1),s)],Typical wait,if(strlen(%q<public_wait>),about [u(%!/FUN`DISPLAY`DURATION,%q<public_wait>)],not known yet),Places,if(gt(%q<public_cap>,0),u(%!/FUN`PLACES`TAKEN) of %q<public_cap> taken%, [words(u(%!/FUN`LIST`WAITLIST))] waiting,no cap)),Applications)
+          public_cap,default(%!/DATA`CONFIG`CAP,0)); @pemit %#=box(fields(,Waiting,%q<public_queue> application[if(neq(%q<public_queue>,1),s)],Typical wait,if(strlen(%q<public_wait>),about [u(%!/FUN`DISPLAY`DURATION,%q<public_wait>)],not known yet),Places,if(gt(%q<public_cap>,0),{[u(%!/FUN`PLACES`TAKEN)] of %q<public_cap> taken, [words(u(%!/FUN`LIST`WAITLIST))] waiting},no cap)),Applications)
         flags: [cmdsyntax]
       # +apps[/<page>]: the queue, the longest waiting first. Waitlisted applications are admitted first if a
       # place opened.
@@ -1323,7 +1323,7 @@ objects:
       # +apps/section <key>=<title>: adds a section at the end, or retitles one.
       INC`APPS`SECTION:
         value: |-
-          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(APP,+apps/section <key>=<title>,warn); @assert strlen(setr(form_key,u(%!/FUN`FORM`KEY,%q<cmd_left_side>)))=@pemit %#=notice(APP,A section key is one word of up to 30 letters%, digits%, - and _.,warn); @assert lte(strlen(%q<cmd_right_side>),60)=@pemit %#=notice(APP,Keep a title to 60 characters.,warn); think setq(form_new,not(hasattr({{store}},SECTION`%q<form_key>))); &SECTION`%q<form_key> {{store}}=%q<cmd_right_side>; @if %q<form_new>={&SECTION`%q<form_key>`ORDER {{store}}=inc(words(u(%!/FUN`FORM`SECTIONS)))}; @pemit %#=notice(APP,if(%q<form_new>,Added the section %q<cmd_right_side>. +apps/field <key>=[lcstr(%q<form_key>)]/<label> puts a field in it.,Retitled [lcstr(%q<form_key>)] to %q<cmd_right_side>.),ok)
+          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(APP,+apps/section <key>=<title>,warn); @assert strlen(setr(form_key,u(%!/FUN`FORM`KEY,%q<cmd_left_side>)))=@pemit %#=notice(APP,{A section key is one word of up to 30 letters, digits, - and _.},warn); @assert lte(strlen(%q<cmd_right_side>),60)=@pemit %#=notice(APP,Keep a title to 60 characters.,warn); think setq(form_new,not(hasattr({{store}},SECTION`%q<form_key>))); &SECTION`%q<form_key> {{store}}=%q<cmd_right_side>; @if %q<form_new>={&SECTION`%q<form_key>`ORDER {{store}}=inc(words(u(%!/FUN`FORM`SECTIONS)))}; @pemit %#=notice(APP,if(%q<form_new>,Added the section %q<cmd_right_side>. +apps/field <key>=[lcstr(%q<form_key>)]/<label> puts a field in it.,Retitled [lcstr(%q<form_key>)] to %q<cmd_right_side>.),ok)
         flags: [cmdsyntax]
       # +apps/section/order <key>=<number>
       INC`APPS`SECTION`ORDER:
@@ -1339,7 +1339,7 @@ objects:
       # Without the =, +apps/field <key> shows the field.
       INC`APPS`FIELD:
         value: |-
-          @assert %q<cmd_has_equals>=@include %!/INC`APPS`FIELD`SHOW; @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_right_side>,*/*))=@pemit %#=notice(APP,+apps/field <key>=<section>/<label>,warn); @assert strlen(setr(form_key,u(%!/FUN`FORM`KEY,%q<cmd_left_side>)))=@pemit %#=notice(APP,A field key is one word of up to 30 letters%, digits%, - and _.,warn); @assert strlen(setr(form_section,u(%!/FUN`SECTION`FIND,before(%q<cmd_right_side>,/))))=@pemit %#=notice(APP,There is no section '[before(%q<cmd_right_side>,/)]'. +apps/section <key>=<title> adds one.,warn); think setq(form_label,trim(after(%q<cmd_right_side>,/))); @assert cand(strlen(%q<form_label>),lte(strlen(%q<form_label>),60))=@pemit %#=notice(APP,A label is 1 to 60 characters.,warn); @include %!/INC`APPS`FIELD`STORE; @pemit %#=notice(APP,if(%q<form_new>,Added the field %q<form_label> to [get({{store}}/SECTION`%q<form_section>)]. +apps/field/type [lcstr(%q<form_key>)]=long makes it take many lines.,lcstr(%q<form_key>) is %q<form_label>%, in [get({{store}}/SECTION`%q<form_section>)].),ok)
+          @assert %q<cmd_has_equals>=@include %!/INC`APPS`FIELD`SHOW; @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strmatch(%q<cmd_right_side>,*/*))=@pemit %#=notice(APP,+apps/field <key>=<section>/<label>,warn); @assert strlen(setr(form_key,u(%!/FUN`FORM`KEY,%q<cmd_left_side>)))=@pemit %#=notice(APP,{A field key is one word of up to 30 letters, digits, - and _.},warn); @assert strlen(setr(form_section,u(%!/FUN`SECTION`FIND,before(%q<cmd_right_side>,/))))=@pemit %#=notice(APP,There is no section '[before(%q<cmd_right_side>,/)]'. +apps/section <key>=<title> adds one.,warn); think setq(form_label,trim(after(%q<cmd_right_side>,/))); @assert cand(strlen(%q<form_label>),lte(strlen(%q<form_label>),60))=@pemit %#=notice(APP,A label is 1 to 60 characters.,warn); @include %!/INC`APPS`FIELD`STORE; @pemit %#=notice(APP,if(%q<form_new>,Added the field %q<form_label> to [get({{store}}/SECTION`%q<form_section>)]. +apps/field/type [lcstr(%q<form_key>)]=long makes it take many lines.,{[lcstr(%q<form_key>)] is %q<form_label>, in [get({{store}}/SECTION`%q<form_section>)].}),ok)
         flags: [cmdsyntax]
       # +apps/field <key>: one field in full, and every attribute behind it.
       INC`APPS`FIELD`SHOW:
@@ -1370,7 +1370,7 @@ objects:
       # %0 a field: the attributes each character keeps it in, the draft and each submitted round.
       FUN`DISPLAY`FIELD`KEPT:
         value: |-
-          setq(kept_attribute,u(%!/FUN`FIELD`ATTRIBUTE,%0))[fields(,Answer,%q<kept_attribute>[if(u(%!/FUN`FIELD`CHAPTERED,%0),%b[tone(muted,%(the * is the chapter: [edit(%q<kept_attribute>,*,1)]%, [edit(%q<kept_attribute>,*,2)]...%))])][if(not(hasattr({{store}},FIELD`%0`ATTRIBUTE)),%b[tone(muted,%(default%))])],Each round,CHARGEN`ROUND`<n>`%0[if(u(%!/FUN`FIELD`CHAPTERED,%0),`<chapter>)])]
+          setq(kept_attribute,u(%!/FUN`FIELD`ATTRIBUTE,%0))[fields(,Answer,%q<kept_attribute>[if(u(%!/FUN`FIELD`CHAPTERED,%0),%b[tone(muted,{%(the * is the chapter: [edit(%q<kept_attribute>,*,1)], [edit(%q<kept_attribute>,*,2)]...%)})])][if(not(hasattr({{store}},FIELD`%0`ATTRIBUTE)),%b[tone(muted,%(default%))])],Each round,CHARGEN`ROUND`<n>`%0[if(u(%!/FUN`FIELD`CHAPTERED,%0),`<chapter>)])]
         flags: [funsyntax]
       # %0 a field: a table of the store's attributes that define it, with their values.
       FUN`DISPLAY`FIELD`STORE:
@@ -1401,7 +1401,7 @@ objects:
         flags: [funsyntax]
       FUN`FORM`OPTION`TYPE:
         value: |-
-          if(member(text long choice,lcstr(%0)),lcstr(%0),#-1 A type is text%, long or choice.)
+          if(member(text long choice,lcstr(%0)),lcstr(%0),{#-1 A type is text, long or choice.})
         flags: [funsyntax]
       FUN`FORM`OPTION`CHOICES:
         value: |-
@@ -1413,7 +1413,7 @@ objects:
         flags: [funsyntax]
       FUN`FORM`OPTION`MAX:
         value: |-
-          if(cor(not(strlen(%0)),cand(isint(%0),gte(%0,1),lte(%0,32000))),%0,#-1 Max is a number of characters from 1 to 32000%, or nothing for the default.)
+          if(cor(not(strlen(%0)),cand(isint(%0),gte(%0,1),lte(%0,32000))),%0,{#-1 Max is a number of characters from 1 to 32000, or nothing for the default.})
         flags: [funsyntax]
       FUN`FORM`OPTION`ORDER:
         value: |-
@@ -1421,11 +1421,11 @@ objects:
         flags: [funsyntax]
       FUN`FORM`OPTION`ATTRIBUTE:
         value: |-
-          if(cor(not(strlen(%0)),cand(lte(strlen(%0),60),regmatch(%0,^%[A-Za-z0-9_-%]%[A-Za-z0-9_`-%]*%(%[*%]%[A-Za-z0-9_`-%]*%)?$))),ucstr(%0),#-1 An attribute name is up to 60 letters%, digits%, -%, _ and `%, with at most one * for the chapter%, not first.)
+          if(cor(not(strlen(%0)),cand(lte(strlen(%0),60),regmatch(%0,^%[A-Za-z0-9_-%]%[A-Za-z0-9_`-%]*%(%[*%]%[A-Za-z0-9_`-%]*%)?$))),ucstr(%0),{#-1 An attribute name is up to 60 letters, digits, -, _ and `, with at most one * for the chapter, not first.})
         flags: [funsyntax]
       FUN`FORM`OPTION`CHAPTERS:
         value: |-
-          if(cor(not(strlen(%0)),cand(isint(%0),gte(%0,1),lte(%0,100))),%0,#-1 Chapters is a number from 1 to 100%, or nothing for the default.)
+          if(cor(not(strlen(%0)),cand(isint(%0),gte(%0,1),lte(%0,100))),%0,{#-1 Chapters is a number from 1 to 100, or nothing for the default.})
         flags: [funsyntax]
       FUN`FORM`OPTION`HELP:
         value: |-
@@ -1615,7 +1615,7 @@ objects:
       # %0 a state: what to do next, on the viewer's own page.
       WEB`HINT`MINE:
         value: |-
-          switch(firstof(%0,draft),submitted,Staff have your application. Withdraw takes it back if you want to change something.,approved,Your application is approved.,waitlist,Your application is approved. Every place is taken%, so you get one when it opens.,changes,Staff asked for changes: their comments are under the sections they are about. Change what they asked%, then Submit.,unapproved,Staff took your approval back. Change your application%, then Submit to ask for approval again.,retired,This character was retired. Change what you like and Submit to apply again.,Fill in the form. Save draft keeps it without sending it%; Submit sends it to staff.)
+          switch(firstof(%0,draft),submitted,Staff have your application. Withdraw takes it back if you want to change something.,approved,Your application is approved.,waitlist,{Your application is approved. Every place is taken, so you get one when it opens.},changes,{Staff asked for changes: their comments are under the sections they are about. Change what they asked, then Submit.},unapproved,{Staff took your approval back. Change your application, then Submit to ask for approval again.},retired,This character was retired. Change what you like and Submit to apply again.,Fill in the form. Save draft keeps it without sending it%; Submit sends it to staff.)
         flags: [funsyntax]
       # %0 a key, %1 a section, %2 1 while it may be changed, %3 1 while it is open: the section's elements on
       # its owner's page.
@@ -1662,7 +1662,7 @@ objects:
       # %0 the op (approve decides a submitted application, admit approves the character), %1 a key, %2 a name.
       WEB`FORM`BUTTON`APPROVE:
         value: |-
-          u(%!/WEB`FORM`BUTTON,Approve,%0,%1,success,Approve %2?[if(u(%!/FUN`PLACES`FULL),%bEvery place is taken%, so they go on the waitlist.)])
+          u(%!/WEB`FORM`BUTTON,Approve,%0,%1,success,Approve %2?[if(u(%!/FUN`PLACES`FULL),{%bEvery place is taken, so they go on the waitlist.})])
         flags: [funsyntax]
       # %0 a key, %1 a name.
       WEB`FORM`BUTTON`UNAPPROVE:
@@ -1672,7 +1672,7 @@ objects:
       # /apps/chargen/approve, for reviewer %0: approves a character by name, with or without an application.
       WEB`SCHEMA`APPROVE:
         value: |-
-          if(u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`SCHEMA`DOCUMENT,form,Approve a character,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,Approve a character here when they do not need an application. If they submitted one%, it is approved too. [u(%!/FUN`PLACES`TEXT)])%r[u(%!/WEB`FORM`INPUT,character,Character,text,The character's name.,1,100)]%r[u(%!/WEB`FORM`INPUT`MESSAGE,You can leave it empty.)]%r[u(%!/WEB`FORM`BUTTON,Approve,admit,,success)]),json(object,act,u(%!/WEB`FORM`ACTION))),u(%!/WEB`SCHEMA`SAY,Approve a character,Only application reviewers can approve characters. You need the softcode.chargen.review permission.))
+          if(u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`SCHEMA`DOCUMENT,form,Approve a character,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,{Approve a character here when they do not need an application. If they submitted one, it is approved too. [u(%!/FUN`PLACES`TEXT)]})%r[u(%!/WEB`FORM`INPUT,character,Character,text,The character's name.,1,100)]%r[u(%!/WEB`FORM`INPUT`MESSAGE,You can leave it empty.)]%r[u(%!/WEB`FORM`BUTTON,Approve,admit,,success)]),json(object,act,u(%!/WEB`FORM`ACTION))),u(%!/WEB`SCHEMA`SAY,Approve a character,Only application reviewers can approve characters. You need the softcode.chargen.review permission.))
         flags: [funsyntax]
 
       DATA`TEMPLATE`WEB`SCHEMA`LIST: |-
@@ -1691,7 +1691,7 @@ objects:
         flags: [funsyntax]
       WEB`LIST`HINT:
         value: |-
-          switch(%0,queue,The longest waiting first.,waitlist,Approved while every place was taken%, first approved first. [u(%!/FUN`PLACES`TEXT)],all,Every application not yet decided%, by name.,The latest decision first.)
+          switch(%0,queue,The longest waiting first.,waitlist,{Approved while every place was taken, first approved first. [u(%!/FUN`PLACES`TEXT)]},all,{Every application not yet decided, by name.},The latest decision first.)
         flags: [funsyntax]
       WEB`LIST`EMPTY:
         value: |-
@@ -1783,7 +1783,7 @@ objects:
         value: |-
           setqm(web_public_count,words(u(%!/FUN`LIST`QUEUE)),
           web_public_wait,u(%!/FUN`WAIT`TYPICAL),
-          web_public_cap,default(%!/DATA`CONFIG`CAP,0))[json_merge(json_array(u(%!/WEB`JSON`MEMBER,Waiting,json(string,%q<web_public_count> application[if(neq(%q<web_public_count>,1),s)]),1)%r[u(%!/WEB`JSON`MEMBER,Typical wait,json(string,if(strlen(%q<web_public_wait>),about [u(%!/FUN`DISPLAY`DURATION,%q<web_public_wait>)],not known yet)),1)]%r[u(%!/WEB`JSON`MEMBER,Places,json(string,if(gt(%q<web_public_cap>,0),u(%!/FUN`PLACES`TAKEN) of %q<web_public_cap> taken%, [words(u(%!/FUN`LIST`WAITLIST))] waiting,no cap)),1)],%r))]
+          web_public_cap,default(%!/DATA`CONFIG`CAP,0))[json_merge(json_array(u(%!/WEB`JSON`MEMBER,Waiting,json(string,%q<web_public_count> application[if(neq(%q<web_public_count>,1),s)]),1)%r[u(%!/WEB`JSON`MEMBER,Typical wait,json(string,if(strlen(%q<web_public_wait>),about [u(%!/FUN`DISPLAY`DURATION,%q<web_public_wait>)],not known yet)),1)]%r[u(%!/WEB`JSON`MEMBER,Places,json(string,if(gt(%q<web_public_cap>,0),{[u(%!/FUN`PLACES`TAKEN)] of %q<web_public_cap> taken, [words(u(%!/FUN`LIST`WAITLIST))] waiting},no cap)),1)],%r))]
         flags: [funsyntax]
 
       # sidebar: GET /http/chargen/nav
@@ -1879,7 +1879,7 @@ objects:
         flags: [cmdsyntax]
       WEB`ACT`WITHDRAW:
         value: |-
-          @include %!/WEB`NEED`APP; @include %!/WEB`NEED`MINE; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,Your application is not with staff.)); @include %!/INC`DO`WITHDRAW; think setq(web_response,u(%!/WEB`RESULT`DONE,Your application is back with you. Change it%, then Submit.))
+          @include %!/WEB`NEED`APP; @include %!/WEB`NEED`MINE; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,Your application is not with staff.)); @include %!/INC`DO`WITHDRAW; think setq(web_response,u(%!/WEB`RESULT`DONE,{Your application is back with you. Change it, then Submit.}))
         flags: [cmdsyntax]
       WEB`ACT`COMMENT:
         value: |-
@@ -1893,7 +1893,7 @@ objects:
         flags: [cmdsyntax]
       WEB`ACT`APPROVE:
         value: |-
-          @include %!/WEB`NEED`DECIDER; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,This application is not waiting for a decision.)); @include %!/WEB`SAVE`COMMENTS; @assert not(strlen(setr(decision_problem,u(%!/FUN`ACCOUNT`PROBLEM,%q<app_objid>))))=think setq(web_response,u(%!/WEB`RESULT`ERROR,%q<decision_problem>)); @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,trim(u(%!/WEB`BODY`GET,message)); think setq(web_response,u(%!/WEB`RESULT`DONE,if(strmatch(u(%!/FUN`APP`STATE,%q<app_key>),waitlist),Approved [name(%q<app_objid>)]. Every place is taken%, so they are on the waitlist.,Approved [name(%q<app_objid>)].)))
+          @include %!/WEB`NEED`DECIDER; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,This application is not waiting for a decision.)); @include %!/WEB`SAVE`COMMENTS; @assert not(strlen(setr(decision_problem,u(%!/FUN`ACCOUNT`PROBLEM,%q<app_objid>))))=think setq(web_response,u(%!/WEB`RESULT`ERROR,%q<decision_problem>)); @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,trim(u(%!/WEB`BODY`GET,message)); think setq(web_response,u(%!/WEB`RESULT`DONE,if(strmatch(u(%!/FUN`APP`STATE,%q<app_key>),waitlist),{Approved [name(%q<app_objid>)]. Every place is taken, so they are on the waitlist.},Approved [name(%q<app_objid>)].)))
         flags: [cmdsyntax]
       # Approves a character: the one whose application %q<web_target> is, or the one named in the character input.
       WEB`ACT`ADMIT:
@@ -2027,7 +2027,7 @@ objects:
       # %0 the viewer: the form page.
       WEB`SCHEMA`FORM:
         value: |-
-          switch(0,permission(%0,config.admin),u(%!/WEB`SCHEMA`SAY,Application form,Only staff who change the game's configuration can change the form.),u(%!/WEB`SCHEMA`DOCUMENT,form,Application form,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,The sections and fields applicants fill in%, in the order they see them. +apps/fields shows the same in the terminal.))%r[u(%!/WEB`FORM`SECTION,Sections,2,v(DATA`WEB`FORM`SECTIONS))]%r[u(%!/WEB`FORM`SECTION,Fields,3,json_fill(v(DATA`TEMPLATE`WEB`FORM`FIELDS),/item_fields/2/options,u(%!/WEB`FORM`SECTION`OPTIONS)))]%r[u(%!/WEB`FORM`SECTION,,90,u(%!/WEB`FORM`BUTTON,Save,form,,primary))],json(object,act,u(%!/WEB`FORM`ACTION))))
+          switch(0,permission(%0,config.admin),u(%!/WEB`SCHEMA`SAY,Application form,Only staff who change the game's configuration can change the form.),u(%!/WEB`SCHEMA`DOCUMENT,form,Application form,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,{The sections and fields applicants fill in, in the order they see them. +apps/fields shows the same in the terminal.}))%r[u(%!/WEB`FORM`SECTION,Sections,2,v(DATA`WEB`FORM`SECTIONS))]%r[u(%!/WEB`FORM`SECTION,Fields,3,json_fill(v(DATA`TEMPLATE`WEB`FORM`FIELDS),/item_fields/2/options,u(%!/WEB`FORM`SECTION`OPTIONS)))]%r[u(%!/WEB`FORM`SECTION,,90,u(%!/WEB`FORM`BUTTON,Save,form,,primary))],json(object,act,u(%!/WEB`FORM`ACTION))))
         flags: [funsyntax]
       # The saved sections, as a select's options.
       WEB`FORM`SECTION`OPTIONS:
@@ -2080,7 +2080,7 @@ objects:
       WEB`FORM`SECTION`PROBLEM:
         value: |-
           setqm(row_key,extract(%q<form_section_keys>,inc(%0),1),
-          row_title,u(%!/WEB`ROW`GET,%q<form_sections>,%0,title))[cond(strmatch(%q<row_key>,!),A key is one word of up to 30 letters%, digits%, - and _.,gt(words(matchall(%q<form_section_keys>,%q<row_key>)),1),Two sections are called [lcstr(%q<row_key>)].,cor(not(strlen(%q<row_title>)),gt(strlen(%q<row_title>),60)),A title is 1 to 60 characters.)]
+          row_title,u(%!/WEB`ROW`GET,%q<form_sections>,%0,title))[cond(strmatch(%q<row_key>,!),{A key is one word of up to 30 letters, digits, - and _.},gt(words(matchall(%q<form_section_keys>,%q<row_key>)),1),Two sections are called [lcstr(%q<row_key>)].,cor(not(strlen(%q<row_title>)),gt(strlen(%q<row_title>),60)),A title is 1 to 60 characters.)]
         flags: [funsyntax]
       # %0 a field row, %1 an option (LABEL, TYPE, CHOICES, REQUIRED, MAX, HELP, ATTRIBUTE or CHAPTERS): what to
       # keep for it, from FUN`FORM`OPTION`<option> as +apps/field/<option> keeps it, or #-1 and the reason. An
@@ -2098,7 +2098,7 @@ objects:
       WEB`FORM`FIELD`PROBLEM:
         value: |-
           setqm(row_key,extract(%q<form_field_keys>,inc(%0),1),
-          row_section,extract(%q<form_field_sections>,inc(%0),1))[cond(strmatch(%q<row_key>,!),A key is one word of up to 30 letters%, digits%, - and _.,gt(words(matchall(%q<form_field_keys>,%q<row_key>)),1),Two fields are called [lcstr(%q<row_key>)].,not(member(%q<form_section_keys>,%q<row_section>)),Choose one of the sections.,1,firstof(u(%!/WEB`FORM`OPTION`PROBLEM,%0,LABEL),u(%!/WEB`FORM`OPTION`PROBLEM,%0,TYPE),u(%!/WEB`FORM`OPTION`PROBLEM,%0,REQUIRED),u(%!/WEB`FORM`OPTION`PROBLEM,%0,CHOICES),u(%!/WEB`FORM`OPTION`PROBLEM,%0,MAX),u(%!/WEB`FORM`OPTION`PROBLEM,%0,HELP),u(%!/WEB`FORM`OPTION`PROBLEM,%0,ATTRIBUTE),u(%!/WEB`FORM`OPTION`PROBLEM,%0,CHAPTERS)))]
+          row_section,extract(%q<form_field_sections>,inc(%0),1))[cond(strmatch(%q<row_key>,!),{A key is one word of up to 30 letters, digits, - and _.},gt(words(matchall(%q<form_field_keys>,%q<row_key>)),1),Two fields are called [lcstr(%q<row_key>)].,not(member(%q<form_section_keys>,%q<row_section>)),Choose one of the sections.,1,firstof(u(%!/WEB`FORM`OPTION`PROBLEM,%0,LABEL),u(%!/WEB`FORM`OPTION`PROBLEM,%0,TYPE),u(%!/WEB`FORM`OPTION`PROBLEM,%0,REQUIRED),u(%!/WEB`FORM`OPTION`PROBLEM,%0,CHOICES),u(%!/WEB`FORM`OPTION`PROBLEM,%0,MAX),u(%!/WEB`FORM`OPTION`PROBLEM,%0,HELP),u(%!/WEB`FORM`OPTION`PROBLEM,%0,ATTRIBUTE),u(%!/WEB`FORM`OPTION`PROBLEM,%0,CHAPTERS)))]
         flags: [funsyntax]
       # %0 the rows, %1 the routine checking one: Row <n>: <problem> for each that will not do.
       WEB`ROWS`PROBLEMS:

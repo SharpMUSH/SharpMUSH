@@ -159,6 +159,8 @@ Two version numbers matter:
 
 ### Changed
 
+- The bundled packages' softcode puts text that has commas in `{ }`, where it had a `%,` or `\,` for each comma. Their
+  commands print the same text. The softcode skill explains when braces work and when `%,` is still needed.
 - Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
   line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
   links, which lines held before, stop working after a day; lines already in recall keep those.

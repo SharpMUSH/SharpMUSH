@@ -1,7 +1,7 @@
 format: "1.28"
 package: availability
 title: "Availability"
-version: 1.9.1
+version: 1.9.2
 authors: [SharpMUSH]
 description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free."
 license: MIT
@@ -425,7 +425,7 @@ objects:
           strlen(setr(read_word_clock,u(%!/FUN`READ`CLOCK,%0,1))),u(%!/FUN`READ`PLACECLOCK,%q<read_word_clock>),
           strlen(setr(read_word_days,u(%!/FUN`READ`DAYS,%0))),u(%!/FUN`READ`PLACEDAYS,%q<read_word_days>),
           strlen(setr(read_word_ordinal,u(%!/FUN`READ`ORDINAL,%0))),u(%!/FUN`READ`PLACEORDINAL,%q<read_word_ordinal>,%0),
-          setq(read_error,'%0' is not a day%, a date or a time I can read.[u(%!/FUN`HINT,WHEN)])))
+          setq(read_error,{'%0' is not a day, a date or a time I can read.[u(%!/FUN`HINT,WHEN)]})))
         flags: [funsyntax]
       # %0 the number after every.
       FUN`READ`EVERY:
@@ -453,7 +453,7 @@ objects:
       FUN`READ`PLACEDAYS:
         value: |-
           if(words(%q<read_ordinal>),if(eq(words(%0),1),setqm(read_nth,setunion(%q<read_nth>,iter(%q<read_ordinal>,%i0%0)),
-          read_ordinal,),setq(read_error,Name one day after %q<read_ordinal_word>%, such as 2nd tue.)),setq(read_days,setunion(%q<read_days>,%0)))
+          read_ordinal,),setq(read_error,{Name one day after %q<read_ordinal_word>, such as 2nd tue.})),setq(read_days,setunion(%q<read_days>,%0)))
         flags: [funsyntax]
       # %0 an ordinal's number and %1 the word. Several gather until a day takes them: 2nd and 4th tue.
       FUN`READ`PLACEORDINAL:
@@ -523,7 +523,7 @@ objects:
           setqm(read_date_given,strlen(%q<read_date>),
           read_date,firstof(%q<read_date>,%q<read_today>),
           read_monthday,sort(%q<read_ordinal>,n),
-          read_error,if(member(%q<read_ordinal>,-1),Name a day after last%, such as last fri.),
+          read_error,if(member(%q<read_ordinal>,-1),{Name a day after last, such as last fri.}),
           read_repeat,case(1,cor(strlen(%q<read_nth>),strlen(%q<read_monthday>)),monthly,cand(words(%q<read_days>),match(daily,firstof(%q<read_repeat>,daily))),weekly,firstof(%q<read_repeat>,once)),
           read_days,switch(%q<read_repeat>,weekly,u(%!/FUN`DAYS`ORDER,firstof(%q<read_days>,u(%!/FUN`DAY`WEEKDAY,%q<read_date>))),monthly,firstof(trim(%q<read_nth> %q<read_monthday>),last(u(%!/FUN`DAY`PARTS,%q<read_date>))),),
           read_until,firstof(%q<read_until>,%q<read_end>),
@@ -539,8 +539,8 @@ objects:
       FUN`READ`SETTLE`CHECK:
         value: |-
           case(1,
-          not(cor(%q<read_date_given>,comp(%q<read_repeat>,once))),Say which day: a day such as tue%, a date such as 2026-10-20%, today or daily.,
-          eq(%q<read_length>,-1),Give an end time too%, such as 19:00-22:00.,
+          not(cor(%q<read_date_given>,comp(%q<read_repeat>,once))),{Say which day: a day such as tue, a date such as 2026-10-20, today or daily.},
+          eq(%q<read_length>,-1),{Give an end time too, such as 19:00-22:00.},
           eq(%q<read_length>,0),The time starts and ends at the same moment.,
           cor(lt(%q<read_length>,0),cand(strlen(%q<read_until>),lt(%q<read_until>,%q<read_date>))),It ends before it starts.,
           gt(%q<read_length>,mul(14,1440)),Keep one entry to 14 days. Add another for more.,
@@ -765,21 +765,21 @@ objects:
       # every 2 weeks, until Thu 31 Dec 2026.
       FUN`ENTRY`DESCRIBE:
         value: |-
-          u(%!/FUN`ENTRY`LOAD,%0,%1)[capstr(u(%!/FUN`ENTRY`DESCRIBE`WHEN))][if(strlen(%q<entry_until>),%, until [u(%!/FUN`DISPLAY`DAY,%q<entry_until>,1)])][if(words(%q<entry_skip>),%, [tone(muted,not [itemize(iter(%q<entry_skip>,u(%!/FUN`DISPLAY`DAY,u(%!/FUN`DAY`FROMDATE,%i0)),,|),|)])])][if(comp(%q<entry_zone>,%2),%b[tone(muted,· %q<entry_zone>)])]
+          u(%!/FUN`ENTRY`LOAD,%0,%1)[capstr(u(%!/FUN`ENTRY`DESCRIBE`WHEN))][if(strlen(%q<entry_until>),{, until [u(%!/FUN`DISPLAY`DAY,%q<entry_until>,1)]})][if(words(%q<entry_skip>),{, [tone(muted,not [itemize(iter(%q<entry_skip>,u(%!/FUN`DISPLAY`DAY,u(%!/FUN`DAY`FROMDATE,%i0)),,|),|)])]})][if(comp(%q<entry_zone>,%2),%b[tone(muted,· %q<entry_zone>)])]
         flags: [funsyntax]
       # The loaded entry's day and times.
       FUN`ENTRY`DESCRIBE`WHEN:
         value: |-
           switch(%q<entry_repeat>,
-          once,if(gt(%q<entry_length>,1440),[u(%!/FUN`DISPLAY`DAY,%q<entry_first>,1)] to [u(%!/FUN`DISPLAY`DAY,add(%q<entry_first>,dec(div(%q<entry_length>,1440))),1)],[u(%!/FUN`DISPLAY`DAY,%q<entry_first>,1)]%, [u(%!/FUN`DISPLAY`TIMES)]),
-          daily,[if(gt(%q<entry_every>,1),every %q<entry_every> days,every day)]%, [u(%!/FUN`DISPLAY`TIMES)][u(%!/FUN`ENTRY`DESCRIBE`FROM)],
-          weekly,[if(gt(%q<entry_every>,1),every %q<entry_every> weeks on [u(%!/FUN`DISPLAY`DAYLIST,%q<entry_days>)],u(%!/FUN`DISPLAY`DAYS,%q<entry_days>))]%, [u(%!/FUN`DISPLAY`TIMES)][u(%!/FUN`ENTRY`DESCRIBE`FROM)],
-          monthly,the [u(%!/FUN`DISPLAY`MONTHDAYS,%q<entry_days>)] of [if(gt(%q<entry_every>,1),every %q<entry_every> months,each month)]%, [u(%!/FUN`DISPLAY`TIMES)][u(%!/FUN`ENTRY`DESCRIBE`FROM)])
+          once,if(gt(%q<entry_length>,1440),[u(%!/FUN`DISPLAY`DAY,%q<entry_first>,1)] to [u(%!/FUN`DISPLAY`DAY,add(%q<entry_first>,dec(div(%q<entry_length>,1440))),1)],{[u(%!/FUN`DISPLAY`DAY,%q<entry_first>,1)], [u(%!/FUN`DISPLAY`TIMES)]}),
+          daily,{[if(gt(%q<entry_every>,1),every %q<entry_every> days,every day)], [u(%!/FUN`DISPLAY`TIMES)][u(%!/FUN`ENTRY`DESCRIBE`FROM)]},
+          weekly,{[if(gt(%q<entry_every>,1),every %q<entry_every> weeks on [u(%!/FUN`DISPLAY`DAYLIST,%q<entry_days>)],u(%!/FUN`DISPLAY`DAYS,%q<entry_days>))], [u(%!/FUN`DISPLAY`TIMES)][u(%!/FUN`ENTRY`DESCRIBE`FROM)]},
+          monthly,{the [u(%!/FUN`DISPLAY`MONTHDAYS,%q<entry_days>)] of [if(gt(%q<entry_every>,1),every %q<entry_every> months,each month)], [u(%!/FUN`DISPLAY`TIMES)][u(%!/FUN`ENTRY`DESCRIBE`FROM)]})
         flags: [funsyntax]
       # A repeating entry's first day, when it is still to come.
       FUN`ENTRY`DESCRIBE`FROM:
         value: |-
-          if(gt(%q<entry_first>,firstof(%q<viewer_today>,0)),%, from [u(%!/FUN`DISPLAY`DAY,%q<entry_first>)])
+          if(gt(%q<entry_first>,firstof(%q<viewer_today>,0)),{, from [u(%!/FUN`DISPLAY`DAY,%q<entry_first>)]})
         flags: [funsyntax]
 
       # ---- screens ------------------------------------------------------------------------
@@ -799,7 +799,7 @@ objects:
         value: |-
           setqm(week_day_first,div(sub(%0,%q<week_from>),%q<week_step>),
           week_day_slots,div(sub(%1,%0),%q<week_step>),
-          week_day_mask,mid(%q<week_mask>,%q<week_day_first>,%q<week_day_slots>))[case(1,not(strmatch(%q<week_day_mask>,*1*)),tone(muted,-),not(strmatch(%q<week_day_mask>,*0*)),all day,edit(squish(iter(lnum(0,dec(%q<week_day_slots>)),if(cand(mid(%q<week_day_mask>,%i0,1),cor(not(%i0),not(mid(%q<week_day_mask>,dec(%i0),1)))),[timefmt($H:$M,add(%0,mul(%i0,%q<week_step>)),%2)]-[u(%!/FUN`SCREEN`WEEK`END,add(%0,mul(add(%i0,strlen(before(mid(%q<week_day_mask>,%i0,%q<week_day_slots>),0))),%q<week_step>)),%1,%2)]),,|),|),|,%,%b))]
+          week_day_mask,mid(%q<week_mask>,%q<week_day_first>,%q<week_day_slots>))[case(1,not(strmatch(%q<week_day_mask>,*1*)),tone(muted,-),not(strmatch(%q<week_day_mask>,*0*)),all day,edit(squish(iter(lnum(0,dec(%q<week_day_slots>)),if(cand(mid(%q<week_day_mask>,%i0,1),cor(not(%i0),not(mid(%q<week_day_mask>,dec(%i0),1)))),[timefmt($H:$M,add(%0,mul(%i0,%q<week_step>)),%2)]-[u(%!/FUN`SCREEN`WEEK`END,add(%0,mul(add(%i0,strlen(before(mid(%q<week_day_mask>,%i0,%q<week_day_slots>),0))),%q<week_step>)),%1,%2)]),,|),|),|,{,%b}))]
         flags: [funsyntax]
       # %0 an instant a run ends, %1 the end of its day, %2 the zone: its time, 24:00 at the end of the day.
       FUN`SCREEN`WEEK`END:
@@ -816,7 +816,7 @@ objects:
       # when one covers it.
       FUN`SCREEN`WEEK`BUSYDAY:
         value: |-
-          firstof(edit(squish(iter(%q<week_busy>,if(cand(lt(first(%i0,:),%1),gt(extract(%i0,2,1,:),%0)),[if(cand(lte(first(%i0,:),%0),gte(extract(%i0,2,1,:),%1)),all day,[timefmt($H:$M,max(first(%i0,:),%0),%2)]-[u(%!/FUN`SCREEN`WEEK`END,extract(%i0,2,1,:),%1,%2)])][if(cand(strlen(extract(%i0,3,1,:)),strlen(setr(week_note,get({{calendar}}/PLAYER`[extract(%i0,3,1,:)]`NOTE)))),%b[tone(muted,%q<week_note>)])]),,|),|),|,%,%b),tone(muted,-))
+          firstof(edit(squish(iter(%q<week_busy>,if(cand(lt(first(%i0,:),%1),gt(extract(%i0,2,1,:),%0)),[if(cand(lte(first(%i0,:),%0),gte(extract(%i0,2,1,:),%1)),all day,[timefmt($H:$M,max(first(%i0,:),%0),%2)]-[u(%!/FUN`SCREEN`WEEK`END,extract(%i0,2,1,:),%1,%2)])][if(cand(strlen(extract(%i0,3,1,:)),strlen(setr(week_note,get({{calendar}}/PLAYER`[extract(%i0,3,1,:)]`NOTE)))),%b[tone(muted,%q<week_note>)])]),,|),|),|,{,%b}),tone(muted,-))
         flags: [funsyntax]
       # %0 keys, the reader's first, %1 the reader's zone and %2 the reader's key: the entries table, a row an
       # entry. An entry of another character is numbered with its name, Bea/2, as /remove and /skip take it.
@@ -840,7 +840,7 @@ objects:
       # together with.
       FUN`SCREEN`OTHER:
         value: |-
-          box([u(%!/FUN`SCREEN`WEEK,%q<target_key>,%q<viewer_today>,%q<viewer_zone>,7,0)]%r[rule()]%r[tone(muted,Times in %q<viewer_zone> · +avail/find [name(%q<target>)] finds a time you are both free)][if(gt(words(%q<target_together>),1),%r[tone(muted,Counts [itemize(iter(remove(%q<target_together>,%q<target>),name(%i0),,|),|)] too%, listed as [name(%q<target>)]'s.)])],Availability: [name(%q<target>)],,u(%!/FUN`DISPLAY`FRAME))
+          box([u(%!/FUN`SCREEN`WEEK,%q<target_key>,%q<viewer_today>,%q<viewer_zone>,7,0)]%r[rule()]%r[tone(muted,Times in %q<viewer_zone> · +avail/find [name(%q<target>)] finds a time you are both free)][if(gt(words(%q<target_together>),1),%r[tone(muted,{Counts [itemize(iter(remove(%q<target_together>,%q<target>),name(%i0),,|),|)] too, listed as [name(%q<target>)]'s.})])],Availability: [name(%q<target>)],,u(%!/FUN`DISPLAY`FRAME))
         flags: [funsyntax]
       # %0 the runs, start:end, %1 the players, %2 the reader's zone, %3 the length asked for, %4 the title: the free
       # times as a table, and who was counted.
@@ -858,25 +858,25 @@ objects:
       # (scene-availability adds the line that books the first time as a scene).
       FUN`SCREEN`FIND`FOOT:
         value: |-
-          chain(u(%!/FUN`TRANSFORMS,AVAIL`FIND),tone(muted,For [itemize(iter(%1,name(%i0),,|),|)] · at least [u(%!/FUN`DISPLAY`LENGTH,%3)] · times in %2)[if(words(setr(find_unset,squish(iter(%1,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<viewer_chars>)))),%i0))))),%r[tone(muted,[itemize(iter(%q<find_unset>,name(%i0),,|),|)] set no times%, so count as free throughout.)])],%0)
+          chain(u(%!/FUN`TRANSFORMS,AVAIL`FIND),tone(muted,For [itemize(iter(%1,name(%i0),,|),|)] · at least [u(%!/FUN`DISPLAY`LENGTH,%3)] · times in %2)[if(words(setr(find_unset,squish(iter(%1,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<viewer_chars>)))),%i0))))),%r[tone(muted,{[itemize(iter(%q<find_unset>,name(%i0),,|),|)] set no times, so count as free throughout.})])],%0)
         flags: [funsyntax]
 
       # ---- show -------------------------------------------------------------------------
       INC`SHOW`MINE:
         value: |-
-          @assert words(u(%!/FUN`KEYS`ENTRIES,%q<viewer_keys>))=@pemit %#=notice(AVAIL,You have set no times. +avail/busy and +avail/free add them%, such as +avail/busy weekdays 9:00-17:00=Work.); @pemit %#=u(%!/FUN`SCREEN`MINE)
+          @assert words(u(%!/FUN`KEYS`ENTRIES,%q<viewer_keys>))=@pemit %#=notice(AVAIL,{You have set no times. +avail/busy and +avail/free add them, such as +avail/busy weekdays 9:00-17:00=Work.}); @pemit %#=u(%!/FUN`SCREEN`MINE)
         flags: [cmdsyntax]
       INC`SHOW`OTHER:
         value: |-
           think setq(target,u(%!/FUN`PLAYER,%q<cmd_argument>)); @assert strlen(%q<target>)=@pemit %#=notice(AVAIL,There is no player called '%q<cmd_argument>'.,warn); think setqm(target_together,u(%!/FUN`TOGETHER,%q<target>),
-          target_key,iter(%q<target_together>,u(%!/FUN`KEY,%i0))); @assert words(u(%!/FUN`KEYS`ENTRIES,%q<target_key>))=@pemit %#=notice(AVAIL,[name(%q<target>)] has set no times%, so they count as free at any time.); @pemit %#=u(%!/FUN`SCREEN`OTHER)
+          target_key,iter(%q<target_together>,u(%!/FUN`KEY,%i0))); @assert words(u(%!/FUN`KEYS`ENTRIES,%q<target_key>))=@pemit %#=notice(AVAIL,{[name(%q<target>)] has set no times, so they count as free at any time.}); @pemit %#=u(%!/FUN`SCREEN`OTHER)
         flags: [cmdsyntax]
 
       # ---- entries ------------------------------------------------------------------
       # +avail/busy <when>[=<note>] and +avail/free <when>[=<note>].
       INC`ENTRY`ADD:
         value: |-
-          @assert strlen(%q<cmd_left>)=@pemit %#=notice(AVAIL,[get(%!/DATA`USAGE`ADD)][u(%!/FUN`HINT,WHEN)],warn); @include %!/INC`ENTRY`ADD`CHECK; think setq(entry_number,u(%!/FUN`PLAYER`NEXT,%q<viewer_key>)); @include %!/INC`ENTRY`WRITE; @pemit %#=notice(AVAIL,Added %q<entry_number>%, [u(%!/FUN`DISPLAY`KIND,%q<cmd_switch>)]: [u(%!/FUN`ENTRY`DESCRIBE,%q<viewer_key>,%q<entry_number>,%q<viewer_zone>)].,ok)
+          @assert strlen(%q<cmd_left>)=@pemit %#=notice(AVAIL,[get(%!/DATA`USAGE`ADD)][u(%!/FUN`HINT,WHEN)],warn); @include %!/INC`ENTRY`ADD`CHECK; think setq(entry_number,u(%!/FUN`PLAYER`NEXT,%q<viewer_key>)); @include %!/INC`ENTRY`WRITE; @pemit %#=notice(AVAIL,{Added %q<entry_number>, [u(%!/FUN`DISPLAY`KIND,%q<cmd_switch>)]: [u(%!/FUN`ENTRY`DESCRIBE,%q<viewer_key>,%q<entry_number>,%q<viewer_zone>)].},ok)
         flags: [cmdsyntax]
       # Reads the entry's time, and refuses a full object, a bad time, a note too long, too many entries, or a one-off
       # entry already over.
@@ -916,7 +916,7 @@ objects:
       # The date after =, for /skip and /unskip: sets skip_day and skip_date.
       INC`ENTRY`SKIPDATE:
         value: |-
-          @assert comp(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`REPEAT),once)=@pemit %#=notice(AVAIL,Entry %q<entry_label> happens once. +avail/remove %q<entry_label> takes it away.,warn); think setq(skip_day,case(lcstr(%q<cmd_right>),today,%q<viewer_today>,tomorrow,inc(%q<viewer_today>),u(%!/FUN`DAY`FROMDATE,%q<cmd_right>))); @assert strlen(%q<skip_day>)=@pemit %#=notice(AVAIL,Give the date after =%, written 2026-10-20.,warn); think setq(skip_date,u(%!/FUN`DAY`DATE,%q<skip_day>))
+          @assert comp(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`REPEAT),once)=@pemit %#=notice(AVAIL,Entry %q<entry_label> happens once. +avail/remove %q<entry_label> takes it away.,warn); think setq(skip_day,case(lcstr(%q<cmd_right>),today,%q<viewer_today>,tomorrow,inc(%q<viewer_today>),u(%!/FUN`DAY`FROMDATE,%q<cmd_right>))); @assert strlen(%q<skip_day>)=@pemit %#=notice(AVAIL,{Give the date after =, written 2026-10-20.},warn); think setq(skip_date,u(%!/FUN`DAY`DATE,%q<skip_day>))
         flags: [cmdsyntax]
       INC`ENTRY`CLEAR:
         value: |-
@@ -927,14 +927,14 @@ objects:
       # +avail/find <names>[=<length>]: the reader and the players named, split by spaces or commas.
       INC`FIND`PLAYERS:
         value: |-
-          @assert strlen(%q<cmd_left>)=@pemit %#=notice(AVAIL,Name the players to find a time with%, such as +avail/find Ann Bob=2h.,warn); think setq(find_names,squish(edit(%q<cmd_left>,chr(44),%b))); think setq(find_missing,squish(iter(%q<find_names>,if(not(strlen(u(%!/FUN`PLAYER,%i0))),%i0)))); @assert not(words(%q<find_missing>))=@pemit %#=notice(AVAIL,There is no player called [itemize(iter(%q<find_missing>,'%i0',,|),|,or)].,warn); @include/args %!/INC`FIND`RUN=players,setunion(%:,iter(%q<find_names>,u(%!/FUN`PLAYER,%i0))),title,Free times
+          @assert strlen(%q<cmd_left>)=@pemit %#=notice(AVAIL,{Name the players to find a time with, such as +avail/find Ann Bob=2h.},warn); think setq(find_names,squish(edit(%q<cmd_left>,chr(44),%b))); think setq(find_missing,squish(iter(%q<find_names>,if(not(strlen(u(%!/FUN`PLAYER,%i0))),%i0)))); @assert not(words(%q<find_missing>))=@pemit %#=notice(AVAIL,There is no player called [itemize(iter(%q<find_missing>,'%i0',,|),|,or)].,warn); @include/args %!/INC`FIND`RUN=players,setunion(%:,iter(%q<find_names>,u(%!/FUN`PLAYER,%i0))),title,Free times
         flags: [cmdsyntax]
       # %<players> objids and %<title>: the runs they are all free in from the next slot, at least the length typed
       # after = or the game's. The reader is free only when every character on their account is.
       INC`FIND`RUN:
         value: |-
-          @assert lte(words(%<players>),u(%!/FUN`CONFIG,FIND-PLAYERS))=@pemit %#=notice(AVAIL,Find a time for [u(%!/FUN`CONFIG,FIND-PLAYERS)] players at most%, you included.,warn); think setq(find_length,if(strlen(%q<cmd_right>),u(%!/FUN`READ`LENGTH,lcstr(%q<cmd_right>)),u(%!/FUN`CONFIG,FIND-LENGTH))); think setqm(find_least,get(%!/DATA`CONFIG`FIND-LENGTH`MIN),
-          find_most,get(%!/DATA`CONFIG`FIND-LENGTH`MAX)); @assert cand(isint(%q<find_length>),gte(%q<find_length>,%q<find_least>),lte(%q<find_length>,%q<find_most>))=@pemit %#=notice(AVAIL,Give a length from [u(%!/FUN`DISPLAY`LENGTH,%q<find_least>)] to [u(%!/FUN`DISPLAY`LENGTH,%q<find_most>)] after =%, such as 2h or 90m.,warn); think setqm(find_step,u(%!/FUN`CONFIG`STEP),
+          @assert lte(words(%<players>),u(%!/FUN`CONFIG,FIND-PLAYERS))=@pemit %#=notice(AVAIL,{Find a time for [u(%!/FUN`CONFIG,FIND-PLAYERS)] players at most, you included.},warn); think setq(find_length,if(strlen(%q<cmd_right>),u(%!/FUN`READ`LENGTH,lcstr(%q<cmd_right>)),u(%!/FUN`CONFIG,FIND-LENGTH))); think setqm(find_least,get(%!/DATA`CONFIG`FIND-LENGTH`MIN),
+          find_most,get(%!/DATA`CONFIG`FIND-LENGTH`MAX)); @assert cand(isint(%q<find_length>),gte(%q<find_length>,%q<find_least>),lte(%q<find_length>,%q<find_most>))=@pemit %#=notice(AVAIL,{Give a length from [u(%!/FUN`DISPLAY`LENGTH,%q<find_least>)] to [u(%!/FUN`DISPLAY`LENGTH,%q<find_most>)] after =, such as 2h or 90m.},warn); think setqm(find_step,u(%!/FUN`CONFIG`STEP),
           find_from,u(%!/FUN`FIND`START,%q<now>),
           find_slots,div(mul(u(%!/FUN`CONFIG,FIND-DAYS),86400),%q<find_step>)); @pemit %#=u(%!/FUN`SCREEN`FIND,u(%!/FUN`FIND`RUNS,%<players>,%q<find_from>,%q<find_slots>,div(add(%q<find_length>,dec(%q<find_step>)),%q<find_step>),%q<viewer_chars>),%<players>,%q<viewer_zone>,%q<find_length>,%<title>)
         flags: [cmdsyntax]

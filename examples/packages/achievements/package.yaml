@@ -1,7 +1,7 @@
 format: "1.28"
 package: achievements
 title: "Achievements"
-version: 1.4.0
+version: 1.4.1
 authors: [SharpMUSH]
 description: "+achievements: plaques staff award to characters, each a name and a description on a pill of its own colours, style and typeface. A character holds as many as they are given, and picks the ones they feature."
 license: MIT
@@ -281,7 +281,7 @@ objects:
       # %0 typed text that found nothing among %1, %2 1 when only the whole name would do: why.
       FUN`PLAQUE`NOTFOUND:
         value: |-
-          cond(cand(not(%2),gt(words(filterbool(%!/FUN`PLAQUE`STARTS,%1,,,lcstr(%0))),1)),More than one plaque starts with '%0'. Type more of it.,cand(%2,words(filterbool(%!/FUN`PLAQUE`STARTS,%1,,,lcstr(%0)))),Type the whole name of the plaque%, or its number.,There is no plaque called '%0'.)
+          cond(cand(not(%2),gt(words(filterbool(%!/FUN`PLAQUE`STARTS,%1,,,lcstr(%0))),1)),More than one plaque starts with '%0'. Type more of it.,cand(%2,words(filterbool(%!/FUN`PLAQUE`STARTS,%1,,,lcstr(%0)))),{Type the whole name of the plaque, or its number.},There is no plaque called '%0'.)
         flags: [funsyntax]
 
       # ---- reading awards -------------------------------------------------------------
@@ -356,7 +356,7 @@ objects:
       # %0 a name, %1 the plaque being renamed (empty for a new one).
       FUN`CHECK`NAME:
         value: |-
-          cond(not(strlen(%0)),Give the plaque a name.,gt(strlen(%0),get(%!/DATA`CONFIG`NAME-LENGTH)),Keep a name to [get(%!/DATA`CONFIG`NAME-LENGTH)] characters.,regmatch(%0,%[/=`%r%t%]),A plaque's name cannot hold /%, =%, ` or a line break.,regmatch(%0,^#?%[0-9%]+$),A plaque's name cannot be a number: numbers name plaques already.,strlen(setr(name_taken,u(%!/FUN`PLAQUE`EXACT,%0,setdiff(u(%!/FUN`PLAQUE`IDS),%1)))),Plaque %q<name_taken> is called that already.)
+          cond(not(strlen(%0)),Give the plaque a name.,gt(strlen(%0),get(%!/DATA`CONFIG`NAME-LENGTH)),Keep a name to [get(%!/DATA`CONFIG`NAME-LENGTH)] characters.,regmatch(%0,%[/=`%r%t%]),{A plaque's name cannot hold /, =, ` or a line break.},regmatch(%0,^#?%[0-9%]+$),A plaque's name cannot be a number: numbers name plaques already.,strlen(setr(name_taken,u(%!/FUN`PLAQUE`EXACT,%0,setdiff(u(%!/FUN`PLAQUE`IDS),%1)))),Plaque %q<name_taken> is called that already.)
         flags: [funsyntax]
       # %0 text: how many bytes of UTF-8 it takes, as the store counts it. urlencode() writes each byte
       # it escapes as %XX and every other byte as itself, so each % in it stands for two characters too many.
@@ -384,7 +384,7 @@ objects:
       # %0 a colour as typed, empty for none.
       FUN`CHECK`COLOUR:
         value: |-
-          if(cand(strlen(%0),not(strlen(u(%!/FUN`COLOUR,%0)))),'%0' is not a colour. Use #rrggbb such as #1b3a5c%, or a name such as +gold.)
+          if(cand(strlen(%0),not(strlen(u(%!/FUN`COLOUR,%0)))),{'%0' is not a colour. Use #rrggbb such as #1b3a5c, or a name such as +gold.})
         flags: [funsyntax]
       # %0 one channel of a colour, 0 to 255: its share of the light, as WCAG 2 counts it.
       FUN`CHANNEL:
@@ -407,7 +407,7 @@ objects:
       # colour never carries the meaning alone.
       FUN`CHECK`PAIR:
         value: |-
-          cond(neq(t(strlen(%0)),t(strlen(%1))),Give the plaque both colours%, or neither for the theme's own.,cand(strlen(%0),lt(setr(pair_contrast,u(%!/FUN`CONTRAST,u(%!/FUN`COLOUR,%0),u(%!/FUN`COLOUR,%1))),4.5)),Those colours are too close to read: [round(%q<pair_contrast>,1)]:1%, and a plaque needs 4.5:1. Make one lighter or darker.)
+          cond(neq(t(strlen(%0)),t(strlen(%1))),{Give the plaque both colours, or neither for the theme's own.},cand(strlen(%0),lt(setr(pair_contrast,u(%!/FUN`CONTRAST,u(%!/FUN`COLOUR,%0),u(%!/FUN`COLOUR,%1))),4.5)),{Those colours are too close to read: [round(%q<pair_contrast>,1)]:1, and a plaque needs 4.5:1. Make one lighter or darker.})
         flags: [funsyntax]
       # %0 the text colour, %1 the background: the first reason either will not do.
       FUN`CHECK`COLOURS:
@@ -427,7 +427,7 @@ objects:
       # %0 styles as typed.
       FUN`CHECK`STYLE:
         value: |-
-          if(words(setdiff(u(%!/FUN`STYLE`WORDS,%0),v(DATA`STYLES))),A style is any of bold%, italic and underline.)
+          if(words(setdiff(u(%!/FUN`STYLE`WORDS,%0),v(DATA`STYLES))),{A style is any of bold, italic and underline.})
         flags: [funsyntax]
       # %0 a typeface as typed: it in lower case, or nothing for the theme's body face.
       FUN`TYPEFACE:
@@ -436,7 +436,7 @@ objects:
         flags: [funsyntax]
       FUN`CHECK`TYPEFACE:
         value: |-
-          if(cand(strlen(setr(typeface_typed,u(%!/FUN`TYPEFACE,%0))),not(member(v(DATA`TYPEFACES),%q<typeface_typed>))),A typeface is one of title%, mono%, serif%, sans and script%, or nothing for the theme's own.)
+          if(cand(strlen(setr(typeface_typed,u(%!/FUN`TYPEFACE,%0))),not(member(v(DATA`TYPEFACES),%q<typeface_typed>))),{A typeface is one of title, mono, serif, sans and script, or nothing for the theme's own.})
         flags: [funsyntax]
       # %0 CSS as typed: its declarations, each property: value, between semicolons, with the empty ones left out.
       FUN`CSS:
@@ -463,7 +463,7 @@ objects:
       # property DATA`CSS`DENIED does not hold back, and loads nothing. The website leaves out the same CSS.
       FUN`CHECK`CSS:
         value: |-
-          cond(not(strlen(%0)),,gt(strlen(%0),v(DATA`CSS`LENGTH)),Keep the CSS to [v(DATA`CSS`LENGTH)] characters.,u(%!/FUN`CSS`UNSAFE,%0),A plaque's CSS is declarations only: no braces%, angle brackets%, backslashes%, @%, quotes or comments%, and nothing loaded from an address.,strlen(setr(css_bad,first(iter(%0,if(cand(strlen(trim(%i0)),not(strlen(u(%!/FUN`CSS`PROPERTY,%i0)))),trim(%i0)),;,|),|))),Write each declaration as property: value%, separated by semicolons. '%q<css_bad>' is not one.,strlen(setr(css_bad,first(iter(%0,if(strlen(setr(css_property,u(%!/FUN`CSS`PROPERTY,%i0))),if(not(u(%!/FUN`CSS`ALLOWED,%q<css_property>)),%q<css_property>)),;)))),A plaque's CSS cannot set %q<css_bad>: colours come from /colour%, where their contrast is checked%, the face from /typeface%, and the pill stays where it is drawn.)
+          cond(not(strlen(%0)),,gt(strlen(%0),v(DATA`CSS`LENGTH)),Keep the CSS to [v(DATA`CSS`LENGTH)] characters.,u(%!/FUN`CSS`UNSAFE,%0),{A plaque's CSS is declarations only: no braces, angle brackets, backslashes, @, quotes or comments, and nothing loaded from an address.},strlen(setr(css_bad,first(iter(%0,if(cand(strlen(trim(%i0)),not(strlen(u(%!/FUN`CSS`PROPERTY,%i0)))),trim(%i0)),;,|),|))),{Write each declaration as property: value, separated by semicolons. '%q<css_bad>' is not one.},strlen(setr(css_bad,first(iter(%0,if(strlen(setr(css_property,u(%!/FUN`CSS`PROPERTY,%i0))),if(not(u(%!/FUN`CSS`ALLOWED,%q<css_property>)),%q<css_property>)),;)))),{A plaque's CSS cannot set %q<css_bad>: colours come from /colour, where their contrast is checked, the face from /typeface, and the pill stays where it is drawn.})
         flags: [funsyntax]
       # %0 a character's objid, %1 a plaque: why it cannot be awarded to them. An award takes up to four attributes on
       # them: ACHIEVEMENT, the plaque's leaf, BY and CITATION.
@@ -474,7 +474,7 @@ objects:
       # %0 a character's objid, %1 a plaque: why they cannot feature it.
       FUN`CHECK`FEATURE:
         value: |-
-          cond(not(get(%!/DATA`CONFIG`FEATURED)),This game does not feature plaques.,member(u(%!/FUN`FEATURED,%0),%1),You feature [u(%!/FUN`PLAQUE`NAME,%1)] already.,gte(words(u(%!/FUN`FEATURED,%0)),get(%!/DATA`CONFIG`FEATURED)),You feature [get(%!/DATA`CONFIG`FEATURED)] plaques%, as many as the game allows. +achievements/unfeature <plaque> makes room.)
+          cond(not(get(%!/DATA`CONFIG`FEATURED)),This game does not feature plaques.,member(u(%!/FUN`FEATURED,%0),%1),You feature [u(%!/FUN`PLAQUE`NAME,%1)] already.,gte(words(u(%!/FUN`FEATURED,%0)),get(%!/DATA`CONFIG`FEATURED)),{You feature [get(%!/DATA`CONFIG`FEATURED)] plaques, as many as the game allows. +achievements/unfeature <plaque> makes room.})
         flags: [funsyntax]
 
       # ---- writes: each reads the do_* registers its caller set, and checks nothing --------------
@@ -658,7 +658,7 @@ objects:
         value: |-
           @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,+achievements/create <name>=<description> makes a plaque.,warn); think setqm(do_name,%q<cmd_left_side>,
           do_text,%q<cmd_right_side>,
-          do_by,objid(%#)); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`NAME,%q<do_name>,); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`TEXT,%q<do_text>,0,description); @assert u(%!/FUN`ROOM,{{store}},5)=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`CREATE; @pemit %#=notice(ACHIEVEMENTS,Plaque %q<do_plaque>%, [u(%!/FUN`DISPLAY`NAME,%q<do_plaque>)]%, is made. +achievements/award <player>=%q<do_plaque> awards it.,ok)
+          do_by,objid(%#)); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`NAME,%q<do_name>,); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`TEXT,%q<do_text>,0,description); @assert u(%!/FUN`ROOM,{{store}},5)=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`CREATE; @pemit %#=notice(ACHIEVEMENTS,{Plaque %q<do_plaque>, [u(%!/FUN`DISPLAY`NAME,%q<do_plaque>)], is made. +achievements/award <player>=%q<do_plaque> awards it.},ok)
         flags: [cmdsyntax]
       # +achievements/describe <plaque>=<description>
       INC`STAFF`DESCRIBE:
@@ -676,30 +676,30 @@ objects:
       # command loads how the plaque looks now, changes its own part, and writes the whole look back.
       INC`STAFF`COLOUR:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,+achievements/colour <plaque>=<text>/<background> sets its colours%, such as #f5e9c8/#1b3a5c. Nothing after the = gives it the theme's.,warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); think setqm(colour_text,trim(before(%q<cmd_right_side>,/)),
+          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,{+achievements/colour <plaque>=<text>/<background> sets its colours, such as #f5e9c8/#1b3a5c. Nothing after the = gives it the theme's.},warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); think setqm(colour_text,trim(before(%q<cmd_right_side>,/)),
           colour_background,trim(after(%q<cmd_right_side>,/))); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`COLOURS,%q<colour_text>,%q<colour_background>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setqm(do_foreground,u(%!/FUN`COLOUR,%q<colour_text>),
           do_background,u(%!/FUN`COLOUR,%q<colour_background>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,if(strlen(%q<do_background>),[u(%!/FUN`DISPLAY`NAME,%q<do_plaque>)] is %q<do_foreground> on %q<do_background> now.,%q<plaque_name> takes the theme's colours now.),ok)
         flags: [cmdsyntax]
       # +achievements/style <plaque>=<styles>; nothing after the = is plain.
       INC`STAFF`STYLE:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,+achievements/style <plaque>=<styles> sets its style: any of bold%, italic and underline. Nothing after the = is plain.,warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`STYLE,%q<cmd_right_side>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setq(do_style,u(%!/FUN`STYLE,%q<cmd_right_side>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,[u(%!/FUN`DISPLAY`NAME,%q<do_plaque>)] is [firstof(itemize(%q<do_style>),plain)] now.,ok)
+          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,{+achievements/style <plaque>=<styles> sets its style: any of bold, italic and underline. Nothing after the = is plain.},warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`STYLE,%q<cmd_right_side>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setq(do_style,u(%!/FUN`STYLE,%q<cmd_right_side>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,[u(%!/FUN`DISPLAY`NAME,%q<do_plaque>)] is [firstof(itemize(%q<do_style>),plain)] now.,ok)
         flags: [cmdsyntax]
       # +achievements/typeface <plaque>=<typeface>; nothing after the = is the theme's.
       INC`STAFF`TYPEFACE:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,+achievements/typeface <plaque>=<typeface> sets its typeface on the website: title%, mono%, serif%, sans or script. Nothing after the = gives it the theme's.,warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`TYPEFACE,%q<cmd_right_side>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setq(do_typeface,u(%!/FUN`TYPEFACE,%q<cmd_right_side>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,if(strlen(%q<do_typeface>),%q<plaque_name> is set in the %q<do_typeface> typeface on the website now.,%q<plaque_name> takes the theme's typeface now.),ok)
+          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,{+achievements/typeface <plaque>=<typeface> sets its typeface on the website: title, mono, serif, sans or script. Nothing after the = gives it the theme's.},warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`TYPEFACE,%q<cmd_right_side>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setq(do_typeface,u(%!/FUN`TYPEFACE,%q<cmd_right_side>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,if(strlen(%q<do_typeface>),%q<plaque_name> is set in the %q<do_typeface> typeface on the website now.,%q<plaque_name> takes the theme's typeface now.),ok)
         flags: [cmdsyntax]
       # +achievements/css <plaque>=<declarations>; nothing after the = clears it.
       INC`STAFF`CSS:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,+achievements/css <plaque>=<declarations> gives its pill CSS of its own on the website%, such as letter-spacing: 0.1em. Nothing after the = clears it.,warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`CSS,%q<cmd_right_side>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setq(do_css,u(%!/FUN`CSS,%q<cmd_right_side>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,if(strlen(%q<do_css>),%q<plaque_name> has CSS of its own on the website now.,%q<plaque_name> has no CSS of its own now.),ok)
+          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,{+achievements/css <plaque>=<declarations> gives its pill CSS of its own on the website, such as letter-spacing: 0.1em. Nothing after the = clears it.},warn); @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`CSS,%q<cmd_right_side>); think setq(do_plaque,%q<plaque_id>); @include %!/INC`LOOK`LOAD; think setq(do_css,u(%!/FUN`CSS,%q<cmd_right_side>)); @assert u(%!/FUN`ROOM,{{store}},u(%!/FUN`LOOK`NEW,%q<do_plaque>))=@pemit %#=notice(ACHIEVEMENTS,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.,error); @include %!/INC`DO`LOOK; @pemit %#=notice(ACHIEVEMENTS,if(strlen(%q<do_css>),%q<plaque_name> has CSS of its own on the website now.,%q<plaque_name> has no CSS of its own now.),ok)
         flags: [cmdsyntax]
       # +achievements/destroy <plaque>[=yes]: a plaque someone holds needs the yes.
       INC`STAFF`DESTROY:
         value: |-
           @include/args %!/INC`NEED`PLAQUE=typed,%q<cmd_left_side>,among,u(%!/FUN`PLAQUE`IDS),exact,1; think setqm(do_plaque,%q<plaque_id>,
-          destroy_holders,words(u(%!/FUN`HOLDERS,%q<plaque_id>))); @assert cor(not(%q<destroy_holders>),strmatch(%q<cmd_right_side>,yes))=@pemit %#=notice(ACHIEVEMENTS,%q<destroy_holders> character[if(neq(%q<destroy_holders>,1),s)] hold[if(eq(%q<destroy_holders>,1),s)] %q<plaque_name>. +achievements/destroy %q<plaque_id>=yes destroys it and takes it from them.,warn); @include %!/INC`DO`DESTROY; @pemit %#=notice(ACHIEVEMENTS,%q<plaque_name> is destroyed[if(%q<destroy_holders>,%, and taken from %q<destroy_holders> character[if(neq(%q<destroy_holders>,1),s)])].,ok)
+          destroy_holders,words(u(%!/FUN`HOLDERS,%q<plaque_id>))); @assert cor(not(%q<destroy_holders>),strmatch(%q<cmd_right_side>,yes))=@pemit %#=notice(ACHIEVEMENTS,%q<destroy_holders> character[if(neq(%q<destroy_holders>,1),s)] hold[if(eq(%q<destroy_holders>,1),s)] %q<plaque_name>. +achievements/destroy %q<plaque_id>=yes destroys it and takes it from them.,warn); @include %!/INC`DO`DESTROY; @pemit %#=notice(ACHIEVEMENTS,%q<plaque_name> is destroyed[if(%q<destroy_holders>,{, and taken from %q<destroy_holders> character[if(neq(%q<destroy_holders>,1),s)]})].,ok)
         flags: [cmdsyntax]
 
       # ---- staff: awarding --------------------------------------------------------------------
@@ -707,7 +707,7 @@ objects:
       # citation, which may hold more.
       INC`STAFF`AWARD:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,+achievements/award <player>=<plaque> awards one%, and +achievements/award <player>=<plaque>/<citation> says why.,warn); @include/args %!/INC`NEED`PLAYER=typed,%q<cmd_left_side>; @include/args %!/INC`NEED`PLAQUE=typed,trim(before(%q<cmd_right_side>,/)),among,u(%!/FUN`PLAQUE`IDS); think setqm(do_who,%q<player_objid>,
+          @assert %q<cmd_has_equals>=@pemit %#=notice(ACHIEVEMENTS,{+achievements/award <player>=<plaque> awards one, and +achievements/award <player>=<plaque>/<citation> says why.},warn); @include/args %!/INC`NEED`PLAYER=typed,%q<cmd_left_side>; @include/args %!/INC`NEED`PLAQUE=typed,trim(before(%q<cmd_right_side>,/)),among,u(%!/FUN`PLAQUE`IDS); think setqm(do_who,%q<player_objid>,
           do_plaque,%q<plaque_id>,
           do_citation,trim(after(%q<cmd_right_side>,/)),
           do_by,objid(%#)); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`AWARD,%q<do_who>,%q<do_plaque>); @include/args %!/INC`NEED`NOPROBLEM=problem,u(%!/FUN`CHECK`TEXT,%q<do_citation>,1,citation); @include %!/INC`DO`AWARD; @pemit %#=notice(ACHIEVEMENTS,name(%q<do_who>) holds [u(%!/FUN`DISPLAY`NAME,%q<do_plaque>)] now.,ok)
@@ -794,7 +794,7 @@ objects:
       # The fields that describe a plaque, filled with plaque %0's (empty for a new one).
       WEB`PLAQUE`FIELDS:
         value: |-
-          u(%!/WEB`FIELD,name,Name,text,u(%!/FUN`PLAQUE`NAME,%0),Hero of the Siege,)%r[u(%!/WEB`STYLE,u(%!/FUN`PLAQUE`LOOK,%0,STYLE))]%r[json_mod(u(%!/WEB`FIELD,description,Description,textarea,u(%!/FUN`PLAQUE`DESCRIPTION,%0),Held the north gate through the long night.,It shows when someone points at the plaque.),patch,json(object,span,2))]%r[u(%!/WEB`FIELD,foreground,Text colour,text,u(%!/FUN`PLAQUE`LOOK,%0,FOREGROUND),#f5e9c8,#rrggbb or a name such as +gold. Give both colours%, or neither for the theme's.)]%r[u(%!/WEB`FIELD,background,Background,text,u(%!/FUN`PLAQUE`LOOK,%0,BACKGROUND),#1b3a5c,They need a contrast of 4.5:1%, so the name reads in every colour vision.)]%r[u(%!/WEB`TYPEFACE,u(%!/FUN`PLAQUE`LOOK,%0,TYPEFACE))]%r[u(%!/WEB`FIELD,css,CSS,text,u(%!/FUN`PLAQUE`LOOK,%0,CSS),letter-spacing: 0.1em; border: 1px solid #c9a227,Optional. Declarations for the pill on the website. Colours%, the face and the pill's place are set elsewhere.)]
+          u(%!/WEB`FIELD,name,Name,text,u(%!/FUN`PLAQUE`NAME,%0),Hero of the Siege,)%r[u(%!/WEB`STYLE,u(%!/FUN`PLAQUE`LOOK,%0,STYLE))]%r[json_mod(u(%!/WEB`FIELD,description,Description,textarea,u(%!/FUN`PLAQUE`DESCRIPTION,%0),Held the north gate through the long night.,It shows when someone points at the plaque.),patch,json(object,span,2))]%r[u(%!/WEB`FIELD,foreground,Text colour,text,u(%!/FUN`PLAQUE`LOOK,%0,FOREGROUND),#f5e9c8,{#rrggbb or a name such as +gold. Give both colours, or neither for the theme's.})]%r[u(%!/WEB`FIELD,background,Background,text,u(%!/FUN`PLAQUE`LOOK,%0,BACKGROUND),#1b3a5c,{They need a contrast of 4.5:1, so the name reads in every colour vision.})]%r[u(%!/WEB`TYPEFACE,u(%!/FUN`PLAQUE`LOOK,%0,TYPEFACE))]%r[u(%!/WEB`FIELD,css,CSS,text,u(%!/FUN`PLAQUE`LOOK,%0,CSS),letter-spacing: 0.1em; border: 1px solid #c9a227,{Optional. Declarations for the pill on the website. Colours, the face and the pill's place are set elsewhere.})]
         flags: [funsyntax]
 
       # The page for viewer %<viewer> at %<at>.
@@ -812,7 +812,7 @@ objects:
         {"kind":"chips","src_field":"plaques","empty":"This game has no plaques yet."}
       WEB`SCHEMA`CATALOGUE:
         value: |-
-          u(%!/WEB`DOCUMENT,if(%q<web_manager>,form,view),Achievements,u(%!/WEB`SECTION,intro,,1,u(%!/WEB`MARKDOWN,The plaques staff award on this game. Point at one to read what it is for%, and choose it to see who holds it.))%r[u(%!/WEB`SECTION,plaques,Plaques,2,v(DATA`TEMPLATE`WEB`CATALOGUE`CHIPS))][if(%q<web_manager>,%r[u(%!/WEB`SECTION,create,New plaque,3,u(%!/WEB`PLAQUE`FIELDS,)%r[u(%!/WEB`BUTTON,Make the plaque,act,u(%!/WEB`VALUES,create,))],2)])])
+          u(%!/WEB`DOCUMENT,if(%q<web_manager>,form,view),Achievements,u(%!/WEB`SECTION,intro,,1,u(%!/WEB`MARKDOWN,{The plaques staff award on this game. Point at one to read what it is for, and choose it to see who holds it.}))%r[u(%!/WEB`SECTION,plaques,Plaques,2,v(DATA`TEMPLATE`WEB`CATALOGUE`CHIPS))][if(%q<web_manager>,%r[u(%!/WEB`SECTION,create,New plaque,3,u(%!/WEB`PLAQUE`FIELDS,)%r[u(%!/WEB`BUTTON,Make the plaque,act,u(%!/WEB`VALUES,create,))],2)])])
         flags: [funsyntax]
       # One plaque: its pill and description, who holds it, and for staff forms to award it and change it.
       DATA`TEMPLATE`WEB`PLAQUE`CHIPS: |-
@@ -912,7 +912,7 @@ objects:
         flags: [cmdsyntax]
       WEB`ACT`CREATE:
         value: |-
-          think setq(do_plaque,); @include %!/WEB`ACT`READ; @assert not(%q<act_problem>); think setq(act_result,u(%!/WEB`ERROR,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.)); @assert u(%!/FUN`ROOM,{{store}},10); @include %!/INC`DO`CREATE; @include %!/INC`DO`LOOK; think setq(act_result,u(%!/WEB`GOTO,Plaque %q<do_plaque>%, %q<do_name>%, is made.,/apps/achievements/%q<do_plaque>))
+          think setq(do_plaque,); @include %!/WEB`ACT`READ; @assert not(%q<act_problem>); think setq(act_result,u(%!/WEB`ERROR,There is no room to record it: an object holds at most [config(max_attrs_per_obj)] attributes.)); @assert u(%!/FUN`ROOM,{{store}},10); @include %!/INC`DO`CREATE; @include %!/INC`DO`LOOK; think setq(act_result,u(%!/WEB`GOTO,{Plaque %q<do_plaque>, %q<do_name>, is made.},/apps/achievements/%q<do_plaque>))
         flags: [cmdsyntax]
       WEB`ACT`SAVE:
         value: |-
@@ -921,7 +921,7 @@ objects:
       WEB`ACT`DESTROY:
         value: |-
           think setqm(destroy_name,u(%!/FUN`PLAQUE`NAME,%q<do_plaque>),
-          destroy_holders,words(u(%!/FUN`HOLDERS,%q<do_plaque>))); @include %!/INC`DO`DESTROY; think setq(act_result,u(%!/WEB`GOTO,%q<destroy_name> is destroyed[if(%q<destroy_holders>,%, and taken from %q<destroy_holders> character[if(neq(%q<destroy_holders>,1),s)])].,/apps/achievements))
+          destroy_holders,words(u(%!/FUN`HOLDERS,%q<do_plaque>))); @include %!/INC`DO`DESTROY; think setq(act_result,u(%!/WEB`GOTO,%q<destroy_name> is destroyed[if(%q<destroy_holders>,{, and taken from %q<destroy_holders> character[if(neq(%q<destroy_holders>,1),s)]})].,/apps/achievements))
         flags: [cmdsyntax]
       WEB`ACT`AWARD:
         value: |-

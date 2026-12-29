@@ -1,7 +1,7 @@
 format: "1.28"
 package: world-map
 title: "World map"
-version: 1.7.3
+version: 1.7.4
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
@@ -96,7 +96,7 @@ objects:
       # first five and how many more; nothing for an empty list.
       FUN`LEFT:
         value: |-
-          [setq(count,json_query(%0,size))][if(%q<count>,%r%2: [elements(json_map(%!/FUN`LEFT`%1,%0,|),1 2 3 4 5,|,\,%b)][if(gt(%q<count>,5),%band [sub(%q<count>,5)] more)])]
+          [setq(count,json_query(%0,size))][if(%q<count>,%r%2: [elements(json_map(%!/FUN`LEFT`%1,%0,|),1 2 3 4 5,|,{,%b})][if(gt(%q<count>,5),%band [sub(%q<count>,5)] more)])]
         flags: [funsyntax]
       FUN`LEFT`ROOM:
         value: |-
@@ -178,7 +178,7 @@ objects:
         18:45
       # +config's CHECK for SUNRISE and SUNSET (%0 the time).
       CHECK`CLOCK: |-
-        if(strlen(u(%!/FUN`MINUTE,%0)),,Give a time from 00:00 to 23:59%, such as 06:30.)
+        if(strlen(u(%!/FUN`MINUTE,%0)),,{Give a time from 00:00 to 23:59, such as 06:30.})
       # A time of day, 0:00 to 23:59.
       DATA`PATTERN`CLOCK: |-
         ^([01]?[0-9]|2[0-3]):[0-5][0-9]$

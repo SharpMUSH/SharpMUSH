@@ -1,7 +1,7 @@
 format: "1.16"
 package: messages
 title: "Messages object"
-version: 1.4.4
+version: 1.4.5
 authors: [SharpMUSH]
 description: "The Messages object: the connect screen, the MOTDs and the other server messages as softcode."
 license: MIT
@@ -99,13 +99,13 @@ objects:
       WIZMOTD: |-
         %r[notice(STAFF,Nothing new for staff. Leave a note here with @wizmotd <message>.,muted)]
       GUEST: |-
-        %r[notice(GUEST,You are playing [name(%#)]\, a temporary guest character.)]%rType [cmdlink(help,help,Read the help)] for the commands.[if(strmatch(config(player_creation),Yes),%bTo keep a character\, QUIT and register an account.)]
+        %r[notice(GUEST,{You are playing [name(%#)], a temporary guest character.})]%rType [cmdlink(help,help,Read the help)] for the commands.[if(strmatch(config(player_creation),Yes),{%bTo keep a character, QUIT and register an account.})]
       NEWUSER: |-
         %r[u(FUN`LAYOUT`SECTION,Your account is ready)]%r[fields(u(FUN`LAYOUT`LIST),create <character> <password>,create your first character,claim <character> <password>,add a character you already have,play <character>,enter the game as one of them)]
       # Shown after the MOTD to a character on no account: what an account is for, and how to put the character on
       # one.
       NOACCOUNT: |-
-        %r[notice(ACCOUNT,[name(%#)] is not on an account.)]%rAn account is one login for all your characters here and for the web portal[if(config(mud_url),%bat [config(mud_url)])]. It can also sign in through a service such as Discord where this game offers one.%rTo put [name(%#)] on an account: QUIT\, then [if(strmatch(config(player_creation),Yes),register <name> \[email\] <password> or login if you have one,login <name-or-email> <password>)]\, then claim [name(%#)] <password>.%rType help accounts for more.
+        %r[notice(ACCOUNT,[name(%#)] is not on an account.)]%rAn account is one login for all your characters here and for the web portal[if(config(mud_url),%bat [config(mud_url)])]. It can also sign in through a service such as Discord where this game offers one.%rTo put [name(%#)] on an account: QUIT, then [if(strmatch(config(player_creation),Yes),register <name> \[email\] <password> or login if you have one,login <name-or-email> <password>)], then claim [name(%#)] <password>.%rType help accounts for more.
       REGISTER: |-
         %r[notice(,[mudname()] is not taking new accounts.,warn)][if(u(FUN`CONNECT`GUESTS),%rYou can still look around: connect guest.)]
       DOWN: |-

@@ -1,7 +1,7 @@
 format: "1.28"
 package: info
 title: "Info files and journals"
-version: 1.10.0
+version: 1.10.1
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
@@ -362,7 +362,7 @@ objects:
       # is taken away loses it, and the files it named stay on their characters.
       ACONFIG:
         value: |-
-          @assert strmatch(%<setting>,kinds); think setq(kind_word,ucstr(%<entry>)); @break strmatch(%<action>,remove)={@wipe %!/CMD`KIND`%q<kind_word>; @pemit %<by>=notice(INFO,+[lcstr(%q<kind_word>)] is gone. The files are still on their characters%, and come back with a kind of the same name.,ok)}; @include %!/INC`KIND`COMMAND; think setq(kind_taken,filterbool(%!/FUN`KIND`TAKEN,squish(lcstr(%q<kind_word> [get(%!/KIND`GAME`%q<kind_word>`ALIASES)])))); @if words(%q<kind_taken>)={@pemit %<by>=notice(INFO,The game has a command called [itemize(iter(%q<kind_taken>,+%i0))] already. Choose another name for this kind%, or both may answer.,warn)},{@if strmatch(%<action>,add)={@pemit %<by>=notice(INFO,+[lcstr(%q<kind_word>)] keeps files now%, and takes every +info switch.,ok)}}
+          @assert strmatch(%<setting>,kinds); think setq(kind_word,ucstr(%<entry>)); @break strmatch(%<action>,remove)={@wipe %!/CMD`KIND`%q<kind_word>; @pemit %<by>=notice(INFO,{+[lcstr(%q<kind_word>)] is gone. The files are still on their characters, and come back with a kind of the same name.},ok)}; @include %!/INC`KIND`COMMAND; think setq(kind_taken,filterbool(%!/FUN`KIND`TAKEN,squish(lcstr(%q<kind_word> [get(%!/KIND`GAME`%q<kind_word>`ALIASES)])))); @if words(%q<kind_taken>)={@pemit %<by>=notice(INFO,{The game has a command called [itemize(iter(%q<kind_taken>,+%i0))] already. Choose another name for this kind, or both may answer.},warn)},{@if strmatch(%<action>,add)={@pemit %<by>=notice(INFO,{+[lcstr(%q<kind_word>)] keeps files now, and takes every +info switch.},ok)}}
         flags: [cmdsyntax]
       INC`KIND`COMMAND:
         value: |-
@@ -377,7 +377,7 @@ objects:
       # %0 the other names of a kind: why they will not do, or nothing.
       FUN`CONFIG`CHECK`ALIASES:
         value: |-
-          if(not(regmatch(%0,^%[A-Za-z0-9 %]*$)),Names are letters and digits%, with spaces between them.)
+          if(not(regmatch(%0,^%[A-Za-z0-9 %]*$)),{Names are letters and digits, with spaces between them.})
         flags: [funsyntax]
       # A line a package adds to one of this object's messages: HINT`<message>, filling the info/hints slot, as
       # info-help does, or a branch HINT`<package> with one HINT`<package>`<message> leaf each. %1 on are
@@ -535,7 +535,7 @@ objects:
       # or nothing.
       FUN`NAME`PROBLEM:
         value: |-
-          cond(not(strlen(%0)),The %1 needs a %2.,gt(strlen(%0),get(%!/DATA`CONFIG`NAME-LENGTH)),Keep the %1's %2 to [get(%!/DATA`CONFIG`NAME-LENGTH)] characters.,regmatch(%0,%[/|=`%,%]),A %1's %2 cannot hold / | = %, or `.,)
+          cond(not(strlen(%0)),The %1 needs a %2.,gt(strlen(%0),get(%!/DATA`CONFIG`NAME-LENGTH)),Keep the %1's %2 to [get(%!/DATA`CONFIG`NAME-LENGTH)] characters.,regmatch(%0,{%[/|=`,%]}),{A %1's %2 cannot hold / | = , or `.},)
         flags: [funsyntax]
       # %0 text: why it cannot be kept, or nothing.
       FUN`TEXT`PROBLEM:
@@ -546,7 +546,7 @@ objects:
       # names_missing (what matched no player, |-separated).
       FUN`NAMES`PARSE:
         value: |-
-          setqm(names_list,if(pos(%,,%0),iter(%0,trim(%i0),%,,|),edit(squish(trim(%0)),%b,|)),
+          setqm(names_list,if(pos({,},%0),iter(%0,trim(%i0),{,},|),edit(squish(trim(%0)),%b,|)),
           names_found,setunion(squish(iter(%q<names_list>,u(%!/FUN`FIND`PLAYER,%i0),|,%b)),),
           names_missing,filterbool(%!/FUN`NAMES`MISSING,%q<names_list>,|,|))
         flags: [funsyntax]
@@ -568,7 +568,7 @@ objects:
       # written there before, so only staff code writes it from then on. %<holder> the character, %<root> the root.
       INC`ROOT`PROTECT:
         value: |-
-          @if not(hasflag(%<holder>/%<root>,wizard))={@wipe %<holder>/%<root>; &%<root> %<holder>=firstof(get(%!/DATA`ROOT`%<root>),One branch per file: NAME%, TEXT%, SET%, BY%, LOCKED%, LOCKEDAT%, SUMMARY%, ORDER%, VALUE. Written by the Info Files object.); @set %<holder>/%<root>=wizard; @set %<holder>/%<root>=no_command}
+          @if not(hasflag(%<holder>/%<root>,wizard))={@wipe %<holder>/%<root>; &%<root> %<holder>=firstof(get(%!/DATA`ROOT`%<root>),{One branch per file: NAME, TEXT, SET, BY, LOCKED, LOCKEDAT, SUMMARY, ORDER, VALUE. Written by the Info Files object.}); @set %<holder>/%<root>=wizard; @set %<holder>/%<root>=no_command}
         flags: [cmdsyntax]
 
       # ---- pages ------------------------------------------------------------------
@@ -721,7 +721,7 @@ objects:
           setqm(table_value,t(filterbool(%!/FUN`FILE`HAS,%0,,,VALUE)),
           table_summary,t(filterbool(%!/FUN`FILE`HAS,%0,,,SUMMARY)),
           table_locked,t(filterbool(%!/FUN`FILE`HAS,%0,,,LOCKED)),
-          table_updated,add(2,%q<table_value>,%q<table_summary>))[ldatatable(%{"rule":""%,"delim":"%*<^>"%,"nowrap":"%q<table_updated>"%,"priority":"1%*<^>[if(%q<table_value>,2%*<^>)][if(%q<table_summary>,4%*<^>)]5[if(%q<table_locked>,%*<^>3)]"%,"grow":"%*<^>[if(%q<table_value>,%*<^>)][if(%q<table_summary>,1)]"%},tone(strong,File)%*<^>[if(%q<table_value>,tone(strong,%q<file_value>)%*<^>)][if(%q<table_summary>,tone(strong,Summary)%*<^>)][tone(strong,Updated)][if(%q<table_locked>,%*<^>[tone(strong,Locked)])],iter(%0,u(%!/FUN`FILE`ROW,%i0),%b,%r),%r)]
+          table_updated,add(2,%q<table_value>,%q<table_summary>))[ldatatable({%{"rule":"","delim":"%*<^>","nowrap":"%q<table_updated>","priority":"1%*<^>[if(%q<table_value>,2%*<^>)][if(%q<table_summary>,4%*<^>)]5[if(%q<table_locked>,%*<^>3)]","grow":"%*<^>[if(%q<table_value>,%*<^>)][if(%q<table_summary>,1)]"%}},tone(strong,File)%*<^>[if(%q<table_value>,tone(strong,%q<file_value>)%*<^>)][if(%q<table_summary>,tone(strong,Summary)%*<^>)][tone(strong,Updated)][if(%q<table_locked>,%*<^>[tone(strong,Locked)])],iter(%0,u(%!/FUN`FILE`ROW,%i0),%b,%r),%r)]
         flags: [funsyntax]
       FUN`FILE`HAS:
         value: |-
@@ -787,7 +787,7 @@ objects:
       # Staff change any file; everyone else only one staff have not locked, while approval leaves it to them.
       INC`FILE`UNLOCKED:
         value: |-
-          @assert cor(%q<viewer_is_staff>,not(strlen(u(%!/FUN`FILE`LEAF,%q<file_id>,LOCKED))))=@pemit %#=notice(INFO,Staff locked %q<file_name>%, so only staff change it.,error); @include %!/INC`FILE`APPROVAL
+          @assert cor(%q<viewer_is_staff>,not(strlen(u(%!/FUN`FILE`LEAF,%q<file_id>,LOCKED))))=@pemit %#=notice(INFO,{Staff locked %q<file_name>, so only staff change it.},error); @include %!/INC`FILE`APPROVAL
         flags: [cmdsyntax]
       INC`FILE`APPROVAL:
         value: |-
@@ -828,7 +828,7 @@ objects:
       # +info [<player>/]<file>=<text>. Staff name another player's.
       INC`FILE`SET:
         value: |-
-          @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(INFO,+%q<cmd_word> <file>=<text> sets a file%, and +%q<cmd_word>/delete <file> deletes one.,warn); @assert not(strlen(setr(file_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %#=notice(INFO,%q<file_problem>,warn); think setq(file_id,u(%!/FUN`FILE`EXACT,%q<file_typed>)); @include %!/INC`FILE`[if(strlen(%q<file_id>),OLD,NEW)]; @include %!/INC`FILE`STORE
+          @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(INFO,{+%q<cmd_word> <file>=<text> sets a file, and +%q<cmd_word>/delete <file> deletes one.},warn); @assert not(strlen(setr(file_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %#=notice(INFO,%q<file_problem>,warn); think setq(file_id,u(%!/FUN`FILE`EXACT,%q<file_typed>)); @include %!/INC`FILE`[if(strlen(%q<file_id>),OLD,NEW)]; @include %!/INC`FILE`STORE
         flags: [cmdsyntax]
       # +info/lset <player>/<file>=<text>: sets it and locks it.
       INC`FILE`LSET:
@@ -839,7 +839,7 @@ objects:
       INC`FILE`STORE:
         value: |-
           think setqm(file_new,not(strlen(%q<file_id>)),
-          file_id,firstof(%q<file_id>,u(%!/FUN`FILE`NEXT))); @include/args %!/INC`ROOT`PROTECT=holder,%q<file_target>,root,%q<file_root>; &%q<file_root>`%q<file_id>`TEXT %q<file_target>=%q<cmd_right_side>; @assert not(comp(u(%!/FUN`FILE`LEAF,%q<file_id>,TEXT),%q<cmd_right_side>))=@pemit %#=notice(INFO,The game keeps no text that long%, so nothing was saved.,error); &%q<file_root>`%q<file_id>`NAME %q<file_target>=%q<file_name>; &%q<file_root>`%q<file_id>`SET %q<file_target>=secs(); &%q<file_root>`%q<file_id>`BY %q<file_target>=%q<viewer_objid>; @if %q<file_lockit>={&%q<file_root>`%q<file_id>`LOCKED %q<file_target>=%q<viewer_objid>; &%q<file_root>`%q<file_id>`LOCKEDAT %q<file_target>=secs()}; @pemit %#=notice(INFO,capstr(%q<file_whose>) %q<file_noun> %q<file_name> is [if(%q<file_new>,saved,updated)][if(%q<file_lockit>,%band locked)].,ok); @include/args %!/INC`FILE`TELL=did,if(%q<file_new>,added,changed)
+          file_id,firstof(%q<file_id>,u(%!/FUN`FILE`NEXT))); @include/args %!/INC`ROOT`PROTECT=holder,%q<file_target>,root,%q<file_root>; &%q<file_root>`%q<file_id>`TEXT %q<file_target>=%q<cmd_right_side>; @assert not(comp(u(%!/FUN`FILE`LEAF,%q<file_id>,TEXT),%q<cmd_right_side>))=@pemit %#=notice(INFO,{The game keeps no text that long, so nothing was saved.},error); &%q<file_root>`%q<file_id>`NAME %q<file_target>=%q<file_name>; &%q<file_root>`%q<file_id>`SET %q<file_target>=secs(); &%q<file_root>`%q<file_id>`BY %q<file_target>=%q<viewer_objid>; @if %q<file_lockit>={&%q<file_root>`%q<file_id>`LOCKED %q<file_target>=%q<viewer_objid>; &%q<file_root>`%q<file_id>`LOCKEDAT %q<file_target>=secs()}; @pemit %#=notice(INFO,capstr(%q<file_whose>) %q<file_noun> %q<file_name> is [if(%q<file_new>,saved,updated)][if(%q<file_lockit>,%band locked)].,ok); @include/args %!/INC`FILE`TELL=did,if(%q<file_new>,added,changed)
         flags: [cmdsyntax]
       # Tells a player when someone else %<did> one of their files.
       INC`FILE`TELL:
@@ -874,14 +874,14 @@ objects:
       # file says, so neither a lock nor approval stops it.
       INC`FILE`ORDER:
         value: |-
-          @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/order <file>=<number>,warn); @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @include %!/INC`FILE`NEED; @assert cor(not(strlen(%q<cmd_right_side>)),regmatch(%q<cmd_right_side>,^%[0-9%]%{1%,4%}$))=@pemit %#=notice(INFO,A place in the list is a number from 0 to 9999.,warn); think setqm(order_number,if(strlen(%q<cmd_right_side>),add(0,%q<cmd_right_side>)),
+          @assert %q<cmd_has_equals>=@pemit %#=notice(INFO,+%q<cmd_word>/order <file>=<number>,warn); @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @include %!/INC`FILE`NEED; @assert cor(not(strlen(%q<cmd_right_side>)),regmatch(%q<cmd_right_side>,{^%[0-9%]%{1,4%}$}))=@pemit %#=notice(INFO,A place in the list is a number from 0 to 9999.,warn); think setqm(order_number,if(strlen(%q<cmd_right_side>),add(0,%q<cmd_right_side>)),
           order_holder,if(strlen(%q<order_number>),u(%!/FUN`FILE`AT,%q<order_number>))); @assert cor(not(strlen(%q<order_holder>)),eq(%q<order_holder>,%q<file_id>))=@pemit %#=notice(INFO,[u(%!/FUN`FILE`NAME,%q<order_holder>)] has place %q<order_number> already.,warn); &%q<file_root>`%q<file_id>`ORDER %q<file_target>=%q<order_number>; @pemit %#=notice(INFO,capstr(%q<file_whose>) %q<file_noun> %q<file_name> [if(strlen(%q<order_number>),has place %q<order_number> in the list,is listed by its name)] now.,ok)
         flags: [cmdsyntax]
       # +info/reorder [<player>/]<file>|<file>...: these come first, in this order, and no other file has a place.
       INC`FILE`REORDER:
         value: |-
           @include %!/INC`FILE`WHO; @include %!/INC`FILE`MAYCHANGE; @assert strlen(%q<file_typed>)=@pemit %#=notice(INFO,+%q<cmd_word>/reorder <file>|<file>|<file>,warn); think setqm(order_missing,filterbool(%!/FUN`FILE`MISSING,%q<file_typed>,|,|),
-          order_ids,iter(%q<file_typed>,u(%!/FUN`FILE`FIND,trim(%i0)),|)); @assert not(strlen(%q<order_missing>))=@pemit %#=notice(INFO,There is no %q<file_noun> called '[trim(first(%q<order_missing>,|))]'%, so the order is as it was.,warn); @assert eq(words(%q<order_ids>),words(setunion(%q<order_ids>,)))=@pemit %#=notice(INFO,Name each file once.,warn); @dolist/inline u(%!/FUN`FILE`IDS)={&%q<file_root>`##`ORDER %q<file_target>=if(member(%q<order_ids>,##),member(%q<order_ids>,##))}; @pemit %#=notice(INFO,capstr(%q<file_whose>) [u(%!/FUN`FILE`THESE)] are listed in this order now: [itemize(iter(%q<order_ids>,u(%!/FUN`FILE`NAME,%i0),%b,|),|)].,ok)
+          order_ids,iter(%q<file_typed>,u(%!/FUN`FILE`FIND,trim(%i0)),|)); @assert not(strlen(%q<order_missing>))=@pemit %#=notice(INFO,{There is no %q<file_noun> called '[trim(first(%q<order_missing>,|))]', so the order is as it was.},warn); @assert eq(words(%q<order_ids>),words(setunion(%q<order_ids>,)))=@pemit %#=notice(INFO,Name each file once.,warn); @dolist/inline u(%!/FUN`FILE`IDS)={&%q<file_root>`##`ORDER %q<file_target>=if(member(%q<order_ids>,##),member(%q<order_ids>,##))}; @pemit %#=notice(INFO,capstr(%q<file_whose>) [u(%!/FUN`FILE`THESE)] are listed in this order now: [itemize(iter(%q<order_ids>,u(%!/FUN`FILE`NAME,%i0),%b,|),|)].,ok)
         flags: [cmdsyntax]
       FUN`FILE`MISSING:
         value: |-
@@ -1027,7 +1027,7 @@ objects:
       # +journal <title>=<text>: a new entry.
       INC`JOURNAL`ADD:
         value: |-
-          @include %!/INC`JOURNAL`MINE; @assert not(strlen(setr(journal_problem,u(%!/FUN`NAME`PROBLEM,%q<cmd_left_side>,entry,title))))=@pemit %#=notice(INFO,%q<journal_problem>,warn); @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(INFO,+journal <title>=<text> writes an entry.,warn); @assert not(strlen(setr(journal_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %#=notice(INFO,%q<journal_problem>,warn); think setq(journal_id,u(%!/FUN`JOURNAL`NEXT)); @include/args %!/INC`ROOT`PROTECT=holder,%q<journal_target>,root,JOURNAL; &JOURNAL`%q<journal_id>`TEXT %q<journal_target>=%q<cmd_right_side>; @assert not(comp(u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,TEXT),%q<cmd_right_side>))=@pemit %#=notice(INFO,The game keeps no text that long%, so nothing was saved.,error); &JOURNAL`%q<journal_id>`TITLE %q<journal_target>=%q<cmd_left_side>; &JOURNAL`%q<journal_id>`AT %q<journal_target>=secs(); @pemit %#=notice(INFO,Journal entry %q<journal_id>%, %q<cmd_left_side>%, is written. You and staff read it until you share it: +journal/share %q<journal_id>=<names> or all.,ok)
+          @include %!/INC`JOURNAL`MINE; @assert not(strlen(setr(journal_problem,u(%!/FUN`NAME`PROBLEM,%q<cmd_left_side>,entry,title))))=@pemit %#=notice(INFO,%q<journal_problem>,warn); @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(INFO,+journal <title>=<text> writes an entry.,warn); @assert not(strlen(setr(journal_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %#=notice(INFO,%q<journal_problem>,warn); think setq(journal_id,u(%!/FUN`JOURNAL`NEXT)); @include/args %!/INC`ROOT`PROTECT=holder,%q<journal_target>,root,JOURNAL; &JOURNAL`%q<journal_id>`TEXT %q<journal_target>=%q<cmd_right_side>; @assert not(comp(u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,TEXT),%q<cmd_right_side>))=@pemit %#=notice(INFO,{The game keeps no text that long, so nothing was saved.},error); &JOURNAL`%q<journal_id>`TITLE %q<journal_target>=%q<cmd_left_side>; &JOURNAL`%q<journal_id>`AT %q<journal_target>=secs(); @pemit %#=notice(INFO,{Journal entry %q<journal_id>, %q<cmd_left_side>, is written. You and staff read it until you share it: +journal/share %q<journal_id>=<names> or all.},ok)
         flags: [cmdsyntax]
       # +journal/write <title>
       INC`JOURNAL`WRITE:
@@ -1038,7 +1038,7 @@ objects:
       # +journal/edit <number>=<text>
       INC`JOURNAL`EDIT:
         value: |-
-          @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(INFO,+journal/edit <number>=<text> replaces an entry's text.,warn); think setq(journal_typed,%q<cmd_left_side>); @include %!/INC`JOURNAL`NEED; @assert not(strlen(setr(journal_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %#=notice(INFO,%q<journal_problem>,warn); &JOURNAL`%q<journal_id>`TEXT %q<journal_target>=%q<cmd_right_side>; @assert not(comp(u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,TEXT),%q<cmd_right_side>))=@pemit %#=notice(INFO,The game keeps no text that long%, so the entry is as it was.,error); &JOURNAL`%q<journal_id>`EDITED %q<journal_target>=secs(); @pemit %#=notice(INFO,Journal entry %q<journal_id>%, %q<journal_title>%, is updated.,ok)
+          @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(INFO,+journal/edit <number>=<text> replaces an entry's text.,warn); think setq(journal_typed,%q<cmd_left_side>); @include %!/INC`JOURNAL`NEED; @assert not(strlen(setr(journal_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %#=notice(INFO,%q<journal_problem>,warn); &JOURNAL`%q<journal_id>`TEXT %q<journal_target>=%q<cmd_right_side>; @assert not(comp(u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,TEXT),%q<cmd_right_side>))=@pemit %#=notice(INFO,{The game keeps no text that long, so the entry is as it was.},error); &JOURNAL`%q<journal_id>`EDITED %q<journal_target>=secs(); @pemit %#=notice(INFO,{Journal entry %q<journal_id>, %q<journal_title>, is updated.},ok)
         flags: [cmdsyntax]
       # +journal/title <number>=<title>
       INC`JOURNAL`TITLE:
@@ -1048,7 +1048,7 @@ objects:
       # +journal/delete <number>
       INC`JOURNAL`DELETE:
         value: |-
-          think setq(journal_typed,%q<cmd_argument>); @include %!/INC`JOURNAL`NEED; @wipe %q<journal_target>/JOURNAL`%q<journal_id>; @pemit %#=notice(INFO,Journal entry %q<journal_id>%, %q<journal_title>%, is deleted.,ok)
+          think setq(journal_typed,%q<cmd_argument>); @include %!/INC`JOURNAL`NEED; @wipe %q<journal_target>/JOURNAL`%q<journal_id>; @pemit %#=notice(INFO,{Journal entry %q<journal_id>, %q<journal_title>, is deleted.},ok)
         flags: [cmdsyntax]
       # +journal/get <number>: the command that writes it again, its text decompose()d so it pastes back as stored.
       INC`JOURNAL`GET:
@@ -1058,12 +1058,12 @@ objects:
       # +journal/share <number>=<names> or all
       INC`JOURNAL`SHARE:
         value: |-
-          @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(INFO,+journal/share <number>=<names> shares an entry with them%, and +journal/share <number>=all with everyone.,warn); think setq(journal_typed,%q<cmd_left_side>); @include %!/INC`JOURNAL`NEED; think setq(journal_old,u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,SHARE)); @assert not(strmatch(%q<journal_old>,all))=@pemit %#=notice(INFO,Everyone reads journal entry %q<journal_id> already. +journal/unshare %q<journal_id> keeps it to you again.,warn); @break strmatch(%q<cmd_right_side>,all)={&JOURNAL`%q<journal_id>`SHARE %q<journal_target>=all; @pemit %#=notice(INFO,Everyone reads journal entry %q<journal_id>%, %q<journal_title>%, now.,ok)}; @include %!/INC`NAMES`FOUND; think setq(journal_added,setdiff(%q<names_found>,%q<journal_old> %q<viewer_objid>)); @assert words(%q<journal_added>)=@pemit %#=notice(INFO,They read it already.,warn); &JOURNAL`%q<journal_id>`SHARE %q<journal_target>=setunion(%q<journal_old>,%q<journal_added>); @pemit %#=notice(INFO,u(%!/FUN`NAMES`SAY,%q<journal_added>) [if(eq(words(%q<journal_added>),1),reads,read)] journal entry %q<journal_id>%, %q<journal_title>%, now.,ok); @include/args %!/INC`DO`TELL=who,%q<journal_added>,message,name(%#) shared a journal entry with you: +journal [name(%#)]/%q<journal_id>
+          @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_right_side>))=@pemit %#=notice(INFO,{+journal/share <number>=<names> shares an entry with them, and +journal/share <number>=all with everyone.},warn); think setq(journal_typed,%q<cmd_left_side>); @include %!/INC`JOURNAL`NEED; think setq(journal_old,u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,SHARE)); @assert not(strmatch(%q<journal_old>,all))=@pemit %#=notice(INFO,Everyone reads journal entry %q<journal_id> already. +journal/unshare %q<journal_id> keeps it to you again.,warn); @break strmatch(%q<cmd_right_side>,all)={&JOURNAL`%q<journal_id>`SHARE %q<journal_target>=all; @pemit %#=notice(INFO,{Everyone reads journal entry %q<journal_id>, %q<journal_title>, now.},ok)}; @include %!/INC`NAMES`FOUND; think setq(journal_added,setdiff(%q<names_found>,%q<journal_old> %q<viewer_objid>)); @assert words(%q<journal_added>)=@pemit %#=notice(INFO,They read it already.,warn); &JOURNAL`%q<journal_id>`SHARE %q<journal_target>=setunion(%q<journal_old>,%q<journal_added>); @pemit %#=notice(INFO,{[u(%!/FUN`NAMES`SAY,%q<journal_added>)] [if(eq(words(%q<journal_added>),1),reads,read)] journal entry %q<journal_id>, %q<journal_title>, now.},ok); @include/args %!/INC`DO`TELL=who,%q<journal_added>,message,name(%#) shared a journal entry with you: +journal [name(%#)]/%q<journal_id>
         flags: [cmdsyntax]
       # +journal/unshare <number>[=<names>]
       INC`JOURNAL`UNSHARE:
         value: |-
-          think setq(journal_typed,%q<cmd_left_side>); @include %!/INC`JOURNAL`NEED; @break not(%q<cmd_has_equals>)={&JOURNAL`%q<journal_id>`SHARE %q<journal_target>; @pemit %#=notice(INFO,Only you and staff read journal entry %q<journal_id>%, %q<journal_title>%, now.,ok)}; think setq(journal_old,u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,SHARE)); @assert not(strmatch(%q<journal_old>,all))=@pemit %#=notice(INFO,Everyone reads journal entry %q<journal_id>. +journal/unshare %q<journal_id> keeps it to you%, and +journal/share then names who else reads it.,warn); @include %!/INC`NAMES`FOUND; think setq(journal_dropped,setinter(%q<names_found>,%q<journal_old>)); @assert words(%q<journal_dropped>)=@pemit %#=notice(INFO,None of them read it.,warn); &JOURNAL`%q<journal_id>`SHARE %q<journal_target>=setdiff(%q<journal_old>,%q<journal_dropped>); @pemit %#=notice(INFO,u(%!/FUN`NAMES`SAY,%q<journal_dropped>) no longer [if(eq(words(%q<journal_dropped>),1),reads,read)] journal entry %q<journal_id>%, %q<journal_title>.,ok)
+          think setq(journal_typed,%q<cmd_left_side>); @include %!/INC`JOURNAL`NEED; @break not(%q<cmd_has_equals>)={&JOURNAL`%q<journal_id>`SHARE %q<journal_target>; @pemit %#=notice(INFO,{Only you and staff read journal entry %q<journal_id>, %q<journal_title>, now.},ok)}; think setq(journal_old,u(%!/FUN`JOURNAL`LEAF,%q<journal_id>,SHARE)); @assert not(strmatch(%q<journal_old>,all))=@pemit %#=notice(INFO,{Everyone reads journal entry %q<journal_id>. +journal/unshare %q<journal_id> keeps it to you, and +journal/share then names who else reads it.},warn); @include %!/INC`NAMES`FOUND; think setq(journal_dropped,setinter(%q<names_found>,%q<journal_old>)); @assert words(%q<journal_dropped>)=@pemit %#=notice(INFO,None of them read it.,warn); &JOURNAL`%q<journal_id>`SHARE %q<journal_target>=setdiff(%q<journal_old>,%q<journal_dropped>); @pemit %#=notice(INFO,{[u(%!/FUN`NAMES`SAY,%q<journal_dropped>)] no longer [if(eq(words(%q<journal_dropped>),1),reads,read)] journal entry %q<journal_id>, %q<journal_title>.},ok)
         flags: [cmdsyntax]
       # Parses %q<cmd_right_side> as names: names_found, or a warning naming those that are no player's.
       INC`NAMES`FOUND:
@@ -1077,7 +1077,7 @@ objects:
       # sends <left>=<text> through the same routine the one-line command runs, checks and all.
       INC`WRITE`START:
         value: |-
-          @include %!/INC`WRITE`SWEEP; think setq(write_key,u(%!/FUN`WRITE`KEY)); &%q<write_key> {{info_store}}=%q<cmd_word>; &%q<write_key>`LEFT {{info_store}}=%q<cmd_left_side>; &%q<write_key>`TEXT {{info_store}}; &%q<write_key>`STARTED {{info_store}}=secs(); @input/start Writing %q<write_what>. Type it a line at a time%, with an empty line between paragraphs. .done on a line by itself saves it%, .undo drops the last line%, and @input/cancel throws it away.=.done,%!/INPUT`WRITE`DONE,.undo,%!/INPUT`WRITE`UNDO,*,%!/INPUT`WRITE`LINE,3600
+          @include %!/INC`WRITE`SWEEP; think setq(write_key,u(%!/FUN`WRITE`KEY)); &%q<write_key> {{info_store}}=%q<cmd_word>; &%q<write_key>`LEFT {{info_store}}=%q<cmd_left_side>; &%q<write_key>`TEXT {{info_store}}; &%q<write_key>`STARTED {{info_store}}=secs(); @input/start Writing %q<write_what>. Type it a line at a time, with an empty line between paragraphs. .done on a line by itself saves it, .undo drops the last line, and @input/cancel throws it away.=.done,%!/INPUT`WRITE`DONE,.undo,%!/INPUT`WRITE`UNDO,*,%!/INPUT`WRITE`LINE,3600
         flags: [cmdsyntax]
       # The draft of the writer's connection: DRAFT`<dbref number>-<connection>, so two clients each keep their own.
       FUN`WRITE`KEY:
@@ -1094,7 +1094,7 @@ objects:
       INPUT`WRITE`LINE:
         value: |-
           think setqm(write_key,u(%!/FUN`WRITE`KEY),
-          write_next,if(hasattr({{info_store}},%q<write_key>`TEXT),get({{info_store}}/%q<write_key>`TEXT)%r%0,%0)); @assert lte(strlen(%q<write_next>),u(%!/FUN`CAP,get(%!/DATA`CONFIG`LENGTH)))=@input/prompt notice(INFO,That line would take it past [u(%!/FUN`CAP,get(%!/DATA`CONFIG`LENGTH))] characters%, so it is left out. .done saves the rest.,warn); &%q<write_key>`TEXT {{info_store}}=%q<write_next>
+          write_next,if(hasattr({{info_store}},%q<write_key>`TEXT),get({{info_store}}/%q<write_key>`TEXT)%r%0,%0)); @assert lte(strlen(%q<write_next>),u(%!/FUN`CAP,get(%!/DATA`CONFIG`LENGTH)))=@input/prompt notice(INFO,{That line would take it past [u(%!/FUN`CAP,get(%!/DATA`CONFIG`LENGTH))] characters, so it is left out. .done saves the rest.},warn); &%q<write_key>`TEXT {{info_store}}=%q<write_next>
         flags: [cmdsyntax]
       # .undo: drops the last line.
       INPUT`WRITE`UNDO:
@@ -1109,7 +1109,7 @@ objects:
           think setqm(write_key,u(%!/FUN`WRITE`KEY),
           write_word,get({{info_store}}/%q<write_key>),
           write_left,get({{info_store}}/%q<write_key>`LEFT),
-          write_text,get({{info_store}}/%q<write_key>`TEXT)); @wipe {{info_store}}/%q<write_key>; @assert strlen(trim(%q<write_text>))=@pemit %#=notice(INFO,Nothing was written%, so nothing was saved.,warn); @if strmatch(r(reason,args),timeout)={@pemit %#=notice(INFO,An hour has passed since you started%, so what you wrote is being saved.)}; think u(%!/FUN`COMMAND`PARSE,%q<write_word>,,%q<write_left>=%q<write_text>); @include %!/INC`%q<cmd_route>
+          write_text,get({{info_store}}/%q<write_key>`TEXT)); @wipe {{info_store}}/%q<write_key>; @assert strlen(trim(%q<write_text>))=@pemit %#=notice(INFO,{Nothing was written, so nothing was saved.},warn); @if strmatch(r(reason,args),timeout)={@pemit %#=notice(INFO,{An hour has passed since you started, so what you wrote is being saved.})}; think u(%!/FUN`COMMAND`PARSE,%q<write_word>,,%q<write_left>=%q<write_text>); @include %!/INC`%q<cmd_route>
         flags: [cmdsyntax]
 
       # ---- lifecycle ------------------------------------------------------------
