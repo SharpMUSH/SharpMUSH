@@ -18,6 +18,10 @@ Two version numbers matter:
   group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
   bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
   group's name.
+- The Map card on the Play page has a button that brings the view back to your character. It also returns to the level your
+  character is on.
+- World maps show "Loading the map…" in a corner while their places and pictures are being read, in the flat, 3D and 2.5D
+  views and on the Map card. The map can be moved, zoomed and clicked meanwhile.
 
 ### Changed
 
@@ -26,6 +30,10 @@ Two version numbers matter:
 - A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
   for its boards that set none. `+bbcategory/info` shows them.
 - `+bbread` starts a table for each category of boards, with the category's name at its head.
+- The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
+- Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
+  checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
+  and logging out or closing the tab removes it.
 - Maps with tile pictures no longer spend time drawing what nobody can see. A map or minimap that is folded away, scrolled past or
   in a background tab stops drawing. Torches, smoke, fog, moving water and local rain only play while they are in view.
   The 2.5D and 3D views skip levels that are out of view. Maps look the same as before.
@@ -45,6 +53,8 @@ Two version numbers matter:
 - The portal's page for a new bulletin board post opens on games with dozens of boards. It ran into the limit on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
+- The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
+  map. It used to stop on the way there when the map's pictures arrived.
 - When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
   one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
   general sentence.

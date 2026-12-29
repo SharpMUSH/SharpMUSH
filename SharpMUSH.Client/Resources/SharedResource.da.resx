@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Skift jordens højde på {0} steder</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Indlæser kortet…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centrer på din figur</value>
+  </data>
 </root>

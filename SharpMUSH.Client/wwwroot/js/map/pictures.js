@@ -34,8 +34,10 @@ const FLASH_MS = 40;
 
 /** The part of a figure a canvas covers: what the frame shows of it and a margin, in the figure's pixels. */
 export function cover(frame, figure, margin = MARGIN) {
-    const offset = Math.max(0, (frame.clientWidth - figure.offsetWidth) / 2);
-    const left = Math.max(0, frame.scrollLeft - offset), top = Math.max(0, frame.scrollTop);
+    // A small map has half a frame of empty space on every side of its figure.
+    const mini = frame.dataset?.mini !== undefined;
+    const offset = mini ? frame.clientWidth / 2 : Math.max(0, (frame.clientWidth - figure.offsetWidth) / 2);
+    const left = Math.max(0, frame.scrollLeft - offset), top = Math.max(0, frame.scrollTop - (mini ? frame.clientHeight / 2 : 0));
     const right = Math.min(figure.offsetWidth, left + frame.clientWidth), bottom = Math.min(figure.offsetHeight, top + frame.clientHeight);
     const x = Math.max(0, Math.floor(left - margin)), y = Math.max(0, Math.floor(top - margin));
     return {
@@ -62,7 +64,8 @@ export const overlaps = (place, box) =>
  * their side and frames, the size of a tile in them and whether they are smooth, the palette to show, and where they go: the drawing unit (originX, originY) their corner 0, 0 is
  * at, the units a pixel of them takes (scaleX, scaleY), the units at the figure's corner (left, top), and the zoom; and
  * `effects`, the level's (MapEffectsDto) or null.
- * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
+ * The figure has data-pictured while the pictures in view are drawn, and the frame data-loading (data-loading-under for a floor
+ * under it) while some of them are on their way. `Gone` is called on .NET when the game no longer has a
  * picture it listed: the list it then gives has another address for it.
  * It draws only while the map is in sight, and moves only what is in view.
  * With `under` they are of a floor seen through the one on show, which data-pictured is not about.
@@ -77,6 +80,8 @@ export function mount(canvas, dotNet, under = false) {
     let laidOver = null, flock = null, sheet = null, dirty = true, due = Infinity, shownLight = null, shownPart = 1;
     // What the frame shows of the map, as survey() finds it. It stays so until the land is drawn again.
     let inView = null;
+
+    const loading = under ? 'loadingUnder' : 'loading';
 
     const still = () => motion.matches || document.documentElement.dataset.reduceMotion === 'on';
     const fade = now => still() ? 1 : Math.min(1, (now - faded) / FADE_MS);
@@ -249,6 +254,8 @@ export function mount(canvas, dotNet, under = false) {
         const kept = moving && (flies || airy || flows || flashes(laidOver));
         painter.draw([...former, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, kept, whole ? null : inView.clip);
         [shownLight, shownPart] = [light, part];
+        if (waiting) frame.dataset[loading] = '';
+        else delete frame.dataset[loading];
         if (under) { /* The level on show says whether the map is drawn plain. */ }
         else if (failed && !waiting) delete figure.dataset.pictured;
         else if (!waiting) figure.dataset.pictured = '';
@@ -345,6 +352,7 @@ export function mount(canvas, dotNet, under = false) {
             canvas.removeEventListener('webglcontextlost', onLost);
             canvas.removeEventListener('webglcontextrestored', onRestored);
             if (!under) delete figure.dataset.pictured;
+            delete frame.dataset[loading];
             for (const picture of pictures.values()) picture.bitmap?.close();
             pictures.clear();
             painter?.end();

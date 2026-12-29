@@ -12987,4 +12987,10 @@
   <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
     <value>Hoogte van de grond van {0} plaatsen veranderen</value>
   </data>
+  <data name="NavMapLoading" xml:space="preserve">
+    <value>Kaart laden…</value>
+  </data>
+  <data name="WidMapCentre" xml:space="preserve">
+    <value>Centreren op je personage</value>
+  </data>
 </root>

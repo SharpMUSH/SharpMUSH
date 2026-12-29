@@ -140,4 +140,69 @@ public class MapWidgetTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
 	}
+
+	[Test]
+	public async Task TheCenterButtonBringsTheCharactersRoomToTheMiddle()
+	{
+		var cut = await ShownAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-widget-centre button"));
+		await Assert.That(cut.Find(".map-frame").HasAttribute("data-mini")).IsTrue();
+		var before = JSInterop.Invocations["SharpMUSH.mapCentre"].Count;
+
+		await cut.Find(".map-widget-centre button").ClickAsync();
+
+		cut.WaitForAssertion(() => JSInterop.VerifyInvoke("SharpMUSH.mapCentre", before + 1));
+		await Assert.That(JSInterop.Invocations["SharpMUSH.mapCentre"][^1].Arguments[4]).IsEqualTo(false).Because("the view glides back");
+	}
+
+	[Test]
+	public async Task TheCenterButtonComesBackFromAnotherLevel()
+	{
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Quay", [0, 0, 0], null), new("#11", "Loft", [0, 0, 1], null)],
+			[new("#20", "Up", [], "#10", "#11", null)], "#10", false)
+		{ Tiles = new("land/overworld") { OwnSet = "land/overworld" } };
+		_api.StairsOf = level => level == 0 ? [new("#10", "#11", true, 1, 1)] : [new("#11", "#10", false, 1, 1)];
+		var cut = await ShownAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-stair"));
+		await cut.Find(".map-stair").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("button.map-room[data-room-id='#11']"));
+
+		await cut.Find(".map-widget-centre button").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-room--here[data-room-id='#10']"));
+	}
+
+	[Test]
+	public async Task ACharacterTheMapDoesNotShowHasNoCenterButton()
+	{
+		_api.HarbourNow = WorldMapApiHandler.HarbourMap with { Here = null };
+
+		var cut = await ShownAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		await Assert.That(cut.FindAll(".map-widget-centre")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ALoaderShowsWhilePicturesAreReadAndTheMapCanBeUsedMeanwhile()
+	{
+		_api.HarbourNow = WorldMapApiHandler.HarbourMap with { Tiles = new("land/overworld") { OwnSet = "land/overworld" } };
+		_api.PicturesHeld = new();
+		var cut = await ShownMeanwhileAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-loading--on"));
+
+		await cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Lighthouse")).ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-widget-room"));
+		_api.PicturesHeld.SetResult();
+
+		cut.WaitForAssertion(() => cut.Find(".map-loading:not(.map-loading--on)"));
+	}
+
+	/// <summary>The widget in view, without waiting for its reads.</summary>
+	private Task<IRenderedComponent<MapWidget>> ShownMeanwhileAsync()
+	{
+		var cut = Draw();
+		_ = cut.InvokeAsync(() => cut.Instance.InView(true));
+		return Task.FromResult(cut);
+	}
 }

@@ -17,6 +17,12 @@ test('a figure narrower than its frame is covered whole', () => {
     assert.deepEqual(box, { left: 0, top: 0, right: 400, bottom: 300 });
 });
 
+test('a small map has half a frame of empty space before its figure', () => {
+    const frame = { dataset: { mini: '' }, clientWidth: 200, clientHeight: 260, scrollLeft: 1500, scrollTop: 40 };
+    const { view } = cover(frame, { offsetWidth: 4000, offsetHeight: 4000 }, 200);
+    assert.deepEqual(view, { left: 1400, top: 0, right: 1600, bottom: 260 });
+});
+
 test('neighbouring pictures meet, either side of place 0, 0', () => {
     const [west, east] = [placed(state, { x: -1, y: -1 }), placed(state, { x: 0, y: -1 })];
     assert.equal(west.left + west.width, east.left);
