@@ -204,6 +204,9 @@ part of the Scene System. Both are described below.
   of achievements, bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a
   game with RhostMUSH's staff levels, immortals can too. To take one away again: `@role/clear
   wizard=softcode.roster.manage`.
+- Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
+  line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
+  links, which lines held before, stop working after a day; lines already in recall keep those.
 - `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types
   for everyone.
 - Scene lists no longer show `[open]` beside every title. A scene that has not ended shows `[invite]` or its player
@@ -286,6 +289,8 @@ part of the Scene System. Both are described below.
   there may be more than the 50 they count.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
 - `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
+- A linked picture in a line sent to Discord, such as one repeated from another Discord channel, goes out as its
+  address. It went out as `[address](address)`, which Discord shows with the brackets.
 
 #### Wiki
 

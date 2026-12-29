@@ -1,4 +1,4 @@
-Staff with the `softcode.finger.edit` permission set anyone's fields. A game hands it out: `@role/allow wizard=softcode.finger.edit` gives it to every wizard, and `@permission/allow <player>=softcode.finger.edit` to one player.
+Wizards, and anyone else with the `softcode.finger.edit` permission, set anyone's fields. `@role/allow <role>=softcode.finger.edit` gives it to a role, and `@permission/allow <player>=softcode.finger.edit` to one player.
 
 - `+finger/set <player>/<field>=<text>` sets one, and tells the player.
 - `+finger <player>` shows them every field, set or not, and which are hidden.

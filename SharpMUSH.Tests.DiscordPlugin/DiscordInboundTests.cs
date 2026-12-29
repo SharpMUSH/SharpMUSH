@@ -66,12 +66,13 @@ public class DiscordInboundTests
 		public MemoryMessagePairs Pairs { get; } = new();
 		public FakeGame Game { get; } = new();
 		public FakeDiscord Discord { get; } = new();
+		public DiscordFilesBench Files { get; } = new();
 		public DiscordInbound Inbound { get; }
 
 		public Bridge()
 		{
 			Links.Get(Channel).Returns(Link);
-			Inbound = new DiscordInbound(Links, Accounts, Speakers, Pairs, Game, Discord, NullLogger<DiscordInbound>.Instance);
+			Inbound = new DiscordInbound(Links, Accounts, Speakers, Pairs, Game, Discord, Files.Files, NullLogger<DiscordInbound>.Instance);
 		}
 
 		public void Linked(ulong user)
@@ -215,11 +216,11 @@ public class DiscordInboundTests
 		await bridge.Speakers.SetAsync(Ann, Channel, "#5:1");
 
 		await bridge.Inbound.ReceivedAsync(Message("", id: 778,
-			attachments: [new DiscordAttachment("map.png", "https://cdn.example/map.png", "image/png")]), CancellationToken.None);
+			attachments: [new DiscordAttachment("map.png", "https://cdn.example/map.png", "image/png", 31)]), CancellationToken.None);
 		await bridge.Inbound.ReceivedAsync(Message("plain", id: 779), CancellationToken.None);
 
 		var spoken = bridge.Game.Spoken;
-		await Assert.That(spoken[0].Text.Render(MarkupString.MarkupFormat.Html)).Contains("<img class=\"ms-image\" src=\"https://cdn.example/map.png\" alt=\"map.png\"");
+		await Assert.That(spoken[0].Text.Render(MarkupString.MarkupFormat.Html)).Contains("<img class=\"ms-image\" src=\"https://mush.example.com/api/discord/files/4242/778/31/");
 		await Assert.That(spoken[0].Origin).IsEqualTo("discord/778/kept");
 		await Assert.That(spoken[1].Origin).IsEqualTo("discord/779");
 	}

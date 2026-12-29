@@ -136,6 +136,32 @@ public class DiscordLineTextTests
 		await Assert.That(line.Text).IsEqualTo("a https://example.org/map.png https://example.org/key.png next <:blobwave:123>!");
 	}
 
+	/// <summary>
+	/// An image a member attached is a link around its picture. Repeated in the game, it goes back to Discord as one address.
+	/// </summary>
+	[Test]
+	[Arguments("https://mush.example.com/api/discord/files/1/2/3/sig/map.png")]
+	[Arguments("https://mush.example.com/map(1).png")]
+	public async Task AnAttachedImage_GoesBackAsItsAddress(string address)
+	{
+		var image = DiscordPictures.Attachment(new DiscordAttachment("map.png", address, "image/png"));
+
+		var line = DiscordLineText.From(Message("say", MarkupText.Concat([MarkupText.Plain("see"), image, image, MarkupText.Plain("!")])));
+
+		await Assert.That(line.Text).IsEqualTo($"see {address} {address} !");
+	}
+
+	[Test]
+	public async Task APictureLinkedElsewhere_GoesOutAsBothAddresses()
+	{
+		var text = MarkupText.Wrap(AnsiMarkup.Create(linkUrl: "https://example.org/shop", linkKind: LinkKind.Url),
+			MarkupText.Image("https://example.org/map.png"));
+
+		var line = DiscordLineText.From(Message("say", text));
+
+		await Assert.That(line.Text).IsEqualTo("https://example.org/map.png https://example.org/shop");
+	}
+
 	[Test]
 	public async Task APictureWithNoWebAddress_GoesOutAsItsWords()
 	{
