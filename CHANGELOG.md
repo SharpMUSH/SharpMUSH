@@ -51,6 +51,11 @@ Two version numbers matter:
   is changed. The kept answers of a list of 2,000 characters take a third of the memory.
 - `memo()` refuses functions about who is connected or how, such as `lwho()`, `cwho()`, `ports()`, `doing()` and `width()`,
   as it does `conn()` and `idle()`. Their answers change with nothing for `memo()` to notice.
+- Which roles a character holds is no longer public. `roles()`, `hasrole()`, `permission()`, `isapproved()` and `@role/player` answer
+  only about yourself, what you control and, for staff, everyone. An object may ask what its owner may, so staff's globals and
+  doors work as before. An object that belongs to a player gets `#-1 PERMISSION DENIED` about anyone else. `testlock()`, `elock()`
+  and `lockfilter()` refuse `role^` and `perm^` keys in the same way. A lock with such a key still works for whoever tries it.
+  See `help roles seeing`.
 - One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
   already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
 - The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
@@ -82,6 +87,12 @@ Two version numbers matter:
 
 ### Fixed
 
+- A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH
+  and as `help @lock-attribute` says. Anyone could use such a lock, or `testlock()`, to find out what a player's private
+  attributes say.
+- Below a `mortal_dark` attribute branch, someone who may not read it gets the same refusal for every name. `hasattr()` and
+  `default()` used to say which names were there.
+- `+census role=<role>` finds only the roles staff chose to count. It found the holders of any role.
 - Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
   What's new pages could run into the limit on function calls.
 - Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).

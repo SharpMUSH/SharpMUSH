@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.Markup;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library;
@@ -158,12 +159,8 @@ public partial class Commands
 			return MarkupText.Empty;
 
 		var capabilities = Capabilities(parser);
-		var mine = await capabilities.GetObjectGrantsAsync(executor, ct);
-		if (!target.Object().DBRef.Equals(executor.Object().DBRef)
-				&& !mine.Has(PortalPermission.PlayersView)
-				&& !mine.Has(PortalPermission.RolesAdmin)
-				&& !await PermissionService.CanExamine(executor, target))
-			return MarkupText.Plain($"Seeing another object's permissions needs the {PortalPermission.PlayersView} permission.");
+		if (!await RoleSight.SeesAsync(PermissionService, executor, target))
+			return MarkupText.Plain(RoleSight.Refusal(target).Text);
 		if (await target.HidesRolesFrom(executor))
 			return MarkupText.Plain($"Permission denied. {target.Object().Name} hides its roles from you.");
 

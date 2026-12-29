@@ -284,7 +284,7 @@ public partial class Functions
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, victimName,
 			LocateFlags.All,
 			async victim => await PermissionService.CanLocate(executor, victim)
-				? new CallState(await LockService.Evaluate(key, executor, victim) ? "1" : "0")
+				? await TryLockAsync(executor, executor, victim, key)
 				: PermissionRefusal.Locate(victimName).Return);
 	}
 

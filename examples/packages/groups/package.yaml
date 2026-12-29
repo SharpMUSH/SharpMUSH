@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -44,11 +44,11 @@ roles:
       softcode.groups.admin: allow
 
 # Every character's GROUPS tree holds their rank, OOC roles, title and joining date in each group, their invitations, their
-# applications and the group they chose with +group/select. Only wizards write it, anyone reads it, and it is never a
-# command.
+# applications and the group they chose with +group/select. Only wizards write it, only staff who see everything read it,
+# since it names hidden groups, and it is never a command.
 attributes:
   GROUPS:
-    flags: [wizard, no_command]
+    flags: [wizard, no_command, mortal_dark]
     retroactive: true
 
 # The command the package adds, hooked with /override/inline/localize/clearregs to an attribute on its object, so what
@@ -694,7 +694,7 @@ objects:
         flags: [funsyntax]
       FUN`GROUP`VISIBLE:
         value: |-
-          cand(strlen(%0),cor(not(u(%!/FUN`GROUP`ISHIDDEN,%0)),u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`MEMBER`INVITED,%1,%0),u(%!/FUN`IS`STAFF,%1,%0)))
+          cand(strlen(%0),cor(strmatch(%1,%!),not(u(%!/FUN`GROUP`ISHIDDEN,%0)),u(%!/FUN`MEMBER`IS,%1,%0),u(%!/FUN`MEMBER`INVITED,%1,%0),u(%!/FUN`IS`STAFF,%1,%0)))
         flags: [funsyntax]
       # %0 a group, %1 a viewer: 1 when they may see who is in it.
       FUN`GROUP`SHOWSMEMBERS:
@@ -2007,8 +2007,10 @@ objects:
     location: "{{groups}}"
     flags: [NO_COMMAND]
     attributes:
-      GROUP: |-
-        The groups, one branch each.
+      GROUP:
+        value: |-
+          The groups, one branch each.
+        flags: [mortal_dark]
 
   # What the event handler hands on when a character's roles change, or it joins or leaves an account. An account's roles have no objid here.
   - ref: event_hooks
@@ -2191,7 +2193,7 @@ objects:
         - `parent`: the group this one is a subgroup of, or `none`. Its members become members of that group too, and that group's heads run it: see \[groups subgroups\].
         - `independent`: `yes` keeps the heads of the groups above out of it.
 
-        `hidden` and `private` cover the `+group` commands. A group is also a role, `group-` and a short form of its name, and anyone can still see that role with `@role` and who holds it with `roles\(\)` and `hasrole\(\)`.
+        A group is also a role: `group-` and a short form of its name. `@role` lists every role in the game, so players can still find the name of a hidden group there. They can't find out who is in it, because a character's roles are shown only to themselves, whoever controls them, and staff.
       HELP`GROUPS`SUBGROUPS: |-
         A subgroup is a group inside another, such as a squadron of a navy. It has its own members, ranks, titles, settings and channels.
 
@@ -2255,6 +2257,8 @@ objects:
         - ``GROUPS`MEMBER`NAVY`RANK:1`` passes the members at rank 1.
         - `perm^group.navy.moderate` passes the members with the `moderate` permission.
         - `perm^group.navy.vault` passes the members with a permission the group made for itself, `vault`.
+
+        The rank lock works only on what staff own.
 
         ```
         > +group/addpermission navy/vault=open the vault

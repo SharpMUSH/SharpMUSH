@@ -1,4 +1,5 @@
 ﻿using SharpMUSH.Configuration;
+using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Attributes;
@@ -364,13 +365,13 @@ public partial class Commands
 
 			// Not PennMUSH: privileges are roles here, so examine says which an object holds and where from.
 			var grants = await obj.Grants.WithCancellation(ExecutionBudget.CurrentToken);
-			var hidesRoles = await viewingKnown.HidesRolesFrom(executor);
-			if (!hidesRoles && ObjectGrantsDisplay.Roles(grants) is { Length: > 0 } rolesLine)
+			var showsRoles = await RoleSight.SeesAsync(PermissionService, executor, viewingKnown) && !await viewingKnown.HidesRolesFrom(executor);
+			if (showsRoles && ObjectGrantsDisplay.Roles(grants) is { Length: > 0 } rolesLine)
 			{
 				outputSections.Add(MarkupText.Plain($"Roles: {rolesLine}"));
 			}
 
-			if (!hidesRoles && ObjectGrantsDisplay.Overrides(grants) is { Length: > 0 } overridesLine)
+			if (showsRoles && ObjectGrantsDisplay.Overrides(grants) is { Length: > 0 } overridesLine)
 			{
 				outputSections.Add(MarkupText.Plain($"Overrides: {overridesLine}"));
 			}

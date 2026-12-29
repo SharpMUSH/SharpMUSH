@@ -402,7 +402,7 @@ packages:
   - path: census/
     name: Census
     package: census
-    version: 1.3.0
+    version: 1.3.1
     description: +census — counts and lists the characters by dimensions staff set in a +config table (attributes, roles, last on, created, account size), with filters and breakdowns that combine, and values staff can take off the list
   - path: census-help/
     name: Census help
@@ -572,7 +572,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.0.0
+    version: 1.0.1
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help

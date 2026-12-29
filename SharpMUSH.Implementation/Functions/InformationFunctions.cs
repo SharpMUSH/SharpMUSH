@@ -425,7 +425,8 @@ public partial class Functions
 	/// <c>isapproved(&lt;object&gt;)</c> — 1 when the object is royalty or above, or holds the
 	/// <c>approved</c> role; 0 otherwise (and always 0 for a guest). The softcode face of
 	/// <see cref="HelperFunctions.IsApproved"/>, so a game's <c>+</c>-verbs and the engine answer the
-	/// approval question with the same code rather than two copies of the same rule.
+	/// approval question with the same code rather than two copies of the same rule. It tells of a role, so it
+	/// is refused as <c>hasrole()</c> is (<see cref="RoleSight"/>).
 	/// </summary>
 	[SharpFunction(Name = "isapproved", MinArgs = 1, MaxArgs = 1, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object"])]
 	public async ValueTask<CallState> IsApproved(IMUSHCodeParser parser, SharpFunctionAttribute _2)
@@ -435,7 +436,9 @@ public partial class Functions
 
 		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(
 			parser, executor, executor, toLocate, LocateFlags.All,
-			async found => new CallState(await found.IsApproved()));
+			async found => await RoleSight.SeesAsync(PermissionService, executor, found)
+				? new CallState(await found.IsApproved())
+				: RoleSight.Refusal(found).Return);
 	}
 
 	[SharpFunction(Name = "hastype", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi, ParameterNames = ["object", "type"])]
