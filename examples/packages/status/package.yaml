@@ -1,7 +1,7 @@
 format: "1.28"
 package: status
 title: "Roleplay status"
-version: 1.8.1
+version: 1.9.0
 authors: [SharpMUSH]
 description: "Status: +status says whether you are looking for roleplay (LFRP) or glad to be asked (RP_OK), shown in +who. The game keeps the list of statuses."
 license: MIT
@@ -18,7 +18,7 @@ depends:
       path: examples/packages/who-where/
       branch: main
 
-# One permission, for the people who keep statuses tidy: clear anyone's status. A game hands it out with the role below
+# One permission, for the people who keep statuses tidy: clear anyone's status. Wizards have it; a game gives it to others with the role below
 # (@role/assign <player>=status-moderator) or to one player (@permission/allow <player>=softcode.status.moderate).
 categories:
   roles:
@@ -38,6 +38,8 @@ roles:
     priority: 10
     permissions:
       softcode.status.moderate: allow
+grants:
+  wizard: [softcode.status.moderate]
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
 # object, so what a player types is evaluated as that player, as a built-in command's is. The server adds them
@@ -579,7 +581,7 @@ objects:
       LOCK`STATUS`STAFF: |-
         perm^softcode.status.moderate|perm^config.admin
       HELP`STATUS`STAFF: |-
-        Staff with the `softcode.status.moderate` permission, which the `status-moderator` role allows, look after statuses:
+        Wizards look after statuses, and so does anyone else with the `softcode.status.moderate` permission, which the `status-moderator` role allows:
 
         - `+status/off <name>` clears someone's status, and tells them.
 

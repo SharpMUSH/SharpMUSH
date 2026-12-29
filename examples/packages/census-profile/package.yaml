@@ -1,7 +1,7 @@
 format: "1.28"
 package: census-profile
 title: "Census: Characters page"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Shows the portal's Characters page by the census dimensions staff choose, such as theme."
 license: MIT
@@ -47,7 +47,7 @@ objects:
       # with +census/unlist gets no card.
       CHARACTERS`CENSUS`ENTRIES: |-
         [setqm(by_dimension,%0,
-        viewer_sees_all,if(strlen(%1),permission(%1,game.see_all),0),
+        viewer_sees_all,if(strlen(%1),cor(orflags(%1,Wr),permission(%1,game.see_all)),0),
         by_people,u({{census/census}}/API`COUNTED,filter(me/FUN`PROFILE`CHARACTERVISIBLE,lsearch(all,type,player)),%q<viewer_sees_all>),
         by_spec,u({{census/census}}/FUN`DIMENSION`SPEC,%0))][setq(by_values,squish(edit(u(u({{census/census}}/FUN`KIND`ITEM,extract(%q<by_spec>,1,1,%t)),%q<by_people>,extract(%q<by_spec>,2,1,%t),%1),%t,%b,|,/)))][json_array(squish(json_map(me/FUN`CENSUS`PROFILE`ENTRY,json_group_by(me/FUN`CENSUS`PROFILE`KEY,iter(%q<by_values>,[trim(left(trim(%i0),40))]%t[objid(extract(%q<by_people>,inum(0),1))],%r,%r),%r),%r),%r),%r)]
       # %0 a DIM` attribute, %1 the reader: 1 when they can arrange the page by it. Staff have turned its page setting

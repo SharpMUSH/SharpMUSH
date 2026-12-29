@@ -58,13 +58,15 @@ public static class BuiltInRoles
 
 	/// <summary>
 	/// The portal tier a context reads as, for the coarse role claim: God for the owner, otherwise the
-	/// highest tier role held, otherwise Guest.
+	/// highest tier role held, otherwise Guest. A RhostMUSH staff level reads as the tier of the system role behind it
+	/// (<see cref="StaffRoleBehind"/>), so an immortal reads as Wizard.
 	/// </summary>
 	public static PortalRole TierOf(PermissionContext context)
 		=> context.IsOwner
 			? PortalRole.God
 			: Enum.GetValues<PortalRole>()
-				.Where(tier => context.Roles.Any(role => string.Equals(role.Slug, SlugFor(tier), StringComparison.OrdinalIgnoreCase)))
+				.Where(tier => context.Roles.Any(role =>
+					string.Equals(StaffRoleBehind(role.Slug) ?? role.Slug, SlugFor(tier), StringComparison.OrdinalIgnoreCase)))
 				.Append(PortalRole.Guest)
 				.Max();
 
@@ -177,6 +179,19 @@ public static class BuiltInRoles
 			PortalPermission.ControlRole(ArchitectSlug)),
 		Level(ImmortalSlug, "Immortal", 35, WizardSlug, PortalPermission.ServerAdmin, PortalPermission.ControlRole(ImmortalSlug))
 	];
+
+	/// <summary>
+	/// The staff system role whose permissions a RhostMUSH level has (immortal's is wizard, councilor's royalty,
+	/// architect's builder), or null for any other role. Whatever gives a permission to the system role gives it to the
+	/// level too. Guildmaster has none: it stands at player, which every player holds anyway.
+	/// </summary>
+	public static string? StaffRoleBehind(string slug) => slug.ToLowerInvariant() switch
+	{
+		ImmortalSlug => WizardSlug,
+		CouncilorSlug => RoyaltySlug,
+		ArchitectSlug => BuilderSlug,
+		_ => null
+	};
 
 	/// <summary>The staff roles a <see cref="StaffLevelSets"/> value stands for.</summary>
 	public static IReadOnlyList<SharpRole> StaffRolesOf(string set)

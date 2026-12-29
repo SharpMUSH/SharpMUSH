@@ -22,8 +22,8 @@ typeface, with a description. A character holds as many as they are given, and p
 [ACHIEVEMENTS] Done: Ada holds Hero of the Siege now.
 ```
 
-- **Awarded by staff.** Nothing is awarded automatically. Staff holding `softcode.achievements.admin` make, change,
-  award, take back and destroy plaques, in the game or on the Achievements page.
+- **Awarded by staff.** Nothing is awarded automatically. Wizards, and anyone else holding `softcode.achievements.admin`,
+  make, change, award, take back and destroy plaques, in the game or on the Achievements page.
 - **Looks like a plaque.** `+achievements/colour <plaque>=<text>/<background>` gives the pill its two colours
   (`#rrggbb` or a name such as `+gold`), `+achievements/style <plaque>=<styles>` any of bold, italic and
   underline, and `+achievements/typeface <plaque>=<typeface>` its face on the website: the theme's own `title` or

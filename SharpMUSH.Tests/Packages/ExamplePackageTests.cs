@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 
@@ -48,6 +49,48 @@ public class ExamplePackageTests
 			var manifestPath = Path.Combine(root, entry.Path, "package.yaml");
 			await Assert.That(File.Exists(manifestPath)).IsTrue();
 		}
+	}
+
+	/// <summary>
+	/// Permissions no wizard is given because they hold one that covers it: each package tests for either.
+	/// </summary>
+	private static readonly Dictionary<string, string> CoveredBy = new()
+	{
+		["softcode.bboards.moderate"] = "softcode.bboards.admin",
+		["softcode.jobs.applications"] = "softcode.jobs.admin",
+		["softcode.jobs.requests"] = "softcode.jobs.admin",
+		["softcode.jobs.building"] = "softcode.jobs.admin",
+		["softcode.jobs.bugs"] = "softcode.jobs.admin",
+		["softcode.jobs.plots"] = "softcode.jobs.admin",
+		["softcode.jobs.feedback"] = "softcode.jobs.admin",
+		["softcode.jobs.staff"] = "softcode.jobs.admin",
+		["softcode.jobs.roster"] = "softcode.jobs.admin",
+		["softcode.lore.share"] = "softcode.lore.admin",
+		["scene.close"] = PortalPermission.ControlAll,
+		["scene.manage"] = PortalPermission.ControlAll,
+	};
+
+	/// <summary>
+	/// Wizards run every bundled system from the moment it is installed: a package grants the wizard role each permission
+	/// it declares, unless wizards hold one that covers it or everyone holds it.
+	/// </summary>
+	[Test]
+	public async Task WizardsHoldEveryPermissionAPackageDeclares()
+	{
+		var manifests = new List<PackageManifest>();
+		foreach (var path in Directory.GetFiles(ExamplesRoot(), "package.yaml", SearchOption.AllDirectories))
+			manifests.Add(await ParseAsync(path));
+
+		var wizard = BuiltInRoles.All.Single(role => role.Slug == BuiltInRoles.WizardSlug).Permissions.Keys
+			.Concat(manifests.SelectMany(manifest => manifest.Declared.RoleGrants)
+				.Where(grant => grant.Role is BuiltInRoles.WizardSlug or BuiltInRoles.EveryoneSlug)
+				.Select(grant => grant.Permission))
+			.ToHashSet();
+		var missing = manifests.SelectMany(manifest => manifest.Declared.Permissions)
+			.Select(permission => permission.Name)
+			.Where(name => !wizard.Contains(CoveredBy.GetValueOrDefault(name, name)));
+
+		await Assert.That(missing).IsEmpty();
 	}
 
 	[Test]

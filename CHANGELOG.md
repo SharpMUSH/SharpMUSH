@@ -154,6 +154,9 @@ Two version numbers matter:
 
 ### Changed
 
+- Wizards can use the staff commands of every bundled package without being given a role first. New for them are those of achievements,
+  bulletin boards, `+finger`, `+info`, relationships, the roster, `+status` and the Discord link. On a game with RhostMUSH's
+  staff levels, immortals can too. To take one away again: `@role/clear wizard=softcode.roster.manage`.
 - `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
   everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
@@ -275,6 +278,11 @@ Two version numbers matter:
 - Hills near the bottom of the screen in the 2.5D and 3D map views no longer lose part of their ground picture.
 - `@ids/list`, `@ids <object>` and `ids(<object>)` no longer answer with an internal error when the owner of an id set is
   destroyed while they run.
+- On a game with RhostMUSH's staff levels, immortals, councilors and architects have the permissions a package gives
+  wizards, royalty and builders. Before, an immortal could not work jobs, review applications or pose in a scene unless
+  each permission was given by hand. An immortal's staff level on the portal is Wizard.
+- Installing a package that gives a role a permission no longer clears the limits set on that role.
+- `+census` counts attributes flagged `mortal_dark` for wizards and royalty, who can read them.
 
 ## [1.3.1] - 2026-12-28
 
