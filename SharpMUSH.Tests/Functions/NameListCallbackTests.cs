@@ -1,5 +1,6 @@
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
@@ -55,5 +56,23 @@ public class NameListCallbackTests
 		var result = await WebAppFactoryArg.FunctionParser.EvaluateAsync(
 			MarkupText.Plain("namelist(#1 #99999999 #1:1)"));
 		await Assert.That(result.ToPlainText()).IsEqualTo("#1 #-1 #-1");
+	}
+
+	[Test]
+	public async Task NamesFindPlayersInOtherRoomsAndOnlyPlayers()
+	{
+		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+		var connection = WebAppFactoryArg.Services.GetRequiredService<IConnectionService>();
+		var name = $"Name List {Guid.NewGuid():N}"[..24];
+		var room = DBRef.Parse((await WebAppFactoryArg.FunctionParser.EvaluateAsync(
+			MarkupText.Plain($"dig(NameListRoom_{Guid.NewGuid():N})"))).ToPlainText());
+		var player = await mediator.Send(new CreatePlayerCommand(name, "Name-List-Password-1", room, room, 0));
+		var thing = $"NameListThing_{Guid.NewGuid():N}";
+		await WebAppFactoryArg.CommandParser.CommandParse(1, connection, MarkupText.Plain($"@create {thing}"));
+
+		var result = await WebAppFactoryArg.FunctionParser.EvaluateAsync(
+			MarkupText.Plain($"namelist(\"{name}\" {thing})"));
+
+		await Assert.That(result.ToPlainText()).IsEqualTo($"#{player.Number} #-1");
 	}
 }
