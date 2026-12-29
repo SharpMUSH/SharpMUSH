@@ -105,7 +105,8 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 			if (count > 0) collections.Add(new(key, CollectionLabel(membership, key), count));
 		}
 		var counts = await Wiki.CountPagesByCategoryAsync(titles);
-		var labels = await Localization.GetCategoryNamesAsync(lang, selected);
+		// A category of the game's own pages may have its page, and so its name, in a collection.
+		var labels = await Localization.GetCategoryNamesAsync(lang, visibility);
 		var categoryPages = await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, selected);
 		var titled = categoryPages.ToDictionary(row => WikiHelpers.CategoryKey(row.Slug), row => row.Title, StringComparer.Ordinal);
 		var pinnedOrder = await Wiki.GetPinnedCategoriesAsync();

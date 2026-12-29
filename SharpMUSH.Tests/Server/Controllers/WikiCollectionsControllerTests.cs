@@ -96,6 +96,22 @@ public class WikiCollectionsControllerTests
 	}
 
 	[Test]
+	public async Task ACategoryOfTheGamesPagesIsNamedByItsPageInACollection()
+	{
+		var (controller, wiki, packages) = Build();
+		var category = (await wiki.CreateAsync("Plus help", "Text", "#1", WikiNamespace.Category)).Expect<WikiPage>();
+		await wiki.SetTitleAsync(category.Id, "+help files");
+		var rules = (await wiki.CreateAsync("House rules", "Text", "#1")).Expect<WikiPage>();
+		await wiki.SetMetadataAsync(rules.Id, ["plus_help"], true);
+		packages.GetAllPackageWikiPagesAsync().Returns(Task.FromResult<IReadOnlyList<PackageWikiPageRecord>>([Own(category, "help-pages")]));
+		packages.GetInstalledPackagesAsync().Returns(Task.FromResult<IReadOnlyList<InstalledPackageRecord>>([Installed("help-pages", "+help files")]));
+
+		var home = Value<WikiNavigationDto>(await controller.Navigation());
+
+		await Assert.That(home.Categories.Single(row => row.Key == "plus_help").Name).IsEqualTo("+help files");
+	}
+
+	[Test]
 	public async Task InstalledDisplayNameDoesNotRevealAHiddenOnlyCollection()
 	{
 		var (controller, wiki, packages) = Build();
