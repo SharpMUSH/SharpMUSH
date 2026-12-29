@@ -36,10 +36,18 @@ public sealed record PackageRepoEntry(
 		new(path, manifest.Name, manifest.Version.ToString(), manifest.Description, versions,
 			manifest.Title, manifest.Category, manifest.Subcategory, manifest.Contents, manifest.Bridge,
 			[.. manifest.Dependencies.Select(d => d.PackageId)])
-		{ Credits = PackageCredits.Of(manifest), Scales = [.. TileScales.All.Where(scale => manifest.PackagedTileMaps.Any(set => set.Scale == scale))] };
+		{
+			Credits = PackageCredits.Of(manifest),
+			DependencySources = manifest.Dependencies.Where(d => d.Source is not null)
+				.DistinctBy(d => d.PackageId).ToDictionary(d => d.PackageId, d => d.Source!),
+			Scales = [.. TileScales.All.Where(scale => manifest.PackagedTileMaps.Any(set => set.Scale == scale))]
+		};
 
 	/// <summary>Who made the package and on what terms, as its manifest says; null when it names none or did not parse.</summary>
 	public PackageCredits? Credits { get; init; }
+
+	/// <summary>Where the manifest at HEAD says each of <see cref="DependsOn"/> comes from, by package id; one it names no source for is absent.</summary>
+	public IReadOnlyDictionary<string, PackageSourceHint> DependencySources { get; init; } = new Dictionary<string, PackageSourceHint>();
 
 	/// <summary>The scales of the package's tile sets, from the largest to the smallest; none for a package without tile sets.</summary>
 	public IReadOnlyList<string> Scales { get; init; } = [];

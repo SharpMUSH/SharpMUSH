@@ -12,6 +12,7 @@ public class PackageBatchPlannerTests
 		var plan = Plan([Install("a")], [], [], [Candidate("a", "b"), Candidate("b")]);
 		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["a"]);
 		await Assert.That(plan.Proposals.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b"]);
+		await Assert.That(plan.Needs["a"]).IsEquivalentTo(["b"]);
 		await Assert.That(plan.Blockers.Select(s => s.Code)).Contains("prerequisite-not-accepted");
 	}
 
@@ -22,6 +23,23 @@ public class PackageBatchPlannerTests
 			[Candidate("a", "b", "c"), Candidate("b", "d"), Candidate("c", "d"), Candidate("d")]);
 		await Assert.That(plan.Blockers).IsEmpty();
 		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["d", "b", "c", "a"],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task APackageTwoOthersNeed_IsNamedForBoth()
+	{
+		var plan = Plan([Install("a"), Install("c")], [], [], [Candidate("a", "b"), Candidate("c", "b"), Candidate("b")]);
+		await Assert.That(plan.Proposals.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b"]);
+		await Assert.That(plan.Needs.Where(n => n.Value.Contains("b")).Select(n => n.Key)).IsEquivalentTo(["a", "c"]);
+	}
+
+	[Test]
+	public async Task AnInstalledPackageThatFits_IsNotNeeded_EvenWhenItsUpdateIsQueued()
+	{
+		var plan = Plan([Install("a"), Install("b")], [Installed("b")], [], [Candidate("a", "b"), Candidate("b")]);
+		await Assert.That(plan.Needs["a"]).IsEmpty();
+		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b", "a"],
 			TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 

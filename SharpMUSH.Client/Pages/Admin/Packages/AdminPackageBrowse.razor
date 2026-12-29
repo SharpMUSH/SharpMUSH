@@ -175,6 +175,10 @@
             }
         }
     }
+    @if (_finding > 0)
+    {
+        <p class="lib-finding" role="status"><MudProgressCircular Size="Size.Small" Indeterminate="true" /> @Loc["PkgBrowseFindingNeeded"]</p>
+    }
     <PackageBatchQueue />
 </div>
 
@@ -192,8 +196,11 @@
     private bool _busy;
     private IReadOnlyDictionary<string, InstalledPackageRecord> _installed = new Dictionary<string, InstalledPackageRecord>();
 
-    /// <summary>The bundled catalogue, read the first time a bridge needs a package this remote does not list.</summary>
-    private PackageRepoSnapshot? _catalogue;
+    /// <summary>What the remotes other than the selected one list, each read the first time a queued package needs something from it.</summary>
+    private readonly Dictionary<string, IReadOnlyList<PackageRepoEntry>> _otherRemotes = new(StringComparer.Ordinal);
+
+    /// <summary>How many queued packages the page is still finding needed packages for.</summary>
+    private int _finding;
     private ApiFailure? _installedFailure;
 
     private PackageReadmeDialog? _readme;
@@ -366,7 +373,7 @@
     {
         _busy = true;
         _snapshot = null;
-        _catalogue = null;
+        _otherRemotes.Clear();
         _installed = new Dictionary<string, InstalledPackageRecord>();
         _installedFailure = null;
         try
@@ -409,34 +416,62 @@
     private async Task QueueInstall(PackageRepoEntry entry)
     {
         if (entry.PackageId is null) return;
-        if (entry.Bridge && _installedFailure is null)
-            await QueueMissingDependenciesAsync(entry, entry.PackageId, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entry.PackageId });
         Packages.Batch.Queue(new(entry.PackageId, PackageBatchAction.Install, Source(_selectedRemote, entry)));
-    }
-
-    /// <summary>
-    /// Queues what a bridge joins, and what those need in turn, that is neither installed nor queued: from this remote
-    /// when it lists the package, otherwise from the bundled catalogue. Dependencies are queued before what needs them.
-    /// </summary>
-    private async Task QueueMissingDependenciesAsync(PackageRepoEntry entry, string bridge, HashSet<string> seen)
-    {
-        foreach (var id in entry.DependsOn ?? [])
+        if (_installedFailure is not null) return;
+        _finding++;
+        try
         {
-            if (!seen.Add(id) || _installed.ContainsKey(id) || Queued(id) is not null) continue;
-            if (await FindDependencyAsync(id) is not ({ } remote, { } dependency)) continue;
-            await QueueMissingDependenciesAsync(dependency, bridge, seen);
-            Packages.Batch.Queue(new(id, PackageBatchAction.Install, Source(remote, dependency)), Loc["PkgBatchNeededBy", bridge]);
+            await QueueNeededAsync(entry, _selectedRemote);
+        }
+        finally
+        {
+            _finding--;
         }
     }
 
-    private async Task<(string? Remote, PackageRepoEntry? Entry)> FindDependencyAsync(string id)
+    /// <summary>
+    /// Queues what <paramref name="entry"/> needs, and what that needs in turn, unless it is installed or queued. What
+    /// is not found here, or is installed at too old a version, the review finds.
+    /// </summary>
+    private async Task QueueNeededAsync(PackageRepoEntry entry, string remote)
     {
-        if (_snapshot?.Packages.FirstOrDefault(e => Same(e.PackageId, id)) is { } here) return (_selectedRemote, here);
-        if (BundledPackageSource.IsCatalogueRemote(_selectedRemote)) return (null, null);
-        _catalogue ??= await Packages.BrowseAsync(BundledPackageSource.RemoteName) is PackageRepoSnapshot catalogue ? catalogue : null;
-        return _catalogue?.Packages.FirstOrDefault(e => Same(e.PackageId, id)) is { } bundled
-            ? (BundledPackageSource.RemoteName, bundled)
-            : (null, null);
+        foreach (var id in entry.DependsOn ?? [])
+        {
+            if (_installed.ContainsKey(id)) continue;
+            if (Queued(id) is { } queued)
+            {
+                Packages.Batch.QueueNeeded(queued, entry.PackageId!);
+                continue;
+            }
+
+            var found = await FindDependencyAsync(entry, id, remote);
+            if (Queued(entry) is null) return;
+            if (found is not ({ } source, { } dependency)) continue;
+            Packages.Batch.QueueNeeded(new(id, PackageBatchAction.Install, Source(source, dependency)), entry.PackageId!);
+            await QueueNeededAsync(dependency, source);
+        }
+    }
+
+    /// <summary>
+    /// Where <paramref name="id"/> comes from: the remote <paramref name="entry"/> says it does, when the game has it;
+    /// otherwise the remote <paramref name="entry"/> is in, then the packages that come with the server.
+    /// </summary>
+    private async Task<(string? Remote, PackageRepoEntry? Entry)> FindDependencyAsync(PackageRepoEntry entry, string id, string remote)
+    {
+        var hinted = entry.DependencySources.GetValueOrDefault(id)?.RemoteAmong(_remotes ?? [])?.Name;
+        foreach (var name in new[] { hinted, remote, BundledPackageSource.RemoteName }.OfType<string>().Distinct())
+        {
+            if ((await PackagesOfAsync(name)).FirstOrDefault(e => Same(e.PackageId, id)) is { } found) return (name, found);
+        }
+        return (null, null);
+    }
+
+    private async Task<IReadOnlyList<PackageRepoEntry>> PackagesOfAsync(string remote)
+    {
+        if (_snapshot is { } shown && remote == shown.RemoteName) return shown.Packages;
+        if (!_otherRemotes.TryGetValue(remote, out var packages))
+            _otherRemotes[remote] = packages = await Packages.BrowseAsync(remote) is PackageRepoSnapshot snapshot ? snapshot.Packages : [];
+        return packages;
     }
 
     private PackageBatchSource Source(string remote, PackageRepoEntry entry)

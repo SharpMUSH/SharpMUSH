@@ -271,6 +271,9 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		}
 	}
 
+	/// <summary>The source a plan found for a needed package, what the packages that need it accept, and the sources it took the place of.</summary>
+	private sealed record FoundDependency(PackageBatchSource Source, IReadOnlyList<VersionConstraint> Constraints, IReadOnlyList<PackageBatchSource> Replaced);
+
 	private async Task<Prepared> PrepareAsync(PackageBatchPlanRequest request, CancellationToken token, ExecutionSources? sources = null)
 	{
 		var blockers = new List<PackageBatchBlocker>();
@@ -286,11 +289,15 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		var candidates = new List<PackageBatchCandidate>();
 		var canonicalSources = new Dictionary<string, PackageBatchSource>(StringComparer.OrdinalIgnoreCase);
 		var queued = new HashSet<string>(StringComparer.Ordinal);
+		var listings = new Dictionary<string, Result<PackageRepoSnapshot>>(StringComparer.Ordinal);
+		var found = new Dictionary<string, FoundDependency>(StringComparer.OrdinalIgnoreCase);
 		var pending = new Queue<PackageBatchIntent>(request.Intents.Where(i => i.Action == PackageBatchAction.Install));
 		long binaryBytes = 0;
 		long payloadBytes = 0;
 		while (pending.TryDequeue(out var intent))
 		{
+			// A package that needs an older release replaced this one before it was read.
+			if (found.TryGetValue(intent.TargetId, out var latest) && latest.Replaced.Contains(intent.Source!)) continue;
 			if (intent.Source is not { } source) { Block(intent.TargetId, "missing-source", "Choose a package source."); continue; }
 			if (!queued.Add(JsonSerializer.Serialize(source))) continue;
 			if (queued.Count > 32) { Block(intent.TargetId, "batch-limit", "Resolve at most 32 package sources per batch."); break; }
@@ -341,13 +348,49 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 				PackageBatchSource? next = null;
 				if (dependency.Source is { } hint)
 				{
-					if (HintedRemote(remotes, hint) is { } remote) next = new(remote.Name, hint.Path ?? "");
+					if (hint.RemoteAmong(remotes) is { } remote)
+					{
+						next = await HintedSourceAsync(remote, hint.Path ?? "", dependency);
+						if (next is null) continue;
+					}
 				}
 				// A hint naming a repository this game has no remote for falls back to the bundled copy, as one with no hint does.
 				if (next is null && BundledPackages.Contains(dependency.PackageId)) next = new(BundledPackages.RemoteName, dependency.PackageId);
 				if (next is not null) pending.Enqueue(new(dependency.PackageId, PackageBatchAction.Install, next));
 			}
 		}
+
+		// Where a dependency comes from: the newest release every package that needs it accepts, or the branch tip when no
+		// release fits. Null when the remote cannot be read. A frozen plan has every source already.
+		async Task<PackageBatchSource?> HintedSourceAsync(PackageRemoteRecord remote, string path, PackageDependencySpec dependency)
+		{
+			if (sources is { Frozen: true }) return new(remote.Name, path);
+			if (!listings.TryGetValue(remote.Name, out var listing))
+				listings[remote.Name] = listing = await resolver.ListAsync(remote, token);
+			if (listing is not PackageRepoSnapshot snapshot)
+			{
+				Block(dependency.PackageId, "source-unavailable", $"The remote {remote.Name} could not be read.");
+				return null;
+			}
+			var releases = snapshot.Packages.FirstOrDefault(p => p.Path.Trim('/') == path.Trim('/'))?.Versions ?? [];
+			PackageBatchSource Newest(IReadOnlyCollection<VersionConstraint> accepted) => new(remote.Name, path, releases
+				.FirstOrDefault(tag => PackageVersion.TryParse(tag.Version, out var version) && accepted.All(c => c.IsSatisfiedBy(version)))?.Version);
+
+			if (!found.TryGetValue(dependency.PackageId, out var earlier))
+			{
+				var first = Newest([dependency.Constraint]);
+				found[dependency.PackageId] = new(first, [dependency.Constraint], []);
+				return first;
+			}
+			var shared = Newest([.. earlier.Constraints, dependency.Constraint]);
+			if (shared.Version is null || shared.Remote != earlier.Source.Remote || shared.Path != earlier.Source.Path) return earlier.Source;
+			var replaces = shared != earlier.Source;
+			if (replaces) candidates.RemoveAll(c => Same(c.Manifest.Name, dependency.PackageId) && c.Source.Version == earlier.Source.Version);
+			found[dependency.PackageId] = new(shared, [.. earlier.Constraints, dependency.Constraint],
+				replaces ? [.. earlier.Replaced, earlier.Source] : earlier.Replaced);
+			return shared;
+		}
+
 		var normalized = request.Intents.Select(i => i with
 		{
 			TargetId = i.TargetId.Trim(),
@@ -404,22 +447,6 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		plan = plan with { Steps = steps, Blockers = blockers.Distinct().ToArray() };
 		return new(plan, Hash(JsonSerializer.Serialize(new { Projection = projection, Steps = steps, engine.Current, installOptions.Allowed })), candidates);
 	}
-
-	/// <summary>
-	/// The configured remote a dependency's source hint names. A remote on the hinted branch comes first; one that names no
-	/// branch follows its repository's default one, and serves the hint too, since the version constraint still decides.
-	/// </summary>
-	private static PackageRemoteRecord? HintedRemote(IEnumerable<PackageRemoteRecord> remotes, PackageSourceHint hint)
-	{
-		var repository = remotes.Where(r => SameRepository(r.Url, hint.Repo)).ToArray();
-		if (hint.Branch is null) return repository is [var only] ? only : null;
-		var onBranch = repository.Where(r => Same(r.Branch ?? "", hint.Branch)).ToArray();
-		var matching = onBranch.Length > 0 ? onBranch : repository.Where(r => string.IsNullOrEmpty(r.Branch)).ToArray();
-		return matching is [var match] ? match : null;
-	}
-
-	private static bool SameRepository(string left, string right)
-		=> Same(left, right) || OfficialPackageRemote.IsLibrary(left) && OfficialPackageRemote.IsLibrary(right);
 
 	/// <summary>
 	/// <paramref name="changeset"/> with each theme unblocked that waits only for style choices <paramref name="styles"/>

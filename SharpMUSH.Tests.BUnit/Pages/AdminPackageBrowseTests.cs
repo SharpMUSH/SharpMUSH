@@ -187,13 +187,74 @@ public class AdminPackageBrowseTests : BunitContext
 		var bridge = cut.FindComponents<LibraryPackageRow>().Single(r => r.Instance.Entry.PackageId == "sheet-chargen");
 		await bridge.InvokeAsync(() => bridge.Instance.OnQueue.InvokeAsync());
 		var packages = Services.GetRequiredService<PackagesAdminService>();
-		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["dice", "sheet", "sheet-chargen"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["sheet-chargen", "sheet", "dice"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 		await Assert.That(packages.Batch.Intents.Single(i => i.TargetId == "sheet").Source?.Version).IsEqualTo("1.0.0");
 		await Assert.That(packages.Batch.Intents.Single(i => i.TargetId == "dice").Source).IsEqualTo(new PackageBatchSource("bundled", "dice"))
 			.Because("a dependency this remote does not list comes from the bundled catalogue");
-		await Assert.That(packages.Batch.PrerequisiteReason(packages.Batch.Intents.Single(i => i.TargetId == "dice").ClientIntentId!))
-			.IsEqualTo("PkgBatchNeededBy(sheet-chargen)");
-		await Assert.That(packages.Batch.PrerequisiteReason(packages.Batch.Intents.Single(i => i.TargetId == "sheet-chargen").ClientIntentId!)).IsNull();
+		await Assert.That(cut.FindAll(".pkg-batch-meta").Select(meta => meta.QuerySelector("span")!.TextContent))
+			.IsEquivalentTo(["PkgBatchRequestedChange", "PkgBatchNeededBy(sheet-chargen)", "PkgBatchNeededBy(sheet)"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	/// <summary>A package from one source names another source for what it needs, as a private map does for the library's tile sets.</summary>
+	[Test]
+	public async Task Queueing_a_package_queues_what_it_needs_from_the_other_sources_it_names()
+	{
+		api.Remotes = [.. api.Remotes, new("library", LibraryRepo, PackageRemoteTrust.Official, null)];
+		api.Packages =
+		[
+			new("land", "land", "1.0.0", "A land", [], DependsOn: ["rooms", "roads", "walls"])
+			{
+				DependencySources = new Dictionary<string, PackageSourceHint>
+				{
+					["rooms"] = new(LibraryRepo, "rooms/", "main"),
+					["roads"] = new("https://example.com/unknown.git", "roads/", null)
+				}
+			},
+			new("rooms", "rooms", "0.1.0", "A copy in the wrong place", [])
+		];
+		api.Library = [new("rooms", "rooms", "2.1.0", "Rooms", [new("2.0.0", "rooms/v2.0.0", "abc123")]), new("roads", "roads", "1.0.0", "Not where land says", [])];
+		api.Catalogue = [new("roads", "roads", "1.0.0", "Roads", [])];
+		api.Installed = [Installed("1.0.0", Repo, "walls") with { Package = Installed("1.0.0", Repo, "walls").Package with { Id = "walls" } }];
+		var cut = RenderBrowse();
+		await QueueAsync(cut, "land");
+
+		var batch = Services.GetRequiredService<PackagesAdminService>().Batch;
+		await Assert.That(batch.Intents.Select(i => i.Source)).IsEquivalentTo(new PackageBatchSource?[]
+			{ new("official", "land"), new("library", "rooms", "2.0.0"), new("bundled", "roads") }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+		batch.Remove(batch.Intents[0].ClientIntentId!);
+		await Assert.That(batch.Intents).IsEmpty().Because("nothing in the queue needs them any more");
+	}
+
+	[Test]
+	public async Task A_needed_package_stays_queued_while_another_package_needs_it_or_somebody_asked_for_it()
+	{
+		api.Packages =
+		[
+			new("east", "east", "1.0.0", "East", [], DependsOn: ["tiles", "dice"]), new("west", "west", "1.0.0", "West", [], DependsOn: ["tiles", "dice"]),
+			new("tiles", "tiles", "1.0.0", "Tiles", []), new("dice", "dice", "1.0.0", "Dice", [])
+		];
+		var cut = RenderBrowse();
+		await QueueAsync(cut, "dice");
+		await QueueAsync(cut, "east");
+		await QueueAsync(cut, "west");
+		var batch = Services.GetRequiredService<PackagesAdminService>().Batch;
+		await Assert.That(batch.NeededBy(Id("tiles"))).IsEquivalentTo(["east", "west"]);
+
+		batch.Remove(Id("east"));
+		await Assert.That(batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["dice", "tiles", "west"]);
+		batch.Remove(Id("west"));
+		await Assert.That(batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["dice"]);
+
+		string Id(string package) => batch.Intents.Single(i => i.TargetId == package).ClientIntentId!;
+	}
+
+	private const string LibraryRepo = "https://example.com/library.git";
+
+	private static async Task QueueAsync(IRenderedComponent<AdminPackageBrowse> cut, string package)
+	{
+		var row = cut.FindComponents<LibraryPackageRow>().Single(r => r.Instance.Entry.PackageId == package);
+		await row.InvokeAsync(() => row.Instance.OnQueue.InvokeAsync());
 	}
 
 	[Test]
@@ -441,6 +502,7 @@ public class AdminPackageBrowseTests : BunitContext
 		public string? PackageId { get; set; } = "tools";
 		public IReadOnlyList<PackageRepoEntry>? Packages { get; set; }
 		public IReadOnlyList<PackageRepoEntry> Catalogue { get; set; } = [];
+		public IReadOnlyList<PackageRepoEntry> Library { get; set; } = [];
 		public IReadOnlyList<PackageRemoteRecord> Remotes { get; set; } = [new("official", Repo, PackageRemoteTrust.Official, null)];
 		public IReadOnlyList<RemoteTokenStatus> Tokens { get; set; } = [];
 		public string? SavedToken { get; private set; }
@@ -476,6 +538,7 @@ public class AdminPackageBrowseTests : BunitContext
 				"/api/packages/remotes" => Json(Remotes),
 				"/api/packages/remotes/official/browse" => Json(new PackageRepoSnapshot("official", Repo, "abc123",
 					Packages ?? [new("tools", PackageId, "1.1.0", "Useful tools", [new("1.0.0", "tools/v1.0.0", "abc123")])])),
+				"/api/packages/remotes/library/browse" => Json(new PackageRepoSnapshot("library", LibraryRepo, "abc123", Library)),
 				"/api/packages/remotes/bundled/browse" => Json(new PackageRepoSnapshot("bundled", "bundled", "abc123", Catalogue)),
 				"/api/packages" when FailInstalled => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
 				{ Content = new StringContent("Test installed status failure") },

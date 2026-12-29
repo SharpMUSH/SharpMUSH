@@ -22,6 +22,7 @@ public static class PackageBatchPlanner
 	{
 		var blockers = new List<PackageBatchBlocker>();
 		var proposals = new Dictionary<string, PackageBatchProposal>(StringComparer.OrdinalIgnoreCase);
+		var needs = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
 		var intents = new Dictionary<string, PackageBatchIntent>(StringComparer.OrdinalIgnoreCase);
 		var installed = projection.Installed.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
 		var candidates = projection.Candidates.GroupBy(p => p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
@@ -133,7 +134,7 @@ public static class PackageBatchPlanner
 					|| intent.Action == PackageBatchAction.Uninstall && current?.Kind == PackageKind.Plugin
 						&& plugin is not null && IsRunning(plugin) && !plugin.Unloadable);
 		}).ToList();
-		return new(steps, proposals.Values.ToList(), blockers.Distinct().ToList(), null, null);
+		return new(steps, proposals.Values.ToList(), blockers.Distinct().ToList(), null, null) { Needs = needs };
 
 		void Block(string target, string code, string message) => blockers.Add(new(target, code, message));
 		bool Requested(string id, PackageBatchAction action) => intents.TryGetValue(Key(id, action), out var found) && found.Action == action;
@@ -146,12 +147,13 @@ public static class PackageBatchPlanner
 			proposals.TryAdd(Key(intent), new(intent, reason));
 			Block(intent.TargetId, "prerequisite-not-accepted", reason);
 		}
-		PackageBatchCandidate? Candidate(PackageBatchIntent intent)
+		PackageBatchCandidate? Candidate(PackageBatchIntent intent, PackageSourceHint? hint = null)
 		{
 			var matches = candidates.GetValueOrDefault(intent.TargetId)?.Where(c => intent.Source is null || c.Source == intent.Source).ToList() ?? [];
 			if (matches.Count == 1) return matches[0];
 			Block(intent.TargetId, "missing-source", matches.Count > 1
-				? $"Choose a source for {intent.TargetId}." : $"No available source for {intent.TargetId}.");
+				? $"Choose a source for {intent.TargetId}."
+				: $"No available source for {intent.TargetId}." + (hint is null ? "" : $" It comes from {hint.Repo}: check that this game has that remote."));
 			return null;
 		}
 		void VisitInstall(PackageBatchIntent intent)
@@ -168,6 +170,8 @@ public static class PackageBatchPlanner
 			if (candidate is null) return;
 			selected[id] = candidate;
 			visiting.Add(id);
+			var needed = new List<string>();
+			needs[id] = needed;
 			foreach (var dependency in PackageSlotCheck.EffectiveDependencies(candidate.Manifest).OrderBy(d => d.PackageId, StringComparer.OrdinalIgnoreCase))
 			{
 				if (Requested(dependency.PackageId, PackageBatchAction.Uninstall))
@@ -175,13 +179,14 @@ public static class PackageBatchPlanner
 					Block(id, "contradictory-dependency", $"{id} requires {dependency.PackageId}, which is requested for uninstall.");
 					continue;
 				}
-				if (!Requested(dependency.PackageId, PackageBatchAction.Install)
-					&& installed.TryGetValue(dependency.PackageId, out var current)
+				var satisfied = installed.TryGetValue(dependency.PackageId, out var current)
 					&& PackageVersion.TryParse(current.Version, out var version)
-					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true)) continue;
+					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true);
+				if (!satisfied) needed.Add(dependency.PackageId);
+				else if (!Requested(dependency.PackageId, PackageBatchAction.Install)) continue;
 				var next = intents.GetValueOrDefault(Key(dependency.PackageId, PackageBatchAction.Install))
 					?? new(dependency.PackageId, PackageBatchAction.Install);
-				var found = Candidate(next);
+				var found = Candidate(next, dependency.Source);
 				if (found is null) continue;
 				next = next with { Source = found.Source };
 				if (!dependency.Constraint.IsSatisfiedBy(found.Manifest.Version, includePrereleases: true))
