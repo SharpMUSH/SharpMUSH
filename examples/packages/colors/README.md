@@ -5,6 +5,8 @@
 `+color` lets each player choose how names and quoted words look on their own screen in poses, says and emits.
 Colours are names such as `green`, drawn in the shades of the reader's own theme. Nobody else sees them.
 
+![Four people's names and the quoted words in the colours one player chose](shots/names.webp)
+
 ## Commands
 
 - `+color` shows your colours; `+color/list` shows every colour there is.
@@ -13,6 +15,8 @@ Colours are names such as `green`, drawn in the shades of the reader's own theme
   is speaking, everybody else in the room, and words in double quotes. The portal's Game preferences page has these too.
 - `+color/aliases <name>|<name>` lists other names people call your character, which are coloured with it.
 - `none` in place of a colour takes it away; `+color/clear yes` takes all of them away.
+
+![Every colour on a line of your own, with `+color/list <text>`](shots/colours.webp)
 
 A person's own colour comes first, then `/me`, `/speaker` and `/others`.
 

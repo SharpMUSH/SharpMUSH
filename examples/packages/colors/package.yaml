@@ -47,11 +47,11 @@ preferences:
   names:
     scope: account
     label: Name colours
-    description: How names and quoted words look on your own screen in poses, says and emits. +color/<person> colours in the game are kept apart from these.
+    description: How names and quoted words look on your own screen in poses, says and emits. To colour one person's name, type +color <person>=<colour> in the game.
     keys:
       me:
         type: choice
-        values: &tones [none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, strong, muted, subtle, link, success, warning, error, info]
+        values: &tones [none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, strong, muted]
         default: none
         label: Your own name
       speaker:
@@ -100,7 +100,7 @@ objects:
         The colours, and what each switch does.
       # The colours on offer, in the order +color/list shows them. Each is a tone() name.
       DATA`TONES: |-
-        red orange yellow green cyan blue purple pink primary secondary tertiary strong muted subtle link success warning error info
+        red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
       # Other words for a colour.
       DATA`SAME: |-
         Other words for a colour. One leaf per word.

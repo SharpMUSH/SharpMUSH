@@ -239,7 +239,7 @@ public class ColorsIntegrationTests
 		await As(ann, $"+color {bo.Name}=pink");
 		await As(ann, "+color/quotes cyan");
 		await Assert.That(await As(ann, "+color")).Contains(bo.Name).And.Contains("pink").And.Contains("cyan");
-		await Assert.That(await As(ann, "+color/list Good evening")).Contains("subtle").And.Contains("Good evening");
+		await Assert.That(await As(ann, "+color/list Good evening")).Contains("tertiary").And.Contains("Good evening");
 
 		await Assert.That(await As(ann, "+color/clear")).Contains("Type +color/clear yes");
 		await Assert.That(await As(ann, "+color")).Contains("pink");
