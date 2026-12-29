@@ -17,9 +17,10 @@ These '@' command set other standard attributes on objects that don't follow the
 | [@amail]       | [@amhear]      | [@away]        | [@charges]     | [@chatformat]  |
 | [@conformat]   | [@cost]        | [@descformat]  | [@ealias]      | [@exitformat]  |
 | [@filter]      | [@forwardlist] | [@gender]      | [@haven]       | [@idescformat] |
-| [@idle]        | [@infilter]    | [@inprefix]    | [@lalias]      | [@listen]      |
-| [@nameformat]  | [@oxenter]     | [@oxleave]     | [@oxmove]      | [@oxtport]     |
-| [@pageformat]  | [@prefix]      | [@runout]      | [@sex]         | [@startup]     |
+| [@hearformat]  | [@idle]        | [@infilter]    | [@inprefix]    | [@lalias]      |
+| [@listen]      | [@nameformat]  | [@oxenter]     | [@oxleave]     | [@oxmove]      |
+| [@oxtport]     | [@pageformat]  | [@prefix]      | [@runout]      | [@sex]         |
+| [@startup]     |                |                |                |                |
 
 
 ::: seealso
@@ -2298,6 +2299,7 @@ Test
 - [:]
 - [@emit]
 - [@chatformat]
+- [@hearformat]
 - [@pageformat]
 - [\]
 - [say]

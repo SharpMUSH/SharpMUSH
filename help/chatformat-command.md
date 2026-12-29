@@ -41,6 +41,7 @@ Output: when Walker says Hello. on Public, you see `<Public> Walker: Hello.`
 ::: seealso
 - [@chat]
 - [@pageformat]
+- [@hearformat]
 - [@message]
 - [speak()]
 - [@CHANNEL ADMIN]

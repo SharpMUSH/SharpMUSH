@@ -4944,6 +4944,27 @@
     "since": "1.0.0"
   },
   {
+    "id": "hearformat-command",
+    "lookup": "@hearformat",
+    "title": "@hearformat",
+    "aliases": [],
+    "sections": [
+      {
+        "id": "arguments",
+        "lookup": "@hearformat arguments",
+        "heading": "Arguments",
+        "aliases": []
+      },
+      {
+        "id": "for-every-player",
+        "lookup": "@hearformat for every player",
+        "heading": "For every player",
+        "aliases": []
+      }
+    ],
+    "file": "hearformat-command.md"
+  },
+  {
     "id": "help-search",
     "lookup": "help search",
     "title": "Help Search",

@@ -37,6 +37,7 @@ If you have a SPEECHMOD attribute set, it will be evaluated with `<action>` as %
 ::: seealso
 - ["]
 - [@emit]
+- [@hearformat]
 - [@SPEECHMOD]
 :::
 
