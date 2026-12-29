@@ -223,6 +223,21 @@ objects:
       DATA`CONFIG`LOGO-SIDE`EXAMPLE: |-
         left
 
+      DATA`CONFIG`DESCRIPTIONS: |-
+        wiki
+      DATA`CONFIG`DESCRIPTIONS`TYPE: |-
+        choice
+      DATA`CONFIG`DESCRIPTIONS`CHOICES: |-
+        wiki group
+      DATA`CONFIG`DESCRIPTIONS`DEFAULT: |-
+        wiki
+      DATA`CONFIG`DESCRIPTIONS`LABEL: |-
+        Where descriptions are kept
+      DATA`CONFIG`DESCRIPTIONS`DESCRIPTION: |-
+        Where +group/set <group>/description writes: wiki for a wiki page named after the group, or group for the group itself. Descriptions already written stay where they are.
+      DATA`CONFIG`DESCRIPTIONS`EXAMPLE: |-
+        group
+
       DATA`CONFIG`PAGE: |-
         0
       DATA`CONFIG`PAGE`TYPE: |-
@@ -349,7 +364,7 @@ objects:
       DATA`SETTING`WIKI`MAX: |-
         200
       DATA`SETTING`WIKI`DESCRIPTION: |-
-        The wiki page about the group. It stands in for the description when there is none.
+        The wiki page about the group, or one section of it: <page>#<heading>.
       DATA`SETTING`OPEN: |-
         yesno
       DATA`SETTING`OPEN`LEAF: |-
@@ -1350,11 +1365,11 @@ objects:
         value: |-
           think setq(group_list,u(%!/FUN`GROUP`SORT,u(%!/FUN`GROUP`VISIBLETO,%#))); @assert words(%q<group_list>)=@pemit %#=notice(GROUPS,There are no groups yet.[if(u(%!/FUN`MAY`CREATE,%#),%b+group/create <name> starts one.)]); @include/args %!/INC`PAGE`CHECK=list,%q<group_list>; @pemit %#=box(u(%!/FUN`DISPLAY`LIST,u(%!/FUN`PAGE`OF,%q<group_list>),%#)%r[u(%!/FUN`PAGE`FOOTER,+group <group> shows one.[if(u(%!/FUN`MAY`CREATE,%#),%b+group/create <name> starts one.)])],Groups)
         flags: [cmdsyntax]
-      # +group <group>: what it is and who is in it. A group with no description of its own shows its wiki page first, with
+      # +group <group>: what it is and who is in it. A group described on its wiki page shows that page first, with
       # @wiki run as the player, so the wiki decides what they see. God cannot be forced, and gets the link alone.
       INC`CMD`SHOW:
         value: |-
-          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; think setq(show_page,u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)); @if cand(strlen(%q<show_page>),controls(%!,%#),not(strlen(u(%!/FUN`GROUP`GET,%q<group_key>,DESC))))={@force/inline %#={@wiki [escape(%q<show_page>)]}}; @pemit %#=u(%!/FUN`DISPLAY`GROUP,%q<group_key>,%#)
+          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; think setq(show_page,u(%!/FUN`GROUP`PAGE,%q<group_key>,%#)); @if cand(strlen(%q<show_page>),controls(%!,%#),not(strlen(u(%!/FUN`GROUP`ABOUT,%q<group_key>,%#))))={@force/inline %#={@wiki [escape(%q<show_page>)]}}; @pemit %#=u(%!/FUN`DISPLAY`GROUP,%q<group_key>,%#)
         flags: [cmdsyntax]
       # +group/members [<group>]: its members by rank, with their titles.
       INC`CMD`MEMBERS:
@@ -1635,7 +1650,8 @@ objects:
         value: |-
           @assert %q<cmd_has_equals>=@pemit %#=notice(GROUPS,+group/set <group>/<setting>=<value>. +group/settings shows them.,warn); @include %!/INC`NEED`GROUPREST; think setq(setting_name,first(squish(iter(v(DATA`SETTINGS),if(cand(regmatch(%q<cmd_rest>,^%[A-Za-z%]+$),strmatch(%i0,%q<cmd_rest>*)),%i0))))); @assert strlen(%q<setting_name>)=@pemit %#=notice(GROUPS,There is no setting '%q<cmd_rest>'. The settings are [itemize(v(DATA`SETTINGS))].,warn); think setqm(setting_leaf,v(DATA`SETTING`%q<setting_name>`LEAF),
           setting_error,,
-          setting_value,%q<cmd_right_side>); @include %!/INC`SETTING`MAY; @include/nobreak %!/INC`SETTING`READ`[v(DATA`SETTING`%q<setting_name>)]; @assert not(strlen(%q<setting_error>))=@pemit %#=notice(GROUPS,%q<setting_error>,warn); @include/nobreak %!/INC`SETTING`WRITE; @pemit %#=notice(GROUPS,if(comp(%q<setting_name>,description),u(%!/FUN`GROUP`NAME,%q<group_key>): %q<setting_name> is [firstof(u(%!/FUN`DISPLAY`SETTING,%q<group_key>,%q<setting_name>),not set)] now.,The description of [u(%!/FUN`GROUP`NAME,%q<group_key>)] is saved. +group %q<group_key> shows it.),ok)
+          setting_place,,
+          setting_value,%q<cmd_right_side>); @include %!/INC`SETTING`MAY; @include/nobreak %!/INC`SETTING`READ`[v(DATA`SETTING`%q<setting_name>)]; @assert not(strlen(%q<setting_error>))=@pemit %#=notice(GROUPS,%q<setting_error>,warn); @include/nobreak %!/INC`SETTING`WRITE; @assert not(strlen(%q<setting_error>))=@pemit %#=notice(GROUPS,%q<setting_error>,warn); @pemit %#=notice(GROUPS,if(comp(%q<setting_name>,description),u(%!/FUN`GROUP`NAME,%q<group_key>): %q<setting_name> is [firstof(u(%!/FUN`DISPLAY`SETTING,%q<group_key>,%q<setting_name>),not set)] now.,The description of [u(%!/FUN`GROUP`NAME,%q<group_key>)] is [if(strlen(%q<setting_value>),saved%q<setting_place>. +group %q<group_key> shows it,cleared)].),ok)
         flags: [cmdsyntax]
       # Stops +group/set when the player may not change setting_name.
       INC`SETTING`MAY:
@@ -1695,7 +1711,43 @@ objects:
       # Stores setting_value. A new parent takes in the members who are not in it.
       INC`SETTING`WRITE:
         value: |-
-          @break strmatch(%q<setting_name>,name)={@include/args/nobreak %!/INC`GROUP`RENAME=key,%q<group_key>,name,%q<setting_value>}; @if strlen(%q<setting_value>)={&GROUP`%q<group_key>`%q<setting_leaf> {{store}}=%q<setting_value>},{&GROUP`%q<group_key>`%q<setting_leaf> {{store}}}; @if member(parent independent,%q<setting_name>)={@include/args/nobreak %!/INC`GROUP`RELOCK=key,%q<group_key>}; @break not(cand(strmatch(%q<setting_name>,parent),strlen(%q<setting_value>))); @dolist/inline setdiff(u(%!/FUN`MEMBER`LIST,%q<group_key>),u(%!/FUN`MEMBER`LIST,%q<setting_value>))={@include/args/nobreak %!/INC`MEMBER`JOIN=player,##,key,%q<setting_value>,actor,%:}
+          @break strmatch(%q<setting_name>,name)={@include/args/nobreak %!/INC`GROUP`RENAME=key,%q<group_key>,name,%q<setting_value>}; @break cand(strmatch(%q<setting_name>,description),u(%!/FUN`DESCRIPTIONS`ONWIKI))={@include/nobreak %!/INC`PAGE`DESCRIBE}; @if strlen(%q<setting_value>)={&GROUP`%q<group_key>`%q<setting_leaf> {{store}}=%q<setting_value>},{&GROUP`%q<group_key>`%q<setting_leaf> {{store}}}; @if member(parent independent,%q<setting_name>)={@include/args/nobreak %!/INC`GROUP`RELOCK=key,%q<group_key>}; @if member(parent hidden,%q<setting_name>)={@dolist/inline %q<group_key> [u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>)]={@include/args/nobreak %!/INC`PAGE`HIDE=key,##}}; @break not(cand(strmatch(%q<setting_name>,parent),strlen(%q<setting_value>))); @dolist/inline setdiff(u(%!/FUN`MEMBER`LIST,%q<group_key>),u(%!/FUN`MEMBER`LIST,%q<setting_value>))={@include/args/nobreak %!/INC`MEMBER`JOIN=player,##,key,%q<setting_value>,actor,%:}
+        flags: [cmdsyntax]
+      # A single line break, which Markdown needs marked; an empty line starts a paragraph by itself.
+      DATA`PATTERN`LINEBREAK: |-
+        (?<!\n)\n(?!\n)
+      # 1 while descriptions are kept on the wiki.
+      FUN`DESCRIPTIONS`ONWIKI:
+        value: |-
+          not(strmatch(v(DATA`CONFIG`DESCRIPTIONS),group))
+        flags: [funsyntax]
+      # Writes setting_value, a description, to the group's wiki page. Every write runs as the player, so the wiki decides
+      # whether they may. Without a page yet, one is made for whoever may make pages; for anyone else the description is kept
+      # on the group. Says what went wrong in setting_error, and where it went in setting_place.
+      INC`PAGE`DESCRIBE:
+        value: |-
+          think setq(page_name,u(%!/FUN`GROUP`GET,%q<group_key>,WIKI)); @break not(strlen(%q<setting_value>))={&GROUP`%q<group_key>`DESC {{store}}; @if strlen(%q<page_name>)={think setq(setting_error,The description is on the wiki page '%q<page_name>'. Change it there%, or unlink the page: +group/set %q<group_key>/wiki=)}}; think setq(page_text,regeditall(stripansi(%q<setting_value>),v(DATA`PATTERN`LINEBREAK),%\%r)); @break strlen(%q<page_name>)={@include/nobreak %!/INC`PAGE`EDIT}; @break not(permission(%#,wiki.create))={&GROUP`%q<group_key>`DESC {{store}}=%q<setting_value>; think setq(setting_place,%bon the group%, because you can't make wiki pages)}; @include/nobreak %!/INC`PAGE`CREATE
+        flags: [cmdsyntax]
+      # A new page, named after the group. Only those with the manage permission in the group edit it.
+      INC`PAGE`CREATE:
+        value: |-
+          think setq(page_name,u(%!/FUN`GROUP`NAME,%q<group_key>)); @assert strmatch(wiki(%q<page_name>,revision),#-*)={think setq(setting_error,There is a wiki page called '%q<page_name>' already. If it is about the group%, link it: +group/set %q<group_key>/wiki=%q<page_name>)}; @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/create/[if(u(%!/FUN`GROUP`ISHIDDEN,%q<group_key>),private/)]quiet [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),#-*)={think setq(setting_error,The wiki did not take a page called '%q<page_name>'%, so nothing was saved.)}; &GROUP`%q<group_key>`WIKI {{store}}=%q<page_name>; &GROUP`%q<group_key>`OWNPAGE {{store}}=%q<page_name>; &GROUP`%q<group_key>`DESC {{store}}; @wiki/require %q<page_name>=edit group.%q<group_key>.manage; @include/nobreak/args %!/INC`PAGE`HIDE=key,%q<group_key>; think setq(setting_place,%bon the wiki page '%q<page_name>')
+        flags: [cmdsyntax]
+      # The page the group has. One section of a page is changed on the wiki.
+      INC`PAGE`EDIT:
+        value: |-
+          @break strlen(after(%q<page_name>,#))={think setq(setting_error,The description is one section of the wiki page '[before(%q<page_name>,#)]'. Change it on the wiki.)}; @assert strmatch(wikiaccess(%q<page_name>,edit,%#),1)={think setq(setting_error,Permission denied. The description is on the wiki page '%q<page_name>'%, and you can't edit that page.)}; think setq(page_before,wiki(%q<page_name>,revision)); @include/nobreak/args %!/INC`PAGE`RUN=command,@wiki/edit [escape(%q<page_name>)]=[escape(%q<page_text>)]; @break strmatch(wiki(%q<page_name>,revision),%q<page_before>)={think setq(setting_error,Nothing was saved. The page may say that already.)}; &GROUP`%q<group_key>`DESC {{store}}; think setq(setting_place,%bon the wiki page '%q<page_name>')
+        flags: [cmdsyntax]
+      # %<command> a wiki command, already escaped, run as the player. God, who can't be forced and may do anything, has it run here.
+      INC`PAGE`RUN:
+        value: |-
+          @force/inline if(controls(%!,%#),%#,%!)={%<command>}
+        flags: [cmdsyntax]
+      # %<key> a group: a page made for it is private to the members while the group is hidden, and public again after.
+      INC`PAGE`HIDE:
+        value: |-
+          think setqm(hide_page,u(%!/FUN`GROUP`GET,%<key>,OWNPAGE),
+          hide_now,u(%!/FUN`GROUP`ISHIDDEN,%<key>)); @assert cand(strlen(%q<hide_page>),neq(%q<hide_now>,t(u(%!/FUN`GROUP`GET,%<key>,PAGEHIDDEN)))); @break %q<hide_now>={@wiki/member/quiet %q<hide_page>=%:/lead; @wiki/member/quiet %q<hide_page>=role:group-%<key>/contributor; &GROUP`%<key>`PAGEHIDDEN {{store}}=1}; @wiki/public/quiet %q<hide_page>; &GROUP`%<key>`PAGEHIDDEN {{store}}
         flags: [cmdsyntax]
       # +group/subgroup <group>=<name>: a group inside this one, led by whoever makes it when they are a member.
       INC`CMD`SUBGROUP:
@@ -1885,12 +1937,18 @@ objects:
         value: |-
           setq(page_name,u(%!/FUN`GROUP`GET,%0,WIKI))[if(cand(strlen(%q<page_name>),strmatch(wikiaccess(before(%q<page_name>,#),read,if(strlen(%1),%1,#-1)),1)),%q<page_name>)]
         flags: [funsyntax]
+      # %0 a group, %1 a viewer: the description kept on the group, or nothing when its wiki page is its description. While
+      # descriptions are kept on the wiki, a page the viewer can read comes first; otherwise the group's own text does.
+      FUN`GROUP`ABOUT:
+        value: |-
+          if(not(cand(u(%!/FUN`DESCRIPTIONS`ONWIKI),strlen(u(%!/FUN`GROUP`PAGE,%0,%1)))),u(%!/FUN`GROUP`GET,%0,DESC))
+        flags: [funsyntax]
       # %0 a group, %1 a viewer: its screen. The labels and values are built as two lists, one entry a line.
       FUN`DISPLAY`GROUP:
         value: |-
           setqm(card_inside,lt(u(%!/FUN`RANK`ACTING,%1,%0),999),
           card_lines,u(%!/FUN`DISPLAY`GROUPLINES,%0,%1),
-          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`GET,%0,DESC),tone(muted,if(strlen(u(%!/FUN`GROUP`PAGE,%0,%1)),Described on its wiki page.,No description.)))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
+          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`ABOUT,%0,%1),tone(muted,if(strlen(u(%!/FUN`GROUP`PAGE,%0,%1)),Described on its wiki page.,No description.)))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
         flags: [funsyntax]
       # %0 a group, %1 the top of its screen: with the group's logo at its side, for a reader whose client draws pictures there.
       # Everyone else, and a group with no logo, gets %1 alone. DATA`LOGO is the logo's width and height in characters.
@@ -2030,8 +2088,9 @@ objects:
           [switch(%1,deleted,u(%!/FUN`GROUP`NAME,%0) no longer exists,left,You left [u(%!/FUN`GROUP`NAME,%0)],You are no longer in [u(%!/FUN`GROUP`NAME,%0)])][if(strlen(%2),: %2,.)]
         flags: [funsyntax]
 
-  # The groups: GROUP`<KEY> holds the name, with a leaf for each setting (DESC, LOGO, CATEGORY, ABBREVIATION, PARENT, START,
-  # OPEN, TITLES, HIDDEN, PRIVATE, LEAVE, CREATED, CREATOR), RANK`<number> the name of each rank, ROLE`<KEY> the name of each
+  # The groups: GROUP`<KEY> holds the name, with a leaf for each setting (DESC, WIKI, LOGO, CATEGORY, ABBREVIATION, PARENT, START,
+  # OPEN, TITLES, HIDDEN, PRIVATE, LEAVE, CREATED, CREATOR), OWNPAGE the wiki page made for its description, PAGEHIDDEN while
+  # that page is private because the group is hidden, RANK`<number> the name of each rank, ROLE`<KEY> the name of each
   # OOC role with its PERMISSIONS,
   # MEMBERPERMISSIONS what every member was given, and PERMISSION`<NAME> each permission of the group's own. Data only, never
   # evaluated.
@@ -2209,9 +2268,9 @@ objects:
         With the `manage` permission:
 
         - `name`: the group's name, 2 to 64 letters, digits, spaces and any of `' - , . &`.
-        - `description`: what the group is. `\%r` starts a new line.
+        - `description`: what the group is. `\%r` starts a new line. It is kept on a wiki page named after the group, which is made the first time, and `+group <group>` shows that page. Making the page needs `wiki.create`; for anyone without it the description is kept on the group instead. Staff choose where descriptions are kept with `+config groups/descriptions`.
         - `logo`: the address of a picture, shown at the top right of `+group <group>`, beside the description. It is an `https:` address, or a path on the game's own site such as `/assets/navy.png`. The web portal shows it, and so do terminals and MXP clients that draw pictures. Everyone else sees the screen without it. It shows only from sites the game allows. Write `\\\%` for each `\%` in the address.
-        - `wiki`: the title of a wiki page about the group, or `<page>#<heading>` for one section of it. `+group <group>` links to it, and shows the page itself when the group has no `description`. Only those who can read the page on the wiki see it here.
+        - `wiki`: the title of a wiki page about the group, or `<page>#<heading>` for one section of it. `+group <group>` shows the page and links to it. Only those who can read the page on the wiki see it here.
         - `open`: `yes` lets players apply to join.
         - `titles`: `yes` lets members set their own title.
         - `start`: the rank new members get, by its number or name. It can't be rank 1.
@@ -2331,6 +2390,7 @@ objects:
         - `max-subgroups`: how many subgroups one group may have. 10.
         - `leader-channels`: `yes` lets members with the `manage` permission make channels for their group. `no` by default.
         - `show-second`: `yes` adds a column to the lists of groups and subgroups with who is at rank 2. `no` by default. Screens narrower than 60 characters leave it out.
+        - `descriptions`: `wiki` or `group`, where `+group/set <group>/description` writes. `wiki` by default: a wiki page named after the group, which only those with the group's `manage` permission can edit. With `group`, the text is kept on the group, and a linked wiki page is shown only when there is none. Descriptions already written stay where they are.
         - `logo-side`: `right` or `left`, the side of the description a group's logo is on. `right` by default.
         - `page`: `yes` lets players show the portal's Characters page by group. `no` by default. It needs the `groups-profile` package. Hidden groups and private member lists stay so there.
         - `categories`: the categories a group can be given, with `|` between them, in the order `+group` lists them. Empty by default: a group then takes any category, and they are listed alphabetically.

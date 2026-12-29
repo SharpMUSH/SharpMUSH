@@ -313,6 +313,7 @@ public class GroupsIntegrationTests
 			var outsider = await Player("GrpWOut");
 			var group = await Group(leader);
 			groups.Add(group);
+			await SetDescriptionsAsync("group");
 			var page = $"{group} Annals";
 			await God($"@wiki/create {page}=Lamps and harbours.%r%r## Oaths%r%rNever leave a lamp dark.");
 
@@ -340,6 +341,70 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(outsider, $"+group {group}")).Contains("No description.").And.DoesNotContain("Annals");
 
 			await Assert.That(await As(leader, $"+group/set {group}/wiki=")).Contains("wiki is not set now");
+		}
+		finally
+		{
+			await SetDescriptionsAsync("wiki");
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	private async Task SetDescriptionsAsync(string value) => await God($"&DATA`CONFIG`DESCRIPTIONS {await GroupsObjectAsync()}={value}");
+
+	[Test]
+	public async Task ADescriptionIsKeptOnTheGroupsWikiPage()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpDLead", "approved");
+			var writer = await Player("GrpDWriter", "approved");
+			var newcomer = await Player("GrpDNew");
+			var group = await Group(leader);
+			groups.Add(group);
+
+			await Assert.That(await As(leader, $"+group/set {group}/description=We keep the lamps.%rAll of them."))
+				.Contains($"is saved on the wiki page '{group}'");
+			await Assert.That(await As(newcomer, $"@wiki/view/md {group}")).Contains("We keep the lamps.\\");
+			await Assert.That(await As(newcomer, $"+group {group}")).Contains("We keep the lamps.").And.Contains("Described on its wiki page.");
+
+			// The manage permission in the group is what the page asks of its editors.
+			await As(writer, $"@wiki/edit {group}=Vandals.");
+			await Assert.That(await As(writer, $"@wiki/view/md {group}")).Contains("We keep the lamps.").And.DoesNotContain("Vandals.");
+			await Assert.That(await As(leader, $"+group/set {group}/description=We keep every lamp.")).Contains("is saved on the wiki page");
+			await Assert.That(await As(writer, $"@wiki/view/md {group}")).Contains("We keep every lamp.").And.DoesNotContain("All of them");
+			await Assert.That(await As(leader, $"+group/set {group}/description=")).Contains($"The description is on the wiki page '{group}'");
+
+			// Text that looks like softcode is kept as typed, whoever writes it.
+			foreach (var typed in new[] { "One, two; {three} [add(1,1)] %# = 50% \\ (four)", "Five; six, [add(2,2)] {seven} %# = 60% \\ (eight)" })
+			{
+				var written = $"+group/set {group}/description={typed.Replace("\\", "\\\\").Replace("%", "\\%").Replace("[", "\\[").Replace("]", "\\]").Replace("{", "\\{").Replace("}", "\\}").Replace(";", "\\;")}";
+				_ = typed.StartsWith("One") ? await As(leader, written) : await God(written);
+				await Assert.That(await As(newcomer, $"@wiki/view/md {group}")).Contains(typed);
+			}
+			await As(leader, $"+group/set {group}/description=We keep every lamp.");
+
+			// A hidden group's page is its members' alone, until the group is shown again.
+			await God($"+group/set {group}/hidden=yes");
+			await Assert.That(await As(newcomer, $"@wiki {group}")).DoesNotContain("every lamp");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("We keep every lamp.");
+			await God($"+group/set {group}/hidden=no");
+			await Assert.That(await As(newcomer, $"@wiki {group}")).Contains("every lamp");
+
+			// Someone who can't make wiki pages has it kept on the group.
+			var second = await Group(newcomer);
+			groups.Add(second);
+			await Assert.That(await As(newcomer, $"+group/set {second}/description=New here.")).Contains("is saved on the group, because you can't make wiki pages");
+			await Assert.That(await As(writer, $"+group {second}")).Contains("New here.").And.DoesNotContain("Wiki page");
+
+			// A page that has the name already is not touched.
+			var third = await Group(leader);
+			groups.Add(third);
+			await God($"@wiki/create {third}=Something else.");
+			await Assert.That(await As(leader, $"+group/set {third}/description=Ours.")).Contains($"There is a wiki page called '{third}' already");
+			await Assert.That(await As(writer, $"@wiki/view/md {third}")).Contains("Something else.");
 		}
 		finally
 		{

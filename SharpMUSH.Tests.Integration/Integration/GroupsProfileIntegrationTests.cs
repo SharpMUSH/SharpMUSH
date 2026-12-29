@@ -103,6 +103,7 @@ public class GroupsProfileIntegrationTests
 
 			await God($"+group/create {fleet}={leader.Name}");
 			await God($"+group/add {fleet}/{member.Name}");
+			await God("&DATA`CONFIG`DESCRIPTIONS [first(squish(iter(lsearch(all,name,Groups),if(and(not(hasflag(%i0,GOING)),hasattr(%i0,FUN`GROUP`ALL)),%i0))))]=group");
 			await God($"+group/set {fleet}/description=Ships, \"sails\" and sea.");
 			await God($"+group/set {fleet}/category=Military");
 			await God($"+group/subgroup {fleet}={crew}");
@@ -129,6 +130,9 @@ public class GroupsProfileIntegrationTests
 			await God($"+group/set {fleet}/wiki={fleet} Page");
 			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString())
 				.IsEqualTo($"{fleet} Page");
+			// While descriptions are kept on the wiki, the page is the description.
+			await God("&DATA`CONFIG`DESCRIPTIONS [first(squish(iter(lsearch(all,name,Groups),if(and(not(hasflag(%i0,GOING)),hasattr(%i0,FUN`GROUP`ALL)),%i0))))]=wiki");
+			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("text").GetString()).IsEmpty();
 			// Not even its name reaches a reader who can't read it.
 			await God($"@wiki/member {fleet} Page=#{leader.DbRef.Number}/lead");
 			await Assert.That(ByKey(await GetJsonAsync("http/characters/view?key=group"))[fleet].GetProperty("page").GetString()).IsEmpty();

@@ -36,9 +36,11 @@ Two version numbers matter:
 - The portal's Characters page can show characters by group: a card for each group, with its logo and description, opens
   its members by rank. Install the `groups-profile` package and set `+config groups/page=yes`. It is off until then.
   Hidden groups and private member lists stay hidden from those who can't see them with `+group`.
-- A group can have a wiki page: `+group/set <group>/wiki=<page>`, or `<page>#<heading>` for one section. `+group <group>`
-  and the group's card on the Characters page link to it. A group with no description of its own shows the page
-  instead, and its card shows the page's opening paragraph. Only those who can read the page on the wiki see either.
+- A group's description is kept on a wiki page: `+group/set <group>/description=<text>` makes a page named after the
+  group, or writes to the page it has, and `+group/set <group>/wiki=<page>`, or `<page>#<heading>`, links one that exists.
+  `+group <group>` shows the page, and the group's card on the Characters page shows its opening paragraph; both link to
+  it. Only those who can read the page on the wiki see either. `+config groups/descriptions=group` keeps descriptions on
+  the group instead.
 - `wikiaccess(<page>, <action>, #-1)` answers for a visitor to the web wiki who isn't signed in.
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of `profile-handler`
   1.5.0, which its README describes.
