@@ -83,7 +83,7 @@ objects:
       DATA`CONFIG`MANAGE-LOCK`LABEL: |-
         Who manages Discord channels
       DATA`CONFIG`MANAGE-LOCK`DESCRIPTION: |-
-        A lock: only those who pass it may put channels on Discord, or change those that are.
+        A lock: only those who pass it may put channels on Discord, and change or remove the ones already there.
       DATA`CONFIG`MANAGE-LOCK`EXAMPLE: |-
         perm^discord.admin|role^storyteller
       DATA:
