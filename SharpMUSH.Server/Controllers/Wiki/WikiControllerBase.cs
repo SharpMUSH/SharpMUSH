@@ -207,30 +207,8 @@ public abstract class WikiControllerBase(
 			NamedBy = await NamedByDtosAsync(p.Page),
 		}, p.Page, p.RequestedLocale);
 
-	/// <summary>The most subpages sent with a page; past it, the page says how many more there are.</summary>
-	private const int MaxSubpages = 200;
-
-	/// <summary><paramref name="dto"/> with the pages above it and its subpages, only those this reader may read.</summary>
 	private async Task<WikiPageDto> PlacedAsync(WikiPageDto dto, WikiPage page, string? lang)
-	{
-		var ns = ParseNamespace(page.Namespace);
-		var visibility = await VisibilityAsync();
-		var above = await Wiki.GetPagesAboveAsync(ns, page.Slug, visibility);
-		var below = await Wiki.GetSubpagesAsync(ns, page.Slug, MaxSubpages, visibility);
-		if (above.Count == 0 && below.Total == 0) return dto;
-
-		var titles = (await Localization.LocalizeAllAsync([.. above, .. below.Pages], lang, await IncludeDraftsAsync()))
-			.ToDictionary(row => row.Page.Id, row => row.Title, StringComparer.Ordinal);
-		return dto with
-		{
-			Above = [.. above.Select((row, index) => Link(row, index == 0 ? null : above[index - 1].Slug))],
-			Subpages = [.. below.Pages.Select(row => Link(row, page.Slug))],
-			SubpageTotal = below.Total,
-		};
-
-		WikiPageLinkDto Link(WikiPage row, string? parent) =>
-			new(WikiSubpages.Label(titles.GetValueOrDefault(row.Id, row.Title), row.Slug, parent), row.Slug, row.Namespace);
-	}
+		=> await WikiPageLinks.PlacedAsync(dto, page, lang, Wiki, Localization, await VisibilityAsync(), await IncludeDraftsAsync());
 
 	/// <summary>
 	/// The page's facts this reader may see, only <paramref name="properties"/>' when named; a value naming a page carries

@@ -464,6 +464,30 @@ public class WikiLandingPageHttpTests
 		}
 		finally { await CleanupAsync(installed, reader); }
 	}
+
+	[Test]
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task APage_CarriesThePagesAroundIt_HoweverItIsAddressed(bool byId)
+	{
+		var start = "http_around_" + Guid.NewGuid().ToString("N")[..12];
+		var pages = new List<WikiPage>();
+		try
+		{
+			foreach (var name in new[] { start, start + "/rules", start + "/rules/pets" })
+				pages.Add((await Wiki.CreateAsync(name, "Text of a page.", "#1", sourceLocale: "en", slug: name)).Expect<WikiPage>());
+			using var client = await ClientAsync(null);
+			var read = await GetAsync(client, Article(pages[1], byId ? pages[1].Id : null));
+			await Assert.That(read.Status).IsEqualTo(HttpStatusCode.OK);
+			await Assert.That(Property(read.Json, "Above").EnumerateArray().Select(link => Text(link, "Slug")).Single()).IsEqualTo(start);
+			await Assert.That(Property(read.Json, "Subpages").EnumerateArray().Select(link => Text(link, "Title")).Single()).IsEqualTo("pets");
+			await Assert.That(Property(read.Json, "SubpageTotal").GetInt32()).IsEqualTo(1);
+		}
+		finally
+		{
+			foreach (var page in pages) await Wiki.DeleteAsync(page.Id, "#1");
+		}
+	}
 }
 
 /// <summary>Existing isolated-host and AccountSession scheme configuration pattern; no auth substitute.</summary>
