@@ -110,7 +110,7 @@ public class WikiCollectionLocaleTests : TrackingBunitContext
 			.Add(p => p.Category, "guides").Add(p => p.Locale, "fr"));
 		cut.WaitForAssertion(() => RequireContains("Règle 00", cut.Markup));
 		await Assert.That(cut.FindAll("a").All(link => link.GetAttribute("href")!.EndsWith("?lang=fr", StringComparison.Ordinal))).IsTrue();
-		await Assert.That(_api.Requests.Count).IsEqualTo(2);
+		await Assert.That(_api.Requests.Count).IsEqualTo(3);
 		await Assert.That(_api.Requests.All(uri => System.Web.HttpUtility.ParseQueryString(uri.Query)["lang"] == "fr")).IsTrue();
 	}
 
@@ -165,6 +165,8 @@ public class WikiCollectionLocaleTests : TrackingBunitContext
 						[new WikiCollectionSummaryDto("package:reference", "Reference", 61)],
 						[new WikiCategorySummaryDto("guides", locale == "fr" ? "Guides français" : "Guides", 61, true, true)]))
 				});
+			if (uri.AbsolutePath.EndsWith("/subcategories", StringComparison.Ordinal))
+				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(Array.Empty<WikiCategorySummaryDto>()) });
 			if (!uri.AbsolutePath.Contains("/collections/", StringComparison.Ordinal))
 				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 			var prefix = locale == "fr" ? "Règle" : locale == "de" ? "Regel" : "Rule";

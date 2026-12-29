@@ -6308,6 +6308,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>Wiki du jeu</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>Précédent</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>Suivant</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>Sous-catégories</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>Toutes les pages en une seule liste</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>Affichage de {0} à {1} sur {2}</value></data>
   <data name="NavWikiBackToResults" xml:space="preserve">
     <value>Retour aux résultats</value>

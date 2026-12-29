@@ -1,7 +1,7 @@
 format: "1.25"
 package: discord-scenes
 title: "Discord scheduled scenes"
-version: 1.2.6
+version: 1.2.7
 authors: [SharpMUSH]
 description: "Scheduled scenes in the Discord server's Events tab: a scene with a time still to come is published as a Discord event, moved when it is rescheduled, shown as happening when it starts, and ended when it finishes or is cancelled."
 license: MIT
@@ -34,7 +34,7 @@ depends:
 objects:
   # Publishes the scenes. WIZARD because it reads members-only scenes to decide whether to publish them, and
   # because a wizard may give itself a role below its own: AINSTALL gives it the discord package's Discord Admin
-  # role, since @discord/event needs discord.admin and wizards do not hold it.
+  # role, since @discord/event needs discord.admin and a game may take that from its wizards.
   #
   # Each scene is the Discord event scene-<id>. TRIG`EVENT`SYNC looks at the scene as it is now and does what that
   # calls for, so the order the events arrive in does not matter, and running it twice changes nothing.

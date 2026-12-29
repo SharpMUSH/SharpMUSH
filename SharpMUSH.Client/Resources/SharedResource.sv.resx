@@ -6994,6 +6994,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>Spelets wiki</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>Föregående</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>Nästa</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>Underkategorier</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>Alla sidor i en lista</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>Visar {0}–{1} av {2}</value></data>
   <data name="NavWikiBackToResults" xml:space="preserve">
     <value>Tillbaka till resultaten</value>

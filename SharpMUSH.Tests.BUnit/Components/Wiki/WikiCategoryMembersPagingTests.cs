@@ -40,7 +40,7 @@ public class WikiCategoryMembersPagingTests : TrackingBunitContext
 		var cut = Open("/wiki/category/guides?" + Journey);
 		WaitForMember(cut, "Ada biography");
 
-		var destination = Address(cut.Find(".wiki-cat a.kit-tile"));
+		var destination = Address(cut.Find(".wiki-cat a.wiki-cat-entry"));
 		await Assert.That(destination.AbsolutePath).IsEqualTo("/character/ada");
 		await Assert.That(Query(destination)["lang"]).IsEqualTo("fr-CA");
 	}
@@ -143,17 +143,53 @@ public class WikiCategoryMembersPagingTests : TrackingBunitContext
 			{
 				Published = false,
 				IsRestricted = true,
-				LastEditedBy = "Mara",
+				Summary = "Old things.",
 			}], 1));
 		var cut = Open("/wiki/category/guides?membersCollection=package%3Arules");
 		WaitForMember(cut, "Archive category");
-		var link = cut.Find(".wiki-cat a.kit-tile");
+		var link = cut.Find(".wiki-cat a.wiki-cat-entry");
 		await Assert.That(Address(link).AbsolutePath).IsEqualTo("/wiki/category/archive");
-		await Assert.That(link.QuerySelector(".kit-tile-label")!.TextContent).IsEqualTo("Archive category");
-		await Assert.That(link.QuerySelector(".kit-tile-sub")!.TextContent).Contains("Mara");
+		await Assert.That(link.QuerySelector(".wiki-cat-entry-title")!.TextContent).Contains("Archive category");
+		await Assert.That(link.QuerySelector(".wiki-cat-about")!.TextContent).IsEqualTo("Old things.");
 		await Assert.That(link.QuerySelectorAll(".wiki-cat-tag").Length).IsEqualTo(3);
-		await Assert.That(link.QuerySelectorAll(".kit-tile-media, .kit-tile-fallback, img.kit-tile-img").Length).IsEqualTo(0);
-		await Assert.That(link.QuerySelector(".kit-tile-overlay")!.Closest(".kit-tile-media")).IsNull();
+		await Assert.That(cut.FindAll(".wiki-cat .kit-tile")).IsEmpty();
+	}
+
+	[Test]
+	public async Task SubcategoriesComeFirstWithALineAboutEach_AndTheListLeavesTheirPagesToThem()
+	{
+		_api.Subcategories.Add(new WikiCategorySummaryDto("jobs", "Jobs", 12, true) { Summary = "Asking staff for things." });
+		_api.Members = _ => Task.FromResult(CategoryApi.Batch([CategoryApi.Row("rules", "House rules")], 1));
+		var cut = Open("/wiki/category/guides?membersCollection=package%3Arules");
+		WaitForMember(cut, "House rules");
+
+		var card = cut.Find(".wiki-cat a.wiki-cat-sub");
+		await Assert.That(Address(card).AbsolutePath).IsEqualTo("/wiki/category/jobs");
+		await Assert.That(card.TextContent).Contains("Jobs").And.Contains("12 pages").And.Contains("Asking staff for things.");
+		await Assert.That(Query(_api.MemberRequests.Single())["direct"]).IsEqualTo("true");
+		var everything = Address(cut.Find(".wiki-cat-everything"));
+		await Assert.That(everything.AbsolutePath).IsEqualTo("/wiki/collections/package%3Arules");
+		await Assert.That(Query(everything)["category"]).IsEqualTo("guides");
+		await Assert.That(cut.FindAll(".wiki-cat-paging")).IsEmpty().Because("one page of pages needs no buttons to turn it");
+	}
+
+	[Test]
+	public async Task ACategoryOfOnlySubcategoriesIsNotCalledEmpty()
+	{
+		_api.Total = 0;
+		_api.Subcategories.Add(new WikiCategorySummaryDto("jobs", "Jobs", 12, true));
+		var cut = Open("/wiki/category/guides?membersCollection=package%3Arules");
+		cut.WaitForAssertion(() => cut.Find(".wiki-cat-sub"));
+		await Assert.That(cut.FindAll(".wiki-cat-empty, .wiki-cat-range, .wiki-cat-paging")).IsEmpty();
+	}
+
+	[Test]
+	public async Task SubcategoriesThatDoNotLoadAreAFailureRatherThanNone()
+	{
+		_api.RefuseSubcategories = true;
+		var cut = Open("/wiki/category/guides?membersCollection=package%3Arules");
+		cut.WaitForAssertion(() => cut.Find(".wiki-cat [role='alert']"));
+		await Assert.That(MemberLinks(cut)).IsEmpty();
 	}
 
 	[Test]
@@ -677,6 +713,8 @@ public class WikiCategoryMembersPagingTests : TrackingBunitContext
 		public Func<Uri, Task<HttpResponseMessage>>? Directory { get; set; }
 		public int Total { get; set; } = 611;
 		public bool RefuseMembers { get; set; }
+		public List<WikiCategorySummaryDto> Subcategories { get; } = [];
+		public bool RefuseSubcategories { get; set; }
 		public bool HiddenIntroduction { get; set; }
 		public bool MissingOwner { get; set; }
 		public bool OwnerUnavailable { get; set; }
@@ -716,6 +754,8 @@ public class WikiCategoryMembersPagingTests : TrackingBunitContext
 				var collection = query["collection"] ?? "package:owner";
 				return collection is "game" or "all" or "package:rules" or "package:owner" or "package:origin" ? Navigation(collection, HasPage) : new HttpResponseMessage(HttpStatusCode.Forbidden);
 			}
+			if (uri.AbsolutePath.EndsWith("/subcategories", StringComparison.Ordinal))
+				return RefuseSubcategories ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Json(Subcategories);
 			if (uri.AbsolutePath.StartsWith("/api/wiki/collections/", StringComparison.Ordinal))
 			{
 				MemberRequests.Add(uri);

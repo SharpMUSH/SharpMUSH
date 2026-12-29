@@ -682,10 +682,20 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 		return navigation;
 	}
 
+	/// <summary>The categories filed in <paramref name="category"/>, by name, each with a line about it.</summary>
+	public Task<ApiResult<List<WikiCategorySummaryDto>>> GetSubcategoriesAsync(string collection, string category, string? lang = null) =>
+		httpClientFactory.CreateClient("api").GetApiAsync<List<WikiCategorySummaryDto>>(
+			$"api/wiki/collections/{Uri.EscapeDataString(collection)}/subcategories?category={Uri.EscapeDataString(category)}{LangQuery(lang, first: false)}",
+			"The subcategories are unavailable.");
+
+	/// <param name="direct">
+	/// True for the list on a category's own page: without its subcategories and the pages in them, and with each page's opening line.
+	/// </param>
 	public async ValueTask<ApiResult<WikiPageBatch>> GetCollectionPagesAsync(string collection, int skip = 0, int take = 50,
-		string? category = null, string? search = null, string? lang = null, string? after = null, string? before = null)
+		string? category = null, string? search = null, string? lang = null, string? after = null, string? before = null, bool direct = false)
 	{
 		var query = $"?skip={skip}&take={take}";
+		if (direct) query += "&direct=true";
 		if (!string.IsNullOrEmpty(after)) query += "&after=" + Uri.EscapeDataString(after);
 		else if (!string.IsNullOrEmpty(before)) query += "&before=" + Uri.EscapeDataString(before);
 		if (!string.IsNullOrWhiteSpace(category)) query += "&category=" + Uri.EscapeDataString(category);
@@ -729,6 +739,7 @@ public class WikiService(IHttpClientFactory httpClientFactory, ILogger<WikiServi
 			IsFallback = dto.IsFallback,
 			Image = dto.Image,
 			LastEditedBy = dto.LastEditedBy,
+			Summary = dto.Summary,
 		};
 
 	private static WikiRevisionInfo ToRevision(WikiRevisionDto dto) =>

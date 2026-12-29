@@ -6994,6 +6994,8 @@
   <data name="WikiGameCollection" xml:space="preserve"><value>Spillets wiki</value></data>
   <data name="WikiPreviousPage" xml:space="preserve"><value>Forrige</value></data>
   <data name="WikiNextPage" xml:space="preserve"><value>Næste</value></data>
+  <data name="WikiSubcategories" xml:space="preserve"><value>Underkategorier</value></data>
+  <data name="WikiCategoryAllInOneList" xml:space="preserve"><value>Alle sider på én liste</value></data>
   <data name="WikiPageRange" xml:space="preserve"><value>Viser {0}–{1} af {2}</value></data>
   <data name="NavWikiBackToResults" xml:space="preserve">
     <value>Tilbage til resultaterne</value>

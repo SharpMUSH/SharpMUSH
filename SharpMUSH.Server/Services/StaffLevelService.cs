@@ -49,12 +49,18 @@ public sealed class StaffLevelService(
 		// roles first leaves those roles free to delete.
 		await privileges.ReconcilePrivilegesAsync(ct);
 
+		var levelDeleted = false;
 		foreach (var role in Other(set).Where(role => roles.Contains(role.Slug)))
 		{
 			if (await HeldAsync(role.Slug, ct)) continue;
 			if (await management.DeleteRoleAsync(actor, role.Slug, ct) is RoleRefusal refusal)
 				failures.Add($"{role.Name}: {refusal.Message}");
+			else
+				levelDeleted |= BuiltInRoles.StaffRoleBehind(role.Slug) is not null;
 		}
+
+		// The packages forget what they granted a deleted RhostMUSH level, so it has those grants if it is made again.
+		if (levelDeleted) await privileges.ReconcilePrivilegesAsync(ct);
 
 		return failures.Count == 0 ? new Success() : new Error<string>(string.Join(" ", failures));
 	}

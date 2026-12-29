@@ -14,4 +14,4 @@ recorded into. `+scene` lists the ids.
 
 Joining and going need the `scene.join` permission.
 
-**See also:** [[scene pose|help:scene.scene_pose]]
+**See also:** [[scene pose|help:scene.scene_pose]] · `+help pot`

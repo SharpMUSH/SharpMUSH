@@ -982,21 +982,15 @@
       <Link>BundledPackages\%(PackageFolder)%(Filename)%(Extension)</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.$([System.String]::Copy('%(PackageFolder)').Replace('/tiles/','/files/tiles/').Replace('/','.'))%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\plus-help-wiki\package.yaml">
-      <Link>BundledPackages\plus-help-wiki.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.plus-help-wiki.package.yaml</LogicalName>
-    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\plus-help-wiki-config\package.yaml">
       <Link>BundledPackages\plus-help-wiki-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.plus-help-wiki-config.package.yaml</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\jobs-help-wiki\package.yaml">
-      <Link>BundledPackages\jobs-help-wiki.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.jobs-help-wiki.package.yaml</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\scene-help-wiki\package.yaml">
-      <Link>BundledPackages\scene-help-wiki.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.scene-help-wiki.package.yaml</LogicalName>
+    <!-- The -help-wiki packages: one for each system with +help topics. -->
+    <EmbeddedResource Include="..\examples\packages\**\*-help-wiki\package.yaml">
+      <PackageFolder>$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').TrimEnd('/'))</PackageFolder>
+      <Link>BundledPackages\%(PackageFolder).package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageFolder).package.yaml</LogicalName>
     </EmbeddedResource>
     <!-- The wiki pages of the -help-wiki packages, which BundledPackages.Files reads as it does a README's pictures. -->
     <EmbeddedResource Include="..\examples\packages\**\*-help-wiki\wiki\*.md;..\examples\packages\**\*-help-wiki\pages\*.md">

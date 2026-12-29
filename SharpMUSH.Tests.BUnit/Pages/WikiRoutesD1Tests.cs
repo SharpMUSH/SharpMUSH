@@ -100,11 +100,11 @@ public class WikiRoutesD1Tests : TrackingBunitContext
 	public async Task Category_ListsOnePageAndTheServerTotalWithoutDrainingTheCategory()
 	{
 		var cut = RenderCategory("big");
-		cut.WaitForAssertion(() => cut.Find(".kit-tile"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.FindAll(".kit-tile").Count).IsEqualTo(50);
+		cut.WaitForAssertion(() => cut.Find(".wiki-cat-entry"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".wiki-cat-entry").Count).IsEqualTo(50);
 		await Assert.That(cut.Find(".wiki-cat-range").TextContent).Contains("Showing 1–50 of 250");
-		await Assert.That(_fake.Requests.Count(path => path.Contains("/collections/", StringComparison.Ordinal))).IsEqualTo(1);
-		await Assert.That(_fake.Requests.Single(path => path.Contains("/collections/", StringComparison.Ordinal))).Contains("skip=0&take=50");
+		await Assert.That(_fake.Requests.Count(path => path.Contains("/pages?", StringComparison.Ordinal))).IsEqualTo(1);
+		await Assert.That(_fake.Requests.Single(path => path.Contains("/pages?", StringComparison.Ordinal))).Contains("skip=0&take=50");
 	}
 
 	[Test]
@@ -113,8 +113,8 @@ public class WikiRoutesD1Tests : TrackingBunitContext
 		_fake.PageCollection = "package:pf2e-remaster";
 		_fake.CollectionRows = [WikiApiFake.Page("1", "rule", "Package rule", "guides")];
 		var cut = RenderCategory("guides");
-		cut.WaitForAssertion(() => cut.Find(".kit-tile"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.FindAll(".kit-tile").Select(tile => tile.TextContent).Single()).Contains("Package rule");
+		cut.WaitForAssertion(() => cut.Find(".wiki-cat-entry"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".wiki-cat-entry").Select(tile => tile.TextContent).Single()).Contains("Package rule");
 		await Assert.That(_fake.Requests.Any(path => path.Contains("package%3Apf2e-remaster/pages", StringComparison.Ordinal))).IsTrue();
 	}
 
@@ -123,7 +123,7 @@ public class WikiRoutesD1Tests : TrackingBunitContext
 	{
 		var cut = RenderCategory("empty");
 		cut.WaitForAssertion(() => cut.Find(".wiki-cat-empty"), TimeSpan.FromSeconds(5));
-		await Assert.That(cut.FindAll(".kit-tile").Count).IsEqualTo(0);
+		await Assert.That(cut.FindAll(".wiki-cat-entry").Count).IsEqualTo(0);
 		await Assert.That(cut.Find(".kit-page-head h1").TextContent).IsEqualTo("Empty");
 	}
 
@@ -131,8 +131,8 @@ public class WikiRoutesD1Tests : TrackingBunitContext
 	public async Task Category_PreservesMixedTitleOrderAndMarksSubcategoryTiles()
 	{
 		var cut = RenderCategory("realms");
-		cut.WaitForAssertion(() => cut.Find(".kit-tile"), TimeSpan.FromSeconds(5));
-		var tiles = cut.FindAll(".wiki-cat .kit-tile");
+		cut.WaitForAssertion(() => cut.Find(".wiki-cat-entry"), TimeSpan.FromSeconds(5));
+		var tiles = cut.FindAll(".wiki-cat .wiki-cat-entry");
 		await Assert.That(tiles.Count).IsEqualTo(2);
 		await Assert.That(tiles[0].GetAttribute("href")).IsEqualTo("/wiki/main/harbour");
 		await Assert.That(tiles[1].GetAttribute("href")).IsEqualTo("/wiki/category/harbour_lore");

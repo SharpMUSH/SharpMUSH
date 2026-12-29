@@ -1,7 +1,7 @@
 format: "1.28"
 package: info
 title: "Info files and journals"
-version: 1.9.0
+version: 1.10.0
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
@@ -12,7 +12,7 @@ requires_server: ">=1.1.6"
 
 
 # One permission, for staff who look after files: read anyone's private files and journal, change
-# anyone's files, and lock them. Hand it to one player with @permission/allow <player>=softcode.info.staff.
+# anyone's files, and lock them. Wizards have it; hand it to one player with @permission/allow <player>=softcode.info.staff.
 categories:
   permissions:
     - name: Info Files
@@ -21,6 +21,8 @@ permissions:
   - name: softcode.info.staff
     category: Info Files
     description: Read anyone's private files and journal entries; change, lock and unlock anyone's files.
+grants:
+  wizard: [softcode.info.staff]
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
 # object, so what a player types is evaluated as that player, as a built-in command's is. The server adds them
@@ -1176,7 +1178,7 @@ objects:
       LOCK`INFO`STAFF: |-
         perm^softcode.info.staff
       HELP`INFO`STAFF: |-
-        Staff with the `softcode.info.staff` permission look after other characters' files. A game hands it out: `@role/allow wizard=softcode.info.staff` gives it to every wizard, and `@permission/allow <player>=softcode.info.staff` to one player.
+        Wizards, and anyone else with the `softcode.info.staff` permission, look after other characters' files. `@role/allow <role>=softcode.info.staff` gives it to a role, and `@permission/allow <player>=softcode.info.staff` to one player.
 
         - `+pinfo <player>` and `+pinfo <player>/<file>` read anyone's private files.
         - `+info <player>/<file>=<text>`, `/write`, `/rename` and `/delete` change anyone's files. The player is told.
