@@ -27,6 +27,9 @@ Two version numbers matter:
 
 ### Fixed
 
+- When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
+  one the server runs, each package that is missing or too old, or the command or other item that clashes. It used to give one
+  general sentence.
 - Boats, crops and other objects on a World map are no longer partly under the water or the ground in the 2.5D and 3D views,
   when the depth picture in their tile set starts too far back.
 - Adding a package to the queue in the portal, or removing one, no longer checks the tile sets already in the queue all over
