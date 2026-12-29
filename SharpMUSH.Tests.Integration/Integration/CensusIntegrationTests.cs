@@ -48,6 +48,10 @@ public class CensusIntegrationTests
 		return string.Join("\n", Notifications.For(player.DbRef).Skip(before));
 	}
 
+	/// <summary>What <paramref name="expression"/> evaluates to for God.</summary>
+	private async Task<string> TextOf(string expression)
+		=> (await WebAppFactoryArg.FunctionParser.FunctionParse(MarkupText.Plain(expression)))!.Message!.ToPlainText();
+
 	/// <summary>The line of <paramref name="screen"/> naming <paramref name="name"/>, or nothing.</summary>
 	private static string RowOf(string screen, string name)
 		=> screen.Split('\n').FirstOrDefault(line => line.Contains(name)) ?? string.Empty;
@@ -125,7 +129,7 @@ public class CensusIntegrationTests
 			await Assert.That(RowOf(await As(viewer, "+census"), "theme")).Contains("Theme");
 
 			// An attribute kept from players is counted for wizards, who may read it, and for nobody else.
-			var attribute = (await As(manager, "+config census/dimensions/theme/path")).Split().First(word => word.Contains("CENSUS_")).Trim('.', '\'');
+			var attribute = (await TextOf($"lattr(#{cast[2].DbRef.Number}/CENSUS*)")).Trim();
 			await God($"@set #{cast[2].DbRef.Number}/{attribute}=mortal_dark");
 			await Assert.That(await As(viewer, $"+census theme={wars}")).DoesNotContain(cast[2].Name);
 			await God($"@set #{viewer.DbRef.Number}=WIZARD");
