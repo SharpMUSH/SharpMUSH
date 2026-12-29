@@ -122,7 +122,17 @@ public class ScenePoseTypeIntegrationTests
 
 			await Assert.That(await As(reader, $"+scene/show {key}")).Contains("Telepathy lines show while reading and playing.");
 			await Assert.That(await As(reader, "+scene/recall 1")).Contains($"MIND to {reader.Name}: {said}");
-			await Assert.That(await As(reader, "+scene/types")).Contains("Telepathy");
+			await Assert.That(await As(staff, "+scene/types")).Contains("Telepathy");
+			await Assert.That(await As(staff, $"+scene/type {key}")).Contains("Telepathy");
+			foreach (var typed in new[] { "+scene/types", "+events/types", $"+scene/type {key}", $"+event/types {key}" })
+			{
+				var refused = await As(reader, typed);
+				await Assert.That(refused).Contains("needs the layout.admin permission").Because(typed);
+				await Assert.That(refused).DoesNotContain("Telepathy").Because(typed);
+			}
+
+			await Assert.That(await As(reader, "+scene/hide")).Contains(key).Because("a reader still learns which types there are to hide");
+			await Assert.That(await As(reader, "+scene/hide nosuchtype")).Contains(key);
 
 			await As(reader, $"+scene/hide {key}=playing");
 			await Assert.That(await Eval($"get(#{reader.DbRef.Number}/SCENE`HIDE`PLAYING)")).IsEqualTo(key);

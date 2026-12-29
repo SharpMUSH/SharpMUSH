@@ -2,10 +2,15 @@ A **scene** is a shared, logged piece of roleplay. Characters in the room can be
 is readable afterwards, in-game and in the portal. What you may do depends on the scene
 permissions you hold; see `+help scene permissions`.
 
+`+event` is the same command as `+scene`, with the same switches: `+event/join` does what
+`+scene/join` does. Both words can be plural, and so can a switch that names a thing, such as
+`+scene/invites`. A plural with nothing after it lists what is scheduled.
+
 ## Getting in
 
 - `+scene` (or `+scene/list`) — the scenes running now
 - `+scene/old` — the finished ones; `+scene/mine` — yours
+- `+scene/list <name>` — the unfinished scenes of a character; `+scene/old <name>` — their finished ones
 - `+scene/with <name>` — the scenes you and they are both in; `+scene/with <name>=<name>` for two
   other characters
 - `+scene <id>` (or `+event <id>`) — what a scene is, where it is, and who is in it. Its

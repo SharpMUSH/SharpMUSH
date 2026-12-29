@@ -8,6 +8,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests.PackageLibrary;
 
@@ -25,6 +26,7 @@ public sealed partial class PackageScenarioRunner(ServerWebAppFactory factory, P
 	private readonly Dictionary<string, TestIsolationHelpers.TestPlayer> _players = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, DBRef> _rooms = new(StringComparer.Ordinal);
 	private readonly List<string> _installed = [];
+	private IReadOnlyCollection<string> _standInPlugins = [];
 	private readonly QueueSettler _settler = new(() => factory.QueueBarrierAsync(), factory.Delays, TimeProvider.System);
 
 	private IConnectionService Connections => factory.Services.GetRequiredService<IConnectionService>();
@@ -47,6 +49,7 @@ public sealed partial class PackageScenarioRunner(ServerWebAppFactory factory, P
 			throw new PackageScenarioException($"{file.Name} does not parse at line {invalid.Start.Line}: {invalid.Message} {invalid.InnerException?.Message}");
 		}
 
+		_standInPlugins = scenario.StandInPlugins;
 		try
 		{
 			foreach (var package in scenario.Install) await InstallAsync(package, "install");
@@ -159,6 +162,16 @@ public sealed partial class PackageScenarioRunner(ServerWebAppFactory factory, P
 	private async Task InstallBundledAsync(string package, string where)
 	{
 		if (await factory.Services.GetRequiredService<IPackageRegistryService>().GetInstalledPackageAsync(package) is InstalledPackageRecord) return;
+
+		if (_standInPlugins.Count > 0 && BundledPackages.All.Any(bundled => bundled.PackageId == package))
+		{
+			if (await factory.Services.ApplyBundledWithoutPluginsAsync(package, _standInPlugins) is Error<string> error)
+				throw new PackageScenarioException($"{file.Name} {where}: {package} did not install: {error.Value}");
+
+			_installed.Add(package);
+			await factory.QueueBarrierAsync();
+			return;
+		}
 
 		var installed = await factory.Services.GetRequiredService<IBundledPackageBootstrap>()
 			.InstallBundledAsync([package], CancellationToken.None);

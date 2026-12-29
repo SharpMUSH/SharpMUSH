@@ -42,6 +42,9 @@ public interface IDiscordKeyCheck
 
 	/// <summary>Whether the account is active and one of its characters passes.</summary>
 	Task<bool> AccountPassesAsync(DiscordChannelLink link, string accountId, CancellationToken cancellationToken);
+
+	/// <summary>The name of the thing that holds the lock, such as a package's object; not found when a player holds it.</summary>
+	Task<Found<string>> SetByAsync(DiscordChannelKey key, CancellationToken cancellationToken);
 }
 
 /// <remarks>The host's services are resolved when first used: some are built after the plugin's.</remarks>
@@ -92,6 +95,9 @@ public sealed class DiscordKeyCheck(IServiceProvider services) : IDiscordKeyChec
 
 		return false;
 	}
+
+	public async Task<Found<string>> SetByAsync(DiscordChannelKey key, CancellationToken cancellationToken)
+		=> await HolderAsync(key, cancellationToken) is AnySharpObject and SharpThing thing ? thing.Object.Name : new NotFound();
 
 	private async Task<AnyOptionalSharpObject> HolderAsync(DiscordChannelKey key, CancellationToken cancellationToken)
 		=> DBRef.TryParse(key.Holder, out var parsed) && parsed is { } dbref

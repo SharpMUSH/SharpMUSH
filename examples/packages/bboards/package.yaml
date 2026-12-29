@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.16.0
+version: 1.17.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -1213,7 +1213,10 @@ objects:
         sub(get(%0/LAST),get(%1/LAST))
       # +bbtimeout <post>=<days>|never|default.
       INC`CMD`TIMEOUT: |-
-        @assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbtimeout <post>=<days>%, never or default.);@include/args {{bboards}}/INC`NEED`MODERATEDPOST=path,%q<cmd_left_side>;@assert cor(match(never default,%q<cmd_right_side>),cand(isint(%q<cmd_right_side>),gt(%q<cmd_right_side>,0)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A timeout is a number of days%, never or default.);&TIMEOUT %q<path_post>=switch(%q<cmd_right_side>,never,0,default,,%q<cmd_right_side>);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,switch(%q<cmd_right_side>,never,%q<path_label> no longer times out.,default,%q<path_label> follows its board's timeout again.,%q<path_label> times out %q<cmd_right_side> days after its last activity.))
+        @assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbtimeout <post>=<days>%, never or default.);think setq(cmd_right_side,u({{bboards}}/FUN`TIMEOUT`DAYS,%q<cmd_right_side>));@include/args {{bboards}}/INC`NEED`MODERATEDPOST=path,%q<cmd_left_side>;@assert cor(match(never default,%q<cmd_right_side>),cand(isint(%q<cmd_right_side>),gt(%q<cmd_right_side>,0)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A timeout is a number of days%, a time such as 2w%, never or default.);&TIMEOUT %q<path_post>=switch(%q<cmd_right_side>,never,0,default,,%q<cmd_right_side>);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,switch(%q<cmd_right_side>,never,%q<path_label> no longer times out.,default,%q<path_label> follows its board's timeout again.,%q<path_label> times out %q<cmd_right_side> days after its last activity.))
+      # %0 a timeout as typed: its days, a time such as 30d or 2w 12h rounded up to whole days, never for -1, or as typed.
+      FUN`TIMEOUT`DAYS: |-
+        if(isint(%0),if(eq(%0,-1),never,%0),if(cand(regmatch(%0,^%[0-9%]+%[wdhms%]%(?\: *%[0-9%]+%[wdhms%]%)*$),gt(setr(timeout_secs,stringsecs(%0)),0)),ceil(fdiv(%q<timeout_secs>,86400)),%0))
       # Where the reader is, for the prompt: Boards, 5 Public, 5/3/5, or 5/3/5, comment 2 of 7.
       FUN`DISPLAY`READERWHERE: |-
         setqm(reader_where_place,get(%q<reader_self>/BBOARD`HERE),
@@ -1597,7 +1600,7 @@ objects:
         if(u(%!/FUN`IS`TOP,%0),the top level,u(%!/FUN`PATH`OFBOARD,%0) [name(%0)])
       # +bbnewgroup [<board>/]<name>: a new board, last on its level.
       INC`CMD`NEWGROUP: |-
-        @include {{bboards}}/INC`NEED`ADMIN;think setq(board_new_name,trim(last(%q<cmd_argument>,/)));@include/args {{bboards}}/INC`NEED`LEVEL=path,if(strmatch(%q<cmd_argument>,*/*),before(%q<cmd_argument>,/[last(%q<cmd_argument>,/)]));@include {{bboards}}/INC`NEWGROUP`CHECK;@include/args {{bboards}}/INC`DO`NEWBOARD=parent,%q<level_object>,category,,name,%q<board_new_name>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Made board [u({{bboards}}/FUN`PATH`OFBOARD,%q<board_new_object>)] %q<board_new_name>[if(u({{bboards}}/FUN`IS`TOP,%q<level_object>),%, at the end,%bunder %q<level_label> [name(%q<level_object>)])].)
+        @include {{bboards}}/INC`NEED`ADMIN;@assert not(cand(%q<cmd_has_equals>,isint(%q<cmd_left_side>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A new board gets the next number: +bbnewgroup %q<cmd_right_side>. +bborder <board>=<number> then moves it.);think setq(board_new_name,trim(last(%q<cmd_argument>,/)));@include/args {{bboards}}/INC`NEED`LEVEL=path,if(strmatch(%q<cmd_argument>,*/*),before(%q<cmd_argument>,/[last(%q<cmd_argument>,/)]));@include {{bboards}}/INC`NEWGROUP`CHECK;@include/args {{bboards}}/INC`DO`NEWBOARD=parent,%q<level_object>,category,,name,%q<board_new_name>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Made board [u({{bboards}}/FUN`PATH`OFBOARD,%q<board_new_object>)] %q<board_new_name>[if(u({{bboards}}/FUN`IS`TOP,%q<level_object>),%, at the end,%bunder %q<level_label> [name(%q<level_object>)])].)
       # Stops +bbnewgroup when %q<board_new_name> is no good on level %q<level_object>, the level is full, or the
       # board would nest deeper than FUN`STORE`MAXDEPTH. Sets %q<board_name_error>.
       INC`NEWGROUP`CHECK: |-
@@ -2087,7 +2090,7 @@ objects:
         think setq(follow_path,if(strlen(%q<cmd_argument>),%q<cmd_argument>,if(strlen(u({{bboards}}/FUN`READING`LASTPOST)),u({{bboards}}/FUN`PATH`OFPOST,u({{bboards}}/FUN`READING`LASTPOST)))));@assert strlen(%q<follow_path>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbunfollow <post> stops following a post.);@include/args {{bboards}}/INC`NEED`POST=path,%q<follow_path>;@assert u({{bboards}}/FUN`READING`FOLLOWS,%q<path_post>,%q<viewer_objid>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You don't follow %q<path_label>.);@ids/remove/quiet %q<reader_holder>/bboards_followed=get(%q<path_post>/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,No longer following %q<path_label>.)
       # +bboptions shows your settings; +bboptions format=md|mush and notify=on|off change them.
       INC`CMD`OPTIONS: |-
-        @assert %q<cmd_has_equals>={@include {{bboards}}/INC`OPTIONS`SHOW};think setqm(option_key,lcstr(%q<cmd_left_side>),
+        @assert %q<cmd_has_equals>={@include {{bboards}}/INC`OPTIONS`SHOW};@break strmatch(%q<cmd_left_side>,*/*)={@include {{bboards}}/INC`CMD`CONFIG};think setqm(option_key,lcstr(%q<cmd_left_side>),
         option_value,lcstr(%q<cmd_right_side>));@assert match(format notify,%q<option_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bboptions knows format and notify.);@assert match(switch(%q<option_key>,format,md markdown mush,on off),%q<option_value>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,switch(%q<option_key>,format,Format is md or mush.,Notify is on or off.));@include {{bboards}}/INC`OPTIONS`SET
       # +bboptions alone: shows the reader's format and notices settings.
       INC`OPTIONS`SHOW: |-
@@ -3166,7 +3169,7 @@ objects:
         - `+bbpin <post>`: pin a post to the top. `+bbpin <post>=<place>` moves a pin. `+bbpin <board>` lists the pins, and `+bbunpin <post>` puts a post back in date order.
         - `+bbclose <post>`: no new comments. `+bbopen <post>` allows them again.
         - `+bbmove <post> to <board>`: move a post and its comments.
-        - `+bbtimeout <post>=<days>`: remove the post that many days after its last activity. `=never` keeps it, `=default` uses the board's setting.
+        - `+bbtimeout <post>=<days>`: remove the post that many days after its last activity. A time such as `2w` works too, rounded up to whole days. `=never` keeps it, `=default` uses the board's setting.
         - `+bbedit` and `+bbremove` on anyone's post or comment.
 
         A board's moderators are whoever passes its moderate lock: see \[bboards admin\].

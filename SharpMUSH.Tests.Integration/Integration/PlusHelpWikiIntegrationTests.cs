@@ -189,7 +189,8 @@ public class PlusHelpWikiIntegrationTests
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("Second version.");
 
 			await Assert.That(await As(ann, $"+help/delete {topic}")).Contains("Permission denied");
-			await Assert.That(await As(staff, $"+help/delete {topic}")).IsEqualTo($"[HELP] Done: Deleted game/{topic}.");
+			await Assert.That(await As(staff, $"+help/delete {topic}={topic}s")).Contains("The two names differ, so nothing was deleted.");
+			await Assert.That(await As(staff, $"+help/delete {topic}={topic}")).IsEqualTo($"[HELP] Done: Deleted game/{topic}.");
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("No local topic");
 			await Assert.That(await As(staff, $"+help/delete {topic}")).Contains("No game topic by that name.");
 			await Assert.That(await As(staff, $"+help/write {topic}")).Contains("Usage: +help/write");

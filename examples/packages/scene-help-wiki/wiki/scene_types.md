@@ -9,10 +9,8 @@ You choose what to hide in two places, each on its own:
 
 Out-of-character lines start hidden while reading and shown while playing.
 
-- `+scene/types` — every type, what it looks like, and where you hide it
-- `+scene/type <type>` — one type in full
 - `+scene/hide <type>` — leave that type out in both places; a note under the recall or log
-  says how many lines it left out. `+scene/hide` on its own lists what you hide
+  says how many lines it left out. `+scene/hide` on its own lists the types and what you hide
 - `+scene/hide <type>=reading` or `=playing` — only there
 - `+scene/show <type>` — put it back in both places; `=reading` or `=playing` for only one
 
@@ -34,8 +32,10 @@ It changes only the poses: the terminal and the rest of the page keep their size
 
 ## Changing types
 
-Staff holding the `layout.admin` permission can add and change types:
+Staff holding the `layout.admin` permission can list, add and change types:
 
+- `+scene/types` — every type, what it looks like, and where you hide it
+- `+scene/type <type>` — one type in full
 - `+scene/type/add <type>=<name>` — a new type, named for people. The type is 1 to 32 letters,
   digits, `-` and `_`
 - `+scene/type/set <type>/<field>=<value>` — one field:

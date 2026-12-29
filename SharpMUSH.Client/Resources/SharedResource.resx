@@ -10269,13 +10269,19 @@
     <value>Only who the lock lets in</value>
   </data>
   <data name="AdmDiscordLockSeen" xml:space="preserve">
-    <value>{members, plural, one {# member sees} other {# members see}} it on Discord. Lock:</value>
+    <value>{members, plural, one {# member sees} other {# members see}} it on Discord.</value>
   </data>
   <data name="AdmDiscordLockPending" xml:space="preserve">
-    <value>Nothing is posted there yet: Discord has not hidden the channel from everyone else. Lock:</value>
+    <value>Nothing is posted there yet: Discord has not hidden the channel from everyone else.</value>
   </data>
   <data name="AdmDiscordAlsoSeenBy" xml:space="preserve">
     <value>{0} can also see it, because of their permissions on Discord.</value>
+  </data>
+  <data name="AdmDiscordLockSetBy" xml:space="preserve">
+    <value>Set by {0} in the game.</value>
+  </data>
+  <data name="AdmDiscordUnlock" xml:space="preserve">
+    <value>Remove lock</value>
   </data>
   <data name="AdmDiscordWhoSees" xml:space="preserve">
     <value>Who sees it</value>

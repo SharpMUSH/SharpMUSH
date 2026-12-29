@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-config
 title: "+config"
-version: 1.6.1
+version: 1.7.0
 authors: [SharpMUSH]
 description: "+config — one command for the settings softcode systems keep for themselves, each checked against the type and limits the system declares."
 license: MIT
@@ -593,6 +593,19 @@ objects:
       FUN`TYPE`TIMEZONE`ALLOWED: |-
         A time zone
 
+      # lock: a lock as @lock takes it, tested with testlock(). STORE has @lock write it out, on a lock of the
+      # registry's own, so a player in it is kept by dbref and a later rename doesn't change who passes.
+      FUN`TYPE`LOCK`PROBLEM:
+        value: |-
+          if(cand(strlen(%2),not(strmatch(testlock(%2,%!),#-1*))),,Give a lock%, such as role^staff or perm^config.admin.)
+        flags: [funsyntax]
+      FUN`TYPE`LOCK`STORE: |-
+        lock(%!/user:config,%2)
+      FUN`TYPE`LOCK`SHOW: |-
+        %2
+      FUN`TYPE`LOCK`ALLOWED: |-
+        A lock%, as @lock takes it
+
       # table: entries kept on the STORE object under PATH, each with the fields FIELD`<field> declares.
       # A table has no value of its own: +config changes one field of one entry at a time, and /add and
       # /remove change the entries. See README.md for the leaves.
@@ -823,6 +836,7 @@ objects:
         - `object`: anything you can name or give a dbref for, sometimes only rooms or only players.
           Stored as an objid.
         - `timezone`: a time zone, such as `Europe/London` or `UTC`.
+        - `lock`: a lock as `@lock` takes it, such as `role^staff|=*Ann`. Never empty.
         - `table`: named entries, each with fields of the types above. Change one field at a time.
 
         `+config <system>` shows, beside each setting, what it accepts.

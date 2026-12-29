@@ -83,6 +83,26 @@ New links are **Restricted**: only members holding the bot-managed **Linked** ro
 
 `@discord/unlink <channel id>` stops forwarding, removes the webhook and restores the posting-permission bits SharpMUSH changed where safe. The game feed/history remain. If cleanup is refused, the link remains visible with an error so you can fix permissions and retry. **Resume** is for a stopped existing link, not for creating a new one.
 
+### Choose who sees a channel
+
+A lock decides which Discord members see a linked channel. On the game's Discord page, press **Who sees it** on the channel's row and type a lock, or run:
+
+```sharp
+@discord/restrict 1234567890123456789=role^approved
+```
+
+A member sees the channel while one of the characters on their linked game account passes the lock. Members who don't pass, and members without a linked account, don't see that the channel exists. The bot needs **Manage Roles**, which Discord calls **Manage Permissions** in a channel's own settings. **Remove lock** shows the channel to everyone again, with the messages posted in the meantime. `help @discord locks` has the details.
+
+The Discord channel bridge package sets the lock for you. When a game channel is for staff only, or has a join or see lock, `+discord/channel <channel>=<Discord channel id>` lets only the players who may join it see its Discord channel, and `+discord/channel <channel>=new` creates one that is hidden from the start. With the Groups: Discord channels package, `+group/discordchannel <group>=<channel>` makes a group's channel and its Discord channel in one step: members see the Discord channel when they join the group, and stop seeing it when they leave.
+
+Only admins can use these commands: whoever holds `discord.admin`. To let others in, install the Discord channels settings package and set the lock that decides who may:
+
+```sharp
++config discord-channels/manage-lock=perm^discord.admin|role^storyteller
+```
+
+Someone the lock lets in can change only the game channels they own, unless they also hold `chat.admin`. `@discord` and the game's Discord page need `discord.admin` whatever this lock says.
+
 ### Let the bot create channels
 
 The bot can create Discord channels in one category you choose, link them, and delete them again. Choose the category under **New channels** on the game's Discord page, or list and choose one in the game:

@@ -259,6 +259,7 @@ public static class BundledPackages
 		// the event handler.
 		new("discord-channels", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("discord-channels-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("discord-channels-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: publishes scheduled scenes as Discord events, so it needs both plugins and the event
 		// handler.
 		new("discord-scenes", BundledPackageHandler.Event, InstallAtFirstBoot: false),
@@ -271,11 +272,13 @@ public static class BundledPackages
 		new("notifications-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("notifications-app", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		// Available, not installed: +group is a name a game may already use for its own code. It hears the ROLE` events on
-		// the event handler, so a group's role given by hand makes a member. groups-bboards adds a group's boards.
+		// the event handler, so a group's role given by hand makes a member. groups-bboards adds a group's boards,
+		// and groups-discord Discord channels only its members see.
 		new("groups", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("groups-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("groups-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("groups-bboards", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("groups-discord", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: joins groups and profile-handler, so the Characters page can show characters by group.
 		new("groups-profile", BundledPackageHandler.Http, InstallAtFirstBoot: false),
 		// Available, not installed: a roster is for games with characters to hand out, and +roster is a name a

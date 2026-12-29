@@ -384,6 +384,10 @@ public class JobsIntegrationTests
 		await As(staff, $"+job/complete {n}=Mended.");
 		await Assert.That(await As(staff, "+tickets/finished")).Contains(title);
 		await Assert.That(await As(staff, "+ticket/bucketfinished Requests")).Contains(title);
+		foreach (var read in new[] { $"+ticket/finished {n}", $"+job/old {n}", $"+ticket/pending {n}", $"+job/list {n}" })
+		{
+			await Assert.That(await As(staff, read)).Contains("It is broken.").Because($"{read} shows the job itself");
+		}
 		await Assert.That(await As(staff, "+job/buck Requests")).Contains("Open jobs in Requests")
 			.Because("the longer names leave the short form of /bucket alone");
 	}

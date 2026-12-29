@@ -21,7 +21,9 @@ The facts are:
 - `name`: the channel's name on Discord
 - `server`: the Discord server's name
 - `lock`: the channel's lock, or nothing
+- `holder`: the objid of the object that set the lock, whose attributes an evaluation lock reads, or nothing
 - `members`: how many members the lock lets in, or nothing when there is no lock
+- `hidden`: `1` once Discord hides the channel from everyone who does not pass its lock, `0` until then, or nothing when there is no lock
 - `created`: `1` when the bot created the channel, otherwise `0`
 - `problem`: why the channel is stopped or does not follow its lock, or nothing
 

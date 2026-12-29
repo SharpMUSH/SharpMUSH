@@ -22,12 +22,34 @@ Two version numbers matter:
 - A package's wiki pages can be listed in the collection of a package it depends on, with `wiki_collection` in its manifest
   (package format 1.36).
 - `/quiet` leaves out the "done" line of `@wiki/edit`, `/append`, `/delete` and `/require` too.
+- `+event` is the same command as `+scene`, with every switch, and both take a plural: `+events/join` does what
+  `+scene/join` does. A switch that names a thing takes a plural too, such as `+scene/invites` and `+scene/tags`. `+scenes`
+  and `+events` alone still list what is scheduled, and `+scene` says how many scenes are.
+- `+scene/list <name>` and `+scene/old <name>` list one character's scenes, running or finished.
+- `+bbtimeout` takes a time such as `2w` or `30d`, and `-1` for never. `+bboptions <board>/<option>=<value>` sets a board's
+  option, as `+bbconfig` does.
+- `+job/finished`, `/old`, `/pending` and `/list` with a job's number show that job.
+- `+help/delete <topic>=<topic>` deletes a topic when the two names are the same.
 - A lock can decide who sees a linked Discord channel: `@discord/restrict <channel id>=<lock>`, `@discord/link <channel
   id>=<lock>`, or "Who sees it" on the portal's Discord page. Discord members see the channel while one of their
   characters passes the lock, and nothing is posted there until it is hidden from everyone else.
 - The bot can create Discord channels in a category staff choose, and delete the ones it created: `@discord/category`,
   `@discord/create <name>[=<lock>]` and `@discord/delete <channel id>=<name>`, or "New channels" on the portal's Discord
   page. A channel created with a lock is hidden from the start. The bot needs the Manage Channels permission.
+- A game channel joined to a Discord channel decides who sees it there. When the game channel is for staff only, or has a
+  join or see lock, only players who may join it see the Discord channel, and changing the lock changes who sees it.
+  `+discord/channel <channel>=new` has the bot create the Discord channel, `/open` shows one to every linked member, `/follow`
+  goes back, and `/delete` deletes one the bot created. Packages can make other things linkable with the
+  `discord-channels/sources` slot, as `discord-radio` does for radio frequencies. A channel linked earlier with
+  `+discord/channel/confirm` stays open to every linked member until staff use `/follow`.
+- `+group/discordchannel <group>=<channel>` makes a group's channel together with a Discord channel for it that only the
+  group's members see. The `groups-discord` package is bundled and not installed by default.
+- Only admins, who hold `discord.admin`, change the Discord channels of game channels and groups. `+config
+  discord-channels/manage-lock` is a lock that says who else may, with the bundled `discord-channels-config` package.
+  Owning the game channel is no longer enough by itself.
+- `+config` has a `lock` type, for a setting that holds a lock. It refuses one the game can't read, and keeps the players
+  in it by dbref.
+- A feed tap is told which object's code sent the line, as `%<executor>`, so a system can skip the lines it sent itself.
 - `@hearformat`: code of yours that decides how a line somebody says, poses or emits looks on your own screen. It gets
   the line, its type and who sent it. Other people see the line unchanged. Set on the Ancestor Player, it applies to
   every player without one of their own.
@@ -129,6 +151,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `+scene/types` and `+scene/type <type>` need the `layout.admin` permission. `+scene/hide` alone lists the pose types for
+  everyone.
 - The Wizard and Royalty roles can review character applications. Before, only players with the Application Reviewer
   role could. To take it away again: `@role/clear wizard=softcode.chargen.review`.
 - The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so players'
@@ -193,6 +217,8 @@ Two version numbers matter:
 - Opening a wiki page by its address works when the page's name has a dot in it, such as `help/jobs.request`. It gave a "not
   found" answer before the portal loaded.
 - The wiki's list of the game's own categories shows a category's name when an installed package brought the category's page.
+- `+bbtimeout` refuses a time it can't read all of, such as `2mo`, and the lists of scenes say `50+ scheduled` when there may be more
+  than the 50 they count.
 - `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
   after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.

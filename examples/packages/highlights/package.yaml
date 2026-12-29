@@ -1,7 +1,7 @@
 format: "1.28"
 package: highlights
 title: "Favourite poses and highlights"
-version: 1.7.1
+version: 1.8.0
 authors: [SharpMUSH]
 description: "Favourite poses and the highlights they make: +scene/fav marks a pose you liked, and +scene/highlights shows the poses players favourited most, each credited to the character who wrote it. There is no leaderboard and no counts."
 license: MIT
@@ -188,11 +188,11 @@ objects:
 
       CMD`FAVOURITE:
         value: |-
-          $(?is)^\+scene/fav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.join)=@pemit %#=notice(HIGHLIGHTS,u(%!/FUN`DENY,scene.join),error); @assert strlen(setr(pose_id,trim(%1)))=@pemit %#=notice(HIGHLIGHTS,get(%!/DATA`USAGE`FAVOURITE),warn); @assert not(strlen(setr(refusal,u(%!/FUN`FAVOURITE`REFUSAL,%:,%q<pose_id>))))=@pemit %#=notice(HIGHLIGHTS,%q<refusal>,warn); @include/args %!/INC`FAVOURITE`ADD=who,%:,pose,%q<pose_id>; @pemit %#=notice(HIGHLIGHTS,Pose %q<pose_id> by [u(%!/FUN`HIGHLIGHT`CREDIT,scenepose(,%q<pose_id>,scene),%q<pose_id>)] is one of your favourites now.,ok)
+          $(?is)^\+(?\:scene|event)s?/fav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.join)=@pemit %#=notice(HIGHLIGHTS,u(%!/FUN`DENY,scene.join),error); @assert strlen(setr(pose_id,trim(%1)))=@pemit %#=notice(HIGHLIGHTS,get(%!/DATA`USAGE`FAVOURITE),warn); @assert not(strlen(setr(refusal,u(%!/FUN`FAVOURITE`REFUSAL,%:,%q<pose_id>))))=@pemit %#=notice(HIGHLIGHTS,%q<refusal>,warn); @include/args %!/INC`FAVOURITE`ADD=who,%:,pose,%q<pose_id>; @pemit %#=notice(HIGHLIGHTS,Pose %q<pose_id> by [u(%!/FUN`HIGHLIGHT`CREDIT,scenepose(,%q<pose_id>,scene),%q<pose_id>)] is one of your favourites now.,ok)
         flags: [REGEXP]
       CMD`UNFAVOURITE:
         value: |-
-          $(?is)^\+scene/unfav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?(?\: +(.*))?$: @assert strlen(setr(pose_id,trim(%1)))=@pemit %#=notice(HIGHLIGHTS,get(%!/DATA`USAGE`UNFAVOURITE),warn); @assert not(strlen(setr(refusal,u(%!/FUN`UNFAVOURITE`REFUSAL,%:,%q<pose_id>))))=@pemit %#=notice(HIGHLIGHTS,%q<refusal>,warn); @include/args %!/INC`FAVOURITE`REMOVE=who,%:,pose,%q<pose_id>; @pemit %#=notice(HIGHLIGHTS,Pose %q<pose_id> is no longer one of your favourites.,ok)
+          $(?is)^\+(?\:scene|event)s?/unfav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?(?\: +(.*))?$: @assert strlen(setr(pose_id,trim(%1)))=@pemit %#=notice(HIGHLIGHTS,get(%!/DATA`USAGE`UNFAVOURITE),warn); @assert not(strlen(setr(refusal,u(%!/FUN`UNFAVOURITE`REFUSAL,%:,%q<pose_id>))))=@pemit %#=notice(HIGHLIGHTS,%q<refusal>,warn); @include/args %!/INC`FAVOURITE`REMOVE=who,%:,pose,%q<pose_id>; @pemit %#=notice(HIGHLIGHTS,Pose %q<pose_id> is no longer one of your favourites.,ok)
         flags: [REGEXP]
 
       # ---- showing them ---------------------------------------------------------------
@@ -207,11 +207,11 @@ objects:
         @assert cor(not(strlen(%<page>)),cand(isint(%<page>),gt(%<page>,0)))=@pemit %#=notice(HIGHLIGHTS,get(%!/DATA`DENY`BADPAGE),warn); think setq(page_number,firstof(%<page>,1))
       CMD`HIGHLIGHTS:
         value: |-
-          $(?is)^\+scene/hig(?\:h(?\:l(?\:i(?\:g(?\:h(?\:t(?\:s)?)?)?)?)?)?)?(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`IDS),%q<page_number>))[setq(highlight_window,get({{store}}/DATA`CONFIG`WINDOW))]; @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of highlights.,No pose [if(%q<highlight_window>,from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)]%b)]is a favourite yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Highlights[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,The poses players favourited most[if(%q<highlight_window>,\, from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)])].,+scene/highlights/[inc(%q<page_number>)] shows more.)
+          $(?is)^\+(?\:scene|event)s?/hig(?\:h(?\:l(?\:i(?\:g(?\:h(?\:t(?\:s)?)?)?)?)?)?)?(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`IDS),%q<page_number>))[setq(highlight_window,get({{store}}/DATA`CONFIG`WINDOW))]; @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of highlights.,No pose [if(%q<highlight_window>,from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)]%b)]is a favourite yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Highlights[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,The poses players favourited most[if(%q<highlight_window>,\, from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)])].,+scene/highlights/[inc(%q<page_number>)] shows more.)
         flags: [REGEXP]
       CMD`FAVOURITES:
         value: |-
-          $(?is)^\+scene/fav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?s(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`MINE,%:),%q<page_number>)); @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of your favourites.,You have no favourite poses yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Your favourites[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,,+scene/favs/[inc(%q<page_number>)] shows more.)
+          $(?is)^\+(?\:scene|event)s?/fav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?s(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`MINE,%:),%q<page_number>)); @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of your favourites.,You have no favourite poses yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Your favourites[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,,+scene/favs/[inc(%q<page_number>)] shows more.)
         flags: [REGEXP]
 
       # A contribution to the line over a pose (+help scene filters): a pose the reader favourited says so beside its scene.

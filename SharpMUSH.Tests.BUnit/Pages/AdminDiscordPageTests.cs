@@ -294,9 +294,23 @@ public class AdminDiscordPageTests : TrackingBunitContext
 
 		await Assert.That(cut.Find(".adm-discord-lock").TextContent).Contains("3 members see it on Discord.");
 		await Assert.That(cut.Find(".adm-discord-lock code").TextContent).IsEqualTo("role^group-navy");
+		await Assert.That(cut.Find(".adm-discord-lock").TextContent).Contains("on Discord. Lock: role^group-navy");
 		await Assert.That(cut.Find(".adm-discord-also").TextContent).Contains("Admin can also see it");
+		await Assert.That(cut.FindAll("button.adm-discord-restrict").Count).IsEqualTo(0);
+		await Assert.That(cut.Find("button.adm-discord-unlock").TextContent).Contains("Remove lock");
 		await cut.Find("button.adm-discord-refresh").ClickAsync();
 		Sent(cut, "POST /api/discord/admin/channels/1427000000000000001/refresh");
+	}
+
+	[Test]
+	public async Task ALockAPackageSet_NamesThePackagesObject()
+	{
+		_api.Lock = new DiscordChannelLockView("LOCK`READ/1", true, 3, null, []) { SetBy = "Discord Channels" };
+
+		var cut = RenderPage();
+
+		await Assert.That(cut.Find(".adm-discord-lock").TextContent).Contains("3 members see it on Discord. Set by Discord Channels in the game.");
+		await Assert.That(cut.Find(".adm-discord-lock").TextContent).DoesNotContain("LOCK`READ");
 	}
 
 	[Test]
