@@ -44,6 +44,12 @@ Two version numbers matter:
 - `+info` and `+pinfo` files can have a summary (`/summary`), which the list shows, and a place in the list (`/order`,
   `/reorder`). `/all` reads every file at once, and staff lock or unlock all of a character's files with `/lockall` and
   `/unlockall`.
+- `+job`, `+bucket` and `+bb` take more names for what they do: `+job/staffcomment`, `/finished` and `/pending`, `+bbcreate`,
+  `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a bucket's locks
+  (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and `+bucket/revoke` give and take a bucket's role,
+  `+bucket/describe` sets its description, `+bucket/unlock` clears a lock, and `+job/due` reads `8d 5h`.
+- `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes the
+  name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
 - Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
   player turns it on with `+finger/notify on` or on the portal's Game preferences page. `+finger/silent` reads a profile
   without telling its player. The start of a switch is enough, such as `+finger/f` for `+finger/fields`.
