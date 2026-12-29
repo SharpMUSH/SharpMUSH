@@ -242,10 +242,20 @@ objects:
         value: |-
           if(cor(not(strlen(%0)),valid(rolename,%0)),,There is no role '%0'. @role/list lists them.)
         flags: [funsyntax]
-      # +config tells this object when a setting changes. A higher cap may free places for the waitlist.
+      # Characters who are approved before chargen is there to record it.
+      AINSTALL:
+        value: |-
+          @trigger %!/INC`DO`RECORDALL
+        flags: [cmdsyntax]
+      AUPDATE:
+        value: |-
+          @trigger %!/INC`DO`RECORDALL
+        flags: [cmdsyntax]
+      # +config tells this object when a setting changes. Another approved role may have holders to record, and a higher
+      # cap may free places for the waitlist.
       ACONFIG:
         value: |-
-          @break comp(%<setting>,cap); @include/localize %!/INC`DO`ADMITNEXT
+          @if strmatch(%<setting>,approved-role)={@trigger %!/INC`DO`RECORDALL}; @break comp(%<setting>,cap); @include/localize %!/INC`DO`ADMITNEXT
         flags: [cmdsyntax]
 
       # ---- routes ---------------------------------------------------------------
@@ -731,11 +741,11 @@ objects:
         value: |-
           cand(u(%!/FUN`APP`IN,%0,draft submitted changes),get({{store}}/APP`%0`ROUND))
         flags: [funsyntax]
-      # %0 a key: 1 when staff may read its application, which is once it was submitted or staff decided about the
-      # character.
+      # %0 a key: 1 when staff may read its application, which is once it was submitted, staff decided about the
+      # character, or the character is approved.
       FUN`APP`SEEN:
         value: |-
-          cor(get({{store}}/APP`%0`ROUND),strlen(get({{store}}/APP`%0`DECIDED)))
+          cor(get({{store}}/APP`%0`ROUND),strlen(get({{store}}/APP`%0`DECIDED)),u(%!/FUN`APP`IN,%0,approved))
         flags: [funsyntax]
       # %0 states, %1 the leaf to sort by: the applications in those states, oldest first by that leaf.
       FUN`APP`SELECT:
@@ -762,6 +772,18 @@ objects:
         value: |-
           if(strlen(setr(is_role,u(%!/FUN`APPROVED`ROLE))),hasrole(%0,%q<is_role>),strmatch(u(%!/FUN`APP`STATE,u(%!/FUN`APP`KEY,%0)),approved))
         flags: [funsyntax]
+      # %0 a character who holds the approved role: 1 when their application does not say so. One that staff have, or
+      # sent back, keeps its state until they decide it.
+      FUN`IS`UNRECORDED:
+        value: |-
+          not(match(approved submitted changes,firstof(u(%!/FUN`APP`STATE,u(%!/FUN`APP`KEY,%0)),none)))
+        flags: [funsyntax]
+      # The characters who hold the approved role without being recorded as approved: the first %0 of them, or as
+      # many as there is room to record.
+      FUN`LIST`UNRECORDED:
+        value: |-
+          if(strlen(setr(unrecorded_role,u(%!/FUN`APPROVED`ROLE))),extract(filterbool(%!/FUN`IS`UNRECORDED,lsearch(all,type,player,elock,role^%q<unrecorded_role>)),1,min(%0,max(0,div(sub(config(max_attrs_per_obj),nattr({{store}}/**)),4)))))
+        flags: [funsyntax]
       # %0 a key: who decided last and when, as "by Bob 2d ago", or nothing before the first decision.
       FUN`DECIDED`TEXT:
         value: |-
@@ -772,7 +794,7 @@ objects:
       FUN`APPROVE`PROBLEM:
         value: |-
           setqm(problem_key,u(%!/FUN`APP`KEY,%0),
-          problem_state,u(%!/FUN`APP`STATE,%q<problem_key>))[cond(not(strlen(%2)),Name the character to approve.,not(strlen(%0)),There is no player called '%2'.,strmatch(%0,%1),Someone else has to approve your character.,haspower(%0,Guest),Guests cannot be approved.,strmatch(%q<problem_state>,waitlist),name(%0) is approved and waits for a place. [u(%!/FUN`QUEUE`TEXT,%q<problem_key>)],cand(not(strmatch(%q<problem_state>,submitted)),u(%!/FUN`IS`APPROVED,%0)),name(%0) is already approved[if(strmatch(%q<problem_state>,approved),%b[u(%!/FUN`DECIDED`TEXT,%q<problem_key>)])].,)]
+          problem_state,u(%!/FUN`APP`STATE,%q<problem_key>))[cond(not(strlen(%2)),Name the character to approve.,not(strlen(%0)),There is no player called '%2'.,strmatch(%0,%1),Someone else has to approve your character.,haspower(%0,Guest),Guests cannot be approved.,strmatch(%q<problem_state>,waitlist),name(%0) is approved and waits for a place. [u(%!/FUN`QUEUE`TEXT,%q<problem_key>)],cand(not(strmatch(%q<problem_state>,submitted)),u(%!/FUN`IS`APPROVED,%0)),name(%0) [if(cand(strmatch(%q<problem_state>,approved),strlen(setr(problem_when,u(%!/FUN`DECIDED`TEXT,%q<problem_key>)))),was already approved %q<problem_when>,is already approved)].,)]
         flags: [funsyntax]
       # The same for taking an approval back.
       FUN`UNAPPROVE`PROBLEM:
@@ -921,10 +943,15 @@ objects:
       # Every write goes through these, from a command or a portal route. %q<app_key> names the application and
       # %q<app_objid> its character.
       #
+      # Starts the application.
+      INC`DO`START:
+        value: |-
+          &APP`%q<app_key> {{store}}=%q<app_objid>; &APP`%q<app_key>`STATE {{store}}=draft; &APP`%q<app_key>`ROUND {{store}}=0; &APP`%q<app_key>`CREATED {{store}}=secs()
+        flags: [cmdsyntax]
       # Starts the application if it has not been.
       INC`DO`TOUCH:
         value: |-
-          @include/args %!/INC`NEED`ROOM=need,if(hasattr({{store}},APP`%q<app_key>),0,4); @if not(hasattr({{store}},APP`%q<app_key>))={&APP`%q<app_key> {{store}}=%q<app_objid>; &APP`%q<app_key>`STATE {{store}}=draft; &APP`%q<app_key>`ROUND {{store}}=0; &APP`%q<app_key>`CREATED {{store}}=secs()}
+          @include/args %!/INC`NEED`ROOM=need,if(hasattr({{store}},APP`%q<app_key>),0,4); @if not(hasattr({{store}},APP`%q<app_key>))={@include %!/INC`DO`START}
         flags: [cmdsyntax]
       # Sets slot %<slot> of the draft to %<value>, which already fits it; empty clears it.
       INC`DO`SET:
@@ -990,6 +1017,26 @@ objects:
         value: |-
           &APP`%q<app_key>`STATE {{store}}=approved; &APP`%q<app_key>`DECIDED {{store}}=secs(); &APP`%q<app_key>`WAITLISTED {{store}}; think setq(admit_role,u(%!/FUN`APPROVED`ROLE)); @if cand(strlen(%q<admit_role>),not(hasrole(%q<app_objid>,%q<admit_role>)))={@role/assign %q<app_objid>=%q<admit_role>}; @if %<record>={@include/args %!/INC`DO`COMMENT=section,,author,%<actor>,text,firstof(%<message>,Approved.),private,0,kind,approve}; @include/args %!/INC`DO`TELL=who,%q<app_objid>,subject,Your application,text,if(%<record>,capstr(u(%!/FUN`APPROVED`TEXT,%q<app_key>)).[if(strlen(%<message>),%b[name(%<actor>)] said: %<message>)],A place opened: [u(%!/FUN`APPROVED`TEXT,%q<app_key>)].); @include/args %!/INC`ON`RUN=step,APPROVE,character,%q<app_objid>,actor,%<actor>,message,%<message>,record,%<record>
         flags: [cmdsyntax]
+      # Records the character as approved, for one given the approved role outside this package: by @role/assign, an
+      # import, or before chargen was installed. Nobody knows who decided it or when, so neither is written.
+      INC`DO`RECORD:
+        value: |-
+          @if hasattr({{store}},APP`%q<app_key>)={&APP`%q<app_key>`DECIDED {{store}}; &APP`%q<app_key>`BY {{store}}; &APP`%q<app_key>`WAITLISTED {{store}}},{@include %!/INC`DO`START}; &APP`%q<app_key>`STATE {{store}}=approved
+        flags: [cmdsyntax]
+      # Records every character who holds the approved role and is not recorded as approved: 50 now, and the rest from
+      # the queue, 50 at a time, so a game with thousands stays inside the time one command may take. Stops when the
+      # first of them could not be recorded.
+      INC`DO`RECORDALL:
+        value: |-
+          think setq(record_list,u(%!/FUN`LIST`UNRECORDED,50)); @dolist/inline %q<record_list>={think setqm(app_key,u(%!/FUN`APP`KEY,##),
+          app_objid,objid(##)); @include %!/INC`DO`RECORD}; @if cand(words(%q<record_list>),not(u(%!/FUN`IS`UNRECORDED,first(%q<record_list>))),words(u(%!/FUN`LIST`UNRECORDED,1)))={@trigger %!/INC`DO`RECORDALL}
+        flags: [cmdsyntax]
+      # The same for %q<app_objid> alone, or nobody when it is empty. Sets app_key and app_state.
+      INC`DO`RECORDONE:
+        value: |-
+          think setqm(record_role,u(%!/FUN`APPROVED`ROLE),
+          app_key,u(%!/FUN`APP`KEY,%q<app_objid>)); @if cand(strlen(%q<app_objid>),strlen(%q<record_role>),hasrole(%q<app_objid>,%q<record_role>),u(%!/FUN`IS`UNRECORDED,%q<app_objid>),u(%!/FUN`ROOM,4))={@include %!/INC`DO`RECORD}; think setq(app_state,u(%!/FUN`APP`STATE,%q<app_key>))
+        flags: [cmdsyntax]
       # Admits waitlisted applications, first approved first, while there are places.
       INC`DO`ADMITNEXT:
         value: |-
@@ -1024,9 +1071,7 @@ objects:
       # Sets app_key and app_objid to the player's own application.
       INC`NEED`MINE:
         value: |-
-          think setqm(app_key,%q<viewer_key>,
-          app_objid,%q<viewer_objid>,
-          app_state,u(%!/FUN`APP`STATE,%q<viewer_key>))
+          think setq(app_objid,%q<viewer_objid>); @include %!/INC`DO`RECORDONE
         flags: [cmdsyntax]
       # Stops a command whose player's application cannot be changed now.
       INC`NEED`EDITABLE:
@@ -1052,15 +1097,13 @@ objects:
       # command when there is none.
       INC`NEED`TARGET:
         value: |-
-          @assert strlen(%<name>)=@pemit %#=notice(APP,Name the character whose application it is.,warn); @assert strlen(setr(app_objid,u(%!/FUN`FIND`PLAYER,%<name>)))=@pemit %#=notice(APP,There is no player called '%<name>'.,warn); think setq(app_key,u(%!/FUN`APP`KEY,%q<app_objid>)); @assert hasattr({{store}},APP`%q<app_key>)=@pemit %#=notice(APP,name(%q<app_objid>) has no application.,warn); @assert cor(strmatch(%q<app_objid>,objid(%#)),u(%!/FUN`APP`SEEN,%q<app_key>))=@pemit %#=notice(APP,name(%q<app_objid>) has not submitted an application yet.,warn); think setq(app_state,u(%!/FUN`APP`STATE,%q<app_key>))
+          @assert strlen(%<name>)=@pemit %#=notice(APP,Name the character whose application it is.,warn); @assert strlen(setr(app_objid,u(%!/FUN`FIND`PLAYER,%<name>)))=@pemit %#=notice(APP,There is no player called '%<name>'.,warn); @include %!/INC`DO`RECORDONE; @assert hasattr({{store}},APP`%q<app_key>)=@pemit %#=notice(APP,name(%q<app_objid>) has no application.,warn); @assert cor(strmatch(%q<app_objid>,objid(%#)),u(%!/FUN`APP`SEEN,%q<app_key>))=@pemit %#=notice(APP,name(%q<app_objid>) has not submitted an application yet.,warn)
         flags: [cmdsyntax]
 
       # Sets app_objid to the character named before the =, or to nothing, with app_key and app_state.
       INC`NEED`CHARACTER:
         value: |-
-          think setqm(app_objid,if(strlen(%q<cmd_left_side>),u(%!/FUN`FIND`PLAYER,%q<cmd_left_side>)),
-          app_key,u(%!/FUN`APP`KEY,%q<app_objid>),
-          app_state,u(%!/FUN`APP`STATE,%q<app_key>))
+          think setq(app_objid,if(strlen(%q<cmd_left_side>),u(%!/FUN`FIND`PLAYER,%q<cmd_left_side>))); @include %!/INC`DO`RECORDONE
         flags: [cmdsyntax]
 
       # ---- the applicant ----------------------------------------------------------
@@ -1162,7 +1205,7 @@ objects:
       # %0 a key just approved: what the reviewer is told.
       FUN`APPROVE`DONE:
         value: |-
-          Approved [u(%!/FUN`APP`NAME,%0)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),%bEvery place is taken%, so they wait for one: [u(%!/FUN`QUEUE`TEXT,%0)])]
+          Approved [u(%!/FUN`APP`NAME,%0)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),%bEvery place is taken%, so they wait until one opens. [u(%!/FUN`QUEUE`TEXT,%0)])]
         flags: [funsyntax]
       # +unapprove <name>[=<reason>]: takes a character's approval back.
       INC`APPROVE`TAKE:
@@ -1202,7 +1245,7 @@ objects:
       # +apps/decided[/<page>]: approved, unapproved, waitlisted and retired applications, the latest decision first.
       INC`APPS`DECIDED:
         value: |-
-          @include %!/INC`NEED`REVIEWER; think setq(list_keys,revwords(u(%!/FUN`APP`SELECT,approved unapproved waitlist retired,DECIDED))); @assert words(%q<list_keys>)=@pemit %#=notice(APP,Nobody has been approved yet.); @include/args %!/INC`PAGE`CHECK=list,%q<list_keys>; think setq(list_page,u(%!/FUN`PAGE`ITEMS,%q<list_keys>)); @pemit %#=box(datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r3%r4%r5,1%r1%r3%r2%r2,1%r%r%r%r,16%r%r%r%r),tone(strong,Name)%r[iter(%q<list_page>,u(%!/FUN`APP`NAME,%i0),,%r)],tone(strong,State)%r[iter(%q<list_page>,tone(u(%!/FUN`STATE`TONE,get({{store}}/APP`%i0`STATE)),u(%!/FUN`STATE`LABEL,get({{store}}/APP`%i0`STATE))),,%r)],>[tone(strong,Rounds)]%r[iter(%q<list_page>,get({{store}}/APP`%i0`ROUND),,%r)],>[tone(strong,Decided)]%r[iter(%q<list_page>,u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%i0`DECIDED)),,%r)],tone(strong,By)%r[iter(%q<list_page>,if(isdbref(get({{store}}/APP`%i0`BY)),name(get({{store}}/APP`%i0`BY)),-),,%r)])%r[u(%!/FUN`PAGE`FOOTER,%q<list_keys>,+apps/decided,+app/retire <name> frees a place)],Decided applications)
+          @include %!/INC`NEED`REVIEWER; @include/localize %!/INC`DO`RECORDALL; think setq(list_keys,revwords(u(%!/FUN`APP`SELECT,approved unapproved waitlist retired,DECIDED))); @assert words(%q<list_keys>)=@pemit %#=notice(APP,Nobody has been approved yet.); @include/args %!/INC`PAGE`CHECK=list,%q<list_keys>; think setq(list_page,u(%!/FUN`PAGE`ITEMS,%q<list_keys>)); @pemit %#=box(datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r3%r4%r5,1%r1%r3%r2%r2,1%r%r%r%r,16%r%r%r%r),tone(strong,Name)%r[iter(%q<list_page>,u(%!/FUN`APP`NAME,%i0),,%r)],tone(strong,State)%r[iter(%q<list_page>,tone(u(%!/FUN`STATE`TONE,get({{store}}/APP`%i0`STATE)),u(%!/FUN`STATE`LABEL,get({{store}}/APP`%i0`STATE))),,%r)],>[tone(strong,Rounds)]%r[iter(%q<list_page>,get({{store}}/APP`%i0`ROUND),,%r)],>[tone(strong,Decided)]%r[iter(%q<list_page>,u(%!/FUN`DISPLAY`AGO,get({{store}}/APP`%i0`DECIDED)),,%r)],tone(strong,By)%r[iter(%q<list_page>,if(isdbref(get({{store}}/APP`%i0`BY)),name(get({{store}}/APP`%i0`BY)),-),,%r)])%r[u(%!/FUN`PAGE`FOOTER,%q<list_keys>,+apps/decided,+app/retire <name> frees a place)],Decided applications)
         flags: [cmdsyntax]
       # %0 a key: its character's name, for sorting.
       FUN`LIST`BYNAME:
@@ -1547,7 +1590,7 @@ objects:
       # %0 a state: what to do next, on the viewer's own page.
       WEB`HINT`MINE:
         value: |-
-          switch(firstof(%0,draft),submitted,Staff have your application. Withdraw takes it back if you want to change something.,approved,Your application is approved.,waitlist,Your application is approved. Every place is taken%, so you get one when it opens.,changes,Staff asked for changes: their comments are under the sections they are about. Change what they asked%, then Submit.,unapproved,Staff took your approval back. Change what you like and Submit to be approved again.,retired,This character was retired. Change what you like and Submit to apply again.,Fill in the form. Save draft keeps it without sending it%; Submit sends it to staff.)
+          switch(firstof(%0,draft),submitted,Staff have your application. Withdraw takes it back if you want to change something.,approved,Your application is approved.,waitlist,Your application is approved. Every place is taken%, so you get one when it opens.,changes,Staff asked for changes: their comments are under the sections they are about. Change what they asked%, then Submit.,unapproved,Staff took your approval back. Change your application%, then Submit to ask for approval again.,retired,This character was retired. Change what you like and Submit to apply again.,Fill in the form. Save draft keeps it without sending it%; Submit sends it to staff.)
         flags: [funsyntax]
       # %0 a key, %1 a section, %2 1 while it may be changed, %3 1 while it is open: the section's elements on
       # its owner's page.
@@ -1572,7 +1615,7 @@ objects:
       # %0 a state, %1 its round, %2 who decided last and when: what the reviewer reads first.
       WEB`HINT`STAFF:
         value: |-
-          switch(%0,submitted,if(gt(%1,1),This is round %1. Each section shows what changed since round [dec(%1)].,This is the first submission.) Comments go to the applicant unless you switch on Staff only.,changes,Returned for changes. You see what was last submitted.,draft,Not submitted. You see the draft.,[u(%!/FUN`STATE`LABEL,%0)][if(strlen(%2),%b%2)].[if(not(%1),%bThis character has not submitted an application.)])
+          switch(%0,submitted,if(gt(%1,1),This is round %1. Each section shows what changed since round [dec(%1)].,This is the first submission.) Comments go to the applicant unless you switch on Staff only.,changes,Returned for changes. You see what was last submitted.,draft,Not submitted. You see the draft.,unapproved,Approval taken back[if(strlen(%2),%b%2)].[if(not(%1),%bThis character has not submitted an application.)],[u(%!/FUN`STATE`LABEL,%0)][if(strlen(%2),%b%2)].[if(not(%1),%bThis character has not submitted an application.)])
         flags: [funsyntax]
       DATA`TEMPLATE`WEB`SECTION`STAFF: |-
         {"kind":"table","rows_field":"","columns":[{"key":"field","label":"Field"},{"key":"before","label":""},{"key":"after","label":""}]}
@@ -1604,7 +1647,7 @@ objects:
       # /apps/chargen/approve, for reviewer %0: approves a character by name, with or without an application.
       WEB`SCHEMA`APPROVE:
         value: |-
-          if(u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`SCHEMA`DOCUMENT,form,Approve a character,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,Approve a character here when they do not need an application. One they submitted is approved with them. [u(%!/FUN`PLACES`TEXT)])%r[u(%!/WEB`FORM`INPUT,character,Character,text,The character's name.,1,100)]%r[u(%!/WEB`FORM`INPUT`MESSAGE,You can leave it empty.)]%r[u(%!/WEB`FORM`BUTTON,Approve,admit,,success)]),json(object,act,u(%!/WEB`FORM`ACTION))),u(%!/WEB`SCHEMA`SAY,Approve a character,Only application reviewers can approve characters.))
+          if(u(%!/FUN`IS`REVIEWER,%0),u(%!/WEB`SCHEMA`DOCUMENT,form,Approve a character,u(%!/WEB`FORM`SECTION,,1,u(%!/WEB`FORM`MARKDOWN,Approve a character here when they do not need an application. If they submitted one%, it is approved too. [u(%!/FUN`PLACES`TEXT)])%r[u(%!/WEB`FORM`INPUT,character,Character,text,The character's name.,1,100)]%r[u(%!/WEB`FORM`INPUT`MESSAGE,You can leave it empty.)]%r[u(%!/WEB`FORM`BUTTON,Approve,admit,,success)]),json(object,act,u(%!/WEB`FORM`ACTION))),u(%!/WEB`SCHEMA`SAY,Approve a character,Only application reviewers can approve characters.))
         flags: [funsyntax]
 
       DATA`TEMPLATE`WEB`SCHEMA`LIST: |-
@@ -1736,6 +1779,13 @@ objects:
           if(strlen(%3),json_fill(v(DATA`TEMPLATE`WEB`NAV`LINK),/label,%0,/path,%1,/icon,%2,/count,%3),json_fill(v(DATA`TEMPLATE`WEB`NAV`LINK`2),/label,%0,/path,%1,/icon,%2))
         flags: [funsyntax]
 
+      # Before a page is drawn for %<viewer>: the Decided list has every approved character, and a character's own page
+      # says they are approved. Run with @trigger, as WEB`ACT is.
+      WEB`RECORD:
+        value: |-
+          @if cand(strmatch(%<at>,decided),u(%!/FUN`IS`REVIEWER,%<viewer>))={@include %!/INC`DO`RECORDALL}; @if cand(not(strlen(%<at>)),hastype(%<viewer>,player))={think setq(app_objid,objid(%<viewer>)); @include %!/INC`DO`RECORDONE}
+        flags: [cmdsyntax]
+
       # actions: POST /http/chargen/act, run with @trigger so the writes are this object's. %q<body> is the posted
       # JSON: op (save, submit, withdraw, comment, return, approve, admit, unapprove, retire, settings or
       # form; nothing is submit, the portal's own Submit button), key (the application, empty for the viewer's own) and
@@ -1818,7 +1868,7 @@ objects:
         flags: [cmdsyntax]
       WEB`ACT`APPROVE:
         value: |-
-          @include %!/WEB`NEED`DECIDER; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,This application is not waiting for a decision.)); @include %!/WEB`SAVE`COMMENTS; @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,trim(u(%!/WEB`BODY`GET,message)); think setq(web_response,u(%!/WEB`RESULT`DONE,if(strmatch(u(%!/FUN`APP`STATE,%q<app_key>),waitlist),Approved [name(%q<app_objid>)]. Every place is taken%, so they wait for one.,Approved [name(%q<app_objid>)].)))
+          @include %!/WEB`NEED`DECIDER; @assert strmatch(%q<app_state>,submitted)=think setq(web_response,u(%!/WEB`RESULT`ERROR,This application is not waiting for a decision.)); @include %!/WEB`SAVE`COMMENTS; @include/args %!/INC`DO`APPROVE=actor,%q<viewer_objid>,message,trim(u(%!/WEB`BODY`GET,message)); think setq(web_response,u(%!/WEB`RESULT`DONE,if(strmatch(u(%!/FUN`APP`STATE,%q<app_key>),waitlist),Approved [name(%q<app_objid>)]. Every place is taken%, so they are on the waitlist.,Approved [name(%q<app_objid>)].)))
         flags: [cmdsyntax]
       # Approves a character: the one whose application %q<web_target> is, or the one named in the character input.
       WEB`ACT`ADMIT:
@@ -2268,12 +2318,15 @@ objects:
         is taken, the character goes on the waitlist and gets the role when a place opens.
 
         `+unapprove` removes the role. The character can change their application and submit it again. Their place
-        goes to the first on the waitlist.
+        goes to the first character on the waitlist.
 
         The character is told, by @mail when they are not connected, with your message or reason. The other
         reviewers who are connected are told too.
 
         `+apps/decided` lists the latest decisions, and `+app <name>` shows every one made about a character.
+
+        A character who has the approved role from `@role/assign`, an import, or from before applications were
+        installed counts as approved, and is in `+apps/decided` too.
 
         ## Example
 
@@ -2282,7 +2335,7 @@ objects:
         +unapprove Cora=We need to talk about the river.
         ```
 
-        Output: `\[APP\] Done: Approved Cora.`, then `\[APP\] Done: Cora is not approved any more.`
+        Output: `\[APP\] Done: Approved Cora.` and `\[APP\] Done: Cora is not approved any more.`
       LOCK`APP`REVIEW: |-
         perm^softcode.chargen.review
       HELP`APP`REVIEW: |-
@@ -2463,9 +2516,9 @@ objects:
     target: "{{$http_handler}}"
     attributes:
       GET`CHARGEN`SCHEMA: |-
-        @respond/type application/json; think uargs({{chargen}}/WEB`SCHEMA,viewer,%<viewer>,at,%q<form.at>)
+        @respond/type application/json; @trigger/inline/quiet/nobreak/args {{chargen}}/WEB`RECORD=viewer,%<viewer>,at,%q<form.at>; think uargs({{chargen}}/WEB`SCHEMA,viewer,%<viewer>,at,%q<form.at>)
       GET`CHARGEN`DATA: |-
-        @respond/type application/json; think uargs({{chargen}}/WEB`DATA,viewer,%<viewer>,at,%q<form.at>)
+        @respond/type application/json; @trigger/inline/quiet/nobreak/args {{chargen}}/WEB`RECORD=viewer,%<viewer>,at,%q<form.at>; think uargs({{chargen}}/WEB`DATA,viewer,%<viewer>,at,%q<form.at>)
       GET`CHARGEN`NAV: |-
         @respond/type application/json; think u({{chargen}}/WEB`NAV,%<viewer>)
       POST`CHARGEN`ACT: |-

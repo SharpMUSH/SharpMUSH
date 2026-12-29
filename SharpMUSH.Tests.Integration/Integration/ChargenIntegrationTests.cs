@@ -286,7 +286,7 @@ public class ChargenIntegrationTests
 			var key = await Key(player);
 			await Assert.That(await Stored($"APP`{key}`BY")).IsEqualTo(await Objid(wizard));
 			await Assert.That(long.Parse(await Stored($"APP`{key}`DECIDED"))).IsGreaterThan(0);
-			await Assert.That(await As(reviewer, $"+approve {player.Name}")).Contains($"{player.Name} is already approved by {wizard.Name}");
+			await Assert.That(await As(reviewer, $"+approve {player.Name}")).Contains($"{player.Name} was already approved by {wizard.Name}");
 			await Assert.That(await As(reviewer, "+apps/decided")).Contains(player.Name).And.Contains(wizard.Name);
 			await Assert.That(await As(reviewer, $"+app {player.Name}")).Contains("Welcome, and have fun.")
 				.And.Contains("has not submitted an application").And.DoesNotContain("secret prince");
@@ -320,6 +320,56 @@ public class ChargenIntegrationTests
 			var refused = await As(reviewer, $"+approve {wizard.Name}");
 			await Assert.That(refused).Contains("The game refused to give").And.DoesNotContain($"Approved {wizard.Name}.");
 			await Assert.That(await Stored($"APP`{await Key(wizard)}")).IsEmpty();
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task CharactersWhoAlreadyHoldTheApprovedRoleAreRecorded()
+	{
+		try
+		{
+			var before = await Player("CgHeldB");
+			await God($"@role/assign #{before.DbRef.Number}=approved");
+			await InstallAsync("chargen");
+			await SettleCommandsAsync();
+			await Assert.That(await Stored($"APP`{await Key(before)}`STATE")).IsEqualTo("approved")
+				.Because("installing records who is approved");
+			await Assert.That(await Stored($"APP`{await Key(before)}`DECIDED")).IsEmpty();
+
+			var reviewer = await Player("CgHeldR", "application-reviewer");
+			var after = await Player("CgHeldA");
+			await God($"@role/assign #{after.DbRef.Number}=approved");
+			await Assert.That((await Http("GET", "/chargen/data?at=decided", "", reviewer)).GetRawText())
+				.Contains(before.Name).And.Contains(after.Name);
+			await Assert.That(await As(reviewer, $"+app {before.Name}")).Contains("Approved");
+			await Assert.That(await As(reviewer, $"+approve {before.Name}")).Contains($"{before.Name} is already approved.");
+
+			// The character's own page says so too, and a role given back by hand is not credited to the last reviewer.
+			var own = await Player("CgHeldO");
+			await As(reviewer, $"+approve {own.Name}");
+			await As(reviewer, $"+unapprove {own.Name}");
+			await God($"@role/assign #{own.DbRef.Number}=approved");
+			await As(own, "+app");
+			await Assert.That(await Stored($"APP`{await Key(own)}`STATE")).IsEqualTo("approved");
+			await Assert.That(await Stored($"APP`{await Key(own)}`BY")).IsEmpty();
+
+			// They can be unapproved and retired like anyone else.
+			await Assert.That(await As(reviewer, $"+unapprove {before.Name}")).Contains("is not approved any more.");
+			await Assert.That(await HasRole(before, "approved")).IsFalse();
+			await As(reviewer, $"+app/retire {after.Name}");
+			await Assert.That(await Stored($"APP`{await Key(after)}`STATE")).IsEqualTo("retired");
+
+			// Another approved role brings its own holders.
+			var role = $"cgheld{Guid.NewGuid():N}"[..14];
+			await God($"@role/create {role}=Staff");
+			var other = await Player("CgHeldC", role);
+			await God($"+config chargen/approved-role={role}");
+			await SettleCommandsAsync();
+			await Assert.That(await Stored($"APP`{await Key(other)}`STATE")).IsEqualTo("approved");
 		}
 		finally
 		{

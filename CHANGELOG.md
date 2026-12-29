@@ -50,7 +50,9 @@ Two version numbers matter:
 - Staff approve a character with `+approve <name>`, whether or not the character has an application, and take the approval
   back with `+unapprove <name>`. Both take a message, record who decided and when, and tell the character and the other
   reviewers. The character applications page in the portal has the same: **Approve a character** in its sidebar, and
-  **Take approval back** on an approved character. They are part of the `chargen` package.
+  **Take approval back** on an approved character. They are part of the `chargen` package. A character who has the
+  approved role from `@role/assign`, an import, or from before `chargen` was installed counts as approved, and is in
+  `+apps/decided` too.
 
 ### Changed
 
