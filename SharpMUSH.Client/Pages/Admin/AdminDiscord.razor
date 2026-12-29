@@ -115,7 +115,15 @@
                                                 {
                                                     @Loc["AdmDiscordLockPending"]
                                                 }
-                                                <code>@locked.Lock</code>
+                                                @(" ")
+                                                @if (locked.SetBy is { } setBy)
+                                                {
+                                                    <span class="adm-discord-set-by">@string.Format(Loc["AdmDiscordLockSetBy"], setBy)</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>@Loc["AdmDiscordLock"]: <code>@locked.Lock</code></span>
+                                                }
                                             </span>
                                             @if (locked.AlsoSeenBy is [_, ..] others)
                                             {
@@ -161,7 +169,12 @@
                                                 <CapsuleButton Class="adm-discord-refresh" Disabled="@_busy"
                                                                OnClick="@(() => ActAsync(Discord.RefreshAsync(channel.ChannelId)))">@Loc["AdmDiscordRefresh"]</CapsuleButton>
                                             }
-                                            @if (channel.Unrestricted || channel.Lock is not null)
+                                            @if (channel.Lock is not null)
+                                            {
+                                                <CapsuleButton Class="adm-discord-unlock" Disabled="@_busy"
+                                                               OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, false)))">@Loc["AdmDiscordUnlock"]</CapsuleButton>
+                                            }
+                                            else if (channel.Unrestricted)
                                             {
                                                 <CapsuleButton Class="adm-discord-restrict" Disabled="@_busy"
                                                                OnClick="@(() => ActAsync(Discord.ChannelAccessAsync(channel.ChannelId, false)))">@Loc["AdmDiscordRestrict"]</CapsuleButton>

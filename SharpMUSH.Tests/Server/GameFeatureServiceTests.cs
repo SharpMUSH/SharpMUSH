@@ -158,7 +158,7 @@ public class GameFeatureServiceTests
 		var packages = await new Game().Features(scenePlugin: false).PackagesAsync();
 
 		// The Discord and World plugins are not loaded here either; their packages are someone else's test.
-		await Assert.That(packages.Where(p => !p.Available && !p.Id.StartsWith("discord", StringComparison.Ordinal)
+		await Assert.That(packages.Where(p => !p.Available && !p.Id.Contains("discord", StringComparison.Ordinal)
 				&& !p.Id.StartsWith("world-grid", StringComparison.Ordinal)).Select(p => p.Id))
 			.IsEquivalentTo(["scene", "scene-help", "scene-config", "scene-safety", "scene-safety-help", "scene-safety-config",
 				"timeline", "timeline-help", "timeline-config", "highlights", "highlights-app", "highlights-config",

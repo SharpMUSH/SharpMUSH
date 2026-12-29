@@ -51,6 +51,11 @@ public sealed class PackageScenario
 	/// <summary>Packages installed from the library before anything else, in order.</summary>
 	public List<string> Install { get; set; } = [];
 
+	/// <summary>
+	/// Plugins the test host lacks. A bundled package naming one installs without it, and the test's steps stand in for it.
+	/// </summary>
+	public List<string> StandInPlugins { get; set; } = [];
+
 	/// <summary>Commands God runs after the installed packages are taken out again, pass or fail.</summary>
 	public List<string> Cleanup { get; set; } = [];
 

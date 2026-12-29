@@ -775,6 +775,10 @@
       <Link>BundledPackages\discord-channels-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.discord-channels-help.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\discord-channels-config\package.yaml">
+      <Link>BundledPackages\discord-channels-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.discord-channels-config.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\discord-scenes\package.yaml">
       <Link>BundledPackages\discord-scenes.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.discord-scenes.package.yaml</LogicalName>
@@ -814,6 +818,10 @@
     <EmbeddedResource Include="..\examples\packages\groups-bboards\package.yaml">
       <Link>BundledPackages\groups-bboards.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.groups-bboards.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-discord\package.yaml">
+      <Link>BundledPackages\groups-discord.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-discord.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\groups-profile\package.yaml">
       <Link>BundledPackages\groups-profile.package.yaml</Link>

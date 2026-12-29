@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.2.1
+version: 1.3.0
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -76,7 +76,7 @@ slots:
     since: 1.0.0
     object: groups
     attribute: SLOT`SWITCHES
-    description: "A +group switch that gives a group something of its own, such as a board. The contribution is an attribute on your own object with one leaf per switch, named for it (SWITCH`BOARD for +group/board) and holding commands. +group/<switch> <group>=<value> runs the leaf as your object, with %# the player, only for a player who may add channels to the group. It sets %q<group_key> (the group), %q<cmd_right_side> (the value) and %q<cmd_has_equals>."
+    description: "A +group switch that gives a group something of its own, such as a board. The contribution is an attribute on your own object with one leaf per switch, named for it (SWITCH`BOARD for +group/board) and holding commands. +group/<switch> <group>=<value> runs the leaf as your object, with %# the player, only for a player who may add channels to the group. It sets %q<group_key> (the group), %q<cmd_switch> (the switch), %q<cmd_right_side> (the value) and %q<cmd_has_equals>."
   - name: card
     kind: list
     since: 1.0.0
@@ -88,7 +88,7 @@ slots:
     since: 1.0.0
     object: groups
     attribute: SLOT`ACCESS
-    description: "A kind of place, such as a board, that +group/allow can let one player into without making them a member. The contribution is an attribute on your own object with these leaves. Functions: PLACES (%0 a group's key: its places, each a word without spaces or a ~), NAME (%0 a place: what players call it), ALSO (optional, %0 a place: another word that means it, such as a number), CLOSED (optional, %0 a place: a sentence saying why +group/allow can't let anyone in now, or nothing; +group/disallow still works), KEY (%0 a place: the text of its lock) and HOW (%0 a place: a sentence saying how to use it). Commands, run at once with named arguments: LOCK (place, role: let the role's holders pass the place's locks as well) and three that may be left out: ADMIT (place, player: the player may use it from here on) and EXPEL (place, player: they no longer may, unless the lock still passes them) and RELOCK (place, group: lock it to the group again, with FUN`API`LOCK, because who runs the group has changed). The Groups object's own ACCESS tree does this for channels."
+    description: "A kind of place, such as a board, that +group/allow can let one player into without making them a member. The contribution is an attribute on your own object with these leaves. Functions: PLACES (%0 a group's key: its places, each a word without spaces or a ~), NAME (%0 a place: what players call it), ALSO (optional, %0 a place: another word that means it, such as a number), CLOSED (optional, %0 a place: a sentence saying why +group/allow can't let anyone in now, or nothing; +group/disallow still works), KEY (%0 a place: the text of its lock), HOW (%0 a place: a sentence saying how to use it) and KIND (optional, %0 a place: a word for what it is, the same for every package, such as channel for a game channel or radio for a radio frequency; FUN`API`PLACES lists the places that have one). Commands, run at once with named arguments: LOCK (place, role: let the role's holders pass the place's locks as well) and three that may be left out: ADMIT (place, player: the player may use it from here on) and EXPEL (place, player: they no longer may, unless the lock still passes them) and RELOCK (place, group: lock it to the group again, with FUN`API`LOCK, because who runs the group has changed). The Groups object's own ACCESS tree does this for channels."
   - name: on-join
     kind: listener
     since: 1.0.0
@@ -1041,6 +1041,12 @@ objects:
         value: |-
           setq(api_key,u(%!/FUN`API`KEY,%0))[if(strlen(%q<api_key>),switch(%1,moderators,u(%!/FUN`LOCK`MODERATORS,%q<api_key>),u(%!/FUN`LOCK`MEMBERS,%q<api_key>))[setq(api_access,u(%!/FUN`ACCESS`ROLE,%2,%q<api_key>))][if(strlen(%q<api_access>),|role^%q<api_access>)])]
         flags: [funsyntax]
+      # u(Groups/FUN`API`PLACES,<group>): its channels, and the places other packages add that say what they are, as
+      # <kind>/<place>: channel/Bridge radio/3.
+      FUN`API`PLACES:
+        value: |-
+          setq(api_key,u(%!/FUN`API`KEY,%0))[squish(iter(if(strlen(%q<api_key>),u(%!/FUN`ACCESS`ENTRIES,%q<api_key>)),if(u(%!/FUN`ACCESS`HAS,%i0,KIND),u(%!/FUN`ACCESS`ASK,%i0,KIND)/[after(%i0,~)])))]
+        flags: [funsyntax]
       # u(Groups/FUN`API`STAFF,<player>): 1 for group staff.
       FUN`API`STAFF:
         value: |-
@@ -1215,6 +1221,9 @@ objects:
         value: |-
           @chat %0=<message> speaks on it.
         flags: [funsyntax]
+      ACCESS`KIND:
+        value: |-
+          channel
       ACCESS`LOCK:
         value: |-
           think setq(place_lock,clock(%<place>/JOIN)|role^%<role>); @clock/join %<place>=%q<place_lock>; @clock/speak %<place>=%q<place_lock>; @clock/see %<place>=%q<place_lock>
@@ -1292,6 +1301,13 @@ objects:
       INC`ACCESS`OPEN:
         value: |-
           think setq(access_role,u(%!/FUN`ACCESS`FREE,%<key>,1)); @role/create %q<access_role>=Group access/[u(%!/FUN`ROLE`LABEL,u(%!/FUN`ACCESS`ASK,%<entry>,NAME): [u(%!/FUN`GROUP`NAME,%<key>)],%q<access_role>)]; @trigger/inline/nobreak/spoof/args [before(%<entry>,~)]`LOCK=place,after(%<entry>,~),role,%q<access_role>
+        flags: [cmdsyntax]
+      # INC`API`CHANNEL=group,<group>,name,<channel>: +group/channel for %#, with its checks and messages.
+      INC`API`CHANNEL:
+        value: |-
+          think setqm(cmd_switch,channel,
+          cmd_left_side,%<group>,
+          cmd_right_side,%<name>); @include %!/INC`CMD`CHANNEL
         flags: [cmdsyntax]
       # INC`API`FORGET=lock,<text of a lock>[,keep,<group>]: deletes the access role it names, when a place stops being a
       # group's. The access role of group <group> stays.

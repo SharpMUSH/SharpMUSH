@@ -102,7 +102,7 @@ packages:
   - path: plus-config/
     name: "+config"
     package: plus-config
-    version: 1.6.1
+    version: 1.7.0
     description: "+config — one command for the settings softcode systems keep for themselves, checked against the type and limits each declares (bundled default)"
   - path: wiki-reader/
     name: Wiki Reader
@@ -527,18 +527,23 @@ packages:
   - path: discord/
     name: Discord
     package: discord
-    version: 1.2.5
+    version: 1.2.6
     description: The discord feed kind, the discord.admin permission and the Discord Admin role, for the Discord plugin's linked channels (@discord/link)
   - path: discord-channels/
     name: Discord Channels
     package: discord-channels
-    version: 1.4.6
-    description: Joins a game channel to a Discord channel both ways, linking it when needed (+discord/channel)
+    version: 1.5.0
+    description: Joins a game channel to a Discord channel both ways, seen only by who may join the game channel unless staff open it (+discord/channel)
   - path: discord-channels-help/
     name: Discord channel bridge help
     package: discord-channels-help
     version: 1.1.0
     description: Registers the discord-channels topics with +help (requires discord-channels and plus-help)
+  - path: discord-channels-config/
+    name: Discord channels settings
+    package: discord-channels-config
+    version: 1.0.0
+    description: Registers who may change Discord channels with +config (requires discord-channels and plus-config)
   - path: discord-scenes/
     name: Discord Scenes
     package: discord-scenes
@@ -572,7 +577,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.2.1
+    version: 1.3.0
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -589,6 +594,11 @@ packages:
     package: groups-bboards
     version: 1.0.0
     description: +group/board gives a group bulletin boards only its members can read (requires groups and bboards)
+  - path: groups-discord/
+    name: Groups Discord channels
+    package: groups-discord
+    version: 1.0.0
+    description: +group/discordchannel makes a group's channel and a Discord channel for it that only its members see (requires groups and discord-channels)
   - path: groups-profile/
     name: "Groups: Characters page"
     package: groups-profile

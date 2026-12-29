@@ -10,6 +10,7 @@ posting; `@discord/link` links a channel.
 ## Add-ons
 
 - `discord-channels`
+- `discord-channels-config`
 - `discord-channels-help`
 - `discord-scenes`
 - `discord-scenes-config`

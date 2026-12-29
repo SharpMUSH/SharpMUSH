@@ -126,6 +126,7 @@ a package works with its defaults even where `+config` is not installed.
 | `pattern` | a regular expression | as typed |
 | `object` | a name or dbref the setter can find | objid |
 | `timezone` | an IANA zone such as `Europe/London` | as typed |
+| `lock` | a lock as `@lock` takes it, never empty | as `lock()` shows it, players by dbref |
 | `table` | entries, each with the fields it declares | see below |
 
 Anything a type cannot say goes in a `CHECK`.

@@ -3,6 +3,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests;
 
@@ -39,6 +40,23 @@ public static class PackageTestExtensions
 			new Dictionary<string, string>(), []);
 		return await services.GetRequiredService<IPackageInstallService>()
 			.ApplyAsync(parsed.Manifest, request, fileSource: new DirectoryPackageFileSource(directory));
+	}
+
+	/// <summary>
+	/// Installs <paramref name="packageId"/> from its bundled manifest without the <paramref name="plugins"/> it names, which
+	/// the test host does not load; the test stands in for what they add.
+	/// </summary>
+	public static async Task<Result<PackageApplyResult>> ApplyBundledWithoutPluginsAsync(this IServiceProvider services, string packageId,
+		params IReadOnlyCollection<string> plugins)
+	{
+		if (services.GetRequiredService<IPackageManifestService>().ParseManifest(BundledPackages.ManifestYaml(packageId)) is not ParsedPackageManifest parsed)
+		{
+			return new Error<string>($"The bundled {packageId} package does not parse.");
+		}
+
+		var manifest = parsed.Manifest with { Plugins = [.. (parsed.Manifest.Plugins ?? []).Where(plugin => !plugins.Contains(plugin))] };
+		return await services.GetRequiredService<IPackageInstallService>().ApplyAsync(manifest, new PackageApplyRequest(
+			new PackageApplySource(BundledPackages.SourceRepo, packageId, BundledPackages.SourceCommit, null), new Dictionary<string, string>(), []));
 	}
 
 	/// <summary>

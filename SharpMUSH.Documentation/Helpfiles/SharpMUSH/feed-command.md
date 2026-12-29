@@ -204,8 +204,9 @@ Each tie-in reads what it needs by name (see [named arguments]). A name means th
 | `%<recipient>` | the one recipient this line is for | | | %1 | |
 | `%<origin>` | an outside line's source, `discord/<message id>` | | | | %7 |
 | `%<picture>` | a Discord avatar or other outside picture | | | | %8 |
+| `%<executor>` | the objid of the object whose code sent it | | | | %9 |
 
-Both are empty for a line sent in the game. The positions are there for code written before the names; new code is easier to read with the names.
+`%<origin>` and `%<picture>` are empty for a line sent in the game. A system that sends lines on the kind it taps can skip its own by comparing `%<executor>` with its objid. The positions are there for code written before the names; new code is easier to read with the names.
 
 ## Taps
 

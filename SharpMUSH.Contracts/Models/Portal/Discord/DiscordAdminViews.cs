@@ -55,7 +55,11 @@ public sealed record DiscordChannelView(
 /// <param name="Members">How many Discord members the bot lets in.</param>
 /// <param name="Problem">Why the channel does not follow the lock now, or null while it does.</param>
 /// <param name="AlsoSeenBy">Discord roles that see the channel whatever the lock says, or null when the bot cannot tell.</param>
-public sealed record DiscordChannelLockView(string Lock, bool Applied, int Members, string? Problem, IReadOnlyList<string>? AlsoSeenBy);
+public sealed record DiscordChannelLockView(string Lock, bool Applied, int Members, string? Problem, IReadOnlyList<string>? AlsoSeenBy)
+{
+	/// <summary>The name of the object that set the lock and answers for it, such as a package's, or null when a player set it.</summary>
+	public string? SetBy { get; init; }
+}
 
 /// <summary>A category on a server the bot is in.</summary>
 /// <param name="Problem">Why the bot cannot make a channel there, or null when it can.</param>
