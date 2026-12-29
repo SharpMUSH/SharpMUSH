@@ -452,7 +452,7 @@ queue_chunk 3
 function_recursion_limit 50
 
 # the maximum number of functions that can be invoked
-function_invocation_limit 25000
+function_invocation_limit 100000
 
 # the maximum depth we're allowed to recursively call the parser
 # for a single expression. This limits how much the stack size can increase,

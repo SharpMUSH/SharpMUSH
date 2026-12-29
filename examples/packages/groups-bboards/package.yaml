@@ -1,0 +1,179 @@
+format: "1.28"
+package: groups-bboards
+title: "Groups: bulletin boards"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Gives groups their own bulletin boards: +group/board makes a board only the group's members can read and post on, moderated by the members with the moderate permission."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [groups, bboards, boards, bridge]
+category: Community
+bridge: true
+requires_server: ">=1.3.1"
+
+# A bridge: groups keeps who is in a group and what they may do, and bboards keeps boards and their locks. Neither knows
+# the other. This package adds +group/board and +group/noboard, and puts a group's boards on its +group screen.
+# Uninstalling it takes the switches and the line away; the boards keep their locks.
+depends:
+  - package: groups
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/groups/
+      branch: main
+  - package: bboards
+    version: ">=1.15"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/bboards/
+      branch: main
+
+contributes:
+  - slot: groups/switches
+    object: group_boards
+    attribute: SWITCH
+  - slot: groups/card
+    object: group_boards
+    attribute: CARD`BOARDS
+  - slot: groups/access
+    object: group_boards
+    attribute: ACCESS
+  - slot: groups/on-rename
+    object: group_boards
+    attribute: ON`RENAME
+  - slot: groups/on-delete
+    object: group_boards
+    attribute: ON`DELETE
+  - slot: groups/topics
+    object: group_boards_help
+    attribute: TOPICS
+
+objects:
+  # Admin because it changes the locks of boards, which the BBoards object owns.
+  - ref: group_boards
+    type: thing
+    name: Group Boards
+    location: "{{groups/groups}}"
+    privilege: admin
+    flags: [NO_COMMAND]
+    attributes:
+      SWITCH: |-
+        The +group switches this package adds, one leaf each.
+      # +group/board <group>=<board>. Groups has checked the player and set group_key, cmd_right_side and cmd_has_equals.
+      SWITCH`BOARD:
+        value: |-
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); think setq(board_above,if(%q<board_found>,u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%q<board_object>))); @assert not(strlen(%q<board_above>))=@pemit %#=notice(GROUPS,name(%q<board_object>) is under the board [name(%q<board_above>)]%, which not everyone may read%, so members could be kept out. Clear its read lock%, or its category's%, first%, or give the group another board.,warn); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is [if(%q<board_found>,only for,a new board%, only for)] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate permission moderate it.,ok)
+        flags: [cmdsyntax]
+      # +group/noboard <group>=<board>: the board and its posts stay, for board admins.
+      SWITCH`NOBOARD:
+        value: |-
+          think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); @assert cand(strlen(%q<board_object>),member(u(%!/FUN`BOARDS,%q<group_key>),%q<board_object>))=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no board '%q<cmd_right_side>'.,warn); @include/args %!/INC`RELEASE=board,%q<board_object>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is no longer a board of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Only board admins can read it until its locks are changed with +bblock.,ok)
+        flags: [cmdsyntax]
+      # Locks board %<board> to group %<group>, and keeps whoever +group/allow let in there. In the list of boards it goes
+      # under the group's name, unless staff put it in a category of theirs.
+      INC`CLAIM:
+        value: |-
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CATEGORY=board,%<board>,owner,groups/%<group>,name,u({{groups/groups}}/FUN`API`NAME,%<group>)
+        flags: [cmdsyntax]
+      # Locks board %<board> to board admins, and takes it out from under the group's name.
+      INC`RELEASE:
+        value: |-
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,perm^softcode.bboards.admin,post,perm^softcode.bboards.admin,moderate,perm^softcode.bboards.admin; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`UNCATEGORY=board,%<board>
+        flags: [cmdsyntax]
+      # %0 a group: the boards whose read lock names its role, so one a board admin locks to the role by hand counts too. One
+      # with a !, a & or brackets in it asks for more than the role, so it does not count.
+      FUN`BOARDS:
+        value: |-
+          filterbool(%!/FUN`IS`FOR,u({{bboards/bboards}}/FUN`API`BOARDS),,,%0)
+        flags: [funsyntax]
+      FUN`IS`FOR:
+        value: |-
+          regmatchi(lock(%0/bbread),^%(%[^!&%(%)%]*%\|%)?%\s*role%\^group-%1%\s*%(%\|%[^!&%(%)%]*%)?$)
+        flags: [funsyntax]
+      # The group's boards as places +group/allow lets one player into: see the groups/access slot.
+      ACCESS:
+        value: |-
+          A group's boards, for +group/allow.
+      ACCESS`PLACES:
+        value: |-
+          u(%!/FUN`BOARDS,%0)
+        flags: [funsyntax]
+      ACCESS`NAME:
+        value: |-
+          name(%0)
+        flags: [funsyntax]
+      # A read lock on a board above, its own or its category's, keeps out a player this board's lock would pass.
+      ACCESS`CLOSED:
+        value: |-
+          if(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)),It is under a board that has a read lock%, which would still keep them out.)
+        flags: [funsyntax]
+      ACCESS`ALSO:
+        value: |-
+          u({{bboards/bboards}}/FUN`API`PATH,%0)
+        flags: [funsyntax]
+      ACCESS`KEY:
+        value: |-
+          lock(%0/bbread)
+        flags: [funsyntax]
+      ACCESS`HOW:
+        value: |-
+          +bbread [u({{bboards/bboards}}/FUN`API`PATH,%0)] reads it.
+        flags: [funsyntax]
+      ACCESS`LOCK:
+        value: |-
+          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<place>,read,lock(%<place>/bbread)|role^%<role>,post,if(strlen(setr(post_lock,u({{bboards/bboards}}/FUN`API`LOCK,%<place>,post))),%q<post_lock>|role^%<role>)
+        flags: [cmdsyntax]
+      # A post lock that differs from the read lock was changed by hand, and stays.
+      ACCESS`RELOCK:
+        value: |-
+          think setqm(new_lock,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<place>/bbread)),
+          same_lock,not(comp(lock(%<place>/bbread),lock(%<place>/bbpost)))); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<place>,read,%q<new_lock>,post,if(%q<same_lock>,%q<new_lock>),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators)
+        flags: [cmdsyntax]
+      # The line on a group's screen: %0 the group.
+      CARD`BOARDS:
+        value: |-
+          Boards|[itemize(iter(sortkey({{bboards/bboards}}/FUN`API`PATH,u(%!/FUN`BOARDS,%0),n),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
+        flags: [funsyntax]
+      # Group %<group> is called %<name> now.
+      ON`RENAME:
+        value: |-
+          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`RENAMECATEGORY=owner,groups/%<group>,name,%<name>
+        flags: [cmdsyntax]
+      # A group is deleted: %<group>.
+      ON`DELETE:
+        value: |-
+          @dolist/inline u(%!/FUN`BOARDS,%<group>)={@include/args/nobreak %!/INC`RELEASE=board,##}
+        flags: [cmdsyntax]
+
+  # The +help topic, listed under +help groups. Evaluated, so brackets, parentheses and percent signs are escaped.
+  - ref: group_boards_help
+    type: thing
+    name: Group Boards Help
+    location: "{{group_boards}}"
+    attributes:
+      TOPICS: |-
+        {{group_boards_help}}
+      HELP: |-
+        Topics this package adds to the groups help.
+      HELP`GROUPS`BOARDS: |-
+        A group's board is a bulletin board only its members and group staff can read and post on. Members with the `moderate` permission moderate it.
+
+        - `+group/board <group>=<board>` makes a board for the group. A group can have several: use it once for each.
+        - `+group/noboard <group>=<board>` takes a board away from the group. Its posts stay, and only board admins can read it until somebody changes its locks with `+bblock`.
+
+        Group staff can do this for every group. So can members with the `manage` permission, if `+config groups/leader-channels` is on. Staff who are both group staff and board admins can also name a board that exists, by its name or number: it is locked to the group.
+
+        In `+bbread`, a group's boards are listed under the group's name. A board admin can put one under another heading with `+bbcategory <board>=<category>`.
+
+        `+group/allow <group>/<player>=<board>` lets one player from outside the group read and post on a board, and `+group/disallow` takes that away. Both need the `moderate` permission.
+
+        ## Example
+
+        ```
+        > +group/board navy=Navy Dispatches
+        \[GROUPS\] Done: Board 6, Navy Dispatches, is a new board, only for members of Navy. Those with the moderate permission moderate it.
+        ```
+
+        Output: `+group navy` shows the board to its members, and `+bbread 6` reads it.
+
+        A board belongs to a group because its read lock names the group's role, so one locked by hand with `+bblock <board>/read=role^group-navy` works the same way. A lock that asks for more than the role, with `!`, `&` or parentheses in it, doesn't count. `+group/allow` can't be used for a board that is under another board with a read lock. When a group is deleted, its boards stay for board admins.

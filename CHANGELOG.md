@@ -11,6 +11,13 @@ Two version numbers matter:
 
 ### Added
 
+- `+group`, for guilds, factions, crews and clubs: groups with ranks, titles, invitations and applications, subgroups,
+  and chat channels only their members can join, or a player a moderator lets in with `+group/allow`. The heads of a
+  group run every group below it. The leader gives permissions, such as inviting, to members by name, to all of them, or
+  with an OOC role such as Moderator. A group can have a logo beside its description, for clients that draw pictures. Each
+  group is a role and has permissions of its own, so any lock can ask for them. The `groups` package is
+  bundled and not installed by default; `groups-bboards` adds bulletin boards for members only, listed under the
+  group's name.
 - Staff can add kinds of file that work as `+info` files do, each with a command of its own, such as `+spell`: add one to
   `+config info/kinds`. A kind can give each file a number that staff set, and can leave its files to staff once a character is
   approved. Packages can add kinds too, and their files can belong to something other than a character, such as a room.
@@ -27,6 +34,14 @@ Two version numbers matter:
 
 ### Changed
 
+- One command may make 100,000 function calls by default (`function_invocation_limit`), up from 25,000. A game that is
+  already set up keeps its own number: `@config/set function_invocation_limit=100000` raises it.
+- The bulletin boards package answers other packages: they can make a board, find one, set its locks and list it under a
+  heading of their own.
+- A category of bulletin boards has read, post, comment and moderate locks of its own, set with `+bbcategory/lock`. They count
+  for its boards that set none. `+bbcategory/info` shows them. In the portal, board admins set them
+  on the Category locks page.
+- `+bbread` starts a table for each category of boards, with the category's name at its head.
 - The scroll wheel zooms the Map card on the Play page. Shift with the wheel, or dragging, moves the map.
 - Reloading the browser shows the flat World map and the Map card at once, from what the tab had already read. The portal
   checks it with the game at the same time and draws whatever has changed. Only the character who read the map is shown it,
@@ -50,6 +65,12 @@ Two version numbers matter:
 
 ### Fixed
 
+- Bulletin boards work on games with a hundred boards. `+bbread`, `+bbread/all`, `+bbscan` and the portal's new post and
+  What's new pages could run into the limit on function calls.
+- Text beside a picture at the top of a card keeps its distance from the card's edge (MarkupString 2.37.4).
+- In a portal form that reported an error on a field, the first press of the button after correcting the field works. It was
+  lost when the error line went away and the button moved.
+- On the Play page, a table row with an empty cell is as tall as the other rows. It had a gap under it.
 - The Map card on the Play page opens with your character in the middle, also after a reload and in a room at the edge of the
   map. It used to stop on the way there when the map's pictures arrived.
 - When a package in the portal's install queue cannot be installed, the review says why: the SharpMUSH version it needs and the
@@ -67,6 +88,7 @@ Two version numbers matter:
   code keeps the imported rules.
 - A RhostMUSH import keeps staff-only attributes staff-only: the names an `atrperms` line covers, and names that start
   with `_`. Those several objects hold get an `@attribute/lock/write` key, which staff can point at any role.
+- `valid(channel,<name>)` answers 1 or 0 instead of an internal error when no channel to rename is given.
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
 - A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 - A RhostMUSH import reads emoji and other characters written with five or six digits, such as `%<u1f98b>`.

@@ -268,6 +268,12 @@ public static class BundledPackages
 		new("notifications", BundledPackageHandler.Http, InstallAtFirstBoot: false),
 		new("notifications-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("notifications-app", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		// Available, not installed: +group is a name a game may already use for its own code. It hears the ROLE` events on
+		// the event handler, so a group's role given by hand makes a member. groups-bboards adds a group's boards.
+		new("groups", BundledPackageHandler.Event, InstallAtFirstBoot: false),
+		new("groups-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("groups-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("groups-bboards", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: a roster is for games with characters to hand out, and +roster is a name a
 		// game may already use. roster-jobs adds applying through the job queue, for a game that wants that.
 		new("roster", BundledPackageHandler.Event, InstallAtFirstBoot: false),
