@@ -1,7 +1,7 @@
 format: "1.28"
 package: achievements
 title: "Achievements"
-version: 1.3.2
+version: 1.4.0
 authors: [SharpMUSH]
 description: "+achievements: plaques staff award to characters, each a name and a description on a pill of its own colours, style and typeface. A character holds as many as they are given, and picks the ones they feature."
 license: MIT
@@ -19,7 +19,7 @@ depends:
       path: examples/packages/http-handler/
       branch: main
 
-# One permission, for the staff who make and award plaques. Hand it to one player with
+# One permission, for the staff who make and award plaques. Wizards have it; hand it to one player with
 # @permission/allow <player>=softcode.achievements.admin.
 categories:
   permissions:
@@ -29,6 +29,8 @@ permissions:
   - name: softcode.achievements.admin
     category: Achievements
     description: Make, change, award, take back and destroy plaques.
+grants:
+  wizard: [softcode.achievements.admin]
 
 # Every character's ACHIEVEMENT tree holds the plaques they were awarded and the ones they feature: only wizards
 # write it, anyone reads it, and it is never a command. So a player cannot give themselves a plaque or fake one.
@@ -1048,7 +1050,7 @@ objects:
       LOCK`ACHIEVEMENTS`STAFF: |-
         perm^softcode.achievements.admin
       HELP`ACHIEVEMENTS`STAFF: |-
-        Staff holding the `softcode.achievements.admin` permission make plaques and award them. The Achievements page on the website does all of this too.
+        Wizards, and anyone holding the `softcode.achievements.admin` permission, make plaques and award them. The Achievements page on the website does all of this too.
 
         ## Making plaques
 

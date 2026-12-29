@@ -175,6 +175,9 @@ public record WikiPageSummaryDto(
 	/// </summary>
 	public bool Locked { get; init; }
 
+	/// <summary>The page's opening sentence or two as plain text, in a category page's listing; null elsewhere and for a locked page.</summary>
+	public string? Summary { get; init; }
+
 	/// <summary>The browsing collection's stable ID, when supplied by a collection listing.</summary>
 	public string? CollectionId { get; init; }
 	public string? CollectionName { get; init; }
@@ -238,6 +241,9 @@ public record WikiCategorySummaryDto(string Key, string Name, int Pages, bool Ha
 
 	/// <summary>The first image of a pinned category's own page in the reader's language, when it has one.</summary>
 	public string? CategoryImage { get; init; }
+
+	/// <summary>The opening of the category's own page as plain text, when it is listed as a subcategory.</summary>
+	public string? Summary { get; init; }
 }
 
 /// <summary>A translation without its body — enough for locale lists and hreflang.</summary>

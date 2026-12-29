@@ -1,7 +1,7 @@
 Who may join a scene is its **joining policy**, which its owner sets:
 
 - `+scene/policy [<id>=]open` — anyone holding `scene.join` may join. This is the default
-- `+scene/policy [<id>=]invite-only` — only the players invited to it may join; see `+help scene invite`
+- `+scene/policy [<id>=]invite-only` — only the players invited to it may join; see [[+help scene invite|help:scene.scene_invite]]
 - `+scene/policy [<id>=]limited` — anyone may join until the scene is full. Set a limit first
 
 `+scene/limit [<id>=]<number>` sets how many players the scene holds, up to 10000, under any policy.

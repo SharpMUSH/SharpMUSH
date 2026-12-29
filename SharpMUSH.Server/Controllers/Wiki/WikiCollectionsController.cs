@@ -135,6 +135,52 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		{ LandingPage = landing, PinnedOrder = pinnedOrder });
 	}
 
+	/// <summary>
+	/// The pages a category's own page lists for <paramref name="collection"/>. When the collection brings that page, the
+	/// game's own pages filed in the category are listed with the collection's; another collection's never are.
+	/// </summary>
+	private async Task<WikiVisibility> SelectCategoryAsync(WikiVisibility visibility, Membership membership, string collection, string category) =>
+		membership.Packages.TryGetValue(collection, out var own)
+			&& await Wiki.GetBySlugAsync(category, WikiNamespace.Category) is WikiPage page && own.Contains(page.Id)
+			? visibility with { ExcludedPageIds = membership.All.Except(own).ToHashSet(StringComparer.Ordinal) }
+			: Select(visibility, membership, collection);
+
+	/// <summary>The pages of the categories filed in <paramref name="category"/>.</summary>
+	private async Task<IReadOnlyList<WikiPage>> SubcategoriesAsync(string category, WikiVisibility visibility)
+	{
+		var key = WikiHelpers.CategoryKey(category);
+		return [.. (await Wiki.GetByNamespaceAsync(WikiNamespace.Category, 0, int.MaxValue, visibility))
+			.Where(page => page.Categories.Contains(key, StringComparer.Ordinal) && WikiHelpers.CategoryKey(page.Slug) != key)];
+	}
+
+	/// <summary>
+	/// GET /api/wiki/collections/{collection}/subcategories?category=Spells: the categories filed in a category, by name,
+	/// each with the opening of its page and how many pages the reader may see in it. One whose pages are all closed to the
+	/// reader is left out.
+	/// </summary>
+	[HttpGet("collections/{collection}/subcategories")]
+	public async Task<IActionResult> Subcategories(string collection, [FromQuery] string category, [FromQuery] string? lang = null)
+	{
+		if (_landingReaders is { } readers)
+			UseReader(await readers.ResolveAsync(User, HttpContext.RequestAborted));
+		var visibility = await SelectCategoryAsync(await VisibilityAsync(), await MembershipAsync(), collection, category);
+		var pages = await Localization.LocalizeAllAsync(await SubcategoriesAsync(category, visibility), lang, await IncludeDraftsAsync());
+		var rows = new List<WikiCategorySummaryDto>();
+		foreach (var page in pages)
+		{
+			var key = WikiHelpers.CategoryKey(page.Page.Slug);
+			var count = await Wiki.CountPagesInCategoryAsync(key, visibility.WithListedTitles());
+			if (count == 0 && await Wiki.CountPagesInCategoryAsync(key, WikiVisibility.All with { ExcludedPageIds = visibility.ExcludedPageIds, IncludedPageIds = visibility.IncludedPageIds }) > 0) continue;
+			rows.Add(new(key, page.Title, count, true)
+			{
+				Image = WikiImages.FirstImageUrl(page.RenderedHtml),
+				Summary = WikiSummaries.Of(page.RenderedHtml),
+			});
+		}
+
+		return Ok(rows.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ToList());
+	}
+
 	private Task<Result<WikiPageWindow>> WindowAsync(string? category, WikiPageCursor cursor, int take, WikiVisibility visibility)
 		=> string.IsNullOrWhiteSpace(category)
 			? Wiki.GetAllPagesWindowAsync(cursor, take, visibility)
@@ -172,12 +218,13 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 	/// One page of a collection, or of one category in it, with the count in <c>X-Total-Count</c>. <c>X-Next-Page</c>
 	/// and <c>X-Previous-Page</c> carry the tokens for the pages either side, sent back as <c>after</c> and
 	/// <c>before</c>; a token reads from where the last page stopped, where <c>skip</c> reads every row before it.
-	/// A token the wiki did not write is read as <c>skip</c>.
+	/// A token the wiki did not write is read as <c>skip</c>. With <c>direct=true</c> the list is the one on the category's
+	/// own page: without its subcategories and the pages filed in one of them, and with each page's opening line.
 	/// </summary>
 	[HttpGet("collections/{collection}/pages")]
 	public async Task<IActionResult> Pages(string collection, [FromQuery] int skip = 0, [FromQuery] int take = 50,
 		[FromQuery] string? category = null, [FromQuery] string? search = null, [FromQuery] string? lang = null,
-		[FromQuery] string? after = null, [FromQuery] string? before = null)
+		[FromQuery] string? after = null, [FromQuery] string? before = null, [FromQuery] bool direct = false)
 	{
 		if (search?.Length > 200) return BadRequest("Search must be at most 200 characters.");
 		// Use only the already-authenticated principal here. This endpoint does not opt into OAuth.
@@ -187,6 +234,21 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		var visibility = Select((await VisibilityAsync()).WithListedTitles(), membership, collection);
 		// Test collection visibility before search: zero search matches must be an empty page, not a missing collection.
 		if (collection is not ("game" or "all") && await Wiki.CountPagesAsync(null, visibility) == 0) return NotFound();
+		if (direct && !string.IsNullOrWhiteSpace(category))
+		{
+			// A subcategory the reader may not open stays in the list, by its title; the others head the page.
+			var open = await SelectCategoryAsync(await VisibilityAsync(), membership, collection, category);
+			visibility = open.WithListedTitles();
+			var below = new HashSet<string>(visibility.ExcludedPageIds ?? new HashSet<string>(), StringComparer.Ordinal);
+			foreach (var subcategory in await SubcategoriesAsync(category, open))
+			{
+				below.Add(subcategory.Id);
+				below.UnionWith(await Wiki.GetPageIdsByCategoryAsync(subcategory.Slug, visibility));
+			}
+
+			visibility = visibility with { ExcludedPageIds = below };
+		}
+
 		visibility = await SearchAsync(visibility, search, lang);
 		(skip, take) = ClampPage(skip, take);
 		WikiPageCursor cursor = after is { Length: > 0 } ? new WikiPageAfter(after)
@@ -203,7 +265,7 @@ public sealed class WikiCollectionsController(IWikiService wiki, IWikiLocalizati
 		if (window.Next is { } next) Response.Headers["X-Next-Page"] = next;
 		if (window.Previous is { } previous) Response.Headers["X-Previous-Page"] = previous;
 		Response.Headers["X-Total-Count"] = total.ToString(System.Globalization.CultureInfo.InvariantCulture);
-		return Ok((await LocalizedListAsync(rows, lang, visibility)).Select(row =>
+		return Ok((await LocalizedListAsync(rows, lang, visibility, summaries: direct)).Select(row =>
 		{
 			var owner = membership.Packages.FirstOrDefault(pair => pair.Value.Contains(row.Id)).Key;
 			return row with { CollectionId = owner ?? "game", CollectionName = owner is null ? null : CollectionLabel(membership, owner) };

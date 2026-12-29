@@ -30,6 +30,23 @@ public class AdministrativeCapabilityTests
 		await Assert.That(BuiltInRoles.TierOf(context)).IsEqualTo(PortalRole.Guest);
 	}
 
+	/// <summary>
+	/// Each RhostMUSH staff level reads as the tier of the system role whose permissions it has, so an immortal opens
+	/// what a wizard opens in the portal.
+	/// </summary>
+	[Test]
+	[Arguments(BuiltInRoles.ImmortalSlug, PortalRole.Wizard)]
+	[Arguments(BuiltInRoles.CouncilorSlug, PortalRole.Royalty)]
+	[Arguments(BuiltInRoles.ArchitectSlug, PortalRole.Builder)]
+	public async Task ARhostLevelReadsAsTheTierOfTheRoleBehindIt(string slug, PortalRole tier)
+	{
+		var level = BuiltInRoles.RhostLevels.Single(role => role.Slug == slug);
+		var behind = BuiltInRoles.All.Single(role => role.Slug == BuiltInRoles.StaffRoleBehind(slug));
+
+		await Assert.That(BuiltInRoles.TierOf(PermissionContext.None with { Roles = [level] })).IsEqualTo(tier);
+		await Assert.That(behind.Permissions.Keys.Except(level.Permissions.Keys)).IsEmpty();
+	}
+
 	[Test]
 	public async Task CharacterRolesApplyWhilePlayingIt()
 	{

@@ -411,6 +411,10 @@ lists each grant before the apply.
   unset, and that grant is the package's. A role that already allows or denies
   it is left alone. A grant the game has since cleared
   (`@role/clear wizard=requests.handle`) stays cleared through upgrades.
+- **RhostMUSH's staff levels.** On a game that has them, a grant on `wizard` also
+  goes to `immortal`, one on `royalty` to `councilor`, and one on `builder` to
+  `architect`. Name only the built-in role. A level made after the package was
+  installed gets its grants then, and one the game clears stays cleared.
 - **Dropped grants and uninstall.** The permission is cleared from the role if
   the role still allows it, so the permission itself can go with the package.
 

@@ -1,0 +1,70 @@
+format: "1.36"
+package: relationships-help-wiki
+title: "Relationships: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Relationships topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [relationships, help, wiki]
+category: Characters
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the relationships package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: relationships
+    version: ">=1.7"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/relationships/
+      branch: main
+  - package: relationships-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/relationships-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_relationships"
+    title: "Relationships"
+    categories: [plus_help]
+    file: wiki/plus_help_relationships.md
+  - page: "help:relationships.rel"
+    title: "Rel"
+    categories: [plus_help_relationships, plus_help]
+    file: wiki/rel.md
+  - page: "help:relationships.rel_card"
+    title: "Rel card"
+    categories: [plus_help_relationships, plus_help]
+    file: wiki/rel_card.md
+  - page: "help:relationships.rel_settings"
+    title: "Rel settings"
+    categories: [plus_help_relationships, plus_help]
+    requires:
+      view: [config.admin]
+    file: wiki/rel_settings.md
+  - page: "help:relationships.rel_staff"
+    title: "Rel staff"
+    categories: [plus_help_relationships, plus_help]
+    requires:
+      view: [softcode.relationships.see]
+    file: wiki/rel_staff.md
+  - page: "help:relationships.rel_types"
+    title: "Rel types"
+    categories: [plus_help_relationships, plus_help]
+    requires:
+      view: [config.admin]
+    file: wiki/rel_types.md

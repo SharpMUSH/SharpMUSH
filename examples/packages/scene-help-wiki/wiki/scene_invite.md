@@ -23,6 +23,6 @@ in the scene.
 
 A scene that is both invite-only and **private** is hidden from the start: only its owner, its members,
 the players invited to it and staff see it in lists, on its card, in its room and in its log. See
-`+help scene privacy`.
+[[+help scene privacy|help:scene.scene_privacy]].
 
 **See also:** [[scene policy|help:scene.scene_policy]] · [[scene privacy|help:scene.scene_privacy]]

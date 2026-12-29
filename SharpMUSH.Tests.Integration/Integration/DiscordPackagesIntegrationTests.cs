@@ -227,7 +227,7 @@ public class DiscordPackagesIntegrationTests
 	}
 
 	/// <summary>
-	/// Joining a channel links its Discord channel for staff holding discord.admin, and +discord/channel/unrestricted
+	/// Joining a channel links its Discord channel for a wizard, and +discord/channel/unrestricted
 	/// opens it. @discord and discordlink() are stand-ins: a hooked command that logs its calls, and a global function
 	/// answering what the test says the link is.
 	/// </summary>
@@ -245,11 +245,7 @@ public class DiscordPackagesIntegrationTests
 			await StandInForDiscordAsync(hook);
 			await Assert.That(await AsStaff($"@channel/add {channel}=player")).Contains("Channel has been created.");
 
-			// A wizard who owns the game channel, without discord.admin, can't put it on Discord.
-			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains(NotAManager);
-			await Assert.That(await AsStaff("+discord/channels")).DoesNotContain(discord);
-
-			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
+			// Wizards hold discord.admin, so this one needs no role.
 			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}"))
 				.Contains($"Linking Discord channel {discord} too.");
 			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/link {discord}");
@@ -332,10 +328,6 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await MayRead(other)).IsEqualTo("1");
 			await AsStaff($"@clock/join {channel}==#{_staff.DbRef.Number}");
 
-			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains(NotAManager);
-			await Assert.That(await AsStaff("+discord/channels")).DoesNotContain(discord);
-
-			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 			await Assert.That(await AsStaff($"+discord/channel {channel}={discord}")).Contains($"Only players who may join {channel} will see its Discord channel.");
 			await SettleAsync();
 			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/link {discord}=LOCK`READ/1");
@@ -488,8 +480,6 @@ public class DiscordPackagesIntegrationTests
 			await StandInForDiscordAsync(hook);
 			var links = await PackageObjectAsync("discord-channels", "links");
 			await AsStaff($"@channel/add {channel}=player");
-			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains(NotAManager);
-			await God($"@role/assign #{_staff.DbRef.Number}=discord-admin");
 
 			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains($"Asking Discord for a new channel for {channel}.");
 			await Assert.That(await AsStaff($"+discord/channel {channel}=new")).Contains($"The bot is creating a Discord channel for {channel} already.");

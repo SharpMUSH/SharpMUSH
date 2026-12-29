@@ -103,6 +103,9 @@ internal sealed class WikiApiFake : HttpMessageHandler
 	}
 	public List<string> Requests { get; } = [];
 
+	/// <summary>What every category answers when asked for the categories filed in it.</summary>
+	public List<WikiCategorySummaryDto> Subcategories { get; } = [];
+
 	/// <summary>The categories pinned to the wiki home; a pin request changes them as the API does.</summary>
 	public List<string> Pinned { get; } = ["guides", "lore"];
 
@@ -149,6 +152,8 @@ internal sealed class WikiApiFake : HttpMessageHandler
 
 		string? body = path switch
 		{
+			_ when path.EndsWith("/subcategories", StringComparison.Ordinal) =>
+				JsonSerializer.Serialize(Subcategories, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
 			"/api/wiki/navigation" when !FailPins => Navigation(request),
 			_ when path.StartsWith("/api/wiki/collections/", StringComparison.Ordinal) && path.EndsWith("/pages", StringComparison.Ordinal)
 				=> "[" + string.Join(",", CollectionPage(request).Rows) + "]",
@@ -167,7 +172,7 @@ internal sealed class WikiApiFake : HttpMessageHandler
 		var result = body is null
 			? new HttpResponseMessage(HttpStatusCode.NotFound)
 			: new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-		if (path.StartsWith("/api/wiki/collections/", StringComparison.Ordinal))
+		if (path.StartsWith("/api/wiki/collections/", StringComparison.Ordinal) && path.EndsWith("/pages", StringComparison.Ordinal))
 		{
 			result.Headers.Add("X-Total-Count", CollectionResults(request).Length.ToString());
 			var (_, previous, next) = CollectionPage(request);

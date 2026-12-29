@@ -18,19 +18,19 @@
                 <PageHeader Title="@Title" />
             </div>
         }
-        @if (navigation.LandingPage is { } landing)
+        @if (LandingCategory is null && navigation.LandingPage is { } landing)
         {
             <section class="wiki-collection-landing" aria-label="@Loc["WikiStartHere"]">
                 <h2>@Loc["WikiStartHere"]</h2>
                 <a href="@WikiJourneyLinks.Landing(landing, _state)">@landing.Title</a>
             </section>
         }
-        @if (navigation.Categories.Any(row => row.Pinned && row.HasPage))
+        @if (Featured(navigation) is { Count: > 0 } featured)
         {
             <section class="wiki-collection-featured" aria-label="@Loc["WikiFeaturedTopics"]">
                 <h2>@Loc["WikiFeaturedTopics"]</h2>
                 <div class="wiki-collection-featured-grid">
-                    @foreach (var category in navigation.Categories.Where(row => row.Pinned && row.HasPage))
+                    @foreach (var category in featured)
                     {
                         <div class="wiki-collection-topic">
                             <a class="wiki-collection-category-intro" href="@CategoryHref(category.Key)">@category.Name</a>
@@ -44,16 +44,19 @@
             <input name="wiki-search" type="search" aria-label="@Loc["NavWikiSearch"]" placeholder="@Loc["NavWikiSearch"]" value="@_draft" @oninput="e => _draft = e.Value?.ToString() ?? string.Empty" maxlength="200" />
             <button type="submit">@Loc["NavWikiSearch"]</button>
         </form>
-        <nav class="wiki-collection-topics" aria-label="@Loc["NavWikiCategories"]">
-            <button type="button" aria-pressed="@(string.IsNullOrEmpty(_state.Category))" @onclick="() => SelectCategory(string.Empty)">@Loc["All"]</button>
-            @foreach (var category in navigation.Categories.Where(row => row.Pinned && !row.HasPage))
-            {
-                <div class="wiki-collection-topic">
-                    <span class="wiki-collection-category-name">@category.Name</span>
-                    <button type="button" aria-pressed="@(_state.Category == category.Key)" aria-label="@($"{Loc["WikiBrowseMembers"]}: {category.Name}")" @onclick="() => SelectCategory(category.Key)">@Loc["WikiBrowseMembers"] <span>@category.Pages</span></button>
-                </div>
-            }
-        </nav>
+        @if (LandingCategory is null || navigation.Categories.Any(row => row.Pinned && !row.HasPage))
+        {
+            <nav class="wiki-collection-topics" aria-label="@Loc["NavWikiCategories"]">
+                <button type="button" aria-pressed="@(string.IsNullOrEmpty(_state.Category))" @onclick="() => SelectCategory(string.Empty)">@Loc["All"]</button>
+                @foreach (var category in navigation.Categories.Where(row => row.Pinned && !row.HasPage))
+                {
+                    <div class="wiki-collection-topic">
+                        <span class="wiki-collection-category-name">@category.Name</span>
+                        <button type="button" aria-pressed="@(_state.Category == category.Key)" aria-label="@($"{Loc["WikiBrowseMembers"]}: {category.Name}")" @onclick="() => SelectCategory(category.Key)">@Loc["WikiBrowseMembers"] <span>@category.Pages</span></button>
+                    </div>
+                }
+            </nav>
+        }
         <details class="wiki-collection-directory">
             <summary>@Loc["WikiBrowseAllCategories"]</summary>
             <input name="category-search" type="search" aria-label="@Loc["NavWikiCategories"]" placeholder="@Loc["NavWikiCategories"]" value="@_categorySearch" @oninput="e => _categorySearch = e.Value?.ToString() ?? string.Empty" />
@@ -82,6 +85,12 @@
     else if (_loading)
     {
         <SkeletonRows Count="8" Height="40" Gap="12" Label="@Loc["NavWikiBrowse"]" />
+    }
+    else if (_rows is not null && LandingCategory is { } front)
+    {
+        @* A collection that opens on one of its categories shows it as that category's own page does. *@
+        <WikiCategoryMembers Category="@front" Locale="@_state.Locale" MembersCollection="@_state.Collection" BrowseState="@_state"
+                             MembersSkip="@MembersSkip" />
     }
     else if (_rows is { } rows)
     {
@@ -129,6 +138,18 @@
     private bool _disposed;
     private string Title => _state.Collection is "game" ? Loc["WikiGameCollection"] : _state.Collection is "all" ? Loc["WikiAllCollections"]
         : _navigation?.Collections.FirstOrDefault(row => row.Id == _state.Collection)?.Name ?? Loc["WikiCollections"];
+
+    /// <summary>The category the collection opens on, while nothing is searched for or chosen; null for any other collection.</summary>
+    private string? LandingCategory => string.IsNullOrEmpty(_state.Search) && string.IsNullOrEmpty(_state.Category) && _state.Skip == 0
+        && _navigation?.LandingPage is { } landing && string.Equals(landing.Namespace, "category", StringComparison.OrdinalIgnoreCase)
+            ? landing.Slug
+            : null;
+
+    /// <summary>The pinned categories with a page of their own, less the one the collection opens on.</summary>
+    private List<WikiCategorySummaryDto> Featured(WikiNavigationDto navigation) =>
+        [.. navigation.Categories.Where(row => row.Pinned && row.HasPage && row.Key != LandingCategory)];
+
+    private int MembersSkip => int.TryParse(WikiBrowseState.ReadQuery(Nav.Uri).GetValueOrDefault("membersSkip"), out var skip) ? skip : 0;
 
     private string CategoryHref(string key) => WikiJourneyLinks.Article(WikiCategories.Route(key), _state, membersCollection: _state.Collection);
 

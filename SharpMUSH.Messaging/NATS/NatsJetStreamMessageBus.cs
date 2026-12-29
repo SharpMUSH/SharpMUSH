@@ -117,6 +117,14 @@ public sealed class NatsJetStreamMessageBus : IMessageBus, IAsyncDisposable
 			_metrics?.RecordRejected(_streamName, "timeout");
 			throw new TimeoutException($"Publishing to {subject} exceeded {_publishTimeout}.", ex);
 		}
+		catch (NatsPayloadTooLargeException ex)
+		{
+			throw TooLarge(subject, ex);
+		}
+		catch (NatsJSApiException ex) when (ex.Error.ErrCode == StreamMessageTooLarge)
+		{
+			throw TooLarge(subject, ex);
+		}
 		catch (NatsJSApiException ex)
 		{
 			_metrics?.RecordRejected(_streamName, RejectionReason(ex.Error));
@@ -125,6 +133,16 @@ public sealed class NatsJetStreamMessageBus : IMessageBus, IAsyncDisposable
 			throw;
 		}
 	}
+
+	private MessageTooLargeException TooLarge(string subject, Exception exception)
+	{
+		_metrics?.RecordRejected(_streamName, "too-large");
+		_logger.LogError(exception, "[NATS-SEND] A message on {Subject} was too large to send", subject);
+		return new MessageTooLargeException($"A message on {subject} was too large to send.", exception);
+	}
+
+	/// <summary>JetStream's code for a message over its stream's size limit (<see cref="NatsOptions.MaxMsgSize"/>).</summary>
+	private const int StreamMessageTooLarge = 10054;
 
 	/// <summary>JetStream's code for a stream that is at its byte or message budget.</summary>
 	private const int StreamStoreFailed = 10077;

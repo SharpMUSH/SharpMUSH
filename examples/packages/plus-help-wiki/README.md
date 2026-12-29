@@ -4,12 +4,9 @@
 portal or with `@wiki/edit`. Players read it there or with `+help`.
 
 This package brings the category and the pages of `+help`'s own topics. The topics of each other system
-are a package of their own, which you install when you want that system's topics on the wiki:
-
-| Package | Topics |
-|---|---|
-| `jobs-help-wiki` | Jobs |
-| `scene-help-wiki` | Scene System |
+are a package of their own, which you install when you want that system's topics on the wiki. It is named
+after the system: `jobs-help-wiki` for Jobs, `bboards-help-wiki` for Bulletin boards. Every system that comes
+with SharpMUSH and has topics in `+help` has one.
 
 A topic with no page is shown from the game, as it is without this package.
 

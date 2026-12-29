@@ -46,6 +46,16 @@ public class PlusHelpWikiIntegrationTests
 		return string.Join(' ', said.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 	}
 
+	/// <summary>What <paramref name="command"/> shows <paramref name="player"/>, as Pueblo, where a link names its command.</summary>
+	private async Task<string> LinksIn(TestIsolationHelpers.TestPlayer player, string command)
+	{
+		var before = Notifications.RawCountFor(player.DbRef);
+		await WebAppFactoryArg.CommandParser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain(command));
+		await WebAppFactoryArg.QueueBarrierAsync();
+		return string.Join('\n', Notifications.RawFor(player.DbRef).Skip(before)
+			.Select(message => message is MString text ? text.Render(MarkupFormat.Pueblo) : ""));
+	}
+
 	/// <summary>A connected player in a room of its own.</summary>
 	private async Task<TestIsolationHelpers.TestPlayer> Player(string prefix, bool wizard = false)
 	{
@@ -198,6 +208,56 @@ public class PlusHelpWikiIntegrationTests
 		finally
 		{
 			await God($"@wiki/delete/quiet {page}");
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>
+	/// However staff write a link to another topic, the page is saved with a wiki link, which a web page draws, and +help
+	/// draws the same link as one that shows the topic.
+	/// </summary>
+	[Test]
+	public async Task TopicsLinkToEachOther_OnTheWikiAndInHelp()
+	{
+		var (topic, page) = NewTopic();
+		var (other, otherPage) = NewTopic();
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("HwLinkAnn");
+			var staff = await Player("HwLinkStaff", wizard: true);
+			await As(staff, $"+help/write {other}=The other one.");
+
+			await As(staff, $"+help/write {topic}=Read %[{other}%] or `+help {other}`. Then %[plus-help/search%]. Not %[nothing here%], `%[{other}%]` or %[text%](https://example.com).");
+			await Assert.That(await God($"think wiki({page},markdown)")).IsEqualTo(
+				$"Read [[{other}|{otherPage}]] or [[+help {other}|{otherPage}]]. Then [[plus-help/search|help:plus-help.search]]. "
+				+ $"Not [nothing here], `[{other}]` or [text](https://example.com).");
+
+			// Code between two backticks stays as typed, and so does the name of a topic that has no page.
+			await As(staff, $"+help/write {topic}=Type ``%[{other}%]`` or `` `+help {other}` ``. Read `+help plus-help/index` and `+help {other}`.");
+			await Assert.That(await God($"think wiki({page},markdown)")).IsEqualTo(
+				$"Type ``[{other}]`` or `` `+help {other}` ``. Read `+help plus-help/index` and [[+help {other}|{otherPage}]].");
+			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains("+help plus-help/index");
+			await As(staff, $"+help/write {topic}=Read %[{other}%] and %[plus-help/search%].");
+
+			// The links are commands, which only the markup carries.
+			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains($"+help game/{other}").And.Contains("+help plus-help/search")
+				.And.DoesNotContain($"@wiki {otherPage}");
+
+			// Written on the wiki, with a heading; and a command that names a topic, or does not.
+			await As(staff, $"@wiki/edit {page}=See %[%[it|{otherPage}#rules%]%], `+help {other}` and `+help nosuchtopic`.");
+			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains($"\"+help game/{other}").And.Contains($"\"+help {other}")
+				.And.DoesNotContain("\"+help nosuchtopic");
+
+			// A package's page lists its subtopics for the website; +help lists the ones the reader has.
+			await As(staff, $"@wiki/edit {page}=The text.%r%r**Subtopics:** %[%[from the page|{otherPage}%]%]%r%r**See also:** the end");
+			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains("The text.").And.Contains("the end")
+				.And.DoesNotContain("from the page");
+		}
+		finally
+		{
+			await God($"@wiki/delete/quiet {page}");
+			await God($"@wiki/delete/quiet {otherPage}");
 			await UninstallAsync();
 		}
 	}

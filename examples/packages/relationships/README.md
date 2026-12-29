@@ -29,7 +29,7 @@ routes the portal draws the relationship web and the name card from.
 - On the Relationships object: the types (``DATA`TYPE`<KEY>``, with `` `PAIR `` for the other side, Parent
   and Child, and `` `TONE `` for its colour on the web), changed with `+config relationships/types`, the card's lines (``LINE`<order>`<KEY>`` and
   ``SHOW`<KEY>``, with ``LINK`<KEY>`` for a link in the portal) and the settings (`+config relationships`).
-- Staff who hold `softcode.relationships.see` see hidden relationships.
+- Wizards, and anyone else who holds `softcode.relationships.see`, see hidden relationships.
 
 ## Companion packages
 

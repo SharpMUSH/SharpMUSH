@@ -8,7 +8,8 @@
 @inject IStringLocalizer<SharedResource> Loc
 @implements IDisposable
 
-@* One authorized, title-ordered page of members. Scope and the reader's return destination are independent. *@
+@* The categories filed in this one, then one authorized, title-ordered page of the pages in none of them. Scope and the
+   reader's return destination are independent. *@
 <div class="wiki-cat">
     @if (_loading)
     {
@@ -23,10 +24,30 @@
     }
     else if (_batch is { } batch)
     {
-        <SectionLabel>@Loc["NavWikiBrowse"] · @_collectionLabel</SectionLabel>
-        <p class="wiki-cat-range" aria-live="polite" tabindex="-1" @ref="_range">@string.Format(Loc["WikiPageRange"], batch.Total == 0 ? 0 : _skip + 1, Math.Min((long)_skip + batch.Pages.Count, batch.Total), batch.Total)</p>
+        @if (_subcategories.Count > 0)
+        {
+            <SectionLabel>@Loc["WikiSubcategories"]</SectionLabel>
+            <div class="wiki-cat-subs">
+                @foreach (var entry in _subcategories)
+                {
+                    <a class="wiki-cat-sub" href="@SubcategoryHref(entry)">
+                        <span class="wiki-cat-sub-head"><span class="wiki-cat-sub-name">@entry.Name</span> <span class="wiki-cat-sub-count">@Loc.Plural("NavWikiPagesCount", "count", entry.Pages)</span></span>
+                        @if (entry.Summary is { } about)
+                        {
+                            <span class="wiki-cat-about">@about</span>
+                        }
+                    </a>
+                }
+            </div>
+            <a class="wiki-cat-everything" href="@EverythingHref">@Loc["WikiCategoryAllInOneList"]</a>
+        }
+        @if (_subcategories.Count == 0 || batch.Total > 0)
+        {
+            <SectionLabel>@(_subcategories.Count > 0 ? Loc["WikiPagesTitle"] : $"{Loc["NavWikiBrowse"]} · {_collectionLabel}")</SectionLabel>
+            <p class="@(OnePage(batch) ? "wiki-cat-range visually-hidden" : "wiki-cat-range")" aria-live="polite" tabindex="-1" @ref="_range">@string.Format(Loc["WikiPageRange"], batch.Total == 0 ? 0 : _skip + 1, Math.Min((long)_skip + batch.Pages.Count, batch.Total), batch.Total)</p>
+        }
         @Pager
-        @if (batch.Total == 0)
+        @if (batch.Total == 0 && _subcategories.Count == 0)
         {
             <AuthorizeView Policy="wiki.create">
                 <Authorized>
@@ -40,33 +61,38 @@
                 </NotAuthorized>
             </AuthorizeView>
         }
-        <div class="wiki-cat-grid">
-            @foreach (var entry in batch.Pages)
-            {
-                <ImageTile Label="@entry.Title" ImageUrl="@entry.Image" ShowPlaceholder="false" Height="76" Href="@MemberHref(entry)"
-                           Sub="@(entry.Locked ? null : entry.LastEditedBy is null ? Loc.Format(entry.UpdatedAt) : string.Format(Loc["NavWikiEditedBy"], entry.LastEditedBy, Loc.Format(entry.UpdatedAt)))">
-                    <Overlay>
-                        @if (WikiCategories.IsCategoryPage(entry))
+        @if (!batch.Pages.Any(entry => ImageUrlPolicy.IsRenderable(entry.Image)))
+        {
+            @* Without pictures a list reads faster than tiles: each title with the page's opening line. *@
+            <div class="wiki-cat-list">
+                @foreach (var entry in batch.Pages)
+                {
+                    <a class="wiki-cat-entry" href="@MemberHref(entry)">
+                        <span class="wiki-cat-entry-title">@entry.Title @Badges(entry)</span>
+                        @if (entry.Summary is { } about)
                         {
-                            <Pill Tag="true" Class="wiki-cat-tag">@Loc["NavWikiCategoryKicker"]</Pill>
+                            <span class="wiki-cat-about">@about</span>
                         }
-                        @if (!entry.Published)
-                        {
-                            <Pill Tag="true" Warn="true" Class="wiki-cat-tag wiki-cat-tag--draft">@Loc["NavWikiDraft"]</Pill>
-                        }
-                        @if (entry.Locked)
-                        {
-                            <Pill Tag="true" Class="wiki-cat-tag wiki-cat-tag--members"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" aria-hidden="true" />@Loc["WikiMembersOnly"]</Pill>
-                        }
-                        else if (entry.IsRestricted)
-                        {
-                            <Pill Tag="true" Class="wiki-cat-tag wiki-cat-tag--locked">@Loc["NavWikiLocked"]</Pill>
-                        }
-                    </Overlay>
-                </ImageTile>
-            }
-        </div>
-        @Pager
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="wiki-cat-grid">
+                @foreach (var entry in batch.Pages)
+                {
+                    <ImageTile Label="@entry.Title" ImageUrl="@entry.Image" ShowPlaceholder="false" Height="76" Href="@MemberHref(entry)"
+                               Sub="@(entry.Locked ? null : entry.LastEditedBy is null ? Loc.Format(entry.UpdatedAt) : string.Format(Loc["NavWikiEditedBy"], entry.LastEditedBy, Loc.Format(entry.UpdatedAt)))">
+                        <Overlay>@Badges(entry)</Overlay>
+                    </ImageTile>
+                }
+            </div>
+        }
+        @if (batch.Pages.Count > 10)
+        {
+            @Pager
+        }
     }
 </div>
 
@@ -93,7 +119,9 @@
     private string? _after;
     private string? _before;
     private WikiPageBatch? _batch;
+    private IReadOnlyList<WikiCategorySummaryDto> _subcategories = [];
     private string? _collectionLabel;
+    private string? _scope;
     private ElementReference _range;
     private bool _focusRange;
 
@@ -135,6 +163,7 @@
         _loading = true;
         _failed = false;
         _batch = null;
+        _subcategories = [];
         _collectionLabel = null;
     }
 
@@ -163,8 +192,13 @@
             _failed = true;
             return;
         }
+        // The subcategories head the first page of the list only.
+        var subcategoriesRead = offset == 0
+            ? Wiki.GetSubcategoriesAsync(navigation.Collection, selection.Category, selection.Locale)
+            : Task.FromResult<ApiResult<List<WikiCategorySummaryDto>>>(new List<WikiCategorySummaryDto>());
         var result = await Wiki.GetCollectionPagesAsync(navigation.Collection, offset, WikiBrowseState.PageSize, selection.Category,
-            lang: selection.Locale, after: after, before: before);
+            lang: selection.Locale, after: after, before: before, direct: true);
+        var subcategoriesResult = await subcategoriesRead;
         if (_disposed || version != _version) return;
         // Read back to the start, the page is the first whatever offset the link said.
         if (result is WikiPageBatch { Previous: null } started && before is not null && started.Pages.Count > 0)
@@ -173,10 +207,10 @@
         {
             offset = Math.Min(offset, ((changed.Total - 1) / WikiBrowseState.PageSize) * WikiBrowseState.PageSize);
             (after, before) = (null, null);
-            result = await Wiki.GetCollectionPagesAsync(navigation.Collection, offset, WikiBrowseState.PageSize, selection.Category, lang: selection.Locale);
+            result = await Wiki.GetCollectionPagesAsync(navigation.Collection, offset, WikiBrowseState.PageSize, selection.Category, lang: selection.Locale, direct: true);
             if (_disposed || version != _version) return;
         }
-        if (result is not WikiPageBatch batch)
+        if (result is not WikiPageBatch batch || subcategoriesResult is not List<WikiCategorySummaryDto> subcategories)
         {
             _loading = false;
             _failed = true;
@@ -192,6 +226,8 @@
         else
         {
             _batch = batch;
+            _subcategories = subcategories;
+            _scope = navigation.Collection;
             _collectionLabel = navigation.Collection == "game" ? Loc["WikiGameCollection"] : navigation.Collection == "all" ? Loc["WikiAllCollections"]
                 : navigation.Collections.FirstOrDefault(collection => collection.Id == navigation.Collection)?.Name ?? Loc["WikiCollections"];
         }
@@ -209,6 +245,35 @@
     private string? MemberHref(WikiPageSummary page) => HoldLinks ? null : WikiJourneyLinks.Page(page.Namespace, page.Slug, BrowseState,
         MembersCollection, _skip, EffectiveLocale);
 
+    private string? SubcategoryHref(WikiCategorySummaryDto entry) => HoldLinks ? null
+        : WikiJourneyLinks.Article(WikiCategories.Route(entry.Key), BrowseState, MembersCollection, locale: EffectiveLocale);
+
+    /// <summary>Every page in the category as one list, the subcategories' included.</summary>
+    private string? EverythingHref => HoldLinks || _scope is not { } scope ? null
+        : WikiJourneyLinks.Collection(new WikiBrowseState(scope, Category: WikiCategories.Key(Category), Locale: EffectiveLocale));
+
+    private bool OnePage(WikiPageBatch batch) => batch.Total > 0 && _skip == 0 && batch.Pages.Count >= batch.Total;
+
+    private RenderFragment Badges(WikiPageSummary entry) => __builder =>
+    {
+        @if (WikiCategories.IsCategoryPage(entry))
+        {
+            <Pill Tag="true" Class="wiki-cat-tag">@Loc["NavWikiCategoryKicker"]</Pill>
+        }
+        @if (!entry.Published)
+        {
+            <Pill Tag="true" Warn="true" Class="wiki-cat-tag wiki-cat-tag--draft">@Loc["NavWikiDraft"]</Pill>
+        }
+        @if (entry.Locked)
+        {
+            <Pill Tag="true" Class="wiki-cat-tag wiki-cat-tag--members"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" aria-hidden="true" />@Loc["WikiMembersOnly"]</Pill>
+        }
+        else if (entry.IsRestricted)
+        {
+            <Pill Tag="true" Class="wiki-cat-tag wiki-cat-tag--locked">@Loc["NavWikiLocked"]</Pill>
+        }
+    };
+
     private string PageHref(int offset, string? after, string? before)
     {
         var current = new Uri(Nav.Uri);
@@ -225,7 +290,7 @@
     // The same controls before and after the tiles keep paging reachable without crossing fifty links.
     private RenderFragment Pager => __builder =>
     {
-        @if (_batch is { } batch)
+        @if (_batch is { } batch && !OnePage(batch) && batch.Total > 0)
         {
             <nav class="wiki-cat-paging" aria-label="@Loc["WikiBrowseMembers"]">
                 <button type="button" disabled="@(_skip == 0)" @onclick="PreviousAsync">@Loc["WikiPreviousPage"]</button>

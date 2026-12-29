@@ -26,8 +26,13 @@ public class PuppetRelay(
 	IConnectionService connectionService,
 	IMessageBus publishEndpoint,
 	IRealityPolicy reality,
-	IOptionsWrapper<SharpMUSHOptions>? configuration = null) : IPuppetRelay
+	IOptionsWrapper<SharpMUSHOptions>? configuration,
+	ILocalizationService? localizationService) : IPuppetRelay
 {
+	public PuppetRelay(IMediator mediator, IPermissionService permissionService, IConnectionService connectionService,
+		IMessageBus publishEndpoint, IRealityPolicy reality, IOptionsWrapper<SharpMUSHOptions>? configuration = null)
+		: this(mediator, permissionService, connectionService, publishEndpoint, reality, configuration, null) { }
+
 	public async ValueTask RelayAsync(NotificationContext context, SharpMessage message, AnySharpObject? sender,
 		NotificationType type, HandlePublicationLane lane)
 	{
@@ -94,7 +99,7 @@ public class PuppetRelay(
 		foreach (var binding in bindings)
 		{
 			var output = new MarkupOutputMessage(binding.Handle, serialized) { SessionId = binding.Session };
-			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.HandlePublish(output, token),
+			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.PublishLineAsync(output, token, TooLargeNotice(binding.Handle)),
 				ExecutionBudget.CurrentToken);
 		}
 	}
@@ -150,10 +155,12 @@ public class PuppetRelay(
 				continue;
 			var output = new MarkupOutputMessage(binding.Handle, serialized) { SessionId = binding.Session };
 			// Relayed text takes its place among the notifier's other output to this handle.
-			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.HandlePublish(output, token),
+			await lane.PublishAsync(binding.Handle, binding.Session, token => publishEndpoint.PublishLineAsync(output, token, TooLargeNotice(binding.Handle)),
 				ExecutionBudget.CurrentToken);
 		}
 	}
+
+	private string? TooLargeNotice(long handle) => localizationService?.TooLargeNotice(connectionService.Get(handle));
 
 	private static bool IsAnnouncement(NotificationType type) => type is NotificationType.Announce or NotificationType.NSAnnounce;
 
