@@ -177,7 +177,8 @@ public class BundledPackagesTests
 	public async Task OnlyBridges_DependOnHelpOrConfig()
 	{
 		string[] exempt = ["plus-config", "wiki-reader", "plus-help-wiki"];
-		foreach (var descriptor in BundledPackages.All.Where(d => !exempt.Contains(d.PackageId)))
+		// Staff install a system's -help-wiki package by hand, so none is a bridge.
+		foreach (var descriptor in BundledPackages.All.Where(d => !exempt.Contains(d.PackageId) && !d.PackageId.EndsWith("-help-wiki", StringComparison.Ordinal)))
 		{
 			var dependencies = BundledPackages.Dependencies(descriptor.PackageId, _manifests).ToList();
 			if (dependencies.Any(dependency => dependency is "plus-help" or "plus-config"))

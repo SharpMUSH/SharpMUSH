@@ -1,0 +1,82 @@
+format: "1.36"
+package: chargen-help-wiki
+title: "Character applications: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Character applications topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [chargen, help, wiki]
+category: Characters
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the chargen package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: chargen
+    version: ">=2.14"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/chargen/
+      branch: main
+  - package: chargen-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/chargen-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_chargen"
+    title: "Character applications"
+    categories: [plus_help]
+    file: wiki/plus_help_chargen.md
+  - page: "help:chargen.app"
+    title: "App"
+    categories: [plus_help, plus_help_chargen]
+    file: wiki/app.md
+  - page: "help:chargen.approve"
+    title: "Approve"
+    categories: [plus_help, plus_help_chargen]
+    requires:
+      view: [softcode.chargen.review]
+    file: wiki/approve.md
+  - page: "help:chargen.app_chapters"
+    title: "App chapters"
+    categories: [plus_help, plus_help_chargen]
+    file: wiki/app_chapters.md
+  - page: "help:chargen.app_fields"
+    title: "App fields"
+    categories: [plus_help, plus_help_chargen]
+    requires:
+      view: [config.admin]
+    file: wiki/app_fields.md
+  - page: "help:chargen.app_form"
+    title: "App form"
+    categories: [plus_help, plus_help_chargen]
+    requires:
+      view: [config.admin]
+    file: wiki/app_form.md
+  - page: "help:chargen.app_review"
+    title: "App review"
+    categories: [plus_help, plus_help_chargen]
+    requires:
+      view: [softcode.chargen.review]
+    file: wiki/app_review.md
+  - page: "help:chargen.app_settings"
+    title: "App settings"
+    categories: [plus_help, plus_help_chargen]
+    requires:
+      view: [config.admin]
+    file: wiki/app_settings.md

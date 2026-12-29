@@ -11,7 +11,7 @@ Four permissions decide what a character may do with scenes. A game changes who 
   `/private`, `/move`, `/relocate`, `/reschedule` and `/cancel`
 
 A new game gives `scene.view` to everyone, and the other three to the `approved` role, royalty
-and wizards. `scene.close` and `scene.manage` are for staff; see `+help scene`.
+and wizards. `scene.close` and `scene.manage` are for staff; see [[+help scene|help:scene.scene]].
 
 Examples:
 

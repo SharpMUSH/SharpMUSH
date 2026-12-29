@@ -1,0 +1,48 @@
+format: "1.36"
+package: wiki-reader-help-wiki
+title: "In-game wiki reader: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The In-game wiki reader topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [wiki-reader, help, wiki]
+category: Community
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the wiki-reader package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: wiki-reader
+    version: ">=1.12"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/wiki-reader/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_wiki_reader"
+    title: "In-game wiki reader"
+    categories: [plus_help]
+    file: wiki/plus_help_wiki_reader.md
+  - page: "help:wiki-reader.wiki"
+    title: "Wiki"
+    categories: [plus_help, plus_help_wiki_reader]
+    file: wiki/wiki.md
+  - page: "help:wiki-reader.wiki_audit"
+    title: "Wiki audit"
+    categories: [plus_help, plus_help_wiki_reader]
+    requires:
+      view: ["flag^wizard|flag^royalty"]
+    file: wiki/wiki_audit.md

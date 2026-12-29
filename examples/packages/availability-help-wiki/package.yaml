@@ -1,0 +1,68 @@
+format: "1.36"
+package: availability-help-wiki
+title: "Availability: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Availability topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [availability, help, wiki]
+category: Community
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the availability package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: availability
+    version: ">=1.9"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/availability/
+      branch: main
+  - package: availability-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/availability-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_avail"
+    title: "Availability"
+    categories: [plus_help]
+    file: wiki/plus_help_avail.md
+  - page: "help:avail.avail"
+    title: "Avail"
+    categories: [plus_help, plus_help_avail]
+    file: wiki/avail.md
+  - page: "help:avail.avail_code"
+    title: "Avail code"
+    categories: [plus_help, plus_help_avail]
+    requires:
+      view: [packages.admin]
+    file: wiki/avail_code.md
+  - page: "help:avail.avail_find"
+    title: "Avail find"
+    categories: [plus_help, plus_help_avail]
+    file: wiki/avail_find.md
+  - page: "help:avail.avail_settings"
+    title: "Avail settings"
+    categories: [plus_help, plus_help_avail]
+    requires:
+      view: [config.admin]
+    file: wiki/avail_settings.md
+  - page: "help:avail.avail_when"
+    title: "Avail when"
+    categories: [plus_help, plus_help_avail]
+    file: wiki/avail_when.md

@@ -1,0 +1,68 @@
+format: "1.36"
+package: gmcp-help-wiki
+title: "GMCP: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The GMCP topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [gmcp, help, wiki]
+category: MUD clients
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the gmcp package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: gmcp
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/gmcp/
+      branch: main
+  - package: gmcp-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/gmcp-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_gmcp"
+    title: "GMCP"
+    categories: [plus_help]
+    file: wiki/plus_help_gmcp.md
+  - page: "help:gmcp.gmcp"
+    title: "Gmcp"
+    categories: [plus_help, plus_help_gmcp]
+    file: wiki/gmcp.md
+  - page: "help:gmcp.gmcp_char"
+    title: "Gmcp char"
+    categories: [plus_help, plus_help_gmcp]
+    file: wiki/gmcp_char.md
+  - page: "help:gmcp.gmcp_comm"
+    title: "Gmcp comm"
+    categories: [plus_help, plus_help_gmcp]
+    file: wiki/gmcp_comm.md
+  - page: "help:gmcp.gmcp_commands"
+    title: "Gmcp commands"
+    categories: [plus_help, plus_help_gmcp]
+    file: wiki/gmcp_commands.md
+  - page: "help:gmcp.gmcp_items"
+    title: "Gmcp items"
+    categories: [plus_help, plus_help_gmcp]
+    file: wiki/gmcp_items.md
+  - page: "help:gmcp.gmcp_room"
+    title: "Gmcp room"
+    categories: [plus_help, plus_help_gmcp]
+    file: wiki/gmcp_room.md

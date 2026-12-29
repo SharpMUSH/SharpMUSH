@@ -1,0 +1,54 @@
+format: "1.36"
+package: status-help-wiki
+title: "Roleplay status: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Roleplay status topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [status, help, wiki]
+category: Community
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the status package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: status
+    version: ">=1.8"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/status/
+      branch: main
+  - package: status-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/status-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_status"
+    title: "Roleplay status"
+    categories: [plus_help]
+    file: wiki/plus_help_status.md
+  - page: "help:status.status"
+    title: "Status"
+    categories: [plus_help, plus_help_status]
+    file: wiki/status.md
+  - page: "help:status.status_staff"
+    title: "Status staff"
+    categories: [plus_help, plus_help_status]
+    requires:
+      view: ["perm^softcode.status.moderate|perm^config.admin"]
+    file: wiki/status_staff.md

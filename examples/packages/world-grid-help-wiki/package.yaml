@@ -1,0 +1,50 @@
+format: "1.36"
+package: world-grid-help-wiki
+title: "World grid: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The World grid topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [world-grid, help, wiki]
+category: Building
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the world-grid package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: world-grid
+    version: ">=1.6"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-grid/
+      branch: main
+  - package: world-grid-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-grid-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_world_grid"
+    title: "World grid"
+    categories: [plus_help]
+    file: wiki/plus_help_world_grid.md
+  - page: "help:world-grid.map_grid"
+    title: "Map grid"
+    categories: [plus_help, plus_help_world_grid]
+    requires:
+      view: ["power^builder|flag^wizard|flag^royalty"]
+    file: wiki/map_grid.md

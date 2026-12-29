@@ -1,0 +1,81 @@
+format: "1.36"
+package: health-help-wiki
+title: "Game health: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Game health topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [health, help, wiki]
+category: Staff
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the health package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: health
+    version: ">=1.7"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/health/
+      branch: main
+  - package: health-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/health-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_health"
+    title: "Game health"
+    categories: [plus_help]
+    file: wiki/plus_help_health.md
+  - page: "help:health.health"
+    title: "Health"
+    categories: [plus_help, plus_help_health]
+    requires:
+      view: [players.view]
+    file: wiki/health.md
+  - page: "help:health.health_code"
+    title: "Health code"
+    categories: [plus_help, plus_help_health]
+    requires:
+      view: [players.view]
+    file: wiki/health_code.md
+  - page: "help:health.health_drifting"
+    title: "Health drifting"
+    categories: [plus_help, plus_help_health]
+    requires:
+      view: [players.view]
+    file: wiki/health_drifting.md
+  - page: "help:health.health_rooms"
+    title: "Health rooms"
+    categories: [plus_help, plus_help_health]
+    requires:
+      view: [players.view]
+    file: wiki/health_rooms.md
+  - page: "help:health.health_settings"
+    title: "Health settings"
+    categories: [plus_help, plus_help_health]
+    requires:
+      view: [players.view]
+    file: wiki/health_settings.md
+  - page: "help:health.health_when"
+    title: "Health when"
+    categories: [plus_help, plus_help_health]
+    requires:
+      view: [players.view]
+    file: wiki/health_when.md
+  # Built in only: health cohorts. Its text runs softcode.

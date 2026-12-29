@@ -1,0 +1,52 @@
+format: "1.36"
+package: typing-help-wiki
+title: "Typing indicators: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The Typing indicators topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [typing, help, wiki]
+category: Web portal
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the typing package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: typing
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/typing/
+      branch: main
+  - package: typing-help
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/typing-help/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_typing"
+    title: "Typing indicators"
+    categories: [plus_help]
+    file: wiki/plus_help_typing.md
+  - page: "help:typing.typing"
+    title: "Typing"
+    categories: [plus_help, plus_help_typing]
+    file: wiki/typing.md
+  - page: "help:typing.typing_clients"
+    title: "Typing clients"
+    categories: [plus_help, plus_help_typing]
+    file: wiki/typing_clients.md

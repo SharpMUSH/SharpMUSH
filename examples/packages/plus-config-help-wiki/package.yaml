@@ -1,0 +1,56 @@
+format: "1.36"
+package: plus-config-help-wiki
+title: "+config: +help topics on the wiki"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "The +config topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [plus-config, help, wiki]
+category: Essentials
+requires_server: ">=1.3.1"
+
+# The pages are written from the topics in the plus-config package by tools/HelpWiki. Change the topic there, then run
+#   dotnet run --project tools/HelpWiki -- examples/packages
+# and raise this package's version when a page changed.
+depends:
+  - package: plus-config
+    version: ">=1.6"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-config/
+      branch: main
+  - package: plus-help-wiki
+    version: ">=1.1"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-help-wiki/
+      branch: main
+
+wiki_collection: plus-help-wiki
+locale: en
+
+wiki:
+  # ---- Below this line, tools/HelpWiki writes one entry for each topic. ----
+  - page: "category:plus_help_plus_config"
+    title: "+config"
+    categories: [plus_help]
+    file: wiki/plus_help_plus_config.md
+  - page: "help:plus-config.config"
+    title: "Config"
+    categories: [plus_help, plus_help_plus_config]
+    requires:
+      view: [config.admin]
+    file: wiki/config.md
+  - page: "help:plus-config.config_types"
+    title: "Config types"
+    categories: [plus_help, plus_help_plus_config]
+    requires:
+      view: [config.admin]
+    file: wiki/config_types.md
+  - page: "help:plus-config.config_writing"
+    title: "Config writing"
+    categories: [plus_help, plus_help_plus_config]
+    requires:
+      view: [config.admin]
+    file: wiki/config_writing.md
