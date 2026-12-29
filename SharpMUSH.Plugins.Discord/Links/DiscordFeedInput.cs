@@ -155,6 +155,12 @@ public sealed class DiscordFeedInput(IServiceProvider services, ILogger<DiscordF
 			return new Refused("Your game account is not active.");
 		}
 
+		if (currentLink.Key is not null
+			&& !await services.GetRequiredService<IDiscordKeyCheck>().PassesAsync(currentLink, character, ExecutionBudget.CurrentToken))
+		{
+			return new Refused($"{name} is not let into #{currentLink.ChannelName}. Choose a character who is with /speakas.");
+		}
+
 		if (await character.HasFlag("GAGGED"))
 		{
 			return new Refused($"{name} is gagged.");

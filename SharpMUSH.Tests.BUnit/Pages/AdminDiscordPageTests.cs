@@ -53,6 +53,11 @@ public class AdminDiscordPageTests : TrackingBunitContext
 
 		public List<string> Calls { get; } = [];
 
+		public DiscordChannelLockView? Lock { get; set; }
+
+		/// <summary>The body of the last write to each path, by method and path.</summary>
+		public Dictionary<string, string> Bodies { get; } = [];
+
 		public DiscordMapRequest? Mapped { get; private set; }
 
 		public DiscordSettingsRequest? Settings { get; private set; }
@@ -62,7 +67,13 @@ public class AdminDiscordPageTests : TrackingBunitContext
 			var path = request.RequestUri!.AbsolutePath;
 			if (request.Method != HttpMethod.Get)
 			{
-				lock (Calls) Calls.Add($"{request.Method} {path}");
+				lock (Calls) Calls.Add($"{request.Method} {request.RequestUri.PathAndQuery}");
+				if (request.Content is not null)
+				{
+					var sent = await request.Content.ReadAsStringAsync(cancellationToken);
+					lock (Calls) Bodies[$"{request.Method} {path}"] = sent;
+				}
+
 				if (path == "/api/discord/admin/roles" && request.Method == HttpMethod.Post)
 				{
 					Mapped = await request.Content!.ReadFromJsonAsync<DiscordMapRequest>(cancellationToken);
@@ -105,7 +116,7 @@ public class AdminDiscordPageTests : TrackingBunitContext
 					new { ChannelId = "1427000000000000001", ChannelName = "rp-general", GuildName = "Test Server",
 						Feed = "discord/1427000000000000001", State = ChannelState, Waiting = 0,
 						Fault = ChannelState == "stopped" ? "The webhook was deleted twice." : null,
-						OpenTo = new[] { "@everyone" }, LinkedAt = At, Unrestricted },
+						OpenTo = new[] { "@everyone" }, LinkedAt = At, Unrestricted, Lock },
 				}),
 				"/api/discord/admin/channels/available" => Json(new List<DiscordTextChannelView>
 				{
@@ -255,6 +266,54 @@ public class AdminDiscordPageTests : TrackingBunitContext
 		}, TimeSpan.FromSeconds(5));
 		await Assert.That(_api.Unrestricted).IsTrue();
 		await Assert.That(cut.FindAll("button.adm-discord-restrict").Count).IsEqualTo(1);
+	}
+
+	private void Sent(IRenderedComponent<MudHarness> cut, string call) => cut.WaitForAssertion(() =>
+	{
+		lock (_api.Calls)
+		{
+			if (!_api.Calls.Contains(call)) throw new InvalidOperationException($"{call} not sent: {string.Join(", ", _api.Calls)}");
+		}
+	}, TimeSpan.FromSeconds(5));
+
+	[Test]
+	public async Task ALockedChannel_ShowsItsLock_AndWhoElseSeesIt()
+	{
+		_api.Lock = new DiscordChannelLockView("role^group-navy", true, 3, null, ["Admin"]);
+
+		var cut = RenderPage();
+
+		await Assert.That(cut.Find(".adm-discord-lock").TextContent).Contains("3 members see it on Discord.");
+		await Assert.That(cut.Find(".adm-discord-lock code").TextContent).IsEqualTo("role^group-navy");
+		await Assert.That(cut.Find(".adm-discord-also").TextContent).Contains("Admin can also see it");
+		await cut.Find("button.adm-discord-refresh").ClickAsync();
+		Sent(cut, "POST /api/discord/admin/channels/1427000000000000001/refresh");
+	}
+
+	[Test]
+	public async Task ALockDiscordHasNotTaken_SaysNothingIsPosted_AndWhy()
+	{
+		_api.Lock = new DiscordChannelLockView("role^group-navy", false, 0, "Missing Permissions", []);
+
+		var cut = RenderPage();
+
+		await Assert.That(cut.Find(".adm-discord-lock").TextContent).Contains("Nothing is posted there yet");
+		await Assert.That(cut.Markup).Contains("Missing Permissions");
+	}
+
+	[Test]
+	public async Task WhoSeesIt_SavesTheLock()
+	{
+		var cut = RenderPage();
+
+		await cut.Find("button.adm-discord-who").ClickAsync();
+		await cut.Find(".adm-discord-lock-text input").InputAsync("role^approved");
+		await cut.Find("button.adm-discord-lock-save").ClickAsync();
+
+		const string call = "PUT /api/discord/admin/channels/1427000000000000001/lock";
+		Sent(cut, call);
+		await Assert.That(_api.Bodies[call]).Contains("role^approved");
+		cut.WaitForState(() => cut.FindAll(".adm-discord-lock-form").Count == 0, TimeSpan.FromSeconds(5));
 	}
 
 	[Test]

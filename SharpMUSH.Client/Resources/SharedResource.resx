@@ -10262,6 +10262,30 @@
   <data name="AdmImportRhostRehearse" xml:space="preserve">
     <value>Keep the native backup until the imported game has been checked. The import is staged apart from the running world, and the world it replaces is kept until you discard it.</value>
   </data>
+  <data name="AdmDiscordAccessLocked" xml:space="preserve">
+    <value>Only who the lock lets in</value>
+  </data>
+  <data name="AdmDiscordLockSeen" xml:space="preserve">
+    <value>{members, plural, one {# member sees} other {# members see}} it on Discord. Lock:</value>
+  </data>
+  <data name="AdmDiscordLockPending" xml:space="preserve">
+    <value>Nothing is posted there yet: Discord has not hidden the channel from everyone else. Lock:</value>
+  </data>
+  <data name="AdmDiscordAlsoSeenBy" xml:space="preserve">
+    <value>{0} can also see it, because of their permissions on Discord.</value>
+  </data>
+  <data name="AdmDiscordWhoSees" xml:space="preserve">
+    <value>Who sees it</value>
+  </data>
+  <data name="AdmDiscordRefresh" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="AdmDiscordLock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="AdmDiscordLockHint" xml:space="preserve">
+    <value>A Discord member sees the channel when one of their characters passes this lock. role^approved is everyone with the approved role.</value>
+  </data>
   <data name="AdmDiscordAccessRestricted" xml:space="preserve">
     <value>Linked accounts only</value>
   </data>

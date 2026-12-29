@@ -235,6 +235,16 @@ public class DiscordAdminEndpointsTests
 	}
 
 	[Test]
+	public async Task Refresh_NeedsALock()
+	{
+		await LinkAsync(Channel, "general");
+
+		var refresh = await AnswerAsync(HttpMethod.Post, $"api/discord/admin/channels/{Channel}/refresh");
+
+		await Assert.That(refresh.Kind).IsEqualTo("warn");
+	}
+
+	[Test]
 	public async Task Roles_ListMappingsAndDrift()
 	{
 		await MapAsync(77, "Builders", "builder", DiscordRoleMode.Enforce);

@@ -129,6 +129,20 @@
 	color: var(--danger);
 }
 
+.adm-discord-lock-form {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-3);
+	flex-wrap: wrap;
+	margin-top: var(--space-2);
+}
+
+.adm-discord-lock-form ::deep .adm-discord-field {
+	flex: 1 1 260px;
+	min-width: 0;
+	margin: 0;
+}
+
 .adm-discord-missing {
 	margin-left: 6px;
 	font-size: var(--text-sm);

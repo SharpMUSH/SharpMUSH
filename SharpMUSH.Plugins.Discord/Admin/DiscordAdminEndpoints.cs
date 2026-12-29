@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Portal.Discord;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Services.Interfaces;
@@ -39,7 +40,7 @@ public static class DiscordAdminEndpoints
 		});
 
 		group.MapGet("connection", (DiscordGatewayService gateway, IDiscordSettingsStore settings)
-			=> Connection(gateway.State, settings.Get().MirrorBans));
+			=> Connection(gateway.State, settings.Get()));
 
 		group.MapPut("settings", async (DiscordSettingsRequest request, DiscordStandingSync standing, CancellationToken cancellationToken) =>
 		{
@@ -55,8 +56,9 @@ public static class DiscordAdminEndpoints
 			return Answer("Connecting to Discord again with the stored token.", "ok");
 		});
 
-		group.MapGet("channels", (DiscordRelay relay, IDiscordChannelGate gate)
-			=> relay.Links().Select(status => Channel(status, gate.OpenTo(status.Link.ChannelId))).ToList());
+		group.MapGet("channels", (DiscordRelay relay, IDiscordChannelGate gate, IDiscordChannels discord)
+			=> relay.Links().Select(status => Channel(status, gate.OpenTo(status.Link.ChannelId),
+				status.Link.Key is null ? null : discord.AlsoSeenBy(status.Link.ChannelId))).ToList());
 
 		group.MapGet("channels/available", (DiscordGatewayService gateway, IDiscordLinkStore links)
 			=> gateway.TextChannels()
@@ -87,7 +89,7 @@ public static class DiscordAdminEndpoints
 			if (Parse(channelId) is not { } id) return Answer("That is not a Discord channel id.", "error");
 			return await relay.UnlinkAsync(id, timeout.Token) switch
 			{
-				DiscordChannelLink link => Answer($"Unlinked #{link.ChannelName} and removed its Linked-role requirement. Its feed discord/{link.FeedKey} stays, with its lines.", "ok"),
+				DiscordChannelLink link => Answer($"Unlinked #{link.ChannelName} and put back who may see and post in it. Its feed discord/{link.FeedKey} stays, with its lines.", "ok"),
 				Error<string> error => Answer(error.Value, "error"),
 				_ => Answer("That channel is not linked.", "warn"),
 			};
@@ -123,6 +125,32 @@ public static class DiscordAdminEndpoints
 				: Answer(request.Unrestricted
 					? $"#{link.ChannelName} is unrestricted. Discord members can speak under their Discord identity without a game account."
 					: $"Only linked members may post in #{link.ChannelName} now.", "ok");
+		});
+
+		group.MapPut("channels/{channelId}/lock", async (string channelId, DiscordChannelLockRequest request, IDiscordLinkStore links,
+			IDiscordChannelGate gate, IServiceProvider services, CancellationToken cancellationToken) =>
+		{
+			if (Parse(channelId) is not { } id || links.Get(id) is not { } link)
+			{
+				return Answer("That channel is not linked.", "warn");
+			}
+
+			return await KeyAsync(services, request.Lock, cancellationToken) switch
+			{
+				DiscordChannelKey key => await LockAsync(gate, link, key, cancellationToken),
+				Error<string> error => Answer(error.Value, "error"),
+			};
+		});
+
+		group.MapPost("channels/{channelId}/refresh", (string channelId, IDiscordLinkStore links, DiscordChannelKeys keys) =>
+		{
+			if (Parse(channelId) is not { } id || links.Get(id) is not { Key: not null } link)
+			{
+				return Answer("That channel has no lock to check.", "warn");
+			}
+
+			keys.PassSoon(id);
+			return Answer($"Checking who may see #{link.ChannelName}.", "ok");
 		});
 
 		group.MapGet("roles", (DiscordRoleMaps maps, IDiscordRoleStore store) => Roles(maps, store));
@@ -207,15 +235,16 @@ public static class DiscordAdminEndpoints
 				: Answer("That Discord user is not linked.", "warn"));
 	}
 
-	public static DiscordConnectionView Connection(DiscordGatewayState state, bool mirrorBans)
+	public static DiscordConnectionView Connection(DiscordGatewayState state, DiscordSettings settings)
 	{
-		var setup = DiscordSetup.View(state, mirrorBans);
+		var setup = DiscordSetup.View(state, settings.MirrorBans);
 		return new DiscordConnectionView(JsonName(state.Status.ToString()), state.BotName, setup.InviteUrl, state.Guilds,
 			setup.Steps.Select(step => new DiscordSetupStepView(step.Key, step.Title, step.Done, step.Todo, step.Link)).ToList(),
-			mirrorBans);
+			settings.MirrorBans);
 	}
 
-	public static DiscordChannelView Channel(DiscordLinkStatus status, IReadOnlyList<string>? openTo)
+	public static DiscordChannelView Channel(DiscordLinkStatus status, IReadOnlyList<string>? openTo,
+		IReadOnlyList<string>? alsoSeenBy = null)
 		=> new(Id(status.Link.ChannelId), status.Link.ChannelName, status.Link.GuildName,
 			$"{DiscordChannelLink.FeedKind}/{status.Link.FeedKey}",
 			status.State switch
@@ -224,7 +253,8 @@ public static class DiscordAdminEndpoints
 				DiscordLinkState.Backlogged => "backlogged",
 				_ => "ok",
 			},
-			status.Depth, status.Link.Fault?.Reason, openTo, status.Link.LinkedAt, status.Link.Unrestricted, status.Link.PermissionProblem);
+			status.Depth, status.Link.Fault?.Reason, openTo, status.Link.LinkedAt, status.Link.Unrestricted, status.Link.PermissionProblem,
+			status.Link.Key is { } key ? new DiscordChannelLockView(key.Lock, key.Applied, key.Granted.Count, key.Problem, alsoSeenBy) : null);
 
 	public static DiscordRolesView Roles(DiscordRoleMaps maps, IDiscordRoleStore store)
 	{
@@ -242,6 +272,28 @@ public static class DiscordAdminEndpoints
 		return new DiscordRolesView(mappings, drift);
 	}
 
+	/// <summary>A lock typed in the portal. The Discord Bridge holds it, as it holds the feed kind's locks.</summary>
+	private static async Task<Result<DiscordChannelKey>> KeyAsync(IServiceProvider services, string text, CancellationToken cancellationToken)
+	{
+		if (await services.GetRequiredService<IFeedService>().GetKindAsync(DiscordChannelLink.FeedKind) is not SharpFeedKind kind)
+		{
+			return new Error<string>("Install the discord package first: its Discord Bridge holds the lock.");
+		}
+
+		var key = new DiscordChannelKey(text.Trim(), kind.Owner.ToString());
+		return await services.GetRequiredService<IDiscordKeyCheck>().ProblemAsync(key, cancellationToken) is { } problem
+			? new Error<string>(problem)
+			: key;
+	}
+
+	private static async Task<IResult> LockAsync(IDiscordChannelGate gate, DiscordChannelLink link, DiscordChannelKey key, CancellationToken cancellationToken)
+	{
+		using var timeout = Timeout(cancellationToken);
+		return await gate.KeyAsync(link.ChannelId, key.Lock, key.Holder, timeout.Token) is { } problem
+			? Answer($"Could not change access in #{link.ChannelName}: {problem}", "error")
+			: Answer($"Only members who pass {key.Lock} see #{link.ChannelName} and post there. Letting them in now.", "ok");
+	}
+
 	private static async Task<IResult> LinkedAsync(IFeedService feeds, DiscordChannelLink link, string? gateProblem)
 	{
 		var linked = $"Linked #{link.ChannelName} in {link.GuildName}. Lines sent on the feed discord/{link.FeedKey} are posted there.";
@@ -250,9 +302,13 @@ public static class DiscordAdminEndpoints
 			return Answer($"{linked} Install the discord package for the feed kind they are sent on.", "warn");
 		}
 
-		return gateProblem is null
-			? Answer($"{linked} Only linked members may post there.", "ok")
-			: Answer($"{linked} It is still open to everyone: {gateProblem} Fix that, then gate it again.", "warn");
+		return (gateProblem, link.Key) switch
+		{
+			(null, { } key) => Answer($"{linked} Only members who pass {key.Lock} see it and post there.", "ok"),
+			(null, null) => Answer($"{linked} Only linked members may post there.", "ok"),
+			(_, not null) => Answer($"{linked} It is not hidden from everyone else yet, so nothing is posted there: {gateProblem}", "warn"),
+			_ => Answer($"{linked} It is still open to everyone: {gateProblem} Fix that, then gate it again.", "warn"),
+		};
 	}
 
 	private static bool Matches(string search, params string?[] values)

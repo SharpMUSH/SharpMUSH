@@ -93,6 +93,8 @@ public sealed class DiscordSlashCommands(
 			var mediator = services.GetRequiredService<Mediator.IMediator>();
 			var key = channelId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 			var feed = await mediator.Send(new SharpMUSH.Library.Queries.Database.GetFeedQuery(kind.Name, key), ct) is SharpMUSH.Library.Models.SharpFeed found ? found : SharpMUSH.Library.Models.SharpFeed.New(kind.Name, key);
+			if (services.GetRequiredService<Links.IDiscordLinkStore>().Get(channelId) is { Key: not null } link
+				&& !await services.GetRequiredService<IDiscordKeyCheck>().PassesAsync(link, player, ct)) return false;
 			return !await player.HasFlag("GAGGED") && (await feeds.CanRunAsync(player, kind) || await feeds.PassesAsync(kind, feed, SharpMUSH.Library.Models.FeedLocks.Send, player));
 		}, ct) switch
 		{ string answer => answer, Error<string> error => error.Value };

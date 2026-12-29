@@ -101,3 +101,37 @@ public sealed class MemoryRoleStore : SharpMUSH.Plugins.Discord.Roles.IDiscordRo
 		return ValueTask.CompletedTask;
 	}
 }
+
+/// <summary>Linked channels in memory; the Lightning store is tested on its own.</summary>
+public sealed class MemoryLinks : IDiscordLinkStore
+{
+	private readonly ConcurrentDictionary<ulong, DiscordChannelLink> _links = new();
+
+	public IReadOnlyList<DiscordChannelLink> List() => [.. _links.Values];
+
+	public DiscordChannelLink? Get(ulong channelId) => _links.GetValueOrDefault(channelId);
+
+	public ValueTask SaveAsync(DiscordChannelLink link, CancellationToken cancellationToken = default)
+	{
+		_links[link.ChannelId] = link;
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask<DiscordChannelLink?> UpdateAsync(ulong channelId, Func<DiscordChannelLink, DiscordChannelLink> change,
+		CancellationToken cancellationToken = default)
+	{
+		while (_links.TryGetValue(channelId, out var current))
+		{
+			var updated = change(current);
+			if (_links.TryUpdate(channelId, updated, current))
+			{
+				return ValueTask.FromResult<DiscordChannelLink?>(updated);
+			}
+		}
+
+		return ValueTask.FromResult<DiscordChannelLink?>(null);
+	}
+
+	public ValueTask<bool> RemoveAsync(ulong channelId, CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(_links.TryRemove(channelId, out _));
+}
