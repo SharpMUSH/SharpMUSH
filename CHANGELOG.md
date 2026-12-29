@@ -193,6 +193,7 @@ Two version numbers matter:
 - Opening a wiki page by its address works when the page's name has a dot in it, such as `help/jobs.request`. It gave a "not
   found" answer before the portal loaded.
 - The wiki's list of the game's own categories shows a category's name when an installed package brought the category's page.
+- `@channel/gag` ends when your last connection closes, as its help says. It used to stay until you ungagged the channel.
 - `%>` holds the new ID after `@job/create` and `@snapshot/capture`, the IDs after `@job/list` and `@snapshot/list`, the token
   after `@snapshot/preview`, and the layer names after `@reality/list`. It was empty unless the command failed.
 - A lock on an attribute, such as `@lock door=rank:1`, passes only when the locked object may read that attribute, as in PennMUSH
