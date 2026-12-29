@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
@@ -8,12 +5,29 @@ using SharpMUSH.Library.Services;
 namespace SharpMUSH.Server.Services;
 
 /// <summary>A resolved candidate from the existing package sources, never a second dependency registry.</summary>
+/// <param name="Fingerprint">The digest of everything the source supplied, pictures included (<see cref="ResolvedPackageManifest.Fingerprint"/>).</param>
 public sealed record PackageBatchCandidate(PackageBatchSource Source, PackageManifest Manifest, string Commit, string Fingerprint = "", IReadOnlyList<string>? Warnings = null);
 
 /// <summary>One read-only projection of authoritative package and discovered plugin metadata.</summary>
 public sealed record PackageBatchProjection(IReadOnlyList<InstalledPackageRecord> Installed,
 	IReadOnlyList<PackageDependencyRecord> Dependencies, IReadOnlyList<PackageBatchCandidate> Candidates,
-	IReadOnlyList<PluginStatusDto> Plugins, IReadOnlyDictionary<string, IReadOnlyList<string>> PluginDependencies, string PluginFingerprint = "");
+	IReadOnlyList<PluginStatusDto> Plugins, IReadOnlyDictionary<string, IReadOnlyList<string>> PluginDependencies, string PluginFingerprint = "")
+{
+	/// <summary>
+	/// A digest that changes when anything here does. A candidate counts by its fingerprint, not by its manifest, which holds
+	/// megabytes of pictures.
+	/// </summary>
+	public string Digest() => JsonDigest.Of(new
+	{
+		Installed = Installed.OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase),
+		Dependencies = Dependencies.OrderBy(p => p.PackageId).ThenBy(p => p.DependsOnId),
+		Plugins = Plugins.OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase),
+		PluginDependencies = PluginDependencies.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase),
+		PluginFingerprint,
+		Candidates = Candidates.OrderBy(p => p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
+			.Select(p => new { p.Source, p.Manifest.Name, Version = p.Manifest.Version.ToString(), p.Commit, p.Fingerprint, p.Warnings })
+	});
+}
 
 /// <summary>Pure planning: only explicit intents become steps; dependency closure is offered separately.</summary>
 public static class PackageBatchPlanner
@@ -22,6 +36,7 @@ public static class PackageBatchPlanner
 	{
 		var blockers = new List<PackageBatchBlocker>();
 		var proposals = new Dictionary<string, PackageBatchProposal>(StringComparer.OrdinalIgnoreCase);
+		var needs = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
 		var intents = new Dictionary<string, PackageBatchIntent>(StringComparer.OrdinalIgnoreCase);
 		var installed = projection.Installed.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
 		var candidates = projection.Candidates.GroupBy(p => p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
@@ -107,15 +122,7 @@ public static class PackageBatchPlanner
 			foreach (var cycle in sorted.Cycles)
 				Block(intents[cycle[0]].TargetId, "dependency-cycle", $"Dependency cycle: {string.Join(" -> ", cycle.Select(k => intents[k].TargetId))}");
 		var ordered = sorted.Ordered;
-		var state = JsonSerializer.Serialize(new
-		{
-			Installed = projection.Installed.OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			Dependencies = projection.Dependencies.OrderBy(p => p.PackageId).ThenBy(p => p.DependsOnId),
-			Plugins = projection.Plugins.OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			PluginDependencies = projection.PluginDependencies.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase),
-			projection.PluginFingerprint,
-			Candidates = projection.Candidates.OrderBy(p => p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
-		});
+		var state = projection.Digest();
 		var steps = ordered.Select(key =>
 		{
 			var intent = intents[key];
@@ -124,8 +131,8 @@ public static class PackageBatchPlanner
 			if (candidate is not null) intent = intent with { Source = candidate.Source };
 			var plugin = !IsPackage(intent) || intent.Action == PackageBatchAction.Uninstall && current?.Kind == PackageKind.Plugin
 				? plugins.Values.FirstOrDefault(p => Same(p.Id, intent.TargetId) || Same(p.Package ?? "", intent.TargetId)) : null;
-			var identity = JsonSerializer.Serialize(new { intent.Action, intent.TargetId, candidate, State = state });
-			return new PackageBatchStep(Hash(identity), intent, "Explicitly requested", current?.Version, current?.CurrentRevision,
+			var identity = JsonDigest.Of(new { intent.Action, intent.TargetId, candidate?.Source, State = state });
+			return new PackageBatchStep(identity, intent, "Explicitly requested", current?.Version, current?.CurrentRevision,
 				candidate?.Manifest.Version.ToString(), candidate?.Commit, plugin,
 				RequiresRestart: intent.Action == PackageBatchAction.PluginOn && plugin is not null && !IsRunning(plugin)
 					|| intent.Action == PackageBatchAction.PluginOff && plugin is not null && IsRunning(plugin) && !plugin.Unloadable
@@ -133,7 +140,7 @@ public static class PackageBatchPlanner
 					|| intent.Action == PackageBatchAction.Uninstall && current?.Kind == PackageKind.Plugin
 						&& plugin is not null && IsRunning(plugin) && !plugin.Unloadable);
 		}).ToList();
-		return new(steps, proposals.Values.ToList(), blockers.Distinct().ToList(), null, null);
+		return new(steps, proposals.Values.ToList(), blockers.Distinct().ToList(), null, null) { Needs = needs };
 
 		void Block(string target, string code, string message) => blockers.Add(new(target, code, message));
 		bool Requested(string id, PackageBatchAction action) => intents.TryGetValue(Key(id, action), out var found) && found.Action == action;
@@ -146,12 +153,13 @@ public static class PackageBatchPlanner
 			proposals.TryAdd(Key(intent), new(intent, reason));
 			Block(intent.TargetId, "prerequisite-not-accepted", reason);
 		}
-		PackageBatchCandidate? Candidate(PackageBatchIntent intent)
+		PackageBatchCandidate? Candidate(PackageBatchIntent intent, PackageSourceHint? hint = null)
 		{
 			var matches = candidates.GetValueOrDefault(intent.TargetId)?.Where(c => intent.Source is null || c.Source == intent.Source).ToList() ?? [];
 			if (matches.Count == 1) return matches[0];
 			Block(intent.TargetId, "missing-source", matches.Count > 1
-				? $"Choose a source for {intent.TargetId}." : $"No available source for {intent.TargetId}.");
+				? $"Choose a source for {intent.TargetId}."
+				: $"No available source for {intent.TargetId}." + (hint is null ? "" : $" It comes from {hint.Repo}: check that this game has that remote."));
 			return null;
 		}
 		void VisitInstall(PackageBatchIntent intent)
@@ -168,6 +176,8 @@ public static class PackageBatchPlanner
 			if (candidate is null) return;
 			selected[id] = candidate;
 			visiting.Add(id);
+			var needed = new List<string>();
+			needs[id] = needed;
 			foreach (var dependency in PackageSlotCheck.EffectiveDependencies(candidate.Manifest).OrderBy(d => d.PackageId, StringComparer.OrdinalIgnoreCase))
 			{
 				if (Requested(dependency.PackageId, PackageBatchAction.Uninstall))
@@ -175,13 +185,14 @@ public static class PackageBatchPlanner
 					Block(id, "contradictory-dependency", $"{id} requires {dependency.PackageId}, which is requested for uninstall.");
 					continue;
 				}
-				if (!Requested(dependency.PackageId, PackageBatchAction.Install)
-					&& installed.TryGetValue(dependency.PackageId, out var current)
+				var satisfied = installed.TryGetValue(dependency.PackageId, out var current)
 					&& PackageVersion.TryParse(current.Version, out var version)
-					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true)) continue;
+					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true);
+				if (!satisfied) needed.Add(dependency.PackageId);
+				else if (!Requested(dependency.PackageId, PackageBatchAction.Install)) continue;
 				var next = intents.GetValueOrDefault(Key(dependency.PackageId, PackageBatchAction.Install))
 					?? new(dependency.PackageId, PackageBatchAction.Install);
-				var found = Candidate(next);
+				var found = Candidate(next, dependency.Source);
 				if (found is null) continue;
 				next = next with { Source = found.Source };
 				if (!dependency.Constraint.IsSatisfiedBy(found.Manifest.Version, includePrereleases: true))
@@ -307,5 +318,4 @@ public static class PackageBatchPlanner
 	private static string Key(PackageBatchIntent intent) => Key(intent.TargetId, intent.Action);
 	private static string Key(string target, PackageBatchAction action) => (action is PackageBatchAction.Install or PackageBatchAction.Uninstall ? "package:" : "plugin:") + target;
 	private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
-	private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }
