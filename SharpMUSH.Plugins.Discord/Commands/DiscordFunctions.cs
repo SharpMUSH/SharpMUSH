@@ -52,6 +52,7 @@ public static class DiscordFunctions
 			"name" => link.ChannelName,
 			"server" => link.GuildName,
 			"lock" => link.Key?.Lock ?? "",
+			"holder" => link.Key?.Holder ?? "",
 			"members" => link.Key?.Granted.Count.ToString(CultureInfo.InvariantCulture) ?? "",
 			"hidden" => link.Key is { } key ? key.Applied ? "1" : "0" : "",
 			"created" => link.Made ? "1" : "0",

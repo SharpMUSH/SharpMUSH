@@ -274,7 +274,7 @@ public class DiscordPackagesIntegrationTests
 
 	/// <summary>
 	/// Stands in for the plugin on <paramref name="hook"/>: @discord writes each call to its LOG, and discordlink() answers
-	/// from STATE (access), STATE`NAME, STATE`CREATED, STATE`MEMBERS and STATE`LOCK, with no link while STATE is empty.
+	/// from STATE (access), STATE`NAME, STATE`CREATED, STATE`MEMBERS, STATE`LOCK and STATE`HOLDER, with no link while STATE is empty.
 	/// </summary>
 	private async Task StandInForDiscordAsync(DBRef hook)
 	{
@@ -285,6 +285,7 @@ public class DiscordPackagesIntegrationTests
 		await God($"@hook/override @discord={hook},CALL");
 		await God($"&LINKSTATE {hook}=if(strlen(v(STATE)),if(strlen(%1),v(STATE`%1),v(STATE)),#-1 NO SUCH LINK)");
 		await God($"&STATE`LOCK {hook}=LOCK`READ/1");
+		await God($"&STATE`HOLDER {hook}={await Think($"objid({await PackageObjectAsync("discord-channels", "links")})")}");
 		await God($"@function discordlink={hook},LINKSTATE");
 	}
 
@@ -354,6 +355,10 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsFalse().Because("the lock from before still decides who sees it");
 			await Assert.That(await AsStaff("+discord/channels")).Contains("another lock");
 			await God($"&STATE`LOCK {hook}=LOCK`READ/1");
+			var holder = await Think($"get({hook}/STATE`HOLDER)");
+			await God($"&STATE`HOLDER {hook}={await Think($"objid({hook})")}");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsFalse().Because("a lock of the same name on another object is not ours");
+			await God($"&STATE`HOLDER {hook}={holder}");
 			await God($"&STATE`MEMBERS {hook}=3");
 			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsTrue();
 			await Assert.That(await AsStaff("+discord/channels")).Contains("who may join (3 now)");
@@ -469,6 +474,7 @@ public class DiscordPackagesIntegrationTests
 	{
 		var hook = await TestIsolationHelpers.CreateTestThingAsync(Parser, ConnectionService, "DiscordNewHook");
 		var channel = $"Dn{Random.Shared.Next(100000, 999999)}";
+		var raced = $"Dr{Random.Shared.Next(100000, 999999)}";
 		var discord = DiscordChannelId();
 		try
 		{
@@ -502,6 +508,17 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await Think($"get({hook}/LOG)")).Contains($"/refresh {discord}");
 			await Assert.That(await Think($"lattr({links}/DATA`CREATING`*)")).IsEqualTo("");
 
+			// Linked by hand while the bot was still creating one: the channel keeps the link it got.
+			var (linked, late) = (DiscordChannelId(), DiscordChannelId());
+			await AsStaff($"@channel/add {raced}=player");
+			await AsStaff($"+discord/channel {raced}=new");
+			await AsStaff($"+discord/channel {raced}={linked}");
+			var unused = await AsStaff($"@trigger {links}/DISCORD`CREATED={late},{raced}");
+			await Assert.That(unused).Contains("so the new one is not used.");
+			await Assert.That(unused).Contains($"@discord/delete {late}=");
+			await Assert.That(await Think($"hasattr({links},DATA`LINK`{late})")).IsEqualTo("0");
+			await AsStaff($"+discord/channel/remove {raced}");
+
 			await Assert.That(await AsStaff($"+discord/channel/delete {channel}={channel}")).Contains($"The bot did not create {channel}'s Discord channel");
 			await God($"&STATE`CREATED {hook}=1");
 			await Assert.That(await AsStaff($"+discord/channel/delete {channel}=other")).Contains($"+discord/channel/delete {channel}={channel.ToLowerInvariant()}");
@@ -515,6 +532,7 @@ public class DiscordPackagesIntegrationTests
 		{
 			await RemoveStandInAsync();
 			await God($"@channel/delete {channel}");
+			await God($"@channel/delete {raced}");
 			await UninstallAsync("discord-channels", "discord");
 		}
 	}

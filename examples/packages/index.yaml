@@ -533,7 +533,7 @@ packages:
     name: Discord Channels
     package: discord-channels
     version: 1.5.0
-    description: Joins a game channel to a Discord channel both ways, seen only by who may join the game channel (+discord/channel)
+    description: Joins a game channel to a Discord channel both ways, seen only by who may join the game channel unless staff open it (+discord/channel)
   - path: discord-channels-help/
     name: Discord channel bridge help
     package: discord-channels-help

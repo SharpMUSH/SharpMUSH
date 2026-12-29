@@ -64,7 +64,7 @@ public static class DiscordAdminEndpoints
 			{
 				channels.Add(Channel(status, gate.OpenTo(status.Link.ChannelId),
 					status.Link.Key is null ? null : discord.AlsoSeenBy(status.Link.ChannelId),
-					status.Link.Key is { } key ? await check.SetByAsync(key, cancellationToken) : null));
+					status.Link.Key is { } key && await check.SetByAsync(key, cancellationToken) is string setBy ? setBy : null));
 			}
 
 			return channels;

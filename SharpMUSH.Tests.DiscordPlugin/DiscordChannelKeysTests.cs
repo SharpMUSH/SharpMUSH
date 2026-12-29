@@ -34,7 +34,7 @@ public class DiscordChannelKeysTests
 		public Task<bool> AccountPassesAsync(DiscordChannelLink link, string accountId, CancellationToken cancellationToken)
 			=> Broken ? throw new InvalidOperationException("Softcode failed") : Task.FromResult(Passing.Contains(accountId));
 
-		public Task<string?> SetByAsync(DiscordChannelKey key, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+		public Task<Found<string>> SetByAsync(DiscordChannelKey key, CancellationToken cancellationToken) => Task.FromResult<Found<string>>(new NotFound());
 	}
 
 	private sealed class Harness

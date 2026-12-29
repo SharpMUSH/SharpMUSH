@@ -134,10 +134,11 @@ objects:
       INC`CREATE: |-
         @include/args me/INC`NEED`DISCORDADMIN=what,have the bot create Discord channels; think setq(create_branch,DATA`CREATING`[digest(sha1,%q<link_name>)]); @assert gt(sub(secs(),firstof(v(%q<create_branch>`AT),0)),120)=@pemit %#=notice(DISCORD,The bot is creating a Discord channel for %q<link_name> already.,warn); @wipe me/%q<create_branch>; @include/args me/INC`RECORD=branch,%q<create_branch>; &%q<create_branch>`AT me=secs(); @pemit %#=notice(DISCORD,Asking Discord for a new channel for %q<link_name>. You are told when it is there.); @if %q<link_follow>={@discord/create %q<link_name>=LOCK`READ/1},{@discord/create %q<link_name>}
       # Discord has answered: %0 the new channel's id, or #-1 and why there is none, and %1 the name asked for. A hidden
-      # channel's lock could not pass anyone before the link was written, so it is checked again.
+      # channel's lock could not pass anyone before the link was written, so it is checked again. A channel that
+      # was linked by hand meanwhile keeps that link.
       DISCORD`CREATED: |-
         think setq(create_branch,DATA`CREATING`[digest(sha1,%1)]); @assert hasattr(me,%q<create_branch>); @include/args me/INC`PLACE=source,firstof(v(%q<create_branch>`SOURCE),channel),place,v(%q<create_branch>); think setqm(link_follow,t(v(%q<create_branch>`LOCKED)),
-        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [u(me/FUN`REASON,rest(%0))],error); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,%q<link_name> goes to its new Discord channel%, [u(me/FUN`DISPLAY`DISCORD,%0)]%, and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)],ok)
+        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [u(me/FUN`REASON,rest(%0))],error); @assert not(strlen(%q<link_id>))=@pemit %#=notice(DISCORD,%q<link_name> was linked to [u(me/FUN`DISPLAY`DISCORD,%q<link_id>)] while the bot was creating another Discord channel%, so the new one is not used. @discord/delete %0=[discordlink(%0,name)] deletes it.,warn); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,%q<link_name> goes to its new Discord channel%, [u(me/FUN`DISPLAY`DISCORD,%0)]%, and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)],ok)
 
       # The Discord channel shows itself only to those who may join, or to every linked member.
       INC`CMD`FOLLOW: |-
@@ -249,10 +250,10 @@ objects:
       # not choose that.
       FUN`LINK`CLOSED: |-
         cand(not(hasattr(me,DATA`LINK`%0`LOCKED)),not(hasattr(me,DATA`LINK`%0`OPEN)),t(u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%0),PRIVATE,v(DATA`LINK`%0))))
-      # %0 a Discord channel id: whether its lock is the one INC`HIDE gives it. @discord/restrict changes a lock a moment
+      # %0 a Discord channel id: whether its lock is the one INC`HIDE gives it, held by this object. @discord/restrict changes a lock a moment
       # after it is typed, so one from before may still be there.
       FUN`LINK`OURS: |-
-        cand(strmatch(discordlink(%0),locked),not(comp(discordlink(%0,lock),LOCK`READ/1)))
+        cand(strmatch(discordlink(%0),locked),not(comp(discordlink(%0,lock),LOCK`READ/1)),not(comp(discordlink(%0,holder),objid(me))))
       # %0 why Discord refused, in the capitals of a #-1 error: the same as sentences.
       FUN`REASON: |-
         regeditall(lcstr(%0).,v(DATA`PATTERN`SENTENCE),[ucstr($0)],v(DATA`PATTERN`DISCORD),$1Discord)
