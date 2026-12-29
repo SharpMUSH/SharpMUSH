@@ -2639,6 +2639,12 @@
     "aliases": [],
     "sections": [
       {
+        "id": "attribute-limits",
+        "lookup": "@config limits attributes",
+        "heading": "Attribute limits",
+        "aliases": []
+      },
+      {
         "id": "communication-and-economy-limits",
         "lookup": "@config limits communication and economy limits",
         "heading": "Communication and economy limits",
@@ -5186,6 +5192,12 @@
         "id": "kept-rows",
         "lookup": "http kept rows",
         "heading": "Kept rows",
+        "aliases": []
+      },
+      {
+        "id": "large-roster",
+        "lookup": "http large roster",
+        "heading": "The roster of a large game",
         "aliases": []
       },
       {
@@ -9731,13 +9743,20 @@
     "title": "@respond",
     "aliases": [
       "@RESPOND/TYPE",
-      "@RESPOND/HEADER"
+      "@RESPOND/HEADER",
+      "@RESPOND/CACHE"
     ],
     "sections": [
       {
         "id": "examples",
         "lookup": "@respond examples",
         "heading": "Response examples",
+        "aliases": []
+      },
+      {
+        "id": "cache",
+        "lookup": "@respond cache",
+        "heading": "Keeping a response",
         "aliases": []
       },
       {
