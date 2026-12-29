@@ -215,6 +215,14 @@ public class GroupsIntegrationTests
 			await As(leader, $"+group/remove {group}/{member.Name}");
 			await Assert.That(await Holds(member, $"group-{below}")).IsFalse();
 			await Assert.That(await Holds(member, $"group-{below}-r2")).IsFalse();
+
+			var captain = await Player("GrpCaptain");
+			await God($"+group/add {below}/{captain.Name}=1");
+			await As(leader, $"+group/rank {below}/{leader.Name}=2");
+			await Assert.That(await As(captain, $"+group/leave {group}"))
+				.Contains($"You are the only Leader of {below}. Give another member that rank first")
+				.Because("leaving the group above leaves the subgroup too, and its other member would have no leader");
+			await Assert.That(await Holds(captain, $"group-{group}")).IsTrue();
 		}
 		finally
 		{
@@ -301,12 +309,21 @@ public class GroupsIntegrationTests
 		{
 			await ApplyAsync("groups");
 			var leader = await Player("GrpLead");
+			var member = await Player("GrpMember");
+			var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+			var account = (await accounts.CreateAccountAsync(member.Name, null, "Groups-Test-Password-83!")).Expect<SharpAccount>();
+			await accounts.LinkCharacterAsync(account.Id!, member.DbRef);
 			var group = await Group(leader);
+			await God($"+group/add {group}/{member.Name}");
+			await God($"@role/assign/account #{member.DbRef.Number}=group-{group}");
+			await Assert.That(await God($"think lattrp(#{member.DbRef.Number}/GROUPS`MEMBER`**)")).IsNotEmpty();
 			await God($"+group/delete {group}=confirm");
 			await Assert.That(await God($"think roles(#{leader.DbRef.Number})")).DoesNotContain(group);
 			await Assert.That(await God($"think hasrole(me,group-{group}-r1,1)")).StartsWith("#-1");
 			await Assert.That(await God($"think permission(me,group.{group}.invite)")).StartsWith("#-1");
 			await Assert.That(await God($"think lattrp(#{leader.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty();
+			await Assert.That(await God($"think lattrp(#{member.DbRef.Number}/GROUPS`MEMBER`**)")).IsEmpty()
+				.Because("a member who holds the role through their account is out once the role is gone");
 		}
 		finally
 		{

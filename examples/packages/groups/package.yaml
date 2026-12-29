@@ -837,10 +837,16 @@ objects:
           think setq(groups_error,); @if strmatch(hasrole(%!,group-%<key>,1),#-1*)={@role/create group-%<key>=Groups/[u(%!/FUN`ROLE`LABEL,%<name>,%<key>)]}; @break strmatch(hasrole(%!,group-%<key>,1),#-1*)={think setq(groups_error,The role group-%<key> could not be created.)}; &GROUP`%<key> {{store}}=%<name>; &GROUP`%<key>`CREATED {{store}}=secs(); &GROUP`%<key>`CREATOR {{store}}=%<actor>; &GROUP`%<key>`START {{store}}=4; &GROUP`%<key>`LEAVE {{store}}=1; @if strlen(%<parent>)={&GROUP`%<key>`PARENT {{store}}=%<parent>}; @dolist/inline u(%!/FUN`POWER`COMMON)={@include/args/nobreak %!/INC`POWER`DEFINE=key,%<key>,power,##}; @dolist/inline 1 2 3 4={@include/args/nobreak %!/INC`RANK`CREATE=key,%<key>,number,##,name,get(%!/DATA`RANK`##),powers,get(%!/DATA`RANK`##`POWERS)}; @if strlen(%<leader>)={@include/args/nobreak %!/INC`MEMBER`JOIN=player,%<leader>,key,%<key>,rank,1,actor,%<actor>}
         flags: [cmdsyntax]
       # Deletes group %<key>: hands its channels to staff, runs the on-delete listeners, takes every member out, and
-      # removes its roles, its permissions and its record.
+      # removes its roles, its permissions and its record. A member whose account holds the role is out only once the role
+      # is deleted, so the members are gone through again after that.
       INC`GROUP`DELETE:
         value: |-
-          @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@include/args/nobreak %!/INC`CHANNEL`RELEASE=channel,##}; @dolist/inline v(SLOT`ON`DELETE)={@trigger/inline/nobreak/localize/args ##=group,%<key>,actor,%<actor>}; @dolist/inline u(%!/FUN`MEMBER`LIST,%<key>)={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,##,key,%<key>,actor,%<actor>,how,deleted}; @include/args/nobreak %!/INC`GROUP`DELETE`WAITING=key,%<key>; @include/args/nobreak %!/INC`GROUP`DELETE`ROLES=key,%<key>; @wipe {{store}}/GROUP`%<key>
+          @dolist/inline u(%!/FUN`CHANNEL`LIST,%<key>)={@include/args/nobreak %!/INC`CHANNEL`RELEASE=channel,##}; @dolist/inline v(SLOT`ON`DELETE)={@trigger/inline/nobreak/localize/args ##=group,%<key>,actor,%<actor>}; think setq(delete_members,u(%!/FUN`MEMBER`LIST,%<key>)); @include/args/nobreak %!/INC`GROUP`DELETE`MEMBERS=key,%<key>,actor,%<actor>; @include/args/nobreak %!/INC`GROUP`DELETE`WAITING=key,%<key>; @include/args/nobreak %!/INC`GROUP`DELETE`ROLES=key,%<key>; @include/args/nobreak %!/INC`GROUP`DELETE`MEMBERS=key,%<key>,actor,%<actor>; @dolist/inline u(%!/FUN`POWER`LIST,%<key>)={@permission/undefine group.%<key>.##}; @wipe {{store}}/GROUP`%<key>
+        flags: [cmdsyntax]
+      # Takes the players in delete_members out of group %<key>. Nothing happens to one who is out already.
+      INC`GROUP`DELETE`MEMBERS:
+        value: |-
+          @dolist/inline %q<delete_members>={@include/args/nobreak %!/INC`MEMBER`LEAVEONE=player,##,key,%<key>,actor,%<actor>,how,deleted}
         flags: [cmdsyntax]
       # Drops the invitations and applications waiting with group %<key>.
       INC`GROUP`DELETE`WAITING:
@@ -849,7 +855,7 @@ objects:
         flags: [cmdsyntax]
       INC`GROUP`DELETE`ROLES:
         value: |-
-          @dolist/inline u(%!/FUN`RANK`LIST,%<key>)={@role/delete group-%<key>-r##}; @role/delete group-%<key>; @dolist/inline u(%!/FUN`POWER`LIST,%<key>)={@permission/undefine group.%<key>.##}
+          @dolist/inline u(%!/FUN`RANK`LIST,%<key>)={@role/delete group-%<key>-r##}; @role/delete group-%<key>
         flags: [cmdsyntax]
       # Names group %<key> %<name>, and its roles after it. The key stays.
       INC`GROUP`RENAME:
@@ -1030,7 +1036,7 @@ objects:
       # +group/leave <group>: the group is always named, so nobody leaves one by mistake.
       INC`CMD`LEAVE:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(GROUPS,Name the group to leave: +group/leave <group>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert u(%!/FUN`MEMBER`IS,%#,%q<group_key>)=@pemit %#=notice(GROUPS,You are not in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,warn); @assert cor(u(%!/FUN`GROUP`GET,%q<group_key>,LEAVE),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,Permission denied. Members can't leave [u(%!/FUN`GROUP`NAME,%q<group_key>)] by themselves. Ask its leaders or group staff.,error); think setq(stepping_down,1); @include %!/INC`NEED`OTHERLEADER; think setq(leaving_below,squish(iter(u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>),if(u(%!/FUN`MEMBER`IS,%#,%i0),%i0)))); @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%:,key,%q<group_key>,actor,%:,how,left; @include %!/INC`NEED`NOERROR; @pemit %#=notice(GROUPS,You left [u(%!/FUN`GROUP`NAME,%q<group_key>)][if(words(%q<leaving_below>),%, and with it [itemize(iter(%q<leaving_below>,u(%!/FUN`GROUP`NAME,%i0),,|),|)])].,ok)
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(GROUPS,Name the group to leave: +group/leave <group>.,warn); @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert u(%!/FUN`MEMBER`IS,%#,%q<group_key>)=@pemit %#=notice(GROUPS,You are not in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,warn); @assert cor(u(%!/FUN`GROUP`GET,%q<group_key>,LEAVE),permission(%#,softcode.groups.admin))=@pemit %#=notice(GROUPS,Permission denied. Members can't leave [u(%!/FUN`GROUP`NAME,%q<group_key>)] by themselves. Ask its leaders or group staff.,error); think setq(leaving_below,squish(iter(u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>),if(u(%!/FUN`MEMBER`IS,%#,%i0),%i0)))); think setq(stepping_down,%q<group_key> %q<leaving_below>); @include %!/INC`NEED`OTHERLEADER; @include/args/nobreak %!/INC`MEMBER`LEAVE=player,%:,key,%q<group_key>,actor,%:,how,left; @include %!/INC`NEED`NOERROR; @pemit %#=notice(GROUPS,You left [u(%!/FUN`GROUP`NAME,%q<group_key>)][if(words(%q<leaving_below>),%, and with it [itemize(iter(%q<leaving_below>,u(%!/FUN`GROUP`NAME,%i0),,|),|)])].,ok)
         flags: [cmdsyntax]
       # +group/title [<group>/]<player>=<title>: a member's title. Members set their own where the group lets them.
       INC`CMD`TITLE:
@@ -1080,13 +1086,18 @@ objects:
       # Stops +group/rank unless the player may move target to rank rank_number.
       INC`RANK`MAYCHANGE:
         value: |-
-          think setq(rank_own_lower,cand(strmatch(%q<target>,%:),gt(%q<rank_number>,%q<rank_before>))); @assert cor(%q<rank_own_lower>,u(%!/FUN`IS`ABLE,%#,%q<group_key>,members))=@pemit %#=notice(GROUPS,Permission denied. You need the members power in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,error); @assert cor(%q<rank_own_lower>,lt(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),%q<rank_before>))=@pemit %#=notice(GROUPS,Permission denied. [if(strmatch(%q<target>,%:),You can't raise your own rank.,name(%q<target>)'s rank is not below yours.)],error); @assert cor(%q<rank_own_lower>,u(%!/FUN`RANK`MAYGIVE,%#,%q<group_key>,%q<rank_number>))=@pemit %#=notice(GROUPS,Permission denied. You can give only ranks below your own.,error); think setq(stepping_down,%q<rank_own_lower>); @include %!/INC`NEED`OTHERLEADER
+          think setq(rank_own_lower,cand(strmatch(%q<target>,%:),gt(%q<rank_number>,%q<rank_before>))); @assert cor(%q<rank_own_lower>,u(%!/FUN`IS`ABLE,%#,%q<group_key>,members))=@pemit %#=notice(GROUPS,Permission denied. You need the members power in [u(%!/FUN`GROUP`NAME,%q<group_key>)].,error); @assert cor(%q<rank_own_lower>,lt(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),%q<rank_before>))=@pemit %#=notice(GROUPS,Permission denied. [if(strmatch(%q<target>,%:),You can't raise your own rank.,name(%q<target>)'s rank is not below yours.)],error); @assert cor(%q<rank_own_lower>,u(%!/FUN`RANK`MAYGIVE,%#,%q<group_key>,%q<rank_number>))=@pemit %#=notice(GROUPS,Permission denied. You can give only ranks below your own.,error); think setq(stepping_down,if(%q<rank_own_lower>,%q<group_key>)); @include %!/INC`NEED`OTHERLEADER
         flags: [cmdsyntax]
-      # With stepping_down 1, the player is about to stop being rank 1 of the group: another member must be rank 1,
-      # unless nobody else is in it.
+      # %0 a player, %1 a group: 1 when they are its only rank 1 and others are in it.
+      FUN`IS`ONLYLEADER:
+        value: |-
+          cand(eq(u(%!/FUN`RANK`NUMBER,%0,%1),1),words(setr(other_members,setdiff(u(%!/FUN`MEMBER`LIST,%1),%0))),not(words(iter(%q<other_members>,if(eq(u(%!/FUN`RANK`NUMBER,%i0,%1),1),%i0),,%b))))
+        flags: [funsyntax]
+      # With stepping_down set to one or more groups, the player is about to stop being rank 1 of each: another member
+      # must be rank 1 there, unless nobody else is in it.
       INC`NEED`OTHERLEADER:
         value: |-
-          @assert cor(not(%q<stepping_down>),permission(%#,softcode.groups.admin),neq(u(%!/FUN`RANK`NUMBER,%#,%q<group_key>),1),not(words(setr(other_members,setdiff(u(%!/FUN`MEMBER`LIST,%q<group_key>),%#)))),words(iter(%q<other_members>,if(eq(u(%!/FUN`RANK`NUMBER,%i0,%q<group_key>),1),%i0),,%b)))=@pemit %#=notice(GROUPS,You are the only [u(%!/FUN`RANK`NAME,%q<group_key>,1)] of [u(%!/FUN`GROUP`NAME,%q<group_key>)]. Give another member that rank first: +group/rank %q<group_key>/<player>=1,warn)
+          @break permission(%#,softcode.groups.admin); think setq(needs_leader,first(squish(iter(%q<stepping_down>,if(u(%!/FUN`IS`ONLYLEADER,%#,%i0),%i0))))); @assert not(strlen(%q<needs_leader>))=@pemit %#=notice(GROUPS,You are the only [u(%!/FUN`RANK`NAME,%q<needs_leader>,1)] of [u(%!/FUN`GROUP`NAME,%q<needs_leader>)]. Give another member that rank first: +group/rank %q<needs_leader>/<player>=1,warn)
         flags: [cmdsyntax]
 
       # ---- leaders: ranks, powers and settings ----------------------------------
