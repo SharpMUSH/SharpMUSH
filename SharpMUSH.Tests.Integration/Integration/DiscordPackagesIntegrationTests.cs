@@ -284,6 +284,7 @@ public class DiscordPackagesIntegrationTests
 		await God("@command/add @discord");
 		await God($"@hook/override @discord={hook},CALL");
 		await God($"&LINKSTATE {hook}=if(strlen(v(STATE)),if(strlen(%1),v(STATE`%1),v(STATE)),#-1 NO SUCH LINK)");
+		await God($"&STATE`LOCK {hook}=LOCK`READ/1");
 		await God($"@function discordlink={hook},LINKSTATE");
 	}
 
@@ -349,6 +350,10 @@ public class DiscordPackagesIntegrationTests
 			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsFalse().Because("Discord has not hidden the channel");
 			await Assert.That(await AsStaff("+discord/channels")).Contains("not hidden yet");
 			await God($"&STATE {hook}=locked");
+			await God($"&STATE`LOCK {hook}=role^everyone");
+			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsFalse().Because("the lock from before still decides who sees it");
+			await Assert.That(await AsStaff("+discord/channels")).Contains("another lock");
+			await God($"&STATE`LOCK {hook}=LOCK`READ/1");
 			await God($"&STATE`MEMBERS {hook}=3");
 			await Assert.That(await ReachesDiscordAsync(channel, $"discord/{discord}")).IsTrue();
 			await Assert.That(await AsStaff("+discord/channels")).Contains("who may join (3 now)");

@@ -171,10 +171,10 @@ objects:
         @include me/INC`PLACE; @assert strlen(%q<link_id>)=@pemit %#=notice(DISCORD,%q<link_name> does not go to Discord.,warn); @include me/INC`REMOVE
       # INC`API`POST=source,<kind>,place,<id>,style,<style>,name,<name>,text,<text>: a line said there, by %#, to its Discord
       # channel, if it has one. With a name it goes under that in place of the speaker's. A hidden Discord channel gets
-      # nothing until Discord has hidden it. Each style is its own @feed/send switch, and a command's switch is not
+      # nothing until it has the lock INC`HIDE gives it, and Discord has hidden it. Each style is its own @feed/send switch, and a command's switch is not
       # evaluated, so each is named.
       INC`API`POST: |-
-        think setq(post_id,u(me/FUN`LINK`OF,%<source>,%<place>)); @assert strlen(%q<post_id>); @if u(me/FUN`LINK`CLOSED,%q<post_id>)={@include/args me/INC`CLOSED=discord_channel_id,%q<post_id>}; @assert cor(not(hasattr(me,DATA`LINK`%q<post_id>`LOCKED)),strmatch(discordlink(%q<post_id>),locked)); @if strlen(%<name>)={@include me/INC`API`POST`AS},{@switch %<style>=pose,{@feed/send/pose discord/%q<post_id>=%<text>},semipose,{@feed/send/semipose discord/%q<post_id>=%<text>},emit,{@feed/send/emit discord/%q<post_id>=%<text>},announce,{@feed/send/announce discord/%q<post_id>=%<text>},{@feed/send/say discord/%q<post_id>=%<text>}}
+        think setq(post_id,u(me/FUN`LINK`OF,%<source>,%<place>)); @assert strlen(%q<post_id>); @if u(me/FUN`LINK`CLOSED,%q<post_id>)={@include/args me/INC`CLOSED=discord_channel_id,%q<post_id>}; @assert cor(not(hasattr(me,DATA`LINK`%q<post_id>`LOCKED)),u(me/FUN`LINK`OURS,%q<post_id>)); @if strlen(%<name>)={@include me/INC`API`POST`AS},{@switch %<style>=pose,{@feed/send/pose discord/%q<post_id>=%<text>},semipose,{@feed/send/semipose discord/%q<post_id>=%<text>},emit,{@feed/send/emit discord/%q<post_id>=%<text>},announce,{@feed/send/announce discord/%q<post_id>=%<text>},{@feed/send/say discord/%q<post_id>=%<text>}}
       INC`API`POST`AS: |-
         @switch %<style>=pose,{@feed/send/pose/as discord/%q<post_id>=%<name>/%<text>},semipose,{@feed/send/semipose/as discord/%q<post_id>=%<name>/%<text>},emit,{@feed/send/emit/as discord/%q<post_id>=%<name>/%<text>},announce,{@feed/send/announce/as discord/%q<post_id>=%<name>/%<text>},{@feed/send/say/as discord/%q<post_id>=%<name>/%<text>}
       # A channel everyone could join when it was linked has a lock now: its Discord channel follows it from here on.
@@ -249,6 +249,10 @@ objects:
       # not choose that.
       FUN`LINK`CLOSED: |-
         cand(not(hasattr(me,DATA`LINK`%0`LOCKED)),not(hasattr(me,DATA`LINK`%0`OPEN)),t(u(me/FUN`ASK,u(me/FUN`LINK`SOURCE,%0),PRIVATE,v(DATA`LINK`%0))))
+      # %0 a Discord channel id: whether its lock is the one INC`HIDE gives it. @discord/restrict changes a lock a moment
+      # after it is typed, so one from before may still be there.
+      FUN`LINK`OURS: |-
+        cand(strmatch(discordlink(%0),locked),not(comp(discordlink(%0,lock),LOCK`READ/1)))
       FUN`LINK`NAME: |-
         firstof(u(me/FUN`LINK`THERE,%0),v(DATA`LINK`%0))
       # %0 a player, %1 a Discord channel id: whether they may remove its link. Once the game channel is renamed
@@ -281,7 +285,7 @@ objects:
         if(strmatch(setr(discord_name,discordlink(%0,name)),#-*),%0,#%q<discord_name> %0)
       # %0 a Discord channel id: who sees it, or that the game has not linked it.
       FUN`DISPLAY`ACCESS: |-
-        setq(link_access,discordlink(%0))[cond(strmatch(%q<link_access>,#-*),tone(error,not linked),strmatch(discordlink(%0,hidden),0),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,locked),who may join %([discordlink(%0,members)] now%),hasattr(me,DATA`LINK`%0`LOCKED),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,unrestricted),everyone%, and anyone speaks,everyone%, linked members speak)]
+        setq(link_access,discordlink(%0))[cond(strmatch(%q<link_access>,#-*),tone(error,not linked),cand(hasattr(me,DATA`LINK`%0`LOCKED),strmatch(%q<link_access>,locked),not(u(me/FUN`LINK`OURS,%0))),tone(error,another lock is set%, so nothing is sent),strmatch(discordlink(%0,hidden),0),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,locked),who may join %([discordlink(%0,members)] now%),hasattr(me,DATA`LINK`%0`LOCKED),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,unrestricted),everyone%, and anyone speaks,everyone%, linked members speak)]
       # %0 a Discord channel id: a line saying what is wrong with it, or nothing.
       FUN`DISPLAY`PROBLEM: |-
         setq(link_problem,discordlink(%0,problem))[if(cand(strlen(%q<link_problem>),not(strmatch(%q<link_problem>,#-*))),%r[tone(error,u(me/FUN`LINK`NAME,%0): %q<link_problem>)])]
@@ -355,6 +359,9 @@ objects:
           the start.
         - `+discord/channel/unrestricted <channel>` lets Discord members without a game account speak.
           `+discord/channel/restrict <channel>` limits it to linked members again.
+
+        When the Discord channel gets another lock, with `@discord/restrict` or on the portal, what is said
+        in the game is not posted there. `+discord/channel/follow <channel>` puts the game channel's lock back.
 
         A player sees it once their Discord account is linked: they type `/link` in the Discord server.
         To speak there as a character, they type `/speakas <character>` in that Discord channel.
