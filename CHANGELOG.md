@@ -29,6 +29,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `dateparse()`, and with it `+scene/schedule`, knows time zones whose names have no slash, such as `EST5EDT`, `GMT` and `Singapore`.
+  Players with one of them, common after an import from RhostMUSH, could not schedule a scene.
 - A scene's card counts each player's poses without their out-of-character talk and radio lines (`scene` 1.35.0).
   `sceneposes()` takes the pose types to list as its fourth argument.
 - A scene that has only out-of-character lines in it can be cancelled by its owner. `+scene/leave` takes a player who
