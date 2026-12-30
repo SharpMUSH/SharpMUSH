@@ -144,7 +144,7 @@
 
     /// <summary>The channels the character is on, to pick a lead's channel from; empty without the comm feed.</summary>
     private IReadOnlyList<string> ChannelNames =>
-        Comms.Channels.Where(c => c.Joined).Select(c => c.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        Comms.Channels.Where(c => c.Joined && c.Source is null).Select(c => c.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray();
 
     protected override async Task OnParametersSetAsync()
     {

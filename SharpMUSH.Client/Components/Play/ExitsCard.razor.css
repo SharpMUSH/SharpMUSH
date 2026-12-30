@@ -10,6 +10,8 @@
 .exit {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	/* The preview touches its tile, so there is no gap to wait out while the pointer crosses to it. */
+	--delay-hover-leave: 0.1s;
 }
 
 .exit-go {
@@ -82,12 +84,12 @@
 
 /* In the narrow aside a pill moves under the name rather than cutting it short. A row with no pill
    keeps its one line, the name truncating beside the key. */
-.exits--tiles .exit--plain .exit-row:has(> .exit-pill) {
+.exits--tiles:not(.exits--compact) .exit--plain .exit-row:has(> .exit-pill) {
 	flex-wrap: wrap;
 	row-gap: var(--space-2);
 }
 
-.exits--tiles .exit--plain .exit-row:has(> .exit-pill) > .exit-name {
+.exits--tiles:not(.exits--compact) .exit--plain .exit-row:has(> .exit-pill) > .exit-name {
 	flex: 1 0 auto;
 	max-width: 100%;
 }
@@ -165,6 +167,77 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* A room with many exits: one line each. The name takes the width it needs; where the exit leads gets the
+   rest, and is left out when only a few letters would fit (the preview names it). */
+.exits--compact {
+	gap: var(--space-2);
+}
+
+.exits--compact .exit-go {
+	flex-direction: row;
+	align-items: center;
+	gap: var(--space-3);
+	min-height: 32px;
+	padding: var(--space-1) var(--space-3);
+	border-radius: var(--radius-tile);
+	background: var(--surface-2);
+}
+
+.exits--compact .exit-media {
+	width: 36px;
+	flex-shrink: 0;
+}
+
+.exits--compact .exit-img {
+	height: 24px;
+	border-radius: 4px;
+}
+
+.exits--compact .exit-text {
+	flex: 1;
+}
+
+.exits--compact .exit-name {
+	flex: 0 1 auto;
+}
+
+.exits--compact .exit-dest {
+	flex: 1 1 0;
+	container-type: inline-size;
+}
+
+@container (max-width: 56px) {
+	.exits--compact .exit-dest-name,
+	.exits--compact .exit-dest ::deep .mud-icon-root {
+		display: none;
+	}
+}
+
+.exits--compact .exit-key {
+	margin-left: auto;
+}
+
+.exits--compact .exit-pill {
+	position: static;
+	flex-shrink: 0;
+	padding: 0 var(--space-2);
+}
+
+.exits--compact .exit-pill:not(.exit-pill--scene) {
+	background: var(--surface-3);
+	color: var(--text-dim);
+}
+
+/* The padlock or the door says it; the word stays for a screen reader. */
+.exits--compact .exit-pill-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 /* the mobile Room sheet: a list of rows, picture left (board 11) */

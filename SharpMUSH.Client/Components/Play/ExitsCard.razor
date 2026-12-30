@@ -10,7 +10,9 @@
    are never sent, so none is invented. The keycap is the first alias; pressing a one-letter keycap
    goes, except while typing. Clicking Go or Look leaves focus in the input line (data-keeps-input). The destination's name shows under the exit's when they differ. Hover or
    focus shows a preview with Go and Look, which stays while the pointer crosses to it: a hover card
-   (hover-card.js), in the top layer, so no theme or layout box can hide it. Rows is the mobile Room sheet's list. *@
+   (hover-card.js), in the top layer, so no theme or layout box can hide it. Rows is the mobile Room sheet's list.
+   With more than CompactAbove exits, each tile is one line: a small picture, the name, where it leads, its state and
+   its keycap. *@
 @if (Bare)
 {
     @Body
@@ -47,7 +49,7 @@ else
     }
     else
     {
-        <div class="exits @(Rows ? "exits--rows" : "exits--tiles")">
+        <div class="exits @(Rows ? "exits--rows" : "exits--tiles") @(Compact ? "exits--compact" : null)">
             @foreach (var exit in Exits)
             {
                 var e = exit;
@@ -66,13 +68,20 @@ else
                         {
                             <span class="exit-media">
                                 <img class="exit-img game-picture" src="@ApiUrl.Resolve(e.Dest!.Image!.Url)" alt="" loading="lazy" />
-                                @Pill(e)
+                                @if (!Compact)
+                                {
+                                    @Pill(e)
+                                }
                             </span>
                         }
                         <span class="exit-text">
                             <span class="exit-row">
                                 <span class="exit-name">@NameOf(e)</span>
-                                @if (!pictured)
+                                @if (Compact)
+                                {
+                                    @Destination(e)
+                                }
+                                @if (!pictured || Compact)
                                 {
                                     @Pill(e)
                                 }
@@ -81,9 +90,9 @@ else
                                     <kbd class="exit-key">@key</kbd>
                                 }
                             </span>
-                            @if (DestOf(e) is { } dest)
+                            @if (!Compact)
                             {
-                                <span class="exit-dest"><MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" aria-hidden="true" /> <span class="exit-dest-name">@dest</span></span>
+                                @Destination(e)
                             }
                             @if (SubOf(e) is { } sub)
                             {
@@ -151,6 +160,12 @@ else
 
     /// <summary>The mobile Room sheet's list: rows with the area or hint, and no preview.</summary>
     [Parameter] public bool Rows { get; set; }
+
+    /// <summary>The most exits drawn at full size. With more, the tiles are one line each.</summary>
+    private const int CompactAbove = 6;
+
+    /// <summary>Whether the tiles are one line each. The mobile Room sheet's rows keep the size a finger needs.</summary>
+    private bool Compact => !Rows && Exits.Count > CompactAbove;
 
     /// <summary>Whether this list answers the page's exit keys. Only one list on a page may.</summary>
     [Parameter] public bool AliasKeys { get; set; } = true;
@@ -297,15 +312,23 @@ else
         ? e.Hint
         : Rows ? e.Dest?.Area : null;
 
+    private RenderFragment Destination(RoomExit e) => __builder =>
+    {
+        @if (DestOf(e) is { } dest)
+        {
+            <span class="exit-dest"><MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" aria-hidden="true" /> <span class="exit-dest-name">@dest</span></span>
+        }
+    };
+
     private RenderFragment Pill(RoomExit e) => __builder =>
     {
         @if (e.State == ExitState.Locked)
         {
-            <span class="exit-pill exit-pill--locked"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" /> @Loc["NavPlayLocked"]</span>
+            <span class="exit-pill exit-pill--locked"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" /> <span class="exit-pill-text">@Loc["NavPlayLocked"]</span></span>
         }
         else if (e.State == ExitState.Closed)
         {
-            <span class="exit-pill exit-pill--closed"><MudIcon Icon="@Icons.Material.Outlined.DoorFront" Size="Size.Small" /> @Loc["NavPlayClosed"]</span>
+            <span class="exit-pill exit-pill--closed"><MudIcon Icon="@Icons.Material.Outlined.DoorFront" Size="Size.Small" /> <span class="exit-pill-text">@Loc["NavPlayClosed"]</span></span>
         }
         else if (!string.IsNullOrWhiteSpace(e.Confirm))
         {

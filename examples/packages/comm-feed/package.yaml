@@ -1,7 +1,7 @@
-format: "1.16"
+format: "1.28"
 package: comm-feed
 title: "Channel and page feed"
-version: 1.5.2
+version: 1.6.0
 authors: [SharpMUSH]
 description: "Pushes comm.channels, comm.message, comm.who and mail.new OOB v2 updates — the channels a player may see and which they are on, each channel line or page to exactly the players who received it, who comes onto or goes off a channel's member list, and each @mail a player receives — the data source for the portal Play sidebar's Channels and Pages and the portal's new-mail notice."
 license: MIT
@@ -10,9 +10,20 @@ keywords: [oob, portal, play, channels, pages]
 category: Web portal
 requires_server: ">=1.3.1"
 
-# Attach mode (decision 20.3): manages five event handlers and their helpers on
+slots:
+  - name: sources
+    kind: list
+    since: 1.6.0
+    object: handler
+    attribute: SLOT`COMM`SOURCES
+    description: "Feeds listed in Play in a section of their own, used as channels are. The contribution is SOURCE`<KIND>: <KIND> is the feed kind, %0 the player the list is for, and the value one JSON object (docs/softcode/comm-feed-handler.md, Sources)."
+
+# Attach mode (decision 20.3): manages six event handlers and their helpers on
 # the existing event_handler object ({{$event_handler}}, #9 by default). Every
 # helper is under FUN`COMM` so it cannot collide with room-contents' FUN`ROOMCONTENTS`*.
+#
+# 1.6.0 adds the sources slot: another package lists the feeds of its system
+# (help @feed) in comm.channels, and sends their lines as comm.message.
 #
 # 1.5.0 adds mail.new: each @mail a connected player receives, to them, for the
 # portal's unread count and new-mail notice.
@@ -86,19 +97,41 @@ objects:
         if(cand(not(comp(cinfo(%0,name),%0)),isnum(setr(member_count,cusers(%0)))),json_fill(v(DATA`TEMPLATE`COMM`CHANNELROW),/name,%0,/joined,if(member(cstatus(%1,%0),ON),true,false),/members,%q<member_count>,/description,cdesc(%0),/gagged?,if(member(cstatus(%1,%0),GAG),1)))
 
       DATA`TEMPLATE`COMM`CHANNELS: |-
-        {"v":2,"viewer":{"name":"","objid":""},"channels":null}
+        {"v":2,"viewer":{"name":"","objid":""},"channels":null,"sources":null}
       # ── Payloads ─────────────────────────────────────────────────────────
       # comm.channels for a viewer (%0): who it is for, and every channel they
       # may see, on it or not. channels() lists what its executor may see, so
       # objeval() asks it as the viewer: this wizard handler would see them all.
       FUN`COMM`CHANNELS: |-
-        json_fill(v(DATA`TEMPLATE`COMM`CHANNELS),/viewer/name,name(%0),/viewer/objid,objid(%0),/channels,json_array(iter(objeval(%0,channels()),u(me/FUN`COMM`CHANNELROW,%i0,%0),,%r),%r))
+        json_fill(v(DATA`TEMPLATE`COMM`CHANNELS),/viewer/name,name(%0),/viewer/objid,objid(%0),/channels,json_array(iter(objeval(%0,channels()),u(me/FUN`COMM`CHANNELROW,%i0,%0),,%r),%r),/sources?,u(me/FUN`COMM`SOURCES,%0))
+      # What the packages in the comm-feed/sources slot list for a viewer (%0),
+      # or nothing when none does. An answer that is not a JSON object is left
+      # out rather than spoiling the list.
+      FUN`COMM`SOURCES: |-
+        setq(comm_sources,squish(iter(v(SLOT`COMM`SOURCES),if(isjson(setr(comm_source,u(%i0,%0)),object),%q<comm_source>),,%r),%r))[if(strlen(%q<comm_sources>),json_array(%q<comm_sources>,%r))]
+      # Whether a package lists the feeds of a kind (%0).
+      FUN`COMM`LISTS: |-
+        t(squish(iter(v(SLOT`COMM`SOURCES),if(strmatch(last(%i0,`),%0),1))))
+      # ── For packages in the comm-feed/sources slot ───────────────────────
+      # u(<event handler>/FUN`API`COMM`REFRESH,<objids>): sends each connected
+      # player their own comm.channels. For a change that raises no event, such
+      # as a new name or description; joining, leaving, gagging and deleting
+      # send it already.
+      FUN`API`COMM`REFRESH: |-
+        null(iter(filter(me/FUN`COMM`VIEWER,%0),oob(%i0,comm.channels,u(me/FUN`COMM`CHANNELS,%i0))))
+      # uargs(<event handler>/FUN`API`COMM`LINE,feed,<kind/key>,speaker,<objid>,
+      # name,<shown name>,style,<style>,message,<text>,time,<unix-ms>,id,<line
+      # id>,picture,<picture>): the comm.message for one line of a feed. Leave
+      # speaker out when readers may not know who spoke.
+      FUN`API`COMM`LINE: |-
+        uargs(me/FUN`COMM`MESSAGE,kind,channel,feed,%<feed>,speaker,%<speaker>,name,%<name>,style,%<style>,message,%<message>,time,%<time>,id,%<id>,picture,%<picture>)
       DATA`TEMPLATE`COMM`MESSAGE: |-
-        {"v":2,"kind":"","to":null,"from":"","text":"","style":"","ts":0,"channel":"","fromObjid":"","toObjids":null,"id":0,"markup":null,"picture":""}
+        {"v":2,"kind":"","to":null,"from":"","text":"","style":"","ts":0,"channel":"","feed":"","fromObjid":"","toObjids":null,"id":0,"markup":null,"picture":""}
       # comm.message, from named arguments: kind (channel|page), channel (a
       # channel line's channel), speaker (the speaker's objid; empty for a
       # sourceless line), name (the speaker's name), style, message, time
-      # (unix-ms), to (a page's recipients' objids), id and picture (the
+      # (unix-ms), feed (in place of channel, the kind/key of a feed that a
+      # package lists), to (a page's recipients' objids), id and picture (the
       # picture a channel line was sent with, cemit()'s fourth argument: a
       # character's objid or an image URL). The id is the one the recall
       # buffer holds a channel line under, or the page log a page, so the
@@ -107,7 +140,7 @@ objects:
       # key a line has no value for is absent, not null: the ? after its
       # pointer takes it out.
       FUN`COMM`MESSAGE: |-
-        json_fill(v(DATA`TEMPLATE`COMM`MESSAGE),/kind,%<kind>,/to,json_array(iter(%<to>,json(string,name(%i0)),,%r),%r),/from,%<name>,/text,setr(text,uargs(me/FUN`COMM`TEXT,0,%<style>,1,%<name>,2,%<message>,style,%<style>,name,%<name>,message,%<message>)),/style,%<style>,/ts,%<time>,/channel?,%<channel>,/fromObjid?,%<speaker>,/toObjids?,if(words(%<to>),json_array(iter(%<to>,json(string,%i0),,%r),%r)),/id?,%<id>,/markup,json(markupstring,%q<text>),/picture?,%<picture>)
+        json_fill(v(DATA`TEMPLATE`COMM`MESSAGE),/kind,%<kind>,/to,json_array(iter(%<to>,json(string,name(%i0)),,%r),%r),/from,%<name>,/text,setr(text,uargs(me/FUN`COMM`TEXT,0,%<style>,1,%<name>,2,%<message>,style,%<style>,name,%<name>,message,%<message>)),/style,%<style>,/ts,%<time>,/channel?,%<channel>,/feed?,%<feed>,/fromObjid?,%<speaker>,/toObjids?,if(words(%<to>),json_array(iter(%<to>,json(string,%i0),,%r),%r)),/id?,%<id>,/markup,json(markupstring,%q<text>),/picture?,%<picture>)
 
       DATA`TEMPLATE`COMM`WHO: |-
         {"v":2,"channel":"","member":{"name":"","objid":""},"online":null}
@@ -147,7 +180,12 @@ objects:
       # rename or delete; channel is empty on connect and resume. The whole
       # list, to that player.
       PLAYER`CHANNELS`COMMFEED: |-
-        think null(if(u(me/FUN`COMM`VIEWER,%<objid>),oob(%<objid>,comm.channels,u(me/FUN`COMM`CHANNELS,%<objid>))))
+        think u(me/FUN`API`COMM`REFRESH,%<objid>)
+      # objid is the player, feed the feed they joined, left, gagged or
+      # ungagged, or that was renamed or deleted. Only for a kind some package
+      # lists: every other system's feeds are none of the portal's business.
+      PLAYER`FEEDS`COMMFEED: |-
+        think if(u(me/FUN`COMM`LISTS,before(%<feed>,/)),u(me/FUN`API`COMM`REFRESH,%<objid>))
       # recipient is the player whose inbox the message reached, sender who sent
       # it. Not filtered by FUN`COMM`VIEWER: the portal's background connection,
       # which every portal page keeps and which hears this, does not make a

@@ -116,4 +116,22 @@ public class ChannelWhoFeedTests
 
 		await Assert.That(Names(feed, "Public")).IsEquivalentTo(new[] { "Wren" });
 	}
+
+	/// <summary>Nothing is pushed for a feed's members, so its list is read again on a timer, and a channel's is not.</summary>
+	[Test]
+	public async Task AFeedsList_IsReadAgainOnATimer_WhileWatched()
+	{
+		var time = new SteppedClock(DateTimeOffset.UnixEpoch);
+		_server.Who["feed radio/3"] = [new("Wren", "#12:1")];
+		_server.Who["Public"] = [new("Wren", "#12:1")];
+		var feed = new ChannelWhoFeed(_store, _server, time);
+		await feed.WatchAsync("feed radio/3");
+		_server.Who["feed radio/3"] = [new("Dace", "#13:1")];
+		time.Advance(ChannelWhoFeed.FeedInterval);
+		await Assert.That(Names(feed, "feed radio/3")).IsEquivalentTo(new[] { "Dace" });
+
+		await feed.WatchAsync("Public");
+		time.Advance(ChannelWhoFeed.FeedInterval * 3);
+		await Assert.That(_server.WhoRead).IsEquivalentTo(new[] { "feed radio/3", "feed radio/3", "Public" });
+	}
 }

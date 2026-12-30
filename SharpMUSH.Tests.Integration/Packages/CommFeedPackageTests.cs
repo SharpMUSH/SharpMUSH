@@ -917,4 +917,51 @@ public class CommFeedPackageTests(ServerWebAppFactory factory)
 		await Assert.That(list["channels"]!.AsArray().OfType<JsonObject>()
 			.Any(c => c["name"]!.GetValue<string>() == channel)).IsTrue();
 	}
+
+	/// <summary>
+	/// A package in the <c>comm-feed/sources</c> slot: its feeds are listed beside the channels, and the list is sent
+	/// again when its player joins, gags or leaves one. A kind that no package lists sends nothing.
+	/// </summary>
+	[Test, NotInParallel]
+	public async Task ASource_IsListed_AndSentAgainWhenItsFeedsMembershipChanges()
+	{
+		var listed = "k" + Guid.NewGuid().ToString("N")[..10];
+		var other = "k" + Guid.NewGuid().ToString("N")[..10];
+		var viewer = await ViewerAsync("CommSource");
+		var handler = $"#{factory.Services.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Database.EventHandler}";
+		foreach (var kind in new[] { listed, other })
+		{
+			await God($"@feed/define {kind}=#1");
+			await God($"@feed/create {kind}/3");
+		}
+		var source = $"SOURCE`{listed.ToUpperInvariant()}";
+		// An object of its own: the wizard handler may not evaluate an attribute of God's.
+		var lister = (await factory.FunctionParser.EvaluateAsync(
+			MarkupText.Plain($"create({TestIsolationHelpers.GenerateUniqueName("CommLister")})"))).ToPlainText();
+		await God($$"""&DATA`{{listed}} {{lister}}={"kind":"{{listed}}","title":"Radio","channels":[{"key":"3","name":"Band"}]}""");
+		await God($"&{source} {lister}=v(DATA`{listed})");
+		await God($"&SLOT`COMM`SOURCES {handler}={lister}/{source} {lister}/NO`SUCH");
+		try
+		{
+			await using var watch = await OobWatch.OpenAsync(factory);
+			var joined = await watch.SentWhile(() => God($"@feed/join {listed}/3={viewer.Number}"), Run, viewer);
+			var row = Frames(joined[viewer.Handle], "comm.channels").Single()["sources"]!.AsArray().Single()!;
+			await Assert.That(row["kind"]!.GetValue<string>()).IsEqualTo(listed);
+
+			var gagged = await watch.SentWhile(() => God($"@feed/gag {listed}/3={viewer.Number}"), Run, viewer);
+			await Assert.That(Frames(gagged[viewer.Handle], "comm.channels").Count).IsEqualTo(1);
+			var left = await watch.SentWhile(() => God($"@feed/leave {listed}/3={viewer.Number}"), Run, viewer);
+			await Assert.That(Frames(left[viewer.Handle], "comm.channels").Count).IsEqualTo(1);
+
+			var unlisted = await watch.SentWhile(() => God($"@feed/join {other}/3={viewer.Number}"), Run, viewer);
+			await Assert.That(Frames(unlisted[viewer.Handle], "comm.channels")).IsEmpty();
+		}
+		finally
+		{
+			await God($"&SLOT`COMM`SOURCES {handler}");
+			await God($"@destroy/override {lister}");
+			await God($"@feed/undefine {listed}");
+			await God($"@feed/undefine {other}");
+		}
+	}
 }

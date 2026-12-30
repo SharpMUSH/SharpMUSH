@@ -5273,7 +5273,7 @@
     <value>展开 {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>#{0} 的颜色</value>
+    <value>{0} 的颜色</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>自动</value>
@@ -5376,6 +5376,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>游戏没有做出该更改。</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>浏览{0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>完成浏览{0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>您还没有加入其中任何一个。</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>加入 {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>屏蔽 {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>已屏蔽：您仍在其中，但听不到任何消息。选择以重新收听。</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>屏蔽：留在其中，但不接收任何消息。</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>您在这里以 {0} 的身份发言。</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>隐藏频道和{0}消息</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>显示频道和{0}消息</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>还没有私信。输入 `page &lt;名字&gt;=&lt;消息&gt;` 给别人发私信。</value>

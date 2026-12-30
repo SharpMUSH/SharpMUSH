@@ -246,7 +246,8 @@ public class WebSocketClientLivenessTests
 		h.Client.Reattached += (_, _) => reattached++;
 		h.Socket(0).Silent = true;
 
-		await Assert.That(await h.AdvanceUntilAsync(() => h.Sockets.Made.Length == 2 && h.Client.IsConnected, TimeSpan.FromSeconds(1)))
+		// The socket is open before the server has answered the resume; the phase changes once it has.
+		await Assert.That(await h.AdvanceUntilAsync(() => h.Sockets.Made.Length == 2 && h.Client.Status.Phase == ConnectionPhase.Connected, TimeSpan.FromSeconds(1)))
 			.IsTrue().Because("an unanswered ping drops the socket and a reconnect follows");
 
 		await Assert.That(await Eventually.TrueAsync(() => h.Socket(0).State == WebSocketState.Aborted)).IsTrue()

@@ -120,6 +120,14 @@ public sealed class FakeCommHistory : ICommHistory
 			: new ApiFailure(ApiFailureKind.NotFound, "no such channel");
 	}
 
+	/// <summary>Where the character stands on each feed; one not here answers 404.</summary>
+	public Dictionary<string, FeedStanding> Standings { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	public Task<ApiResult<FeedStanding>> StandingAsync(string feed) =>
+		Task.FromResult<ApiResult<FeedStanding>>(Standings.TryGetValue(feed, out var standing)
+			? standing
+			: new ApiFailure(ApiFailureKind.NotFound, "no such feed"));
+
 	public Task<ApiResult<CommReadMarkers>> MarkersAsync() =>
 		Task.FromResult<ApiResult<CommReadMarkers>>(Markers is { } markers
 			? markers

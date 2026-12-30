@@ -5273,7 +5273,7 @@
     <value>Rozwiń {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Kolor #{0}</value>
+    <value>Kolor {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatycznie</value>
@@ -5376,6 +5376,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Gra nie wprowadziła tej zmiany.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Przeglądaj: {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Zakończ przeglądanie: {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Nie dołączyłeś jeszcze do żadnego.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Dołącz do {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Wycisz {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Wyciszone: nadal uczestniczysz, ale nic nie słyszysz. Wybierz, aby znów słyszeć.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Wycisz: nadal uczestnicz, ale nic nie słysz.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Mówisz tu jako {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Ukryj wiadomości z kanałów i {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Pokaż wiadomości z kanałów i {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Brak wiadomości prywatnych. Wpisz `page &lt;imię&gt;=&lt;wiadomość&gt;`, aby napisać do kogoś prywatnie.</value>

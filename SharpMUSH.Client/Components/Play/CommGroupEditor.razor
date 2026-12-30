@@ -26,12 +26,17 @@
             @foreach (var channel in Offered)
             {
                 var name = channel;
+                var shown = Feed.DisplayName(name);
                 var on = IsOn(name);
                 var ticked = _chosen.Contains(name, StringComparer.OrdinalIgnoreCase);
                 <div class="group-edit-row">
                     <label class="group-edit-channel">
                         <input type="checkbox" name="channel" value="@name" checked="@ticked" @onchange="e => Toggle(name, e.Value is true)" />
-                        <span class="group-edit-channel-name">#@name</span>
+                        <span class="group-edit-channel-name">@shown</span>
+                        @if (Feed.Channel(name)?.Source is { } source)
+                        {
+                            <span class="group-edit-channel-off">@source.Title</span>
+                        }
                         @if (!on)
                         {
                             <span class="group-edit-channel-off">@Loc["NavPlayGroupNotOn"]</span>
@@ -41,7 +46,7 @@
                     {
                         var chosen = _colors.GetValueOrDefault(name) ?? string.Empty;
                         <span class="group-edit-swatch" style="--channel-hue: var(--hue-@(Preview().HueOf(name)))" aria-hidden="true"></span>
-                        <select class="group-edit-color" name="@($"color-{name}")" aria-label="@Loc["NavPlayGroupColor", name]"
+                        <select class="group-edit-color" name="@($"color-{name}")" aria-label="@Loc["NavPlayGroupColor", shown]"
                                 @onchange="e => Choose(name, e.Value as string)">
                             <option value="" selected="@(chosen.Length == 0)">@Loc["NavPlayGroupColorAuto"]</option>
                             @foreach (var hue in CommGroup.Hues)

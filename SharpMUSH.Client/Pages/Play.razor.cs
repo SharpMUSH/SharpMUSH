@@ -224,6 +224,9 @@ public partial class Play
 	/// </summary>
 	private bool CommsFiled => Comms.Channels.Count > 0 || Comms.Conversations.Count > 0;
 
+	/// <summary>The titles of the packages' sections in the sidebar, whose lines the channel switch hides too.</summary>
+	private string FeedTitles => string.Join(", ", Comms.Channels.Select(c => c.Source?.Title).OfType<string>().Distinct());
+
 	/// <summary>
 	/// The room banner is folded into the card header on every screen: one bar over the game. The header carries
 	/// the room's picture and name, and its name and sub-line open the full banner, whose minimise folds it again.

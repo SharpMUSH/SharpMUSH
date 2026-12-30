@@ -44,7 +44,7 @@
             {
                 <div class="play-cfg-icons">
                     @Shown("hide-pages", Loc["NavHidePages"], Loc["NavShowPages"], Loc["NavHidePagesTooltip"], Icons.Material.Outlined.Chat, HidePagesOn, HidePagesChanged)
-                    @Shown("hide-channels", Loc["NavHideChannels"], Loc["NavShowChannels"], Loc["NavHideChannelsTooltip"], Icons.Material.Outlined.Tag, HideChannelsOn, HideChannelsChanged)
+                    @Shown("hide-channels", HideChannelsLabel, ShowChannelsLabel, Loc["NavHideChannelsTooltip"], Icons.Material.Outlined.Tag, HideChannelsOn, HideChannelsChanged)
                 </div>
             }
             @* A signed-in player sets echo, screen reader mode and the saved log in Game preferences, which this links to.
@@ -166,6 +166,12 @@
     [Parameter] public EventCallback<bool> HidePagesChanged { get; set; }
 
     /// <summary>The main output leaves out channel lines.</summary>
+    /// <summary>The titles of the packages' feeds the switch hides along with channels, such as "Radio"; empty for none.</summary>
+    [Parameter] public string FeedTitles { get; set; } = string.Empty;
+
+    private string HideChannelsLabel => FeedTitles.Length > 0 ? Loc["NavHideChannelsAnd", FeedTitles] : Loc["NavHideChannels"];
+    private string ShowChannelsLabel => FeedTitles.Length > 0 ? Loc["NavShowChannelsAnd", FeedTitles] : Loc["NavShowChannels"];
+
     [Parameter] public bool HideChannelsOn { get; set; }
     [Parameter] public EventCallback<bool> HideChannelsChanged { get; set; }
 

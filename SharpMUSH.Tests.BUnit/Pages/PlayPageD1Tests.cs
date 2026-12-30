@@ -965,6 +965,22 @@ public class PlayPageD1Tests : TrackingBunitContext
 			&& cut.Find(".sharp-terminal-track").GetAttribute("style") == "min-width:78ch;max-width:78ch;", TimeSpan.FromSeconds(5));
 	}
 
+	/// <summary>The channel switch hides the packages' feeds too, and its name says which.</summary>
+	[Test]
+	public async Task TheChannelsSetting_NamesThePackagesFeedsItAlsoHides()
+	{
+		var radio = new CommSource("radio", "Radio", new CommSourceCommands(Send: "+radio {channel}={text}"));
+		_comms.ChannelList = [new CommChannel("Public", 0), new CommChannel("feed radio/1", 0) { Label = "Police Band", Source = radio }];
+		var cut = RenderPlay();
+		PushRoom();
+		cut.WaitForAssertion(() => cut.Find(".sharp-terminal-output"), TimeSpan.FromSeconds(5));
+
+		await cut.Find("button.play-settings-btn").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find("button[name=hide-channels]"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find("button[name=hide-channels]").GetAttribute("aria-label")).IsEqualTo("Hide channel and Radio messages");
+	}
+
 	[Test]
 	public async Task ThePagesAndChannelsSettings_KeepThemOutOfTheOutputAndKeepTheChoice()
 	{

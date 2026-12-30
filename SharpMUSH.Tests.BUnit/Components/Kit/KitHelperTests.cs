@@ -70,6 +70,8 @@ public class KitHelperTests
 	[Arguments("Tomas\u00A0Reyes", "TR")]
 	[Arguments("张伟", "张")]
 	[Arguments("élodie varn", "ÉV")]
+	[Arguments("Shade (Owl)", "SO")]
+	[Arguments("(?)", "(")]
 	public async Task Initials_TakeTheFirstTwoWords(string? name, string expected)
 		=> await Assert.That(Initials.From(name)).IsEqualTo(expected);
 

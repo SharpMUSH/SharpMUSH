@@ -3,7 +3,7 @@ using SharpMUSH.Library.API;
 namespace SharpMUSH.Client.Services;
 
 /// <summary>
-/// The server's side of the comm feed (<c>api/comm</c>): a channel's recall buffer, the acting character's
+/// The server's side of the comm feed (<c>api/comm</c>): a channel's (or a listed feed's, see <see cref="CommFeedKey"/>) recall buffer, the acting character's
 /// page log, and their read markers. <see cref="OobCommFeed"/> reads both on load and writes markers as the viewer
 /// reads, so unread counts survive a reload and a change of device.
 /// </summary>
@@ -18,6 +18,9 @@ public interface ICommHistory
 
 	/// <summary>Who is on the channel now, as <c>@channel/who</c> lists them for the acting character.</summary>
 	Task<ApiResult<ChannelWhoList>> WhoAsync(string channel);
+
+	/// <summary>Whether the acting character is on a listed feed, and has it gagged. A channel answers not found.</summary>
+	Task<ApiResult<FeedStanding>> StandingAsync(string feed);
 
 	/// <summary>The acting character's read markers.</summary>
 	Task<ApiResult<CommReadMarkers>> MarkersAsync();
@@ -60,13 +63,22 @@ public sealed class CommHistoryService(IHttpClientFactory httpClientFactory, Fun
 		? $"{url}{(url.Contains('?') ? '&' : '?')}character={Uri.EscapeDataString(objid)}"
 		: url;
 
+	/// <summary>Where <paramref name="channel"/> is served: a channel by its name, a listed feed by its kind and key.</summary>
+	private static string Route(string channel) => CommFeedKey.Read(channel) is { } feed
+		? $"api/comm/feeds/{Uri.EscapeDataString(feed.Kind)}/{Uri.EscapeDataString(feed.Key)}"
+		: $"api/comm/channels/{Uri.EscapeDataString(channel)}";
+
+	public Task<ApiResult<FeedStanding>> StandingAsync(string feed) => CommFeedKey.Read(feed) is null
+		? Task.FromResult<ApiResult<FeedStanding>>(new ApiFailure(ApiFailureKind.NotFound, "The server returned no standing."))
+		: Client.GetApiAsync<FeedStanding>(Own(Route(feed)), "The server returned no standing.");
+
 	public Task<ApiResult<IReadOnlyList<ChannelRecallLine>>> RecallAsync(string channel, int lines, long? after = null) =>
 		Client.GetApiAsync<IReadOnlyList<ChannelRecallLine>>(
-			Own($"api/comm/channels/{Uri.EscapeDataString(channel)}/recall?lines={lines}{(after is { } id ? $"&after={id}" : string.Empty)}"),
+			Own($"{Route(channel)}/recall?lines={lines}{(after is { } id ? $"&after={id}" : string.Empty)}"),
 			"The server returned no channel history.");
 
 	public Task<ApiResult<ChannelWhoList>> WhoAsync(string channel) =>
-		Client.GetApiAsync<ChannelWhoList>(Own($"api/comm/channels/{Uri.EscapeDataString(channel)}/who"),
+		Client.GetApiAsync<ChannelWhoList>(Own($"{Route(channel)}/who"),
 			"The server returned no member list.");
 
 	public Task<ApiResult<CommReadMarkers>> MarkersAsync() =>
@@ -74,7 +86,7 @@ public sealed class CommHistoryService(IHttpClientFactory httpClientFactory, Fun
 
 	public Task<ApiResult<ChannelReadMarker>> MarkChannelAsync(string channel, ReadMarkerUpdate update) =>
 		Client.PutApiAsync<ReadMarkerUpdate, ChannelReadMarker>(
-			Own($"api/comm/markers/channels/{Uri.EscapeDataString(channel)}"), update, "The server returned no read marker.");
+			Own(CommFeedKey.Read(channel) is null ? $"api/comm/markers/channels/{Uri.EscapeDataString(channel)}" : $"{Route(channel)}/marker"), update, "The server returned no read marker.");
 
 	public Task<ApiResult<ConversationReadMarker>> MarkConversationAsync(ConversationReadMarkerUpdate update) =>
 		Client.PutApiAsync<ConversationReadMarkerUpdate, ConversationReadMarker>(

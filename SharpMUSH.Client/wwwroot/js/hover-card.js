@@ -11,7 +11,9 @@
 //
 // The card stays while the pointer crosses from the host to it (it is inside the host, so the pointer never left), and
 // closes a moment after the pointer and focus have both gone (--delay-hover-leave), so a path that grazes the edge does
-// not close it. Escape closes the card in front (the one opened last, wherever focus is), and it stays closed until
+// not close it. Only one card shows at a time: opening one closes the others at once, so a pointer moving quickly down a
+// list never leaves a trail of them. Two stay: a card inside the other's host, and a card the keyboard is in, which
+// would lose its focus. Escape closes the card in front (the one opened last, wherever focus is), and it stays closed until
 // the pointer or focus comes back into the host. A touch opens nothing, by hover or by the focus a tap gives a control: a tap goes
 // straight to the control. Without anchor positioning a placed card does not follow its host, so a scroll or a resize
 // closes it.
@@ -86,12 +88,24 @@
         card.style.top = spot.top + 'px';
     }
 
+    // Closes the cards of the other hosts as one opens.
+    function closeOthers(host) {
+        open.slice().forEach(function (other) {
+            if (other === host || other.contains(host) || host.contains(other)) return;
+            var card = cardOf(other);
+            if (card && card.contains(document.activeElement)) return;
+            hide(other);
+        });
+    }
+
     function show(host) {
         clearTimeout(host.__hoverHide);
         host.__hoverHide = 0;
         if (host.__hoverDismissed) return;
         var card = cardOf(host);
-        if (!card || typeof card.showPopover !== 'function' || isOpen(card)) return;
+        if (!card || typeof card.showPopover !== 'function') return;
+        closeOthers(host);
+        if (isOpen(card)) return;
         anchor(host, card);
         try { card.showPopover(); } catch (e) { return; }
         if (open.indexOf(host) < 0) open.push(host);
