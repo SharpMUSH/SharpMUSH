@@ -9,15 +9,19 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- The check that protects C# plugins from breaking changes compares with 1.4.0.
+
 ## [1.4.0] - 2026-12-30
 
-Groups are the largest part of this release: `+group` gives a game guilds, factions and crews with ranks, permissions
-and channels of their own, and who is in one can decide who sees a Discord channel. Players can choose the colours they
-see names in, scenes keep a pose order with summaries, staff can keep `+help` topics on the wiki, and the portal's
-Characters page can be browsed by group or theme.
+This release moves the world to format 6. The server upgrades the world by itself the first time it starts on 1.4.0,
+and servers older than 1.4.0 can't open it after that. The new format lets an attribute store object IDs only
+(`@attribute/objids`), so a list of objects never keeps one that has been destroyed.
 
-The first start on 1.4.0 upgrades the world to format 6, and an older server then refuses it. Take a backup (`@backup`)
-before updating if you may want to go back.
+Also new: guilds and factions with `+group`, Discord channels that a lock or a group opens, `+help` topics on the wiki,
+colours for the names you see, a pose order with summaries in scenes, and a Characters page that can be browsed by group
+or theme.
 
 Two things may need a look after updating. Softcode on a player's object can no longer read the roles of characters that
 player does not control. A game that has the separate `summary` package should uninstall it, because `+summary` is now
