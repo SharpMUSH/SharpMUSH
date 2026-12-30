@@ -41,8 +41,11 @@ public class SceneDetailService(IHttpClientFactory httpClientFactory, ServerInfo
 		var result = await Client.GetFeatureApiAsync<SceneDetailCatalogue>(serverInfo, GameFeatures.Scenes, "api/scenes/details", "The server returned no scene details.");
 		return result switch
 		{
-			SceneDetailCatalogue catalogue => new SceneDetailCatalogue(
-				[.. (catalogue.Details ?? []).Select(d => d with { Choices = d.Choices ?? [], Tone = d.Tone ?? "" })], catalogue.Problems ?? []),
+			SceneDetailCatalogue catalogue => catalogue with
+			{
+				Details = [.. (catalogue.Details ?? []).Select(d => d with { Choices = d.Choices ?? [], Tone = d.Tone ?? "" })],
+				Problems = catalogue.Problems ?? [],
+			},
 			ApiFailure failure => failure,
 		};
 	}

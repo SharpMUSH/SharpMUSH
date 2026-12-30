@@ -55,8 +55,11 @@
                 <MudTextField T="string" @bind-Value="_newTitle" Immediate="true"
                               Class="scene-start-title" Margin="Margin.Dense"
                               Variant="Variant.Outlined" Label="@Loc["RolSceneTitleLabel"]" />
-                <MudCheckBox T="bool" @bind-Value="_newPublic" Dense="true"
-                             Class="scene-start-public" Label="@Loc["RolSceneLetAnyoneWatch"]" />
+                @if (SceneDetails.Catalogue.PrivateScenes)
+                {
+                    <MudCheckBox T="bool" @bind-Value="_newPublic" Dense="true"
+                                 Class="scene-start-public" Label="@Loc["RolSceneLetAnyoneWatch"]" />
+                }
                 @* scene-rooms: the scene runs in a copy of the room the character stands in, and they are taken there. *@
                 @if (_mayCopy == true)
                 {
@@ -93,8 +96,11 @@
                 <MudTextField T="string" @bind-Value="_schedPitch" Immediate="true" Required="true" Label="@Loc["RolScenePitchLabel"]"
                               HelperText="@Loc["RolScenePitchHint"]" Lines="3"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Class="scene-schedule-pitch" />
-                <MudCheckBox T="bool" @bind-Value="_schedPublic" Dense="true"
-                             Class="scene-schedule-public" Label="@Loc["RolSceneLetAnyoneWatch"]" />
+                @if (SceneDetails.Catalogue.PrivateScenes)
+                {
+                    <MudCheckBox T="bool" @bind-Value="_schedPublic" Dense="true"
+                                 Class="scene-schedule-public" Label="@Loc["RolSceneLetAnyoneWatch"]" />
+                }
                 <MudCheckBox T="bool" @bind-Value="_schedInviteOnly" Dense="true"
                              Class="scene-schedule-invite-only" Label="@Loc["RolSceneInviteOnly"]" />
                 <MudTextField T="string" @bind-Value="_schedInvite" Immediate="true" Label="@Loc["RolSceneInvitePlayers"]"

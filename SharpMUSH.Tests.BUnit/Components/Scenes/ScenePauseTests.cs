@@ -193,6 +193,16 @@ public class ScenePauseTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task AGameWithoutPrivateScenes_HasNoSwitchForThem()
+	{
+		_api.Extra["/api/scenes/details"] = """{"details":[],"problems":[],"privateScenes":false}""";
+		var cut = await RenderAsActingAsync(313, "active");
+		await cut.Find(".scene-detail-edit").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".scene-edit-invite-only"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.FindAll(".scene-edit-public").Count).IsEqualTo(0);
+	}
+
+	[Test]
 	public async Task TheOwner_SetsADetail_FromTheEditForm_WithPlusSceneSet()
 	{
 		_api.Extra["/api/scenes/details"] = """

@@ -275,8 +275,11 @@ public class SceneController(ISceneService sceneService, ISceneReadAccess readAc
 			await SceneLogger.HiddenForAsync(services, catalogue, CallerRef, PoseTypes.Playing)));
 	}
 
-	/// <summary>The scene details the game defines, and the <c>DETAIL`</c> attributes that did not read as one.</summary>
-	public record SceneDetailsDto(IReadOnlyList<SceneDetail> Details, IReadOnlyList<SceneDetailProblem> Problems);
+	/// <summary>
+	/// The scene details the game defines, the <c>DETAIL`</c> attributes that did not read as one, and whether the game
+	/// has private scenes (<c>+config scene/private-scenes</c>).
+	/// </summary>
+	public record SceneDetailsDto(IReadOnlyList<SceneDetail> Details, IReadOnlyList<SceneDetailProblem> Problems, bool PrivateScenes = true);
 
 	/// <summary>
 	/// The scene details the Scene Logger defines, in order, and the <c>DETAIL`</c> attributes that did not read as
@@ -286,7 +289,7 @@ public class SceneController(ISceneService sceneService, ISceneReadAccess readAc
 	public async Task<IActionResult> GetDetails([FromServices] IServiceProvider services)
 	{
 		var catalogue = await SceneLogger.DetailsAsync(services);
-		return Ok(new SceneDetailsDto(catalogue.Details, catalogue.Problems));
+		return Ok(new SceneDetailsDto(catalogue.Details, catalogue.Problems, await SceneLogger.PrivateScenesAsync(services)));
 	}
 
 	/// <summary>The pose actions packages add, and the <c>ACTION`</c> attributes that did not read as one.</summary>

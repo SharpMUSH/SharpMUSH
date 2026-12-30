@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.37.0
+version: 1.38.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -239,6 +239,18 @@ objects:
         Join by posing
       DATA`CONFIG`JOIN-BY-POSING`EXAMPLE: |-
         yes
+      DATA`CONFIG`PRIVATE-SCENES: |-
+        1
+      DATA`CONFIG`PRIVATE-SCENES`TYPE: |-
+        boolean
+      DATA`CONFIG`PRIVATE-SCENES`DEFAULT: |-
+        1
+      DATA`CONFIG`PRIVATE-SCENES`DESCRIPTION: |-
+        Whether an owner may make a scene private. When off, no scene can be made private, and one that is private already stays so until its owner makes it public.
+      DATA`CONFIG`PRIVATE-SCENES`LABEL: |-
+        Private scenes
+      DATA`CONFIG`PRIVATE-SCENES`EXAMPLE: |-
+        no
       DATA`CONFIG`NAME-MARKS: |-
         underline
       DATA`CONFIG`NAME-MARKS`TYPE: |-
@@ -1207,10 +1219,15 @@ objects:
         flags: [REGEXP]
 
       # ---- visibility -----------------------------------------------------------
+      # Whether scene %0 is private, in words. Nothing for a public scene in a game without private scenes.
+      FUN`PRIVACY: |-
+        cond(scene(%0,public),if(v(DATA`CONFIG`PRIVATE-SCENES),Public),strmatch(scene(%0,joinpolicy),invite-only),{Private, for members and invited players},match(finished cancelled,scene(%0,status)),{Private, for members},Private once it ends)
+      DATA`DENY`PRIVATE: |-
+        This game has no private scenes.
       # +scene/public [<id>] and +scene/private [<id>]: the focused scene, or the one named.
       CMD`PRIVACY:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/(pu(?\:b(?\:l(?\:i(?\:c)?)?)?)?|pr(?\:i(?\:v(?\:a(?\:t(?\:e)?)?)?)?)?)(?\: +(\d+))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%2,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @scene/set %q<scene_id>/public=strmatch(%1,pu*); @pemit %#=notice(SCENE,Scene %q<scene_id> is now [if(strmatch(%1,pu*),public,private)].[if(cand(not(strmatch(%1,pu*)),strmatch(scene(%q<scene_id>,joinpolicy),invite-only)),{%bIt is invite-only, so only its owner, its members, the players invited to it and staff can see it.})],ok)
+          $(?is)^\+(?\:scene|event)s?/(pu(?\:b(?\:l(?\:i(?\:c)?)?)?)?|pr(?\:i(?\:v(?\:a(?\:t(?\:e)?)?)?)?)?)(?\: +(\d+))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%2,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert cor(strmatch(%1,pu*),v(DATA`CONFIG`PRIVATE-SCENES))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PRIVATE),warn); @scene/set %q<scene_id>/public=strmatch(%1,pu*); @pemit %#=notice(SCENE,Scene %q<scene_id> is now [if(strmatch(%1,pu*),public,private)].[if(cand(not(strmatch(%1,pu*)),strmatch(scene(%q<scene_id>,joinpolicy),invite-only)),{%bIt is invite-only, so only its owner, its members, the players invited to it and staff can see it.})],ok)
         flags: [REGEXP]
 
       # ---- viewing --------------------------------------------------------------
@@ -1544,7 +1561,7 @@ objects:
         setq(split_problem,#-1 INVALID DATE: GIVE A DATE AND EXACT CLOCK TIME)[if(regmatch(%0,\\A\[0-9\]\[0-9\]?/\[0-9\]\[0-9\]?/),dateparse(extract(%0,1,2,/),%1,%2),firstof(first(iter(lnum(1,min(8,sub(words(%0,/),1))),if(isint(setr(split_try,u(%!/FUN`SCHEDULE`WHEN,extract(%0,1,%i0,/),%1,%2))),%i0,setq(split_problem,%q<split_try>)))),%q<split_problem>))]
       CMD`SCHEDULE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/sc(?\:h(?\:e(?\:d(?\:u(?\:l(?\:es?)?)?)?)?)?)?((?\:/(?\:private|invite-only))*)(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @include %!/INC`SCHEDULE`WHEN; @assert not(strmatch(setr(scene_id,scenecreate(,%#,%q<schedule_title>,%q<schedule_pitch>,%q<schedule_at>,not(strmatch(%1,*/private*)),if(strmatch(%1,*/invite-only*),invite-only))),#-1*))=@pemit %#=notice(SCENE,%q<scene_id>,warn); @scene/member %q<scene_id>/owner=%#; @pemit %#=notice(SCENE,Scheduled scene %q<scene_id> "%q<schedule_title>" for [u(%!/FUN`SCHEDULE`DISPLAY,extract(%q<schedule_head>,1,%q<schedule_cut>,/),%q<schedule_at>,%q<schedule_zone>,%q<schedule_ref>)].[if(strmatch(%1,*/private*),%bIt is private[if(strmatch(%1,*/invite-only*),%band invite-only)].,if(strmatch(%1,*/invite-only*),%bIt is invite-only.))],ok)
+          $(?is)^\+(?\:scene|event)s?/sc(?\:h(?\:e(?\:d(?\:u(?\:l(?\:es?)?)?)?)?)?)?((?\:/(?\:private|invite-only))*)(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert cor(not(strmatch(%1,*/private*)),v(DATA`CONFIG`PRIVATE-SCENES))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`PRIVATE),warn); @include %!/INC`SCHEDULE`WHEN; @assert not(strmatch(setr(scene_id,scenecreate(,%#,%q<schedule_title>,%q<schedule_pitch>,%q<schedule_at>,not(strmatch(%1,*/private*)),if(strmatch(%1,*/invite-only*),invite-only))),#-1*))=@pemit %#=notice(SCENE,%q<scene_id>,warn); @scene/member %q<scene_id>/owner=%#; @pemit %#=notice(SCENE,Scheduled scene %q<scene_id> "%q<schedule_title>" for [u(%!/FUN`SCHEDULE`DISPLAY,extract(%q<schedule_head>,1,%q<schedule_cut>,/),%q<schedule_at>,%q<schedule_zone>,%q<schedule_ref>)].[if(strmatch(%1,*/private*),%bIt is private[if(strmatch(%1,*/invite-only*),%band invite-only)].,if(strmatch(%1,*/invite-only*),%bIt is invite-only.))],ok)
         flags: [REGEXP]
       # +scene/schedule: splits %2 (%1 holds the /private and /invite-only switches) into %q<schedule_head>, %q<schedule_title> and %q<schedule_pitch>, sets
       # %q<schedule_cut>, %q<schedule_zone>, %q<schedule_at> and %q<schedule_ref>, and stops unless that time is valid
@@ -1715,7 +1732,7 @@ objects:
       # so the URL row is in one call or the other rather than blanked. The zone is named once: after Scheduled, or after
       # Created when nothing is scheduled.
       FUN`INFO`FIELDS: |-
-        setq(info_when,scene(%0,scheduledfor))[setq(info_url,u(%!/FUN`URL,%0))][lfields(,Status%*<|>Owner%*<|>Where%*<|>Created%*<|>Scheduled%*<|>Watchers[if(strlen(%q<info_url>),%*<|>URL)],scene(%0,status)%*<|>[unmark(scene(%0,ownername))]%*<|>[unmark(u(%!/FUN`SCENE`FIELD,%0,roomname,if(match(finished cancelled,scene(%0,status)),-,No room yet)))]%*<|>[u(%!/FUN`WHEN,scene(%0,startedat),%1)][if(not(strlen(%q<info_when>)),%b[chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)])]%*<|>[if(strlen(%q<info_when>),[u(%!/FUN`WHEN,%q<info_when>,%1)] [chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)],-)]%*<|>[if(scene(%0,public),Anyone,if(strmatch(scene(%0,joinpolicy),invite-only),Members and invited players,Members only))][if(strlen(%q<info_url>),%*<|>%q<info_url>)],%*<|>)]
+        setq(info_when,scene(%0,scheduledfor))[setq(info_url,u(%!/FUN`URL,%0),info_privacy,u(%!/FUN`PRIVACY,%0))][lfields(,Status%*<|>Owner%*<|>Where%*<|>Created%*<|>Scheduled[if(strlen(%q<info_privacy>),%*<|>Privacy)][if(strlen(%q<info_url>),%*<|>URL)],scene(%0,status)%*<|>[unmark(scene(%0,ownername))]%*<|>[unmark(u(%!/FUN`SCENE`FIELD,%0,roomname,if(match(finished cancelled,scene(%0,status)),-,No room yet)))]%*<|>[u(%!/FUN`WHEN,scene(%0,startedat),%1)][if(not(strlen(%q<info_when>)),%b[chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)])]%*<|>[if(strlen(%q<info_when>),[u(%!/FUN`WHEN,%q<info_when>,%1)] [chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)],-)][if(strlen(%q<info_privacy>),%*<|>%q<info_privacy>)][if(strlen(%q<info_url>),%*<|>%q<info_url>)],%*<|>)]
       # FUN`INFO`PITCH(<scene>, <viewer>): what the scene is about. Without a pitch, whoever may write one is told how.
       FUN`INFO`PITCH: |-
         u(%!/FUN`SCENE`FIELD,%0,summary,if(u(%!/FUN`OWNS,%1,%0),{No pitch yet. To add one, say in a line or two what the scene is about, for example:%r%b%b+scene/pitch %0=A storm is close and the harbor needs every hand.},No pitch yet.))
@@ -2156,6 +2173,11 @@ objects:
 
         - `+scene/private \[<id>\]` — make the focused scene, or the one named, private
         - `+scene/public \[<id>\]` — put it back
+
+        `+scene <id>` says which it is on its Privacy line.
+
+        Staff can turn private scenes off with `+config scene/private-scenes=no`. A scene that is private already
+        stays so until its owner makes it public.
 
         Only the scene's owner \(or staff\) can change this. Privacy is about who may *read*; who may
         *pose* is decided by who has joined.
