@@ -279,6 +279,10 @@ public class WhoWhereIntegrationTests
 			who = await As(member, $"+who {member.Name}");
 			await Assert.That(Order(who, "Name", "Group", "Location")).IsTrue();
 			await Assert.That(who).DoesNotContain("Alias").And.DoesNotContain("Idle").And.Contains(abbreviation);
+
+			// Status always comes last, so naming it changes nothing.
+			await God($"&DATA`CONFIG`WHO-COLUMNS {Functions}=name status location");
+			await Assert.That(await As(member, $"+who {member.Name}")).DoesNotContain("Status");
 		}
 		finally
 		{

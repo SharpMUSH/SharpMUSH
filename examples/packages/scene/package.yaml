@@ -358,7 +358,7 @@ objects:
       #                      and order. @scene/types shows what it made of them.
       #   TYPE`<KEY>`FORMAT  Softcode drawing one line of the type for telnet: %0 the pose id (empty for a
       #                      sample), %1 the reader, %2 the line with its markup, %3 the scene id (empty for
-      #                      a sample). Empty shows that reader nothing. Live lines (INC`CAPTURE`LINE), recall
+      #                      a sample), %4 1 in a list whose heading names the scene already. Empty shows that reader nothing. Live lines (INC`CAPTURE`LINE), recall
       #                      and log all go through it.
       # A pose of a prose or aside type is drawn under a rule naming who posed it and the pose, and over a rule
       # naming the scene. A band, message or notice type has no rule: it is one line, tagged with the
@@ -374,16 +374,16 @@ objects:
       TYPE`OOC: |-
         {"label":"Out of character","presentation":"band","tone":"secondary","hidden":"reading","order":20}
       TYPE`OOC`FORMAT: |-
-        tone(muted,<OOC[if(strlen(%3),%b[chr(183)] %3)]> %2)
+        tone(muted,<OOC[if(cand(strlen(%3),not(%4)),%b[chr(183)] %3)]> %2)
       TYPE`NARRATION: |-
         {"label":"Narration","presentation":"aside","tone":"secondary","order":30}
       TYPE`NARRATION`FORMAT: |-
         tone(secondary,%2)
       # Type %0's line %2 (pose %1 of scene %3) for reader %4 (or %#): its FORMAT, or without one the line, marked
-      # <KEY> for a listed type other than ic, with the scene for a type drawn without a rule. A type no longer
-      # listed draws as in character, as the portal draws it.
+      # <KEY> for a listed type other than ic, with the scene for a type drawn without a rule unless %5 is 1. A type
+      # no longer listed draws as in character, as the portal draws it.
       FUN`TYPE`DRAW: |-
-        if(hasattr(%!,TYPE`%0`FORMAT),u(%!/TYPE`%0`FORMAT,%1,firstof(%4,%#),%2,%3),if(cand(member(scenetype(),lcstr(%0)),not(strmatch(%0,ic))),<[ucstr(%0)][if(cand(strlen(%3),not(u(%!/FUN`TYPE`FRAMED,%0))),%b[chr(183)] %3)]>%b)%2)
+        if(hasattr(%!,TYPE`%0`FORMAT),u(%!/TYPE`%0`FORMAT,%1,firstof(%4,%#),%2,%3,%5),if(cand(member(scenetype(),lcstr(%0)),not(strmatch(%0,ic))),<[ucstr(%0)][if(cand(strlen(%3),not(%5),not(u(%!/FUN`TYPE`FRAMED,%0))),%b[chr(183)] %3)]>%b)%2)
       # What speaker %0 says when they say %1 by type token %2 (" : ; or |): their SPEECHMOD's result, or %1
       # when it gives nothing, as the built-in speech commands read it (PennMUSH do_say, do_pose, do_emit).
       FUN`SPEECHMOD: |-
@@ -441,12 +441,12 @@ objects:
       # The rule over pose %1 of scene %0 in a list: who posed it and the pose on the left, and its marks on the right.
       # The marks come through the POSE`RULE filters, less the scene.
       FUN`LISTING`RULE: |-
-        setq(listing_marks,u(%!/FUN`POSE`MARKS,%0,%1))[rule(u(%!/FUN`POSE`BY,%0,%1),,json_fill(v(DATA`TEMPLATE`LISTING`POSE),/titles/0/text,if(strmatch(%q<listing_marks>,Scene %0*),trim(after(%q<listing_marks>,chr(183))),%q<listing_marks>)))]
+        setq(listing_marks,u(%!/FUN`POSE`MARKS,%0,%1))[rule(u(%!/FUN`POSE`BY,%0,%1),,json_fill(v(DATA`TEMPLATE`LISTING`POSE),/titles/0/text,case(1,strmatch(%q<listing_marks>,Scene %0),,strmatch(%q<listing_marks>,Scene %0%b[chr(183)]*),trim(after(%q<listing_marks>,chr(183))),%q<listing_marks>)))]
       # Pose %1 of scene %3 in a list, type %0 and line %2, as reader %4 sees it, with %5 under it when given. Nothing
-      # when its type's FORMAT draws nothing. A type drawn without a rule gets no scene, since the list has named it,
-      # and a plain thin rule when it follows a pose that has one.
+      # when its type's FORMAT draws nothing. A type drawn without a rule has no scene in its mark, since the list has
+      # named it, and a plain thin rule when it follows a pose that has one.
       FUN`LISTING`POSE: |-
-        setq(listing_rule,u(%!/FUN`TYPE`FRAMED,%0))[if(strlen(setr(pose_line,u(%!/FUN`TYPE`DRAW,%0,%1,u(%!/FUN`NAME`MARKS,%2,%3),if(%q<listing_rule>,%3),%4)[if(strlen(%5),%r%5)])),[cond(%q<listing_rule>,u(%!/FUN`LISTING`RULE,%3,%1)%r,%q<listing_framed>,rule(,,v(DATA`TEMPLATE`LISTING`LINE))%r)][setq(listing_framed,%q<listing_rule>)]%q<pose_line>)]
+        setq(listing_rule,u(%!/FUN`TYPE`FRAMED,%0))[if(strlen(setr(pose_line,u(%!/FUN`TYPE`DRAW,%0,%1,u(%!/FUN`NAME`MARKS,%2,%3),%3,%4,1)[if(strlen(%5),%r%5)])),[cond(%q<listing_rule>,u(%!/FUN`LISTING`RULE,%3,%1)%r,%q<listing_framed>,rule(,,v(DATA`TEMPLATE`LISTING`LINE))%r)][setq(listing_framed,%q<listing_rule>)]%q<pose_line>)]
       # A reader hides types in two places, each on its own: while reading a scene (+scene/log, highlights,
       # the portal's scene page) and while playing in one (+scene/recall, Play, a scene they joined).
       DATA`CONTEXTS: |-
@@ -2251,7 +2251,8 @@ objects:
         A `prose` or `aside` type is shown under a line naming who posed, the pose and the scene. A
         `band`, `message` or `notice` type has no line: it is one line of its own, so its format
         should say the scene, as the shipped `ooc` one does: `<OOC` followed by a middle dot and the
-        scene id, then `>`. A type with no format is shown that way too, with its name.
+        scene id, then `>`. In `+scene/last`, `/recall` and `/log` the heading names the scene, so `%%4` is
+        1 there and the shipped `ooc` format leaves the scene out. A type with no format is shown that way too, with its name.
       HELP`SCENE`DETAILS: |-
         A scene's **details** say what it is about beyond its title and pitch: the verse it is set in, the
         canon it draws on, a content warning, the era, anything its owner wants to note. They show on the

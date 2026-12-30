@@ -214,9 +214,10 @@ objects:
       FUN`WHO`KEEP: |-
         if(strlen(%q<who_prefix>),u(%!/FUN`MATCH`PLAYERS,%0,%q<who_prefix>),%0)
       # The columns of +who, from left to right, each the <object>/<attribute> that gives a player's cell. The
-      # setting's * is every column other packages add that it does not name itself.
+      # setting's * is every column other packages add that it does not name itself. Status is never one of them: it
+      # comes last, when any status is set.
       FUN`WHO`COLUMNS: |-
-        squish(iter(v(DATA`CONFIG`WHO-COLUMNS),if(comp(%i0,*),if(hasattr(%!,COLUMN`%i0),%!/COLUMN`[ucstr(%i0)],u(%!/FUN`WHO`COLUMN,%i0)),u(%!/FUN`WHO`OTHERS))))
+        squish(iter(v(DATA`CONFIG`WHO-COLUMNS),if(comp(%i0,*),if(cand(hasattr(%!,COLUMN`%i0),not(strmatch(%i0,status))),%!/COLUMN`[ucstr(%i0)],u(%!/FUN`WHO`COLUMN,%i0)),u(%!/FUN`WHO`OTHERS))))
       # %0 a column's name: the one another package adds under it, or nothing.
       FUN`WHO`COLUMN: |-
         first(squish(iter(v(SLOT`WHO`COLUMNS),if(strmatch(last(%i0,`),%0),%i0))))
@@ -268,7 +269,7 @@ objects:
       # %0 a player: their row, a cell for each column and then their status.
       FUN`WHO`ROW: |-
         setqm(row_idle,idle(%0),
-        row_player,%0)[iter(%q<who_columns>,u(%i0,%q<row_player>),,%r)]%r[chain(%q<who_filters>,,%0)]
+        row_player,%0)[unmark(iter(%q<who_columns>,u(%i0,%q<row_player>),,%r)%r[chain(%q<who_filters>,,%0)])]
       # %0 the rows: the box, or a warning when +who <name> matched nobody.
       FUN`WHO`SCREEN: |-
         if(strlen(%0),box(u(%!/FUN`WHO`TABLE,%0)[u(%!/FUN`DISPLAY`FOOTER,u(%!/FUN`WHO`COUNT,words(%0,%q<screen_row_separator>)))],Who's Online),notice(WHO,Nobody connected has a name starting with %q<who_prefix>.,warn))
@@ -384,7 +385,7 @@ objects:
         case(%0,-,u(%!/FUN`WHERE`SCREEN,u(%!/FUN`ROWS`TAKE)),null(u(%!/FUN`ROWS`ADD,iter(%0,u(%!/FUN`WHERE`ROW,%i0,u(%!/FUN`ROOM`NAME,u(%!/FUN`ROOM`OF,%i0))),,%q<screen_row_separator>))))
       # %0 a player, %1 where they are: their row, with how long they have been idle.
       FUN`WHERE`ROW: |-
-        u(%!/FUN`DISPLAY`NAME,%0,setr(row_idle,idle(%0)))%r%1%r[u(%!/FUN`DISPLAY`IDLE,%q<row_idle>)]
+        unmark(u(%!/FUN`DISPLAY`NAME,%0,setr(row_idle,idle(%0)))%r%1%r[u(%!/FUN`DISPLAY`IDLE,%q<row_idle>)])
       # %0 the rows: the box with the table and the count.
       FUN`WHERE`SCREEN: |-
         box(ldatatable(u(%!/FUN`DISPLAY`OPTIONS,1%r3,1%r1%r2,%r1,%r12),tone(strong,Name)%r[tone(strong,Location)]%r>[tone(strong,Idle)],%0,%q<screen_row_separator>)[u(%!/FUN`DISPLAY`FOOTER,words(%0,%q<screen_row_separator>) connected)],%q<where_title>)

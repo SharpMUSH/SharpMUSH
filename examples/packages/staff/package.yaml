@@ -207,7 +207,7 @@ objects:
         setq(staff_filters,u(%!/FUN`TRANSFORMS,STAFF`STATUS))[ldatatable(json_fill(v(DATA`TEMPLATE`DISPLAY`TABLE),/delim,%r,/nowrap,1%r3%r4,/priority,1%r1%r3%r4,/grow,%r1%r%r,/min,%r12%r%r),tone(strong,Name)%r[tone(strong,Duty)]%r[tone(strong,Role)]%r>[tone(strong,Idle)],iter(%0,u(%!/FUN`DISPLAY`ROW,%i0,t(member(%q<staff_online>,%i0))),,%*<|>),%*<|>)]
       # %0 a character, %1 1 when a mortal sees them connected: their row.
       FUN`DISPLAY`ROW: |-
-        u(%!/FUN`DISPLAY`NAME,%0)%b[u(%!/FUN`DISPLAY`STATUS,%0,%1)]%r[r(staff_duty_[after(%0,#)])]%r[capstr(r(staff_role_[after(%0,#)]))]%r[if(%1,u(%!/FUN`DISPLAY`IDLE,idle(%0)))]
+        unmark(u(%!/FUN`DISPLAY`NAME,%0)%b[u(%!/FUN`DISPLAY`STATUS,%0,%1)]%r[r(staff_duty_[after(%0,#)])]%r[capstr(r(staff_role_[after(%0,#)]))]%r[if(%1,u(%!/FUN`DISPLAY`IDLE,idle(%0)))])
       # %0 a character: their name in its own colours, with their alias after it.
       FUN`DISPLAY`NAME: |-
         moniker(%0)[if(strlen(setr(staff_alias,first(get(%0/ALIAS),;))),%b%(%q<staff_alias>%))]
