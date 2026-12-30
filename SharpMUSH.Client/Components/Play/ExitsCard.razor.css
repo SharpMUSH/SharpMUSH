@@ -84,12 +84,12 @@
 
 /* In the narrow aside a pill moves under the name rather than cutting it short. A row with no pill
    keeps its one line, the name truncating beside the key. */
-.exits--tiles .exit--plain .exit-row:has(> .exit-pill) {
+.exits--tiles:not(.exits--compact) .exit--plain .exit-row:has(> .exit-pill) {
 	flex-wrap: wrap;
 	row-gap: var(--space-2);
 }
 
-.exits--tiles .exit--plain .exit-row:has(> .exit-pill) > .exit-name {
+.exits--tiles:not(.exits--compact) .exit--plain .exit-row:has(> .exit-pill) > .exit-name {
 	flex: 1 0 auto;
 	max-width: 100%;
 }
