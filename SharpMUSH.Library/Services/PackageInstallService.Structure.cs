@@ -31,12 +31,18 @@ public partial class PackageInstallService
 
 		var objectFlags = PackageStructureRoles.Split(spec.Flags).Flags;
 		var roles = PackageStructureRoles.Declared(spec, staffLevelSet);
-		if (objectFlags.Count == 0 && roles.Count == 0 && spec.Powers.Count == 0 && locks.Count == 0 && attributeFlags.Count == 0)
+		var name = spec.IsAttach ? null : PrimaryName(spec.Name);
+		if (name is null && objectFlags.Count == 0 && roles.Count == 0 && spec.Powers.Count == 0 && locks.Count == 0 && attributeFlags.Count == 0)
 		{
 			return null;
 		}
 
-		return new PackageStructureBaseline(objectFlags, spec.Powers, locks, attributeFlags) { Roles = roles, Privilege = spec.Privilege };
+		return new PackageStructureBaseline(objectFlags, spec.Powers, locks, attributeFlags)
+		{
+			Roles = roles,
+			Privilege = spec.Privilege,
+			Name = name
+		};
 	}
 
 	private async Task<string?> ApplyStructureChangeAsync(

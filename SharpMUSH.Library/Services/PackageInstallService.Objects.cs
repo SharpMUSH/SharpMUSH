@@ -96,11 +96,11 @@ public partial class PackageInstallService
 			await writes.LinkCreatedExitAsync(exit, destination, cancellationToken);
 		}
 
-		// Name updates for metadata drift. PrimaryName, as the create path uses: a manifest name
+		// The package's new name, where the plan takes it. PrimaryName, as the create path uses: a manifest name
 		// carries its aliases ("Out;out;o"), and nothing on the write path splits them, so passing
 		// the whole string here would rename an object the install itself created as "Out" to
 		// "Out;out;o" on the next run.
-		if (changeset.Objects.Any(c => c.Ref == spec.Ref && c.Action == PackageObjectAction.UpdateMetadata))
+		if (changeset.Objects.Any(c => c.Ref == spec.Ref && c.MetadataDiffs is { Count: > 0 }))
 		{
 			await writes.SetNameAsync(node, PrimaryName(spec.Name), cancellationToken);
 		}

@@ -609,8 +609,8 @@ public partial class PackageInstallService
 
 		// Persist the object-structure baseline (= the resolved manifest structure)
 		// for every managed object — including attach objects, which own attribute
-		// flags — and capture it for the rollback snapshot. Objects with no managed
-		// structure carry no row (their baseline is cleared if one lingered).
+		// flags — and capture it for the rollback snapshot. An attach object with no managed
+		// structure carries no row (its baseline is cleared if one lingered).
 		var structureSnapshot = new List<PackageRevisionSnapshotStructure>();
 		foreach (var spec in manifest.Objects)
 		{
@@ -629,7 +629,8 @@ public partial class PackageInstallService
 				structObjid, resolved.Flags, resolved.Powers, resolved.Locks, resolved.AttributeFlags)
 			{
 				Roles = resolved.Roles,
-				Privilege = resolved.Privilege
+				Privilege = resolved.Privilege,
+				Name = resolved.Name
 			});
 		}
 

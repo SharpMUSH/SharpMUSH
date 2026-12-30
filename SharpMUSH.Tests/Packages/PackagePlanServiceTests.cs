@@ -650,22 +650,61 @@ public class PackagePlanServiceTests
 		await Assert.That(changeset.Notes.Any(n => n.Contains("destroyed outside"))).IsTrue();
 	}
 
-	[Test]
-	public async Task NameDrift_UpdateMetadata()
-	{
-		var manifest = Parse(SimpleManifest);
-		var installed = Installed("probe");
-		var installedObjects = new[] { new PackageObjectRecord("probe", "a", "#10:1", "thing") };
-		var live = new LivePackageState(new Dictionary<string, LiveObjectState>
-		{
-			["#10:1"] = LiveObject("#10:1", "Renamed By Hand", ("FN_X", "value-new"))
-		});
+	/// <summary>The package calls the object "Thing A"; <paramref name="recorded"/> is the name it gave it last time.</summary>
+	private PackageChangeset PlanName(string live, string? recorded, string manifest = SimpleManifest) =>
+		_service.ComputeChangeset(Inputs(
+			Parse(manifest), Installed("probe"), [new PackageObjectRecord("probe", "a", "#10:1", "thing")],
+			live: new LivePackageState(new Dictionary<string, LiveObjectState> { ["#10:1"] = LiveObject("#10:1", live) }),
+			structureBaselines: new Dictionary<string, PackageStructureBaseline>
+			{
+				["#10:1"] = PackageStructureBaseline.Empty with { Name = recorded }
+			}));
 
-		var changeset = _service.ComputeChangeset(Inputs(manifest, installed, installedObjects, live: live));
+	[Test]
+	public async Task NameTheGameLeftAlone_TakesThePackagesNewName()
+	{
+		var obj = PlanName(live: "Old Name", recorded: "Old Name").Objects.Single();
+
+		await Assert.That(obj.Action).IsEqualTo(PackageObjectAction.UpdateMetadata);
+		await Assert.That(obj.Name).IsEqualTo("Thing A");
+		await Assert.That(obj.MetadataDiffs!.Single()).IsEqualTo("name: 'Old Name' -> 'Thing A'");
+	}
+
+	[Test]
+	[Arguments("Thing A")]
+	[Arguments("Old Name")]
+	[Arguments(null)]
+	public async Task NameTheGameChanged_IsKept(string? recorded)
+	{
+		var changeset = PlanName(live: "Renamed By Hand", recorded);
 
 		var obj = changeset.Objects.Single();
-		await Assert.That(obj.Action).IsEqualTo(PackageObjectAction.UpdateMetadata);
-		await Assert.That(obj.MetadataDiffs!.Single()).Contains("Renamed By Hand");
+		await Assert.That(obj.Action).IsEqualTo(PackageObjectAction.NoChange);
+		await Assert.That(obj.Name).IsEqualTo("Renamed By Hand");
+		await Assert.That(obj.MetadataDiffs!.Count).IsEqualTo(0);
+		await Assert.That(changeset.Notes.Single(n => n.Contains("keeps its name"))).Contains("'Renamed By Hand'").And.Contains("'Thing A'");
+	}
+
+	[Test]
+	public async Task NameWithExitAliases_IsComparedWithoutThem()
+	{
+		var changeset = PlanName(live: "Thing A", recorded: "Thing A", SimpleManifest.Replace("name: Thing A", "name: Thing A;a;ta"));
+
+		await Assert.That(changeset.Objects.Single().Action).IsEqualTo(PackageObjectAction.NoChange);
+		await Assert.That(changeset.Notes.Any(n => n.Contains("keeps its name"))).IsFalse();
+	}
+
+	[Test]
+	[Arguments("Old Name", "Thing A", 1)]
+	[Arguments("Renamed By Hand", "Renamed By Hand", 0)]
+	public async Task NameOfAnObjectWithANewRef_FollowsTheSameRule(string live, string expected, int diffs)
+	{
+		var obj = PlanName(live, recorded: "Old Name",
+			SimpleManifest.Replace("- ref: a", "- ref: b\n    previous_refs: [a]")).Objects.Single();
+
+		await Assert.That(obj.Action).IsEqualTo(PackageObjectAction.Rename);
+		await Assert.That(obj.Name).IsEqualTo(expected);
+		await Assert.That(obj.MetadataDiffs!.Count).IsEqualTo(diffs);
 	}
 
 	#endregion

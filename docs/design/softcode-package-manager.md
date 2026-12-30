@@ -182,6 +182,10 @@ permissions) and `roles:`. The reference is
   move each object's role when `StaffLevelService.ApplyAsync` switches sets and at boot
   (`PackagePrivilegeBootstrapService`). A rollback resolves the revision's privilege against the
   current set.
+- **Object names.** `PackageStructureBaseline.Name` records the name the package gave each object it
+  owns. An update takes the package's new name only while the object still has the recorded one. An
+  object renamed on the game, or one with no recorded name, keeps its name, and the plan's notes give
+  both names. A rollback follows the same rule.
 - **Theme packages (format 1.22).** `kind: theme` ships `themes:`, each an id, name, mode, the
   editor's tokens and optionally a stylesheet file and the pictures it names. `PackageThemeFiles`
   reads and checks the files where wiki bodies are read (the resolver, else the apply), so the

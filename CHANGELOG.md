@@ -43,6 +43,9 @@ Two version numbers matter:
 
 ### Fixed
 
+- Updating a package keeps the names the game gave its objects. An update of `jobs` changed renamed ticket buckets back
+  to the package's names, so `+ticket/create` no longer found them. The package's new name is used only for an object
+  the game has not renamed. The first update after this one keeps every name as it is.
 - A large package can be updated. The update of `bboards` was refused with "Review exceeds the size limit".
 - A name somebody coloured with `@ansiname` on RhostMUSH keeps its colours after an import. The codes were stored as an
   `ansi()` call, which `@moniker` shows as nothing. Groups draw their leaders and members in these colours (`groups`).

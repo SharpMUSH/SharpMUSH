@@ -155,16 +155,11 @@ public class PackagePlanService : IPackagePlanService
 				}
 
 				objidByRef[obj.Ref] = installed.Objid;
-				var diffs = new List<string>();
-				if (!string.Equals(live.Name, obj.Name, StringComparison.Ordinal))
-				{
-					diffs.Add($"name: '{live.Name}' -> '{obj.Name}'");
-				}
-
+				var (name, diffs) = ClassifyName(obj, installed.Objid, live, inputs, notes);
 				changes.Add(new PackageObjectChange(
 					obj.Ref,
 					diffs.Count > 0 ? PackageObjectAction.UpdateMetadata : PackageObjectAction.NoChange,
-					obj.Type, obj.Name, installed.Objid, MetadataDiffs: diffs));
+					obj.Type, name, installed.Objid, MetadataDiffs: diffs));
 				continue;
 			}
 
@@ -174,8 +169,11 @@ public class PackagePlanService : IPackagePlanService
 				var old = installedByRef[renamedFrom];
 				consumedInstalledRefs.Add(renamedFrom);
 				objidByRef[obj.Ref] = old.Objid;
+				var (name, diffs) = inputs.Live.Objects.TryGetValue(old.Objid, out var renamed) && renamed.Exists
+					? ClassifyName(obj, old.Objid, renamed, inputs, notes)
+					: (obj.Name, []);
 				changes.Add(new PackageObjectChange(
-					obj.Ref, PackageObjectAction.Rename, obj.Type, obj.Name, old.Objid, RenamedFromRef: renamedFrom));
+					obj.Ref, PackageObjectAction.Rename, obj.Type, name, old.Objid, RenamedFromRef: renamedFrom, MetadataDiffs: diffs));
 				continue;
 			}
 
@@ -199,6 +197,31 @@ public class PackagePlanService : IPackagePlanService
 		}
 
 		return (changes, objidByRef, deletedObjids);
+	}
+
+	/// <summary>
+	/// Three-way merge of an object's name. The package's new name is taken only while the object still has the name the
+	/// package gave it last time. One renamed on this game keeps its name, and so does one with no recorded name, since
+	/// nothing says who named it.
+	/// </summary>
+	/// <returns>The object's name after the apply, and the difference to show when the apply changes it.</returns>
+	private static (string Name, IReadOnlyList<string> Diffs) ClassifyName(
+		PackageObjectSpec obj, string objid, LiveObjectState live, PackagePlanInputs inputs, List<string> notes)
+	{
+		// The object's own name never holds the manifest's exit aliases.
+		var packageName = PackageInstallService.PrimaryName(obj.Name);
+		if (string.Equals(live.Name, packageName, StringComparison.Ordinal))
+		{
+			return (live.Name, []);
+		}
+
+		if (string.Equals(live.Name, inputs.StructureBaselines?.GetValueOrDefault(objid)?.Name, StringComparison.Ordinal))
+		{
+			return (packageName, [$"name: '{live.Name}' -> '{packageName}'"]);
+		}
+
+		notes.Add($"Object {{{{{obj.Ref}}}}} ({objid}) keeps its name on this game, '{live.Name}'; the package calls it '{packageName}'.");
+		return (live.Name, []);
 	}
 
 	// ── Attributes: three-way merge truth table (decisions 20.7, 20.15) ────
