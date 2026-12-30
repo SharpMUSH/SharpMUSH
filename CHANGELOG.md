@@ -63,6 +63,9 @@ Two version numbers matter:
 - Packages that need each other can be installed from the portal in one go. A system's `+help` topics and wiki pages were
   refused when the system was queued with them.
 - For developers: the RhostMUSH export tests no longer fail now and then with "Text file busy".
+- The list of channels and feeds is only made for players on the portal or a GMCP client (`comm-feed` 1.6.1). It was also
+  made for everyone else and then thrown away, so with many plain telnet players online, a change to a radio frequency
+  held up the game's queue.
 
 ## [1.4.0] - 2026-12-30
 
