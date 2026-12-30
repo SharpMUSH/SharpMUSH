@@ -187,6 +187,8 @@ public static class EventCatalogue
 			"Idle players were disconnected or hidden.", EventPrivacy.Staff, false, Penn),
 		new(SharpEvents.PlayerChannels, Args(("objid", O), ("cause", W), ("channel", T)), "Whoever caused the change",
 			"A connected player's channel list may have changed.", EventPrivacy.Staff, false, Sharp),
+		new(SharpEvents.PlayerFeeds, Args(("objid", O), ("cause", W), ("feed", W)), "God (#1)",
+			"A connected player joined or left a feed, gagged or ungagged it, or it was renamed or deleted.", EventPrivacy.Staff, false, Sharp),
 		new(SharpEvents.PlayerContext, Args(("objid", O), ("cause", W), ("contexts", T)), "The player",
 			"A connected player's context stack changed.", EventPrivacy.Staff, false, Sharp),
 		new("PLAYER`WARN", Args(("objid", O), ("reason", T), ("account", T)), "The staff member's character",

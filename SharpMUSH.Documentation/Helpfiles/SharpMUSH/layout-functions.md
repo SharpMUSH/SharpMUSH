@@ -266,7 +266,7 @@ Raya    Writing a scene
 
 `badge(<text>[, <kind>])`
 
-*<text>* in brackets, coloured for its kind: `ok` (green), `warn` (yellow), `error` (red), `info` (cyan, the default) or `muted` (grey). For a status beside a name or in a table cell. When the game sets `layout_theme`, the kinds take that theme's success, warning, error, info and muted colours instead. The web portal draws a badge as a rounded pill in its colour, without the brackets, and a screen reader is sent the text without them.
+*<text>* in brackets, coloured for its kind: `ok`, `warn`, `error`, `info` (the default) or `muted`. For a status beside a name or in a table cell. Each reader sees the kinds in their own theme's success, warning, error, info and muted colours. A reader without a theme sees `layout_theme`'s colours when the game sets it, and otherwise green, yellow, red, cyan and grey. The web portal draws a badge as a rounded pill in its colour, without the brackets, and a screen reader is sent the text without them.
 
 ### Example
 ```sharp

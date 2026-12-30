@@ -13,6 +13,7 @@
 @inject SoundPackCatalog Packs
 @inject PlayInputShortcutStore Shortcuts
 @inject CommGroups Groups
+@inject ICommFeed Comms
 @inject ScreenReaderMode ScreenReader
 @inject TerminalLog Log
 @inject IDialogService DialogService
@@ -162,7 +163,7 @@
                             {
                                 <li class="play-prefs-group">
                                     <span class="play-prefs-group-name">@group.Name</span>
-                                    <span class="play-prefs-group-channels">@string.Join(", ", group.Channels.Select(c => $"#{c}"))</span>
+                                    <span class="play-prefs-group-channels">@string.Join(", ", group.Channels.Select(Comms.DisplayName))</span>
                                     <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small"
                                                    aria-label="@Loc["NavPlayGroupEdit", group.Name]" title="@Loc["NavPlayGroupEdit", group.Name]"
                                                    OnClick="() => OpenGroup(group)" />

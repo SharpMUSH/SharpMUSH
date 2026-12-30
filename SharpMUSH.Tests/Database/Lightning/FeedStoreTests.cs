@@ -193,6 +193,23 @@ public class FeedStoreTests
 		await Assert.That(await _db.GetFeedMemberAsync("radio", "101.5", recycled) is NotFound).IsTrue();
 	}
 
+	/// <summary>Marks sent at once settle on the furthest, and a mark never undoes a gag or a leave.</summary>
+	[Test]
+	public async Task AMark_MovesOnOnly_AndLeavesTheRestOfTheMembership()
+	{
+		var ann = await NewPlayer("Ann");
+		await _db.SetFeedMemberAsync("radio", "101.5", new SharpFeedMember(ann, 2, true, 7));
+
+		await Task.WhenAll(Enumerable.Range(1, 200).Select(id => Task.Run(async () => await _db.AdvanceFeedMemberAsync("radio", "101.5", ann, id))));
+		var back = (await _db.AdvanceFeedMemberAsync("radio", "101.5", ann, 3)).Expect<SharpFeedMember>();
+		await Assert.That(back).IsEqualTo(new SharpFeedMember(ann, 2, true, 200));
+		await Assert.That((await _db.GetFeedMemberAsync("radio", "101.5", ann)).Expect<SharpFeedMember>()).IsEqualTo(back);
+
+		await _db.RemoveFeedMemberAsync("radio", "101.5", ann);
+		await Assert.That(await _db.AdvanceFeedMemberAsync("radio", "101.5", ann, 300) is NotFound).IsTrue();
+		await Assert.That(await _db.GetFeedMemberAsync("radio", "101.5", ann) is NotFound).IsTrue();
+	}
+
 	[Test]
 	public async Task MembersAndLines_AreCountedAndListedFromTheirKeys()
 	{

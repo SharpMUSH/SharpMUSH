@@ -5022,7 +5022,7 @@
     <value>Expand {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Colour of #{0}</value>
+    <value>Colour of {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Auto</value>
@@ -5125,6 +5125,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>The game didn't make that change.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Browse {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Done browsing {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>You haven't joined any of these yet.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Join {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Gag {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Gagged: you stay on but hear nothing. Select to hear it again.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Gag: stay on but hear nothing.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>You speak here as {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Hide channel and {0} messages</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Show channel and {0} messages</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>No pages yet. Type `page &lt;name&gt;=&lt;message&gt;` to send someone a private message.</value>

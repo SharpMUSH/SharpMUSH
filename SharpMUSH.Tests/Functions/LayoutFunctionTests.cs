@@ -329,7 +329,7 @@ public class LayoutFunctionTests
 		await Assert.That(NoticeMarkup.ForTelnet(badge, screenReader: true).ToPlainText()).IsEqualTo("Raya Online");
 		var telnet = NoticeMarkup.ForTelnet(badge, screenReader: false);
 		await Assert.That(telnet.ToPlainText()).IsEqualTo("Raya [Online]");
-		await Assert.That(telnet.Render(MarkupFormat.Pueblo)).DoesNotContain("span");
+		await Assert.That(ToneMarkup.ForTelnet(telnet, null).Render(MarkupFormat.Pueblo)).DoesNotContain("span");
 	}
 
 	/// <summary>Only an http, https or relative address is a picture; anything else leaves the art.</summary>
@@ -655,15 +655,24 @@ public class LayoutFunctionTests
 	}
 
 	/// <summary>
-	/// A notice's badge and kind word share the kind's colour and the text keeps its own; an empty source
-	/// leaves the badge out.
+	/// A notice's badge and kind word share the kind's colour, the one the engine's own notices have in every reader's
+	/// theme, and the text keeps its own; an empty source leaves the badge out.
 	/// </summary>
 	[Test]
 	public async Task ANoticeColoursItsBadgeAndWordForItsKind()
 	{
 		var error = (await Eval("notice(JOBS,There is [ansi(u,no)] job 12.,error)")).Render(MarkupFormat.Ansi);
-		var lead = NoticeMarkup.ForTelnet(await Eval("notice(JOBS,x,error)"), false).Render(MarkupFormat.Ansi);
-		await Assert.That(lead).IsEqualTo((await Eval("ansi(hr,\\[JOBS\\] Error:) x")).Render(MarkupFormat.Ansi));
+		var written = await Eval("notice(JOBS,x,error)");
+		await Assert.That(written.Render(MarkupFormat.Html)).Contains("tone tone-error").Because("the portal colours it from its theme");
+		var engine = NoticeMarkup.Message("JOBS", "x", NoticeKind.Error);
+		ThemePalette?[] themes = [null, ThemePalette.TryParse("nord", out var nord, out _) ? nord : throw new InvalidOperationException("nord does not read")];
+		foreach (var theme in themes)
+		{
+			await Assert.That(ForTelnet(written, theme)).IsEqualTo(ForTelnet(engine, theme));
+		}
+
+		static string ForTelnet(MString text, ThemePalette? theme) =>
+			ToneMarkup.ForTelnet(NoticeMarkup.ForTelnet(text, false), theme).Render(MarkupFormat.Ansi);
 		await Assert.That(error).Contains("There is ").And.Contains((await Eval("ansi(u,no)")).Render(MarkupFormat.Ansi));
 
 		await Assert.That((await Eval("notice(,Saved.,ok)")).ToPlainText()).IsEqualTo("Done: Saved.");

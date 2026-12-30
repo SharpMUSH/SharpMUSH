@@ -111,7 +111,7 @@ public sealed class CharacterSession(PlayTerminalServiceHost terminal, ICommFeed
 		// it from the server. Channel lines refresh the views at most once a ChannelRefresh, so a busy channel does
 		// not redraw Play once a line while the player types.
 		var comms = new OobCommFeed(terminal.OobChannels, time, history, terminal, ChannelRefresh);
-		var who = new ChannelWhoFeed(terminal.OobChannels, history);
+		var who = new ChannelWhoFeed(terminal.OobChannels, history, time);
 		var typing = new TypingRoster(terminal.OobChannels, time);
 		// A closed connection is told nothing more, so whoever it showed typing is gone with it.
 		terminal.ConnectionStateChanged += connected =>

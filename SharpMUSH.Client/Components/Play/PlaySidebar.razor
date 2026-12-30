@@ -25,7 +25,9 @@
    together; while browsing, each group has an edit button and New group makes one. Collapsed keeps only the leads,
    so it drops an empty group. Pages lists the ten conversations heard from most recently; the rest are under
    Older conversations, and those the player archived (from the conversation's header) under Archived, each until a
-   newer page brings it back. *@
+   newer page brings it back. A package that lists its feeds beside the channels (comm-feed/sources; a radio's
+   frequencies) gets a section of its own after Channels, with the same rows, Browse and right-click menu, each
+   control running the command the package named for it. *@
 <div class="play-side @(Collapsed ? "play-side--collapsed" : null)">
     @if (!Collapsed)
     {
@@ -84,47 +86,14 @@
     }
     @if (!Collapsed)
     {
-        <div class="play-side-head">
-            <SectionLabel>@Loc["NavPlayChannels"]</SectionLabel>
-            <button type="button" class="play-side-browse" aria-expanded="@(_browsing ? "true" : "false")"
-                    aria-label="@(_browsing ? Loc["NavPlayChannelsBrowseClose"] : Loc["NavPlayChannelsBrowse"])"
-                    @onclick="@(() => _browsing = !_browsing)">
-                <MudIcon Icon="@(_browsing ? Icons.Material.Outlined.Check : Icons.Material.Outlined.PlaylistAdd)" Size="Size.Small" />
-                <span>@(_browsing ? Loc["NavPlayChannelsDone"] : Loc["NavPlayChannelsBrowseShort"])</span>
-            </button>
-        </div>
+        @BrowseHead(null)
     }
-    @if (!Collapsed && _browsing)
+    @if (!Collapsed && IsBrowsing(null))
     {
-        @* Existing groups stay editable with no channels to list; a new group needs channels to choose from. *@
-        @if (Feed.Channels.Count > 0 || Groups.Groups.Count > 0)
-        {
-            <div class="play-side-groups-edit" role="group" aria-label="@Loc["NavPlayGroups"]">
-                @foreach (var group in Groups.Groups)
-                {
-                    var editing = group;
-                    <div class="play-side-group-edit-row">
-                        <MudIcon Icon="@GroupIcon" Size="Size.Small" />
-                        <span class="play-side-group-edit-name">@group.Name</span>
-                        <button type="button" class="play-side-group-edit" aria-label="@Loc["NavPlayGroupEdit", group.Name]"
-                                title="@Loc["NavPlayGroupEdit", group.Name]" @onclick="() => OpenEditor(editing)">
-                            <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
-                        </button>
-                    </div>
-                }
-                @if (Feed.Channels.Count > 0)
-                {
-                    <button type="button" class="play-side-group-new" disabled="@(Groups.Groups.Count >= CommGroup.GroupLimit)"
-                            @onclick="() => OpenEditor(null)">
-                        <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
-                        <span>@Loc["NavPlayGroupNew"]</span>
-                    </button>
-                }
-            </div>
-        }
-        <ChannelBrowser />
+        @GroupsEdit
+        <ChannelBrowser OnCommand="OnCommand" />
     }
-    else if (Channels.Count > 0 || Groups.Groups.Count > 0)
+    else if (Channels.Any(c => c.Source is null) || Groups.Groups.Count > 0)
     {
         <nav class="play-side-channels" aria-label="@Loc["NavPlayChannels"]">
             @foreach (var group in Groups.Groups)
@@ -151,34 +120,46 @@
                     <div class="play-side-category-channels" role="group" aria-label="@group.Name">
                         @foreach (var channel in Channels.Where(c => named.Holds(c.Name)))
                         {
-                            var name = channel.Name;
-                            <ContextMenu Label="@Loc["NavRowMore", name]">
-                                <ChildContent>
-                                    <SidebarRow Lead="SidebarRow.SidebarLead.Channel" Label="@name" Unread="@channel.Unread" Class="play-side-in-group"
-                                                IsCurrent="@(Current == name)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(name))" />
-                                </ChildContent>
-                                <Items>@ChannelItems(channel)</Items>
-                            </ContextMenu>
+                            @ChannelRow(channel, "play-side-in-group")
                         }
                     </div>
                 }
             }
-            @foreach (var channel in Collapsed ? Channels : Channels.Where(c => !Groups.Groups.Any(g => g.Holds(c.Name))))
+            @foreach (var channel in Ungrouped(null))
             {
-                var name = channel.Name;
-                <ContextMenu Label="@Loc["NavRowMore", name]">
-                    <ChildContent>
-                        <SidebarRow Lead="SidebarRow.SidebarLead.Channel" Label="@name" Unread="@channel.Unread"
-                                    IsCurrent="@(Current == name)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(name))" />
-                    </ChildContent>
-                    <Items>@ChannelItems(channel)</Items>
-                </ContextMenu>
+                @ChannelRow(channel, null)
             }
         </nav>
     }
     else if (!Collapsed)
     {
         <EmptyState Compact="true" Class="play-side-empty play-side-channels-empty" Icon="@Icons.Material.Outlined.Forum">@Loc["NavPlayChannelsEmpty"]</EmptyState>
+    }
+    @foreach (var source in Sources)
+    {
+        var rows = Ungrouped(source);
+        @if (!Collapsed)
+        {
+            @BrowseHead(source)
+        }
+        @if (!Collapsed && IsBrowsing(source))
+        {
+            @GroupsEdit
+            <ChannelBrowser @key="@($"browse {source.Kind}")" Source="source" OnCommand="OnCommand" />
+        }
+        else if (rows.Count > 0)
+        {
+            <nav class="play-side-channels" aria-label="@source.Title" data-source="@source.Kind">
+                @foreach (var channel in rows)
+                {
+                    @ChannelRow(channel, null)
+                }
+            </nav>
+        }
+        else if (!Collapsed && !Channels.Any(c => c.Source?.Kind == source.Kind))
+        {
+            <EmptyState Compact="true" Class="play-side-empty play-side-source-empty" Icon="@SourceIcon(source)">@Loc["NavPlaySourceEmpty"]</EmptyState>
+        }
     }
     @if (Feed.Conversations.Count > 0)
     {
@@ -301,8 +282,112 @@
     /// <summary>README §7.4: page apps whose NavPlacement is "Play", as the viewer's role allows.</summary>
     private IReadOnlyList<PortalApplication> _apps = [];
 
-    /// <summary>The channel browser is open under Channels.</summary>
-    private bool _browsing;
+    /// <summary>The section whose browser is open: a source's kind, empty for Channels, or null for none.</summary>
+    private string? _browsing;
+
+    private bool IsBrowsing(CommSource? source) => _browsing == (source?.Kind ?? string.Empty);
+
+    private void Browse(CommSource? source) => _browsing = IsBrowsing(source) ? null : source?.Kind ?? string.Empty;
+
+    /// <summary>The packages that list feeds here, in the order the game sent them.</summary>
+    private IReadOnlyList<CommSource> Sources => Feed.Channels.Select(c => c.Source).OfType<CommSource>().DistinctBy(s => s.Kind).ToList();
+
+    private static string SourceIcon(CommSource source) => AppIcons.Outline(source.Icon, Icons.Material.Outlined.Forum);
+
+    /// <summary>
+    /// The joined channels a section lists itself: those in no channel group, or all of them in the collapsed strip,
+    /// which draws no group's channels.
+    /// </summary>
+    private IReadOnlyList<CommChannel> Ungrouped(CommSource? source) =>
+        Channels.Where(c => c.Source?.Kind == source?.Kind && (Collapsed || !Groups.Groups.Any(g => g.Holds(c.Name)))).ToList();
+
+    /// <summary>The account's groups to edit and the button that makes one, above every browser: a group mixes channels and packages' feeds.</summary>
+    private RenderFragment GroupsEdit => __builder =>
+    {
+        @* Existing groups stay editable with no channels to list; a new group needs channels to choose from. *@
+        @if (Feed.Channels.Count > 0 || Groups.Groups.Count > 0)
+        {
+            <div class="play-side-groups-edit" role="group" aria-label="@Loc["NavPlayGroups"]">
+                @foreach (var group in Groups.Groups)
+                {
+                    var editing = group;
+                    <div class="play-side-group-edit-row">
+                        <MudIcon Icon="@GroupIcon" Size="Size.Small" />
+                        <span class="play-side-group-edit-name">@group.Name</span>
+                        <button type="button" class="play-side-group-edit" aria-label="@Loc["NavPlayGroupEdit", group.Name]"
+                                title="@Loc["NavPlayGroupEdit", group.Name]" @onclick="() => OpenEditor(editing)">
+                            <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
+                        </button>
+                    </div>
+                }
+                @if (Feed.Channels.Count > 0)
+                {
+                    <button type="button" class="play-side-group-new" disabled="@(Groups.Groups.Count >= CommGroup.GroupLimit)"
+                            @onclick="() => OpenEditor(null)">
+                        <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
+                        <span>@Loc["NavPlayGroupNew"]</span>
+                    </button>
+                }
+            </div>
+        }
+    };
+
+    /// <summary>A section's heading with its Browse button: Channels, or a source's.</summary>
+    private RenderFragment BrowseHead(CommSource? source) => __builder =>
+    {
+        var open = IsBrowsing(source);
+        <div class="play-side-head">
+            <SectionLabel>@(source?.Title ?? Loc["NavPlayChannels"].Value)</SectionLabel>
+            <button type="button" class="play-side-browse" data-source="@source?.Kind" aria-expanded="@(open ? "true" : "false")"
+                    aria-label="@BrowseLabel(source, open)" @onclick="() => Browse(source)">
+                <MudIcon Icon="@(open ? Icons.Material.Outlined.Check : Icons.Material.Outlined.PlaylistAdd)" Size="Size.Small" />
+                <span>@(open ? Loc["NavPlayChannelsDone"] : Loc["NavPlayChannelsBrowseShort"])</span>
+            </button>
+        </div>
+    };
+
+    private string BrowseLabel(CommSource? source, bool open) => source is null
+        ? Loc[open ? "NavPlayChannelsBrowseClose" : "NavPlayChannelsBrowse"]
+        : Loc[open ? "NavPlaySourceBrowseClose" : "NavPlaySourceBrowse", source.Title];
+
+    /// <summary>A joined channel, or a package's feed: opens it, with its right-click menu.</summary>
+    private RenderFragment ChannelRow(CommChannel channel, string? rowClass) => __builder =>
+    {
+        var key = channel.Name;
+        var name = channel.Label ?? channel.Name;
+        <ContextMenu Label="@Loc["NavRowMore", name]">
+            <ChildContent>
+                <SidebarRow Lead="@(channel.Source is null ? SidebarRow.SidebarLead.Channel : SidebarRow.SidebarLead.Icon)"
+                            Icon="@(channel.Source is { } source ? SourceIcon(source) : null)" Label="@name" Unread="@channel.Unread" Class="@rowClass"
+                            IsCurrent="@(Current == key)" Collapsed="@Collapsed" OnClick="@(() => OnOpen.InvokeAsync(key))" />
+            </ChildContent>
+            <Items>@(channel.Source is null ? ChannelItems(channel) : SourceItems(channel, channel.Source.Commands))</Items>
+        </ContextMenu>
+    };
+
+    /// <summary>A package's feed's right-click menu: open it here, then each command the package named for it.</summary>
+    private RenderFragment SourceItems(CommChannel channel, CommSourceCommands commands) => __builder =>
+    {
+        <RowMenuItem Icon="@Icons.Material.Outlined.Forum" OnClick="@(() => OnOpen.InvokeAsync(channel.Name))">@Loc["NavPlayOpen"]</RowMenuItem>
+        @if (OnCommand.HasDelegate)
+        {
+            @if (commands.Who is { } who)
+            {
+                <RowMenuItem Icon="@Icons.Material.Outlined.Groups" OnClick="() => RunAsync(who, channel)">@Loc["NavPlayChannelWho"]</RowMenuItem>
+            }
+            @if ((channel.Gagged ? commands.Ungag : commands.Gag) is { } gag)
+            {
+                <RowMenuItem Icon="@(channel.Gagged ? Icons.Material.Outlined.VolumeUp : Icons.Material.Outlined.VolumeOff)"
+                             OnClick="() => RunAsync(gag, channel)">@Loc[channel.Gagged ? "NavPlayChannelUngag" : "NavPlayChannelGag"]</RowMenuItem>
+            }
+            @if (commands.Leave is { } leave)
+            {
+                <RowMenuItem Danger="true" Icon="@Icons.Material.Outlined.Logout" OnClick="() => RunAsync(leave, channel)">@Loc["NavPlayChannelLeave"]</RowMenuItem>
+            }
+        }
+    };
+
+    private Task RunAsync(string command, CommChannel channel) => OnCommand.InvokeAsync(CommSourceCommands.Fill(command, channel));
 
     private IReadOnlyList<CommChannel> Channels => Feed.Channels.Where(c => c.Joined).ToList();
 

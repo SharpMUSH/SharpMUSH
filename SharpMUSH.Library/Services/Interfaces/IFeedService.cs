@@ -89,3 +89,16 @@ public sealed record FeedDelivery(long Id, IReadOnlyList<DBRef> Recipients, bool
 /// <summary>A trusted transport's external speech; the executor does not lend its privileges to the speaker.</summary>
 public sealed record ExternalFeedSend(SharpFeedKind Kind, SharpFeed Feed, AnySharpObject Executor,
 	ExternalFeedIdentity Identity, string Style, MString Text, string Origin);
+
+/// <summary>The tie-ins that show a kind's feeds in the web portal, as <see cref="IFeedService.TieIn"/> names them.</summary>
+public static class FeedPortalTieIns
+{
+	/// <summary>
+	/// <c>FEED`&lt;KIND&gt;`MESSAGE</c>: for one line and one reader, the <c>comm.message</c> JSON object. A kind
+	/// without it is not served to the portal.
+	/// </summary>
+	public const string Message = "MESSAGE";
+
+	/// <summary><c>FEED`&lt;KIND&gt;`WHO</c>: for one feed and one reader, the objids of who is listening.</summary>
+	public const string Who = "WHO";
+}

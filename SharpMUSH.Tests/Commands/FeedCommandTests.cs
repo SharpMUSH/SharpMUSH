@@ -553,6 +553,10 @@ public class FeedCommandTests : ServerTestBase
 		await Assert.That(await EvalAs(_system.DbRef, $"iter(feedrecall({_kind}/new,0),feedmsg(##,text))")).IsEqualTo("one two three");
 		await Assert.That(await EvalAs(_system.DbRef, $"words(feedwho({_kind}/new))")).IsEqualTo("2");
 
+		await Assert.That(await Heard(_system, $"@feed/rename {_kind}/new=Dispatch")).Contains($"to {_kind}/dispatch").Because("a key is lower case");
+		await Assert.That(await EvalAs(_system.DbRef, $"words(feedwho({_kind}/Dispatch))")).IsEqualTo("2");
+		await Heard(_system, $"@feed/rename {_kind}/dispatch=new");
+
 		await Assert.That(await Heard(_system, $"@feed/rename {_kind}/new=a b")).Contains("is not a feed key");
 		await Assert.That(await Heard(_system, $"@feed/rename {_kind}/new=other{_kind}/x")).Contains("its own kind");
 	}
