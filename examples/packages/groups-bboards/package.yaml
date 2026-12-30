@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups-bboards
 title: "Groups: bulletin boards"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Gives groups their own bulletin boards: +group/board makes a board only the group's members can read and post on, moderated by the members with the moderate permission."
 license: MIT
@@ -62,12 +62,12 @@ objects:
       # +group/board <group>=<board>. Groups has checked the player and set group_key, cmd_right_side and cmd_has_equals.
       SWITCH`BOARD:
         value: |-
-          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); think setq(board_above,if(%q<board_found>,u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%q<board_object>))); @assert not(strlen(%q<board_above>))=@pemit %#=notice(GROUPS,name(%q<board_object>) is under the board [name(%q<board_above>)]%, which not everyone may read%, so members could be kept out. Clear its read lock%, or its category's%, first%, or give the group another board.,warn); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is [if(%q<board_found>,only for,a new board%, only for)] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate permission moderate it.,ok)
+          @assert strlen(%q<cmd_right_side>)=@pemit %#=notice(GROUPS,+group/board <group>=<board>.,warn); think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); think setq(board_found,strlen(%q<board_object>)); @assert cor(not(%q<board_found>),cand(u({{groups/groups}}/FUN`API`STAFF,%#),permission(%#,softcode.bboards.admin)))=@pemit %#=notice(GROUPS,Permission denied. There is a board called that already. Giving it to a group needs the softcode.groups.admin and softcode.bboards.admin permissions.,error); think setq(board_above,if(%q<board_found>,u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%q<board_object>))); @assert not(strlen(%q<board_above>))=@pemit %#=notice(GROUPS,{[name(%q<board_object>)] is under the board [name(%q<board_above>)], which not everyone may read, so members could be kept out. Clear its read lock, or its category's, first, or give the group another board.},warn); @if not(%q<board_found>)={@trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CREATE=name,%q<cmd_right_side>; think setq(board_object,%q<bboard_object>)}; @assert strlen(%q<board_object>)=@pemit %#=notice(GROUPS,%q<bboard_error>,warn); @include/args/nobreak %!/INC`CLAIM=board,%q<board_object>,group,%q<group_key>; @pemit %#=notice(GROUPS,{Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)], [name(%q<board_object>)], is [if(%q<board_found>,only for,{a new board, only for})] members of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Those with the moderate permission moderate it.},ok)
         flags: [cmdsyntax]
       # +group/noboard <group>=<board>: the board and its posts stay, for board admins.
       SWITCH`NOBOARD:
         value: |-
-          think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); @assert cand(strlen(%q<board_object>),member(u(%!/FUN`BOARDS,%q<group_key>),%q<board_object>))=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no board '%q<cmd_right_side>'.,warn); @include/args %!/INC`RELEASE=board,%q<board_object>; @pemit %#=notice(GROUPS,Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)]%, [name(%q<board_object>)]%, is no longer a board of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Only board admins can read it until its locks are changed with +bblock.,ok)
+          think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); @assert cand(strlen(%q<board_object>),member(u(%!/FUN`BOARDS,%q<group_key>),%q<board_object>))=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no board '%q<cmd_right_side>'.,warn); @include/args %!/INC`RELEASE=board,%q<board_object>; @pemit %#=notice(GROUPS,{Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)], [name(%q<board_object>)], is no longer a board of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Only board admins can read it until its locks are changed with +bblock.},ok)
         flags: [cmdsyntax]
       # Locks board %<board> to group %<group>, and keeps whoever +group/allow let in there. In the list of boards it goes
       # under the group's name, unless staff put it in a category of theirs.
@@ -105,7 +105,7 @@ objects:
       # A read lock on a board above, its own or its category's, keeps out a player this board's lock would pass.
       ACCESS`CLOSED:
         value: |-
-          if(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)),It is under a board that has a read lock%, which would still keep them out.)
+          if(strlen(u({{bboards/bboards}}/FUN`API`LOCKEDABOVE,%0)),{It is under a board that has a read lock, which would still keep them out.})
         flags: [funsyntax]
       ACCESS`ALSO:
         value: |-

@@ -1,7 +1,7 @@
 format: "1.28"
 package: highlights
 title: "Favourite poses and highlights"
-version: 1.8.1
+version: 1.8.2
 authors: [SharpMUSH]
 description: "Favourite poses and the highlights they make: +scene/fav marks a pose you liked, and +scene/highlights shows the poses players favourited most, each credited to the character who wrote it. There is no leaderboard and no counts."
 license: MIT
@@ -207,7 +207,7 @@ objects:
         @assert cor(not(strlen(%<page>)),cand(isint(%<page>),gt(%<page>,0)))=@pemit %#=notice(HIGHLIGHTS,get(%!/DATA`DENY`BADPAGE),warn); think setq(page_number,firstof(%<page>,1))
       CMD`HIGHLIGHTS:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/hig(?\:h(?\:l(?\:i(?\:g(?\:h(?\:t(?\:s)?)?)?)?)?)?)?(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`IDS),%q<page_number>))[setq(highlight_window,get({{store}}/DATA`CONFIG`WINDOW))]; @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of highlights.,No pose [if(%q<highlight_window>,from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)]%b)]is a favourite yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Highlights[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,The poses players favourited most[if(%q<highlight_window>,\, from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)])].,+scene/highlights/[inc(%q<page_number>)] shows more.)
+          $(?is)^\+(?\:scene|event)s?/hig(?\:h(?\:l(?\:i(?\:g(?\:h(?\:t(?\:s)?)?)?)?)?)?)?(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`IDS),%q<page_number>))[setq(highlight_window,get({{store}}/DATA`CONFIG`WINDOW))]; @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of highlights.,No pose [if(%q<highlight_window>,from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)]%b)]is a favourite yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Highlights[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,The poses players favourited most[if(%q<highlight_window>,{, from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)]})].,+scene/highlights/[inc(%q<page_number>)] shows more.)
         flags: [REGEXP]
       CMD`FAVOURITES:
         value: |-
@@ -243,7 +243,7 @@ objects:
         json_fill(v(DATA`TEMPLATE`WEB`HIGHLIGHT`SECTION),/order,%0,/elements/0,%1)
       # The words over the view %0, for viewer %1.
       WEB`HIGHLIGHT`INTRO: |-
-        if(strmatch(%0,mine),if(strlen(%1),The poses you favourited\, the latest first. Back to \[the highlights\]\(/apps/highlights\).,Sign in with a character to see your favourites.),The poses players favourited most[if(setr(highlight_window,get({{store}}/DATA`CONFIG`WINDOW)),\, from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)])].[if(strlen(%1),%bFavourite one with the button under it or `+scene/fav <pose>` in the game\, and see \[your favourites\]\(/apps/highlights/mine\).,%bPlayers favourite them with `+scene/fav <pose>` in the game.)])
+        if(strmatch(%0,mine),if(strlen(%1),{The poses you favourited, the latest first. Back to \[the highlights\]\(/apps/highlights\).},Sign in with a character to see your favourites.),The poses players favourited most[if(setr(highlight_window,get({{store}}/DATA`CONFIG`WINDOW)),{, from the last [u(%!/FUN`HIGHLIGHT`SPAN,%q<highlight_window>)]})].[if(strlen(%1),{%bFavourite one with the button under it or `+scene/fav <pose>` in the game, and see \[your favourites\]\(/apps/highlights/mine\).},%bPlayers favourite them with `+scene/fav <pose>` in the game.)])
       # Links to the pages around page %1 of view %0, with highlight_more from the poses.
       WEB`HIGHLIGHT`PAGING: |-
         squish([if(gt(%1,1),\[Previous page\]\([u(%!/WEB`HIGHLIGHT`ADDRESS,%0,dec(%1))]\))] [if(%q<highlight_more>,\[Next page\]\([u(%!/WEB`HIGHLIGHT`ADDRESS,%0,inc(%1))]\))])

@@ -1,7 +1,7 @@
 format: "1.28"
 package: discord-channels
 title: "Discord channel bridge"
-version: 1.5.2
+version: 1.5.3
 authors: [SharpMUSH]
 description: "Joins a game channel to a Discord channel, both ways: what is said on the game channel is posted in Discord, and what Discord members post comes back onto the game channel. When not everyone may join the game channel, only the players who may see its Discord channel. +discord/channel joins one, or has the bot create the Discord channel."
 license: MIT
@@ -119,7 +119,7 @@ objects:
       INC`NEED`PLACE: |-
         think setq(link_found,u(me/FUN`FIND,%<place_text>)); @assert strlen(%q<link_found>)=@pemit %#=notice(DISCORD,There is no channel called %<place_text>.,warn); @include/args me/INC`PLACE=source,before(%q<link_found>,/),place,after(%q<link_found>,/)
       INC`NEED`LINK: |-
-        @include me/INC`NEED`MANAGER; think setq(link_found,firstof(u(me/FUN`FIND,%<place_text>),if(strlen(u(me/FUN`SOURCE,before(%<place_text>,/))),%<place_text>,channel/%<place_text>))); @include/args me/INC`PLACE=source,before(%q<link_found>,/),place,after(%q<link_found>,/); @assert strlen(%q<link_id>)=@pemit %#=notice(DISCORD,%<place_text> does not go to Discord.,warn); @assert u(me/FUN`LINK`MAYCHANGE,%#,%q<link_id>)=@pemit %#=notice(DISCORD,Permission denied. Only whoever owns %q<link_name>%, or staff who run it%, may change its Discord channel.,error)
+        @include me/INC`NEED`MANAGER; think setq(link_found,firstof(u(me/FUN`FIND,%<place_text>),if(strlen(u(me/FUN`SOURCE,before(%<place_text>,/))),%<place_text>,channel/%<place_text>))); @include/args me/INC`PLACE=source,before(%q<link_found>,/),place,after(%q<link_found>,/); @assert strlen(%q<link_id>)=@pemit %#=notice(DISCORD,%<place_text> does not go to Discord.,warn); @assert u(me/FUN`LINK`MAYCHANGE,%#,%q<link_id>)=@pemit %#=notice(DISCORD,{Permission denied. Only whoever owns %q<link_name>, or staff who run it, may change its Discord channel.},error)
       INC`NEED`MANAGER: |-
         @assert u(me/FUN`API`MAYMANAGE,%#)=@pemit %#=notice(DISCORD,Permission denied. Only those who manage the game's Discord channels may do this.,error)
       INC`PLACE: |-
@@ -131,11 +131,11 @@ objects:
       # %<confirmed> 1 when the player confirmed that a channel not everyone may join goes to a Discord channel every
       # linked member sees.
       INC`CMD`LINK: |-
-        @include me/INC`NEED`MANAGER; @include me/INC`NEED`PLACE; @assert u(me/FUN`ASK,%q<link_source>,MAYLINK,%#,%q<link_place>)=@pemit %#=notice(DISCORD,Permission denied. Only whoever owns %q<link_name>%, or staff who run it%, may link it to Discord.,error); @include me/INC`LINK
+        @include me/INC`NEED`MANAGER; @include me/INC`NEED`PLACE; @assert u(me/FUN`ASK,%q<link_source>,MAYLINK,%#,%q<link_place>)=@pemit %#=notice(DISCORD,{Permission denied. Only whoever owns %q<link_name>, or staff who run it, may link it to Discord.},error); @include me/INC`LINK
       # Links the channel link_source, link_place and link_name name to %<target>. The Discord channel is hidden from
       # those who may not read the game channel (link_follow), unless everyone may read it or %<confirmed> is set.
       INC`LINK: |-
-        @assert not(strlen(%q<link_id>))=@pemit %#=notice(DISCORD,%q<link_name> already goes to Discord channel %q<link_id>. +discord/channel/remove %q<link_name> first.,warn); think setq(link_private,t(u(me/FUN`ASK,%q<link_source>,PRIVATE,%q<link_place>))); think setq(link_follow,cand(%q<link_private>,not(%<confirmed>))); @break not(comp(lcstr(%<target>),new))={@include me/INC`CREATE}; @assert cand(regmatch(%<target>,^\\d+$),gte(strlen(%<target>),17),lte(strlen(%<target>),20))=@pemit %#=notice(DISCORD,%<target> is not a Discord channel id. @discord lists the linked channels with their ids%, and new in place of the id has the bot create a channel.,warn); @assert not(hasattr(me,DATA`LINK`%<target>))=@pemit %#=notice(DISCORD,That Discord channel already goes to [u(me/FUN`LINK`NAME,%<target>)].,warn); @include/args me/INC`RECORD=branch,DATA`LINK`%<target>; @pemit %#=notice(DISCORD,%q<link_name> goes to Discord channel %<target>%, and what is posted there comes back.,ok); @include/args me/INC`DISCORDLINK=discord_channel_id,%<target>
+        @assert not(strlen(%q<link_id>))=@pemit %#=notice(DISCORD,%q<link_name> already goes to Discord channel %q<link_id>. +discord/channel/remove %q<link_name> first.,warn); think setq(link_private,t(u(me/FUN`ASK,%q<link_source>,PRIVATE,%q<link_place>))); think setq(link_follow,cand(%q<link_private>,not(%<confirmed>))); @break not(comp(lcstr(%<target>),new))={@include me/INC`CREATE}; @assert cand(regmatch(%<target>,^\\d+$),gte(strlen(%<target>),17),lte(strlen(%<target>),20))=@pemit %#=notice(DISCORD,{%<target> is not a Discord channel id. @discord lists the linked channels with their ids, and new in place of the id has the bot create a channel.},warn); @assert not(hasattr(me,DATA`LINK`%<target>))=@pemit %#=notice(DISCORD,That Discord channel already goes to [u(me/FUN`LINK`NAME,%<target>)].,warn); @include/args me/INC`RECORD=branch,DATA`LINK`%<target>; @pemit %#=notice(DISCORD,{%q<link_name> goes to Discord channel %<target>, and what is posted there comes back.},ok); @include/args me/INC`DISCORDLINK=discord_channel_id,%<target>
       # Writes the link in branch %<branch>, from the registers INC`LINK set.
       INC`RECORD: |-
         &%<branch> me=%q<link_place>; &%<branch>`BY me=objid(%#); @if comp(%q<link_source>,channel)={&%<branch>`SOURCE me=%q<link_source>}; @if %q<link_follow>={&%<branch>`LOCKED me=1}; @if cand(%q<link_private>,not(%q<link_follow>))={&%<branch>`OPEN me=1}
@@ -161,27 +161,27 @@ objects:
       # was linked by hand meanwhile keeps that link.
       DISCORD`CREATED: |-
         think setq(create_branch,DATA`CREATING`[digest(sha1,%1)]); @assert hasattr(me,%q<create_branch>); @include/args me/INC`PLACE=source,firstof(v(%q<create_branch>`SOURCE),channel),place,v(%q<create_branch>); think setqm(link_follow,t(v(%q<create_branch>`LOCKED)),
-        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [u(me/FUN`REASON,rest(%0))],error); @assert not(strlen(%q<link_id>))=@pemit %#=notice(DISCORD,%q<link_name> was linked to [u(me/FUN`DISPLAY`DISCORD,%q<link_id>)] while the bot was creating another Discord channel%, so the new one is not used. @discord/delete %0=[discordlink(%0,name)] deletes it.,warn); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,%q<link_name> goes to its new Discord channel%, [u(me/FUN`DISPLAY`DISCORD,%0)]%, and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)],ok)
+        link_private,cor(v(%q<create_branch>`LOCKED),v(%q<create_branch>`OPEN))); @wipe me/%q<create_branch>; @assert not(strmatch(%0,#-1*))=@pemit %#=notice(DISCORD,No Discord channel was made for %q<link_name>. [u(me/FUN`REASON,rest(%0))],error); @assert not(strlen(%q<link_id>))=@pemit %#=notice(DISCORD,{%q<link_name> was linked to [u(me/FUN`DISPLAY`DISCORD,%q<link_id>)] while the bot was creating another Discord channel, so the new one is not used. @discord/delete %0=[discordlink(%0,name)] deletes it.},warn); @include/args me/INC`RECORD=branch,DATA`LINK`%0; @discord/refresh %0; @pemit %#=notice(DISCORD,{%q<link_name> goes to its new Discord channel, [u(me/FUN`DISPLAY`DISCORD,%0)], and what is posted there comes back. [if(%q<link_follow>,Only players who may join %q<link_name> see it.,Everyone on the Discord server who may see its category can read it.)]},ok)
 
       # The Discord channel shows itself only to those who may join, or to every linked member.
       INC`CMD`FOLLOW: |-
         @include me/INC`NEED`LINK; &DATA`LINK`%q<link_id>`LOCKED me=1; &DATA`LINK`%q<link_id>`OPEN me; @include/args me/INC`HIDE=discord_channel_id,%q<link_id>; @pemit %#=notice(DISCORD,Only players who may join %q<link_name> will see its Discord channel. +discord/channels shows when that is done.,ok)
       INC`CMD`OPEN: |-
-        @include me/INC`NEED`LINK; @assert hasattr(me,DATA`LINK`%q<link_id>`LOCKED)=@pemit %#=notice(DISCORD,%q<link_name>'s Discord channel is open to every linked member already.,warn); &DATA`LINK`%q<link_id>`LOCKED me; &DATA`LINK`%q<link_id>`OPEN me=1; @discord/restrict %q<link_id>; @pemit %#=notice(DISCORD,Every linked member will see %q<link_name>'s Discord channel%, with what was said there before.,ok)
+        @include me/INC`NEED`LINK; @assert hasattr(me,DATA`LINK`%q<link_id>`LOCKED)=@pemit %#=notice(DISCORD,%q<link_name>'s Discord channel is open to every linked member already.,warn); &DATA`LINK`%q<link_id>`LOCKED me; &DATA`LINK`%q<link_id>`OPEN me=1; @discord/restrict %q<link_id>; @pemit %#=notice(DISCORD,{Every linked member will see %q<link_name>'s Discord channel, with what was said there before.},ok)
       # %<access> unrestricted or restrict: whether Discord members without a game account may speak in its Discord
       # channel.
       INC`CMD`ACCESS: |-
         @include me/INC`NEED`LINK; @assert not(strmatch(discordlink(%q<link_id>),#-*))=@pemit %#=notice(DISCORD,The game has not linked Discord channel %q<link_id> yet. Link it with @discord/link %q<link_id> first.,warn); @assert not(hasattr(me,DATA`LINK`%q<link_id>`LOCKED))=@pemit %#=notice(DISCORD,Only players who may join %q<link_name> see its Discord channel. +discord/channel/open %q<link_name> shows it to every linked member.,warn); @break strmatch(%<access>,unrestricted)={@include me/INC`CMD`ACCESS`UNRESTRICTED}; @discord/restrict %q<link_id>; @pemit %#=notice(DISCORD,Closing %q<link_name>'s Discord channel to all but linked members. +discord/channels shows when it is done.,ok)
       INC`CMD`ACCESS`UNRESTRICTED: |-
-        think setq(no_guests,u(me/FUN`ASK,%q<link_source>,NOGUESTS,%q<link_place>)); @assert not(strlen(%q<no_guests>))=@pemit %#=notice(DISCORD,%q<no_guests>,warn); @discord/unrestricted %q<link_id>; @pemit %#=notice(DISCORD,Opening %q<link_name>'s Discord channel to members without a game account%, whose lines show as %[D%] and their Discord name. +discord/channels shows when it is done.,ok)
+        think setq(no_guests,u(me/FUN`ASK,%q<link_source>,NOGUESTS,%q<link_place>)); @assert not(strlen(%q<no_guests>))=@pemit %#=notice(DISCORD,%q<no_guests>,warn); @discord/unrestricted %q<link_id>; @pemit %#=notice(DISCORD,{Opening %q<link_name>'s Discord channel to members without a game account, whose lines show as %[D%] and their Discord name. +discord/channels shows when it is done.},ok)
       # @wipe takes the leaves under the link with it. The lock then passes nobody, so a hidden channel stays hidden.
       INC`CMD`REMOVE: |-
         @include me/INC`NEED`LINK; @include me/INC`REMOVE
       INC`REMOVE: |-
-        @pemit %#=notice(DISCORD,%q<link_name> no longer goes to Discord channel %q<link_id>.[if(hasattr(me,DATA`LINK`%q<link_id>`LOCKED),%bThat channel stays on Discord%, hidden from every player. @discord/unlink %q<link_id> gives it back the settings it had before.)],ok); @wipe me/DATA`LINK`%q<link_id>
+        @pemit %#=notice(DISCORD,%q<link_name> no longer goes to Discord channel %q<link_id>.[if(hasattr(me,DATA`LINK`%q<link_id>`LOCKED),{%bThat channel stays on Discord, hidden from every player. @discord/unlink %q<link_id> gives it back the settings it had before.})],ok); @wipe me/DATA`LINK`%q<link_id>
       # %<discord_name> the Discord channel's name, typed to confirm. The bot deletes only a channel it created.
       INC`CMD`DELETE: |-
-        @include me/INC`NEED`LINK; @assert strmatch(discordlink(%q<link_id>,created),1)=@pemit %#=notice(DISCORD,The bot did not create %q<link_name>'s Discord channel%, so it can't delete it. +discord/channel/remove %q<link_name> unlinks it.,warn); think setq(discord_name,discordlink(%q<link_id>,name)); @assert not(comp(lcstr(edit(%<discord_name>,#,)),lcstr(%q<discord_name>)))=@pemit %#=notice(DISCORD,This deletes the Discord channel and every message in it. To confirm%, type its name: +discord/channel/delete %q<link_name>=%q<discord_name>,warn); @discord/delete %q<link_id>=%q<discord_name>; @wipe me/DATA`LINK`%q<link_id>; @pemit %#=notice(DISCORD,Deleting #%q<discord_name> on Discord. %q<link_name> stays in the game. @discord shows it still if Discord refused.,ok)
+        @include me/INC`NEED`LINK; @assert strmatch(discordlink(%q<link_id>,created),1)=@pemit %#=notice(DISCORD,{The bot did not create %q<link_name>'s Discord channel, so it can't delete it. +discord/channel/remove %q<link_name> unlinks it.},warn); think setq(discord_name,discordlink(%q<link_id>,name)); @assert not(comp(lcstr(edit(%<discord_name>,#,)),lcstr(%q<discord_name>)))=@pemit %#=notice(DISCORD,{This deletes the Discord channel and every message in it. To confirm, type its name: +discord/channel/delete %q<link_name>=%q<discord_name>},warn); @discord/delete %q<link_id>=%q<discord_name>; @wipe me/DATA`LINK`%q<link_id>; @pemit %#=notice(DISCORD,Deleting #%q<discord_name> on Discord. %q<link_name> stays in the game. @discord shows it still if Discord refused.,ok)
 
       # ---- for other packages -----------------------------------------------------
       # INC`API` routines are run from an admin object, with @trigger/inline/nobreak/spoof/args on this object, and %# the
@@ -299,7 +299,7 @@ objects:
       # ---- what players see -------------------------------------------------------
       # %0 a style, %1 the speaker's name, %2 the text: the line as the game channel shows it.
       FUN`DISPLAY`LINE: |-
-        switch(%0,pose,%1 %2,semipose,%1%2,emit,%2,%1 says%, "%2")
+        switch(%0,pose,%1 %2,semipose,%1%2,emit,%2,{%1 says, "%2"})
       # %0 the speaker, %1 the Discord member's avatar: the character speaking when it has a portrait (a visual
       # IMAGE, as profiles show it), else the member's Discord avatar. cemit() takes only a character this object
       # controls, which God is not.
@@ -309,7 +309,7 @@ objects:
         {"delim":"","grow":"1"}
       # The linked channels, as +discord/channels shows them.
       FUN`DISPLAY`LIST: |-
-        if(words(lattr(me/DATA`LINK`*)),box(datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`LIST),/delim,%r),tone(strong,Game channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`PLACE,last(%i0,`)),,%r)],tone(strong,Discord channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`DISCORD,last(%i0,`)),,%r)],tone(strong,Who sees it)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`ACCESS,last(%i0,`)),,%r)])[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`PROBLEM,last(%i0,`)),,)]%r[rule()]%r[tone(muted,+discord/channel <channel>=<Discord channel id> links one%, and +discord/channel/remove <channel> unlinks it. +help discord channels has the rest.)],Discord Channels),notice(DISCORD,No game channel goes to Discord. +discord/channel <channel>=<Discord channel id> links one.))
+        if(words(lattr(me/DATA`LINK`*)),box(datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`LIST),/delim,%r),tone(strong,Game channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`PLACE,last(%i0,`)),,%r)],tone(strong,Discord channel)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`DISCORD,last(%i0,`)),,%r)],tone(strong,Who sees it)%r[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`ACCESS,last(%i0,`)),,%r)])[iter(lattr(me/DATA`LINK`*),u(me/FUN`DISPLAY`PROBLEM,last(%i0,`)),,)]%r[rule()]%r[tone(muted,{+discord/channel <channel>=<Discord channel id> links one, and +discord/channel/remove <channel> unlinks it. +help discord channels has the rest.})],Discord Channels),notice(DISCORD,No game channel goes to Discord. +discord/channel <channel>=<Discord channel id> links one.))
       # %0 a Discord channel id: what it goes to, with its kind when it is not a game channel.
       FUN`DISPLAY`PLACE: |-
         u(me/FUN`LINK`NAME,%0)[if(hasattr(me,DATA`LINK`%0`SOURCE),%b%([v(DATA`LINK`%0`SOURCE)]%))][if(not(strlen(u(me/FUN`LINK`THERE,%0))),%b[tone(error,no such channel)])]
@@ -318,7 +318,7 @@ objects:
         if(strmatch(setr(discord_name,discordlink(%0,name)),#-*),%0,#%q<discord_name> %0)
       # %0 a Discord channel id: who sees it, or that the game has not linked it.
       FUN`DISPLAY`ACCESS: |-
-        setq(link_access,discordlink(%0))[cond(strmatch(%q<link_access>,#-*),tone(error,not linked),cand(hasattr(me,DATA`LINK`%0`LOCKED),strmatch(%q<link_access>,locked),not(u(me/FUN`LINK`OURS,%0))),tone(error,another lock is set%, so nothing is sent),strmatch(discordlink(%0,hidden),0),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,locked),who may join %([discordlink(%0,members)] now%),hasattr(me,DATA`LINK`%0`LOCKED),tone(error,not hidden yet%, so nothing is sent),strmatch(%q<link_access>,unrestricted),everyone%, and anyone speaks,everyone%, linked members speak)]
+        setq(link_access,discordlink(%0))[cond(strmatch(%q<link_access>,#-*),tone(error,not linked),cand(hasattr(me,DATA`LINK`%0`LOCKED),strmatch(%q<link_access>,locked),not(u(me/FUN`LINK`OURS,%0))),tone(error,{another lock is set, so nothing is sent}),strmatch(discordlink(%0,hidden),0),tone(error,{not hidden yet, so nothing is sent}),strmatch(%q<link_access>,locked),who may join %([discordlink(%0,members)] now%),hasattr(me,DATA`LINK`%0`LOCKED),tone(error,{not hidden yet, so nothing is sent}),strmatch(%q<link_access>,unrestricted),{everyone, and anyone speaks},{everyone, linked members speak})]
       # %0 a Discord channel id: a line saying what is wrong with it, or nothing.
       FUN`DISPLAY`PROBLEM: |-
         setq(link_problem,discordlink(%0,problem))[if(cand(strlen(%q<link_problem>),not(strmatch(%q<link_problem>,#-*))),%r[tone(error,u(me/FUN`LINK`NAME,%0): %q<link_problem>)])]
