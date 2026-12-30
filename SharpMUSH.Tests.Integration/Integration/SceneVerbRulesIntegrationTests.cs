@@ -720,6 +720,21 @@ public class SceneVerbRulesIntegrationTests
 	}
 
 	[Test]
+	public async Task TheCardCountsPosesWithoutOutOfCharacterTalk()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, handle) = await CreatePlayerAsync($"CountOwner{Tag}");
+		var id = await CreateSceneAsync(handle, $"Counting {Tag}");
+		await RunAs(handle, $"+scene/pose {id}=The one pose.");
+		for (var line = 0; line < 3; line++)
+			await RunAs(handle, $"+scene/ooc {id}=Talk {line}.");
+
+		var card = await RunAs(handle, $"+scene {id}");
+		await Assert.That(card.Split('\n').Last(line => line.Contains($"CountOwner{Tag}")).TrimEnd())
+			.EndsWith(" 1");
+	}
+
+	[Test]
 	public async Task LeavingMarksPlayersInactiveAndDropsOnlyThoseWithNoPoses()
 	{
 		await PutLoggerInMasterRoomAsync();

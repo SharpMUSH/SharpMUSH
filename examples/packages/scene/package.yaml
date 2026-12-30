@@ -1182,14 +1182,15 @@ objects:
         flags: [REGEXP]
 
       # ---- viewing --------------------------------------------------------------
-      # The Players table: what each member is to the scene, who they are, how much they have posed.
+      # The Players table: what each member is to the scene, who they are, how much they have posed. Out-of-character
+      # talk and other lines drawn without a rule, such as a radio's, are not poses.
       # Name carries the persona when there is one, which is where the separate Cast line of personas
       # went: one reading now gives both the character and the name they answer to. Every table in this
       # package is a datacolumns(), one iter() per column, joined with %r and split on a newline
       # (FUN`TABLE`OPTS), so a title or persona holding a | stays one cell; no width is given, so each
       # reader gets it at their own and the portal draws a table.
       FUN`CAST`TABLE: |-
-        datacolumns(u(%!/FUN`TABLE`OPTS,1|3,|12,1|1|2,|1),tone(strong,Status)%r[iter(%1,capstr(scenemember(%0,%i0,role)),,%r)],tone(strong,Name)%r[iter(%1,u(%!/FUN`CAST`NAME,%0,%i0),,%r)],>[tone(strong,Poses)]%r[iter(%1,words(sceneposes(%0,%i0)),,%r)])
+        datacolumns(u(%!/FUN`TABLE`OPTS,1|3,|12,1|1|2,|1),tone(strong,Status)%r[iter(%1,capstr(scenemember(%0,%i0,role)),,%r)],tone(strong,Name)%r[iter(%1,u(%!/FUN`CAST`NAME,%0,%i0),,%r)],>[tone(strong,Poses)]%r[setq(cast_types,squish(iter(scenetype(),if(u(%!/FUN`TYPE`FRAMED,%i0),%i0))))][iter(%1,words(sceneposes(%0,%i0,,%q<cast_types>)),,%r)])
       FUN`CAST`NAME: |-
         switch(setr(cast_as,scenemember(%0,%1,showas)),,name(%1),name(%1) as [edit(%q<cast_as>,%r,%b)])
       DATA`TEMPLATE`FRAME: |-

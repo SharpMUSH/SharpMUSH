@@ -27,6 +27,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- A scene's card counts each player's poses without their out-of-character talk and radio lines (`scene` 1.35.0).
+  `sceneposes()` takes the pose types to list as its fourth argument.
 - `+scene/set` no longer ends its answer with two full stops when the text ends in one (`scene` 1.35.0).
 - When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.2). A
   ticket another package writes on names that package's object (`jobs` 1.26.3).
