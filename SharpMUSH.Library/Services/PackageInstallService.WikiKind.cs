@@ -174,8 +174,11 @@ public partial class PackageInstallService
 	{
 		var names = new Dictionary<string, string>(StringComparer.Ordinal);
 		var named = new List<PackageWikiChange>(changes.Count);
-		foreach (var change in changes)
+		foreach (var planned in changes)
 		{
+			var change = planned.OncePermitted is { } later
+				? planned with { OncePermitted = (await NameMembersAsync([later], cancellationToken))[0] }
+				: planned;
 			if (change.Changes is not { } lines || !lines.Any(IsMemberLine))
 			{
 				named.Add(change);

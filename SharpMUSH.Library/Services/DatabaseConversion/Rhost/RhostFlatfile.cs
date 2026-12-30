@@ -73,8 +73,15 @@ public sealed record RhostFlatfileObject
 
 	public IReadOnlyList<RhostFlatfileAttribute> Attributes { get; init; } = [];
 
-	/// <summary>The object type, from the first flag word.</summary>
-	public RhostObjectType Type => (RhostObjectType)(Flags[0] & 0x7);
+	/// <summary>GOING, in the first flag word.</summary>
+	private const uint Going = 0x4000;
+
+	/// <summary>
+	/// The object type, from the first flag word. RhostMUSH writes the number of a purged object as a GOING thing
+	/// with no name, which is garbage too.
+	/// </summary>
+	public RhostObjectType Type
+		=> Name.Length == 0 && (Flags[0] & Going) != 0 ? RhostObjectType.Garbage : (RhostObjectType)(Flags[0] & 0x7);
 }
 
 /// <summary>RhostMUSH's object types (<c>TYPE_*</c>).</summary>

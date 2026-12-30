@@ -55,6 +55,28 @@ public class RhostDatabaseTranslatorTests
 			.IsTrue();
 	}
 
+	/// <summary>RhostMUSH's <c>@purge</c> leaves a GOING thing with no name behind, which cannot be stored as an object.</summary>
+	[Test]
+	public async Task APurgedObjectIsLeftBehindAsGarbage()
+	{
+		var lines = (await File.ReadAllTextAsync(RhostFlatfileReaderTests.FlatfilePath)).Split('\n').ToList();
+		var purged = lines.IndexOf("!11");
+		lines[purged + 1] = "";
+		lines[lines.IndexOf("5", purged)] = (0x4000 | 1).ToString();
+		var path = Path.GetTempFileName();
+		try
+		{
+			await File.WriteAllTextAsync(path, string.Join('\n', lines));
+			var database = await RhostDatabaseTranslator.ReadAsync(path, RhostFlatfileReaderTests.MailPath, RhostFlatfileReaderTests.FolderPath);
+
+			await Assert.That(database.Objects.Select(o => o.DBRef)).IsEquivalentTo(Enumerable.Range(0, 11));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
 	/// <summary>An exit's location field is where it leads, its exits field where it is.</summary>
 	[Test]
 	public async Task ExitsAreSortedOutOfTheOverloadedFields()

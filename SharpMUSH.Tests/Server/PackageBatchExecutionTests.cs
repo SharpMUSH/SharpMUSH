@@ -623,6 +623,48 @@ public class PackageBatchExecutionTests
 		await Assert.That(f.Applied).IsEquivalentTo(["motion-pack", "theme"]);
 	}
 
+	/// <summary>
+	/// A system, its help and its help's wiki pages, queued together: the help fills a slot of the system and a page
+	/// requires a permission the system declares, and neither is in the game until the batch installs the system.
+	/// </summary>
+	[Test]
+	[Arguments("softcode.sheet.admin", true)]
+	[Arguments("softcode.sheet.other", false)]
+	public async Task ASlotAndAPermissionMayComeFromAPackageTheBatchInstallsFirst(string permission, bool unblocked)
+	{
+		using var f = new Fixture();
+		f.Manifests["sheet"] = "format: '1.36'\npackage: sheet\ntitle: Sheet\ncategory: Game System\nversion: 1.0.0\nobjects:\n  - ref: root\n    name: Sheet\n    type: thing\n"
+			+ "permissions:\n  - name: softcode.sheet.admin\n    category: Sheet\n    description: Set up the sheet\nslots:\n  - name: hints\n    kind: list\n    since: 1.0.0\n    description: Hints\n    object: root\n    attribute: SLOT`HINTS\n";
+		f.Manifests["sheet-help"] = "format: '1.36'\npackage: sheet-help\ntitle: Sheet help\ncategory: Game System\nversion: 1.0.0\ndepends:\n  - package: sheet\n    version: '>=1.0'\n"
+			+ "objects:\n  - ref: root\n    name: Help\n    type: thing\n    attributes:\n      HINT`SWITCHES: help\n"
+			+ "contributes:\n  - slot: sheet/hints\n    object: root\n    attribute: HINT`SWITCHES\n";
+		f.Add("sheet-help-wiki", "sheet-help");
+		var page = new PackageWikiChange("help", "sheet/staff", "Sheet/Staff", PackageWikiAction.Create);
+		PackageManifest? sheet = null;
+		f.PlanFor = manifest =>
+		{
+			if (manifest.Name == "sheet") sheet = manifest;
+			var installed = f.Applied.Contains("sheet");
+			return Changes(manifest) with
+			{
+				Slots = PackageSlotCheck.Plan(PackageSlotCheck.Of(manifest), null, installed ? [PackageSlotCheck.Of(sheet!)] : []),
+				Wiki = manifest.Name != "sheet-help-wiki" ? null : [installed
+					? page
+					: page with { Action = PackageWikiAction.Blocked, Detail = "missing", OncePermitted = page, MissingPermissions = [permission] }]
+			};
+		};
+
+		var plan = (await f.Service.PlanAsync(new([Install("sheet-help-wiki"), Install("sheet-help"), Install("sheet")]), Actor))
+			.Expect<PackageBatchPlanResponse>();
+
+		string[] blockers = unblocked ? [] : ["The wiki page sheet/staff cannot be installed: missing"];
+		await Assert.That(plan.Blockers.Select(b => b.Message)).IsEquivalentTo(blockers);
+		if (!unblocked) return;
+		var run = await f.Apply(plan);
+		await Assert.That(run.State).IsEqualTo(PackageBatchRunState.Completed);
+		await Assert.That(f.Applied).IsEquivalentTo(["sheet", "sheet-help", "sheet-help-wiki"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
 	private sealed class StyleFiles : IPackageFileSource
 	{
 		public Task<byte[]?> ReadFileAsync(string path, CancellationToken cancellationToken = default)
