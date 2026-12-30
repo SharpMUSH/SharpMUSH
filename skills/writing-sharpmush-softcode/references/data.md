@@ -31,7 +31,7 @@ A setting staff may change (a duration, a column count, a default view) is a `` 
 - **A list of objects gets `@attribute/objids`** (package manifest: `objids: true`, format 1.35). The server stores each dbref as an objid and removes a destroyed object from every list, so code that reads the list never checks whether its objects still exist.
 - **No settings object, no staff-only `+mything/set`, no `@config` option** for a package's own knob.
 - **Records staff curate are a `table`**: named entries with the same fields (the statuses on offer, each with means, tag, lasts, logoff). The entries stay where the code reads them, on the `STORE` object under `PATH` (`` <PATH>`<ENTRY> `` holds the `ENTRY` field, other fields are leaves beneath); each field is declared under `` DATA`CONFIG`<table>`FIELD`<field> `` with the same leaves as a setting. `+config <system>/<table>/<entry>/<field>=<value>` changes one field, `+config/add` and `/remove` change entries, and `ACONFIG` hears `%<action>` `add`/`remove` to tidy up. The store needs the system object's owner and `NO_COMMAND`. No `+mything/options` command for them.
-- Details: `+help config writing` on a game with the package.
+- Details: `+help config/writing` on a game with the package.
 
 ## Flags and ownership
 
