@@ -299,6 +299,8 @@ part of the Scene System. Both are described below.
 
 ### Fixed
 
+- A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
+  and `@pcreate` put it in `default_home`.
 #### Playing
 
 - A layout with many colours in it, such as a palette in `grid()`, reaches the reader. It used to grow so large that it
