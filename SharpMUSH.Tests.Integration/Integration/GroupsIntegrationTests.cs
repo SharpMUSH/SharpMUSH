@@ -215,10 +215,10 @@ public class GroupsIntegrationTests
 			await Assert.That(await May(officer, $"group.{group}.invite")).IsFalse().Because("only rank 1 has permissions of its own");
 			await Assert.That(await As(leader, $"+group/grant {group}/officer=invite")).Contains("A rank doesn't hold permissions");
 
-			await As(leader, $"+group/title {group}/{officer.Name}=Keeper of the Lamps");
+			await As(leader, $"+group/title {group}/{officer.Name}=Keeper%rof the Lamps");
 			var roster = await As(officer, $"+group {group}");
 			await Assert.That(roster).Matches("Name +Rank +Title +Idle");
-			await Assert.That(roster).Matches($@"{officer.Name} +\S*Officer\S* +Keeper of the Lamps +(off|\d+[smhd])");
+			await Assert.That(roster).Matches($@"{officer.Name} +\S*Officer\S* +Keeper of the Lamps +\d+[smhd]");
 			await Assert.That(await As(officer, $"+group/remove {group}/{member.Name}")).Contains("You need the members permission");
 			await Assert.That(await As(officer, $"+group {group}")).DoesNotContain("Every permission");
 			await As(leader, $"+group/grant {group}/{officer.Name}=members manage");
