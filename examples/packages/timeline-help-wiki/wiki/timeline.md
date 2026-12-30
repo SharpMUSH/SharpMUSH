@@ -12,12 +12,10 @@ For example:
 
 Output: a table of IC dates, scene titles and rooms, under the title `Timeline: <your name>`.
 
-A scene is placed by its IC date, which it gets when it starts: see `+help scene date`. A flashback dated in the past sits among the scenes of that time, however long after them it was played. Scenes with no IC date come last, marked `not dated`.
+A scene is placed by its IC date, which it gets when it starts: see `+help scene/date`. A flashback dated in the past sits among the scenes of that time, however long after them it was played. Scenes with no IC date come last, marked `not dated`.
 
 ## Settings
 
 `+config timeline/stamp`: `yes`, as shipped, gives a scene the IC date when it starts. `+config timeline/stamp=no` leaves every scene undated until its owner dates it. A page holds as many scenes as fit your screen.
 
-The IC calendar itself, its start, its speed, its months and how a date is written, is the time package's: see `+help time ic`.
-
-**Subtopics:** [[code|help:timeline.timeline_code]]
+The IC calendar itself, its start, its speed, its months and how a date is written, is the time package's: see `+help time/ic`.

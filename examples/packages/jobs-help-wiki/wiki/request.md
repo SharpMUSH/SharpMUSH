@@ -23,6 +23,6 @@
 - `+jobs/catchup`: mark everything read.
 - `+job/options mail=off`: stop the @mail copies of staff replies.
 
-Messages are markdown. Add `/softcode` to show yours exactly as typed: see [[jobs format|help:jobs.jobs_format]].
+Messages are markdown. Add `/softcode` to show yours exactly as typed: see [[jobs/format|help:jobs.jobs/format]].
 
-**See also:** [[jobs|help:jobs.jobs]] · [[jobs format|help:jobs.jobs_format]]
+**See also:** [[jobs|help:jobs.jobs]]

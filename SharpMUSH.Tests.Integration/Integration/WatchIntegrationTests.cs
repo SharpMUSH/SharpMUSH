@@ -163,9 +163,9 @@ public class WatchIntegrationTests
 
 			await Assert.That(await As(ann, "+help watch")).Contains("+watch/watchers");
 			// The staff topic is locked to config.admin, which the settings it documents need.
-			await Assert.That(await As(ann, "+help watch staff")).DoesNotContain("+config watch");
+			await Assert.That(await As(ann, "+help watch/staff")).DoesNotContain("+config watch");
 			await God($"@permission/allow #{ann.DbRef.Number}=config.admin");
-			await Assert.That(await As(ann, "+help watch staff")).Contains("+config watch");
+			await Assert.That(await As(ann, "+help watch/staff")).Contains("+config watch");
 		}
 		finally
 		{
@@ -538,7 +538,7 @@ public class WatchIntegrationTests
 
 			await Assert.That(await As(bo, $"+watch/alts {ann.Name}")).Contains("+watch has no /alts switch.");
 			await ApplyAsync("alts");
-			await Assert.That(await As(bo, "+help watch alts")).Contains("every alt on their public list");
+			await Assert.That(await As(bo, "+help watch/alts")).Contains("every alt on their public list");
 
 			// A private list and a player with no alts get the same answer, and nobody else is followed.
 			var privately = await As(bo, $"+watch/alts {ann.Name}");

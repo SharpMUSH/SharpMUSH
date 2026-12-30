@@ -18,6 +18,9 @@ public sealed record GetRecentWikiPagesQuery(int Count, WikiVisibility Visibilit
 /// <summary>Forwards normalized storage data to <see cref="IWikiStore.GetPagesAsync"/>. Uncached.</summary>
 public sealed record GetWikiPagesQuery(string? Ns, int Skip, int Take, WikiVisibility Visibility) : IQuery<IReadOnlyList<WikiPage>>;
 
+/// <summary>Forwards normalized storage data to <see cref="IWikiStore.GetSubpagesAsync"/>. Uncached.</summary>
+public sealed record GetWikiSubpagesQuery(string Ns, string Slug, int Take, WikiVisibility Visibility) : IQuery<WikiSubpageList>;
+
 /// <summary>Forwards normalized storage data to <see cref="IWikiStore.CountPagesAsync"/>. Uncached.</summary>
 public sealed record CountWikiPagesQuery(string? Ns, WikiVisibility Visibility) : IQuery<int>;
 

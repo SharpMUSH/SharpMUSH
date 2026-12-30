@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.18.0
+version: 1.18.1
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -3098,7 +3098,7 @@ objects:
         - `+bblist`: the boards as a tree. A deep tree stops a few levels down; `+bblist <board>` shows the rest from there.
         - `+bbread/all`: every board you may read, followed or not. `+bbread/all <board>` starts from one board.
 
-        See \[bboards new\] for keeping up, \[bboards posting\] for writing, and \[bboards reader\] for reading with single keys.
+        See \[bboards/new\] for keeping up, \[bboards/posting\] for writing, and \[bboards/reader\] for reading with single keys.
       HELP`BBOARDS`NEW: |-
         ## What's new
 
@@ -3131,7 +3131,7 @@ objects:
 
         A post holds at most a set number of comments, 150 unless staff change it.
 
-        Text is Markdown: blank lines make paragraphs, `*stars*` make emphasis, and `%%r` starts a new line. See \[bboards format\].
+        Text is Markdown: blank lines make paragraphs, `*stars*` make emphasis, and `%%r` starts a new line. See \[bboards/format\].
       HELP`BBOARDS`FORMAT: |-
         ## Markdown or SharpMUSH text
 
@@ -3174,7 +3174,7 @@ objects:
         - `+bbtimeout <post>=<days>`: remove the post that many days after its last activity. A time such as `2w` works too, rounded up to whole days. `=never` keeps it, `=default` uses the board's setting.
         - `+bbedit` and `+bbremove` on anyone's post or comment.
 
-        A board's moderators are whoever passes its moderate lock: see \[bboards admin\].
+        A board's moderators are whoever passes its moderate lock: see \[bboards/admin\].
       LOCK`BBOARDS`ADMIN: |-
         perm^softcode.bboards.admin
       HELP`BBOARDS`ADMIN: |-

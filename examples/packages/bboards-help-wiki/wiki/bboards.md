@@ -13,6 +13,4 @@ Everything has a number path. `5` is the fifth board, `5/2` is the second board 
 - `+bblist`: the boards as a tree. A deep tree stops a few levels down; `+bblist <board>` shows the rest from there.
 - `+bbread/all`: every board you may read, followed or not. `+bbread/all <board>` starts from one board.
 
-See [[bboards new|help:bboards.bboards_new]] for keeping up, [[bboards posting|help:bboards.bboards_posting]] for writing, and [[bboards reader|help:bboards.bboards_reader]] for reading with single keys.
-
-**Subtopics:** [[format|help:bboards.bboards_format]] · [[moderate|help:bboards.bboards_moderate]] · [[new|help:bboards.bboards_new]] · [[posting|help:bboards.bboards_posting]] · [[reader|help:bboards.bboards_reader]] · [[search|help:bboards.bboards_search]]
+See [[bboards/new|help:bboards.bboards/new]] for keeping up, [[bboards/posting|help:bboards.bboards/posting]] for writing, and [[bboards/reader|help:bboards.bboards/reader]] for reading with single keys.

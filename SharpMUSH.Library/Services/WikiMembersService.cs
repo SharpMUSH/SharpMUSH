@@ -43,6 +43,8 @@ public sealed class WikiMembersService(
 		var trimmed = title.Trim();
 		if (WikiHelpers.Slugify(trimmed).Length == 0 || trimmed.Contains('\n'))
 			return new Error<string>("A page needs a title on one line.");
+		if (WikiSubpages.NameProblem(WikiHelpers.Slugify(trimmed)) is { } problem)
+			return new Error<string>(problem);
 		if (reader.Dbref is not { Length: > 0 } me || !DBRef.TryParse(me, out var creator) || creator is not { IsObjid: true })
 			return new Error<string>("Only a character can be the lead of a private page.");
 

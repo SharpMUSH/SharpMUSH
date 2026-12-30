@@ -31,6 +31,12 @@ public sealed class GetWikiPagesQueryHandler(IWikiStore store) : IQueryHandler<G
 		=> new(store.GetPagesAsync(query.Ns, query.Skip, query.Take, query.Visibility));
 }
 
+public sealed class GetWikiSubpagesQueryHandler(IWikiStore store) : IQueryHandler<GetWikiSubpagesQuery, WikiSubpageList>
+{
+	public ValueTask<WikiSubpageList> Handle(GetWikiSubpagesQuery query, CancellationToken cancellationToken)
+		=> new(store.GetSubpagesAsync(query.Ns, query.Slug, query.Take, query.Visibility));
+}
+
 public sealed class CountWikiPagesQueryHandler(IWikiStore store) : IQueryHandler<CountWikiPagesQuery, int>
 {
 	public ValueTask<int> Handle(CountWikiPagesQuery query, CancellationToken cancellationToken)

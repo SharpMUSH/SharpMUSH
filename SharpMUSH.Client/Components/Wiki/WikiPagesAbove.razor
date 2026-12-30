@@ -1,0 +1,25 @@
+@using SharpMUSH.Client.Resources
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Where a subpage sits: a link to each page above it the reader may read, outermost first, then the page itself. *@
+@if (Above.Count > 0)
+{
+    <nav class="wiki-above" aria-label="@Loc["WikiPagesAbove"]">
+        @foreach (var above in Above)
+        {
+            <a @key="above.Slug" href="@Link(above)">@above.Title</a>
+            <span class="wiki-above-sep" aria-hidden="true">›</span>
+        }
+        <span aria-current="page">@Title</span>
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public required IReadOnlyList<WikiPageLinkDto> Above { get; set; }
+
+    /// <summary>What this page is called under the last page above it.</summary>
+    [Parameter, EditorRequired] public required string Title { get; set; }
+
+    [Parameter, EditorRequired] public required Func<WikiPageLinkDto, string?> Link { get; set; }
+}

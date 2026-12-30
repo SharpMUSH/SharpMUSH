@@ -1,7 +1,7 @@
 format: "1.36"
 package: scene-help-wiki
 title: "Scene System: +help topics on the wiki"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Scene System topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/scene-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,54 +46,54 @@ wiki:
     title: "Scene"
     categories: [plus_help_scene, plus_help]
     file: wiki/scene.md
-  - page: "help:scene.scene_details"
-    title: "Scene details"
+  - page: "help:scene.scene/details"
+    title: "Scene/Details"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_details.md
-  - page: "help:scene.scene_filters"
-    title: "Scene filters"
+    file: wiki/scene/details.md
+  - page: "help:scene.scene/filters"
+    title: "Scene/Filters"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_filters.md
-  - page: "help:scene.scene_invite"
-    title: "Scene invite"
+    file: wiki/scene/filters.md
+  - page: "help:scene.scene/invite"
+    title: "Scene/Invite"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_invite.md
-  - page: "help:scene.scene_join"
-    title: "Scene join"
+    file: wiki/scene/invite.md
+  - page: "help:scene.scene/join"
+    title: "Scene/Join"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_join.md
-  - page: "help:scene.scene_limit"
-    title: "Scene limit"
+    file: wiki/scene/join.md
+  - page: "help:scene.scene/limit"
+    title: "Scene/Limit"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_limit.md
-  - page: "help:scene.scene_permissions"
-    title: "Scene permissions"
+    file: wiki/scene/limit.md
+  - page: "help:scene.scene/permissions"
+    title: "Scene/Permissions"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_permissions.md
-  - page: "help:scene.scene_pitch"
-    title: "Scene pitch"
+    file: wiki/scene/permissions.md
+  - page: "help:scene.scene/pitch"
+    title: "Scene/Pitch"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_pitch.md
-  - page: "help:scene.scene_policy"
-    title: "Scene policy"
+    file: wiki/scene/pitch.md
+  - page: "help:scene.scene/policy"
+    title: "Scene/Policy"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_policy.md
-  - page: "help:scene.scene_pose"
-    title: "Scene pose"
+    file: wiki/scene/policy.md
+  - page: "help:scene.scene/pose"
+    title: "Scene/Pose"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_pose.md
-  - page: "help:scene.scene_privacy"
-    title: "Scene privacy"
+    file: wiki/scene/pose.md
+  - page: "help:scene.scene/privacy"
+    title: "Scene/Privacy"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_privacy.md
-  - page: "help:scene.scene_schedule"
-    title: "Scene schedule"
+    file: wiki/scene/privacy.md
+  - page: "help:scene.scene/schedule"
+    title: "Scene/Schedule"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_schedule.md
-  - page: "help:scene.scene_types"
-    title: "Scene types"
+    file: wiki/scene/schedule.md
+  - page: "help:scene.scene/types"
+    title: "Scene/Types"
     categories: [plus_help_scene, plus_help]
-    file: wiki/scene_types.md
+    file: wiki/scene/types.md
   - page: "help:scene.summary"
     title: "Summary"
     categories: [plus_help_scene, plus_help]

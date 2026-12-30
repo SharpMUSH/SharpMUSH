@@ -32,7 +32,7 @@ permissions of the game, such as `group.navy.invite`, so any lock can ask about 
 - `+group/subgroup` makes a group inside a group.
 - `+group/allow <group>/<player>=<channel>` lets one player onto a group's channel without making them a member. With
   the add-ons, it works for the group's boards and radio frequencies too.
-- Group staff use `+group/create`, `+group/add`, `+group/channel` and `+group/delete` (`+help groups staff`).
+- Group staff use `+group/create`, `+group/add`, `+group/channel` and `+group/delete` (`+help groups/staff`).
 
 ## Permissions
 

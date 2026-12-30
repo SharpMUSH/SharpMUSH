@@ -1,7 +1,7 @@
 format: "1.28"
 package: timeline
 title: "IC timeline"
-version: 1.5.0
+version: 1.5.1
 authors: [SharpMUSH]
 description: "IC dates on scenes and a timeline for each character: a scene is dated in the game's IC calendar when it starts, +scene/date dates a flashback, and +timeline lists a character's finished scenes in IC order."
 license: MIT
@@ -225,7 +225,7 @@ objects:
           setq(page_command,+timeline/%0[if(strlen(%q<timeline_name>),%b%q<timeline_name>)])[cmdlink(%q<page_command>,%q<page_command>)]
         flags: [funsyntax]
 
-  # The two details, on the Scene Logger, read by the Scene plugin (+help scene details). icdate shows on a scene's
+  # The two details, on the Scene Logger, read by the Scene plugin (+help scene/details). icdate shows on a scene's
   # card, at the top of its log and on its page in the portal; icsecs is hidden, and orders scenes by IC date
   # (sort), in +timeline and on the portal's timeline. Uninstalling the package takes them away; scenes keep their
   # values, shown under their keys.
@@ -247,7 +247,7 @@ objects:
       SCENE`STATUS`TIMELINE: |-
         @assert strmatch(%<status>,active); @trigger {{timeline}}/TRIG`STAMP=%<scene>
 
-  # +help timeline, and +help scene date beside the scene package's topics. Bodies are evaluated, so brackets,
+  # +help timeline, and +help scene/date beside the scene package's topics. Bodies are evaluated, so brackets,
   # parentheses and percent signs are escaped.
   - ref: timeline_help
     type: thing
@@ -275,13 +275,13 @@ objects:
 
         Output: a table of IC dates, scene titles and rooms, under the title `Timeline: <your name>`.
 
-        A scene is placed by its IC date, which it gets when it starts: see `+help scene date`. A flashback dated in the past sits among the scenes of that time, however long after them it was played. Scenes with no IC date come last, marked `not dated`.
+        A scene is placed by its IC date, which it gets when it starts: see `+help scene/date`. A flashback dated in the past sits among the scenes of that time, however long after them it was played. Scenes with no IC date come last, marked `not dated`.
 
         ## Settings
 
         `+config timeline/stamp`: `yes`, as shipped, gives a scene the IC date when it starts. `+config timeline/stamp=no` leaves every scene undated until its owner dates it. A page holds as many scenes as fit your screen.
 
-        The IC calendar itself, its start, its speed, its months and how a date is written, is the time package's: see `+help time ic`.
+        The IC calendar itself, its start, its speed, its months and how a date is written, is the time package's: see `+help time/ic`.
       HELP`TIMELINE`CODE: |-
         A scene's IC date is two scene details, readable with `scene\(\)` by anyone who can see the scene:
 

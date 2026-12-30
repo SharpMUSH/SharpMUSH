@@ -28,6 +28,9 @@ public class WikiApiContractTests
 		AvailableLocales = ["en", "fr"],
 		Facts = [new("pf2e:class", "wiki_page/7") { Label = "Class", PageTitle = "Wizard", PageSlug = "wizard", PageNamespace = "main" }, new("pf2e:level", "3")],
 		NamedBy = [new("pf2e:ancestry", "Ancestry", [new("Elf", "elf", "main")], More: true)],
+		Above = [new("House", "house", "main")],
+		Subpages = [new("Pets", "house/rules/pets", "main")],
+		SubpageTotal = 7,
 	};
 
 	/// <summary>
@@ -41,11 +44,13 @@ public class WikiApiContractTests
 
 		var round = JsonSerializer.Deserialize<WikiPageDto>(JsonSerializer.Serialize(original, Web), Web)!;
 
-		await Assert.That(round with { Categories = [], AvailableLocales = [], Facts = [], NamedBy = [] })
-			.IsEqualTo(original with { Categories = [], AvailableLocales = [], Facts = [], NamedBy = [] });
+		await Assert.That(round with { Categories = [], AvailableLocales = [], Facts = [], NamedBy = [], Above = [], Subpages = [] })
+			.IsEqualTo(original with { Categories = [], AvailableLocales = [], Facts = [], NamedBy = [], Above = [], Subpages = [] });
 		await Assert.That(round.Categories).IsEquivalentTo(original.Categories);
 		await Assert.That(round.AvailableLocales).IsEquivalentTo(original.AvailableLocales);
 		await Assert.That(round.Facts).IsEquivalentTo(original.Facts);
+		await Assert.That(round.Above).IsEquivalentTo(original.Above);
+		await Assert.That(round.Subpages).IsEquivalentTo(original.Subpages);
 		var named = round.NamedBy.Single();
 		await Assert.That(named with { Pages = [] }).IsEqualTo(original.NamedBy[0] with { Pages = [] });
 		await Assert.That(named.Pages).IsEquivalentTo(original.NamedBy[0].Pages);

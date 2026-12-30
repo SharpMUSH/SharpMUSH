@@ -107,6 +107,26 @@ public class WikiCommandTests
 		await ExpectNotify(player.DbRef, "Wiki: Cmd Test Page [main]");
 	}
 
+	/// <summary>A subpage names the page above it and a page its subpages, as links, without those the reader may not open.</summary>
+	[Test]
+	public async ValueTask WikiView_ListsThePagesAroundASubpage()
+	{
+		var player = await ApprovedPlayerAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiSubpages");
+		var top = $"Cmd House {Guid.NewGuid():N}";
+		var page = (await WikiService.CreateAsync(top, "The house.", "#1")).Expect<WikiPage>();
+		await WikiService.CreateAsync($"{top}/Rules", "Be kind.", "#1");
+		var secrets = (await WikiService.CreateAsync($"{top}/Secrets", "Hidden.", "#1")).Expect<WikiPage>();
+		await WikiService.SetMetadataAsync(secrets.Id, [], published: false);
+
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@wiki {page.Slug}"));
+		await ExpectNotifyRendered(player.DbRef, MarkupFormat.Pueblo, $"XCH_CMD=\"@wiki main:{page.Slug}/rules\"");
+		await Assert.That(WebAppFactoryArg.Notifications.RawFor(player.DbRef).Any(line => RendersToContain(line, MarkupFormat.Plain, "Secrets"))).IsFalse();
+
+		await Parser.CommandParse(player.Handle, ConnectionService, MarkupText.Plain($"@wiki {page.Slug}/rules"));
+		await ExpectNotify(player.DbRef, "Be kind.");
+		await ExpectNotifyRendered(player.DbRef, MarkupFormat.Pueblo, $"XCH_CMD=\"@wiki main:{page.Slug}\"");
+	}
+
 	/// <summary>
 	/// A player who is not approved holds neither wiki.create nor wiki.edit, and their own character's
 	/// biography is no exception: they may not write it or edit it.
@@ -1263,21 +1283,17 @@ public class WikiCommandTests
 	}
 
 	[Test]
-	public async ValueTask WikiTranslate_RefusesATargetCarryingMoreThanOneSlash()
+	public async ValueTask WikiTranslate_TakesTheLanguageFromTheLastSlash()
 	{
-		// Two slashes have no unambiguous reading, and picking one occurrence would be a guess about
-		// where a player's page name ends — the one thing this syntax exists to avoid.
+		// A page's name holds slashes when it is a subpage, and a language never does.
 		var player = await ApprovedPlayerAsync(
 			WebAppFactoryArg.Services, Mediator, ConnectionService, "WikiTranslatorTwoSlash");
-		var page = await SeedSourcePageAsync("Ambiguous Dragons", "en ambiguous body");
+		var page = await SeedSourcePageAsync("Dragons/Translated Lairs", "en lair body");
 
 		await Parser.CommandParse(player.Handle, ConnectionService,
-			MarkupText.Plain($"@wiki/translate {page.Slug}/fr/de=corps ambigu"));
+			MarkupText.Plain($"@wiki/translate {page.Slug}/fr=corps du repaire"));
 
-		await ExpectNotify(player.DbRef, "has more than one '/'");
-
-		var translations = await WikiService.GetTranslationsAsync(page.Id);
-		await Assert.That(translations.Count).IsEqualTo(0);
+		await Assert.That((await WikiService.GetTranslationsAsync(page.Id)).Select(translation => translation.Locale)).IsEquivalentTo(["fr"]);
 	}
 
 	/// <summary>

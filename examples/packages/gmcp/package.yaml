@@ -1,7 +1,7 @@
 format: "1.25"
 package: gmcp
 title: "GMCP"
-version: 1.1.6
+version: 1.1.7
 authors: [SharpMUSH]
 description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window), Char (name, gauges and status) and Char.Commands (the commands a player's context offers, and words for tab completion). Client-specific add-ons, such as gmcp-mudlet, build on it."
 license: MIT
@@ -574,11 +574,11 @@ objects:
 
         This game sends:
 
-        - **Room**: where you are and who is here, for a mapper. `+help gmcp room`
-        - **Comm**: channel lines and pages, for a chat window. `+help gmcp comm`
-        - **Char.Items**: what you carry and what lies about. `+help gmcp items`
-        - **Char**: your name, gauges and status. `+help gmcp char`
-        - **Char.Commands**: the commands your context offers, and the words your client completes. `+help gmcp commands`
+        - **Room**: where you are and who is here, for a mapper. `+help gmcp/room`
+        - **Comm**: channel lines and pages, for a chat window. `+help gmcp/comm`
+        - **Char.Items**: what you carry and what lies about. `+help gmcp/items`
+        - **Char**: your name, gauges and status. `+help gmcp/char`
+        - **Char.Commands**: the commands your context offers, and the words your client completes. `+help gmcp/commands`
 
         A client that lists the GMCP modules it wants when it connects is sent only those. One that lists none, such as TinTin++ or MUSHclient, is sent everything.
 
@@ -618,7 +618,7 @@ objects:
         - When you move, it is sent the things in your new room.
         - When a thing reaches or leaves your hands or your room, it is sent **Char.Items.Add** or **Char.Items.Remove**.
 
-        Players are not items: your client lists them from the Room package. See `+help gmcp room`.
+        Players are not items: your client lists them from the Room package. See `+help gmcp/room`.
 
         Staff: `+config gmcp`.
       HELP`GMCP`COMMANDS: |-

@@ -16,6 +16,7 @@ To hide a topic, lock its page: `@wiki/require help:jobs.request=read role^story
 
 - `+help/write house rules=<text>` makes the page `Help:House rules`.
 - Or make a page in the Help namespace on the wiki and add the category `plus_help`. `Help:House Rules` is then read with `+help house rules`.
+- A subpage is a subtopic: `Help:House Rules/Pets` is read with `+help house rules/pets`, and `+help house rules` lists it.
 
 `+help/restrict <topic>=<lock>` shows it, and its subtopics, only to those who pass the lock, `+help/unrestrict <topic>` takes that lock off, and `+help/delete <topic>` deletes the page. The text of a page is shown as written. Softcode in it does not run.
 

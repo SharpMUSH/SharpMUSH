@@ -993,10 +993,10 @@
       <LogicalName>SharpMUSH.Server.BundledPackages.%(PackageFolder).package.yaml</LogicalName>
     </EmbeddedResource>
     <!-- The wiki pages of the -help-wiki packages, which BundledPackages.Files reads as it does a README's pictures. -->
-    <EmbeddedResource Include="..\examples\packages\**\*-help-wiki\wiki\*.md;..\examples\packages\**\*-help-wiki\pages\*.md">
+    <EmbeddedResource Include="..\examples\packages\**\*-help-wiki\wiki\**\*.md;..\examples\packages\**\*-help-wiki\pages\*.md">
       <PackageFolder>$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').TrimEnd('/'))</PackageFolder>
       <Link>BundledPackages\%(PackageFolder)\%(Filename)%(Extension)</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.$([System.String]::Copy('%(PackageFolder)').Replace('/','.files.')).%(Filename)%(Extension)</LogicalName>
+      <LogicalName>SharpMUSH.Server.BundledPackages.$([System.String]::Copy('%(PackageFolder)').Replace('-help-wiki/','-help-wiki.files.').Replace('/','.')).%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <!-- builder-graph is a UI package: beside its manifest it carries the files the portal hosts, which
          BundledPackages.Files reads by name. -->

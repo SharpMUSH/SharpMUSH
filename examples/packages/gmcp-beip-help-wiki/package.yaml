@@ -1,7 +1,7 @@
 format: "1.36"
 package: gmcp-beip-help-wiki
 title: "GMCP for BeipMU: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The GMCP for BeipMU topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/gmcp-beip-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,9 +46,9 @@ wiki:
     title: "Beipmu"
     categories: [plus_help_gmcp_beip, plus_help]
     file: wiki/beipmu.md
-  - page: "help:gmcp-beip.beipmu_setup"
-    title: "Beipmu setup"
+  - page: "help:gmcp-beip.beipmu/setup"
+    title: "Beipmu/Setup"
     categories: [plus_help_gmcp_beip, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/beipmu_setup.md
+    file: wiki/beipmu/setup.md

@@ -185,8 +185,10 @@ public sealed class BotPrerenderMiddleware(
 		Found<WikiPage> found = new NotFound();
 		if (path.StartsWith("/wiki/", StringComparison.OrdinalIgnoreCase))
 		{
-			var segments = path["/wiki/".Length..].Trim('/').Split('/');
-			if (segments.Length == 2) found = await wikiService.GetBySlugAsync(segments[1], ParseNamespace(segments[0]));
+			// Everything after the namespace is the page's name, unless it ends in an address that acts on the page.
+			var segments = path["/wiki/".Length..].Trim('/').Split('/', 2);
+			if (segments.Length == 2 && WikiSubpages.SplitAction(segments[1]) is { Action: null } named)
+				found = await wikiService.GetBySlugAsync(named.Slug, ParseNamespace(segments[0]));
 		}
 		else if (path.StartsWith("/character/", StringComparison.OrdinalIgnoreCase))
 		{

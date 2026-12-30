@@ -84,7 +84,7 @@ public partial class PackageManifestService
 			return null;
 		}
 
-		if (ReadWikiPageName(text.Trim(), key, issues) is not { } page) return null;
+		if (ReadWikiPageName(text.Trim(), key, format, issues) is not { } page) return null;
 		var landing = new PackageWikiLandingPageSpec(page.Namespace, page.Slug);
 		ValidateWikiLandingPage(format, kind, pages, landing, issues);
 		return landing;
@@ -179,7 +179,7 @@ public partial class PackageManifestService
 				"'namespace' is part of 'page': write the page as namespace:slug, such as help:orc_license_notice."));
 		}
 
-		var name = ReadWikiPageName(entry, path, issues);
+		var name = ReadWikiPageName(entry, path, format, issues);
 
 		var title = (entry.GetValueOrDefault("title") as string)?.Trim() ?? "";
 		if (title.Length == 0 || title.Any(char.IsControl))
@@ -215,11 +215,11 @@ public partial class PackageManifestService
 	/// category, lower case) and a slug the wiki keeps as it is. Null, with the error, otherwise.
 	/// </summary>
 	private static (WikiNamespace Namespace, string Slug)? ReadWikiPageName(
-		Dictionary<string, object?> entry, string path, List<PackageManifestIssue> issues)
-		=> ReadWikiPageName((entry.GetValueOrDefault("page") as string)?.Trim() ?? "", $"{path}.page", issues);
+		Dictionary<string, object?> entry, string path, PackageFormatVersion format, List<PackageManifestIssue> issues)
+		=> ReadWikiPageName((entry.GetValueOrDefault("page") as string)?.Trim() ?? "", $"{path}.page", format, issues);
 
 	private static (WikiNamespace Namespace, string Slug)? ReadWikiPageName(
-		string text, string path, List<PackageManifestIssue> issues)
+		string text, string path, PackageFormatVersion format, List<PackageManifestIssue> issues)
 	{
 		var colon = text.IndexOf(':');
 		if (colon < 0)
@@ -245,7 +245,20 @@ public partial class PackageManifestService
 		if (!IsPageSlug(slug))
 		{
 			issues.Add(PackageManifestIssue.Error(path,
-				$"'{slug}' is not a page slug: lowercase, no spaces (use _), no ':' or '/', and one the wiki keeps as it is, such as {prefix}:coast_road."));
+				$"'{slug}' is not a page slug: lowercase, no spaces (use _), no ':', and one the wiki keeps as it is, such as {prefix}:coast_road."));
+			return null;
+		}
+
+		if (slug.Contains('/') && format.Major == WikiSubpagesFormat.Major && format.Minor < WikiSubpagesFormat.Minor)
+		{
+			issues.Add(PackageManifestIssue.Error(path,
+				$"'{slug}' is a subpage, which needs format {WikiSubpagesFormat} or later; set format: \"{WikiSubpagesFormat}\"."));
+			return null;
+		}
+
+		if (WikiSubpages.NameProblem(slug) is { } problem)
+		{
+			issues.Add(PackageManifestIssue.Error(path, problem));
 			return null;
 		}
 
@@ -257,7 +270,7 @@ public partial class PackageManifestService
 		=> page.Length > 0
 			&& System.Text.Encoding.UTF8.GetByteCount(page) <= MaxPageSlugBytes
 			&& WikiHelpers.Slugify(page) == page
-			&& !page.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is ':' or '/' or '\\' or '#' or '?');
+			&& !page.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is ':' or '\\' or '#' or '?');
 
 	private static IReadOnlyList<string> ReadWikiCategories(Dictionary<string, object?> entry, string path, List<PackageManifestIssue> issues)
 	{

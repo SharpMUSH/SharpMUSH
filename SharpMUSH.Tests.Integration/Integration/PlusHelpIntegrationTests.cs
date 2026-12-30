@@ -387,7 +387,7 @@ public class PlusHelpIntegrationTests
 	public async Task ALeafTopic_HasNoSubtopicsLine()
 	{
 		await PutLibrarianInMasterRoomAsync();
-		var said = Joined(await RunAs(await ReaderAsync(), "+help scene join"));
+		var said = Joined(await RunAs(await ReaderAsync(), "+help scene/join"));
 
 		await Assert.That(said).DoesNotContain("Subtopics:");
 		await Assert.That(said).Contains("See also:").Because("it declares cross-references instead");
@@ -401,7 +401,7 @@ public class PlusHelpIntegrationTests
 	public async Task OptionalArguments_AreShownNotRun()
 	{
 		await PutLibrarianInMasterRoomAsync();
-		var said = Joined(await RunAs(await ReaderAsync(), "+help scene schedule"));
+		var said = Joined(await RunAs(await ReaderAsync(), "+help scene/schedule"));
 
 		await Assert.That(said).Contains("+scene/pause [<id>][=<when>]");
 		await Assert.That(said).Contains("+scene/start [<id>]");
@@ -410,7 +410,7 @@ public class PlusHelpIntegrationTests
 
 	/// <summary>
 	/// A subtopic is shown by its short name but must RUN the full one — the reader clicking "join"
-	/// under "scene" wants "+help scene join", not "+help join", which resolves to nothing.
+	/// under "scene" wants "+help scene/join", not "+help join", which resolves to nothing.
 	/// </summary>
 	[Test]
 	public async Task ASubtopicLink_RunsTheFullTopicName()
@@ -418,9 +418,9 @@ public class PlusHelpIntegrationTests
 		await PutLibrarianInMasterRoomAsync();
 		var shown = await ShownAsync(await ReaderAsync(), "+help scene");
 
-		await Assert.That(shown.Render(MarkupFormat.Pueblo)).Contains("<A XCH_CMD=\"+help scene/scene join\" XCH_HINT=\"+help scene/scene join\"><SEND HREF=\"+help scene/scene join\" HINT=\"+help scene/scene join\">join</SEND></A>")
+		await Assert.That(shown.Render(MarkupFormat.Pueblo)).Contains("<A XCH_CMD=\"+help scene/scene/join\" XCH_HINT=\"+help scene/scene/join\"><SEND HREF=\"+help scene/scene/join\" HINT=\"+help scene/scene/join\">join</SEND></A>")
 			.Because("a subtopic is labelled by its short name but runs the QUALIFIED full name");
-		await Assert.That(shown.Render(MarkupFormat.Mxp)).Contains("<SEND HREF=\"+help scene/scene join\" HINT=\"+help scene/scene join\">join</SEND>")
+		await Assert.That(shown.Render(MarkupFormat.Mxp)).Contains("<SEND HREF=\"+help scene/scene/join\" HINT=\"+help scene/scene/join\">join</SEND>")
 			.Because("an MXP client gets MXP's own command link, not Pueblo's");
 	}
 
@@ -700,19 +700,87 @@ public class PlusHelpIntegrationTests
 	}
 
 	/// <summary>
-	/// Storability is not the whole rule: <c>+help</c> reserves three characters of its own, and a
+	/// Storability is not the whole rule: <c>+help</c> reserves two characters of its own, and a
 	/// name carrying one would be written and then be unreachable by the syntax that reads it.
 	/// </summary>
 	[Test]
 	[Arguments("bad*name", "* is the wildcard +help <topic> matches on")]
 	[Arguments("bad?name", "so is ?")]
-	[Arguments("bad/name", "/ separates the source from the topic")]
 	public async Task Write_RefusesATopicNameUsingACharacterHelpReserves(string topic, string why)
 	{
 		await PutLibrarianInMasterRoomAsync();
 		var said = Joined(await RunAs(await StaffAsync(), $"+help/write {topic}=Should never be stored."));
 
 		await Assert.That(said).Contains("cannot contain").Because(why);
+	}
+
+	/// <summary>A / goes between two levels, so there is a name on each side of it.</summary>
+	[Test]
+	[Arguments("bad//name")]
+	[Arguments("/bad")]
+	[Arguments("bad/")]
+	public async Task Write_RefusesATopicNameWithAnEmptyLevel(string topic)
+	{
+		await PutLibrarianInMasterRoomAsync();
+		var said = Joined(await RunAs(await StaffAsync(), $"+help/write {topic}=Should never be stored."));
+
+		await Assert.That(said).Contains("needs a word on each side of a /");
+	}
+
+	/// <summary>
+	/// A / makes a subtopic and a space is part of a name, so each level can be several words. A name shown as
+	/// game/&lt;topic&gt; can be typed that way, a _ is a space, and a space typed for the / still finds the topic.
+	/// </summary>
+	[Test]
+	public async Task ASlashMakesASubtopic_AndANameCanHaveSpaces()
+	{
+		await PutLibrarianInMasterRoomAsync();
+		var staff = await StaffAsync();
+		var reader = await ReaderAsync();
+		var word = $"hall{Guid.NewGuid():N}"[..14];
+		await Assert.That(Joined(await RunAs(staff, $"+help/write {word} rules=Be kind."))).Contains($"Wrote game/{word} rules.");
+		await Assert.That(Joined(await RunAs(staff, $"+help/write game/{word}_rules / Your  pets=Pets stay outside."))).Contains($"Wrote game/{word} rules/your pets.");
+		await RunAs(staff, $"+help/write {word} rules/by day/lunch=At noon.");
+		try
+		{
+			await Assert.That(Joined(await RunAs(reader, $"+help {word} rules")))
+				.Contains($"< game/{word} rules >").And.Contains("Subtopics: by day/lunch · your pets");
+			foreach (var typed in new[] { $"{word} rules/your pets", $"game/{word} rules/your pets", $"{word}_rules/your_pets", $"{word} rules your pets", $"{word} rules/your*" })
+			{
+				await Assert.That(Joined(await RunAs(reader, $"+help {typed}"))).Contains("Pets stay outside.").Because(typed);
+			}
+
+			await Assert.That(Joined(await RunAs(staff, $"+help/rename {word} rules/your pets={word} rules/animals"))).Contains($"game/{word} rules/your pets is now game/{word} rules/animals.");
+			await Assert.That(Joined(await RunAs(reader, $"+help/list game"))).Contains($"{word} rules/animals");
+		}
+		finally
+		{
+			foreach (var topic in new[] { "/by day/lunch", "/your pets", "/animals", "" })
+			{
+				await RunAs(staff, $"+help/delete {word} rules{topic}");
+			}
+		}
+	}
+
+	/// <summary>What a game writes below a package's topic is listed under it, and takes the place of the package's own.</summary>
+	[Test]
+	public async Task AGameSubtopic_IsListedUnderAPackagesTopic()
+	{
+		await PutLibrarianInMasterRoomAsync();
+		var staff = await StaffAsync();
+		var word = $"party{Guid.NewGuid():N}"[..14];
+		await RunAs(staff, $"+help/write scene/{word} plans=Bring a dish.");
+		try
+		{
+			var shown = await ShownAsync(await ReaderAsync(), "+help scene");
+			await Assert.That(shown.ToPlainText()).Contains($"{word} plans");
+			await Assert.That(shown.Render(MarkupFormat.Mxp)).Contains($"\"+help game/scene/{word} plans\"");
+			await Assert.That(Joined(await RunAs(await ReaderAsync(), $"+help scene/{word} plans"))).Contains("Bring a dish.");
+		}
+		finally
+		{
+			await RunAs(staff, $"+help/delete scene/{word} plans");
+		}
 	}
 
 	/// <summary>
@@ -756,10 +824,10 @@ public class PlusHelpIntegrationTests
 	/// </summary>
 	[Test]
 	[Arguments("+help +scene", "scene/scene")]
-	[Arguments("+help +scene/join", "scene/scene join")]
+	[Arguments("+help +scene/join", "scene/scene/join")]
 	[Arguments("+help event", "scene/scene")]
-	[Arguments("+help +events", "scene/scene schedule")]
-	[Arguments("+help join", "scene/scene join")]
+	[Arguments("+help +events", "scene/scene/schedule")]
+	[Arguments("+help join", "scene/scene/join")]
 	public async Task ACommandOrAWordFromOne_FindsItsTopic(string command, string title)
 	{
 		await PutLibrarianInMasterRoomAsync();
@@ -779,7 +847,7 @@ public class PlusHelpIntegrationTests
 		var said = Joined(await RunAs(await ReaderAsync(), command));
 
 		await Assert.That(said).Contains(title);
-		await Assert.That(said).Contains("scene/scene pitch");
+		await Assert.That(said).Contains("scene/scene/pitch");
 		await Assert.That(said).Contains("page 1 of 1");
 		await Assert.That(said).DoesNotContain("Here are the entries");
 	}
@@ -911,11 +979,11 @@ public class PlusHelpIntegrationTests
 		var (vault, attic, hall) = ($"vault{Guid.NewGuid():N}"[..14], $"attic{Guid.NewGuid():N}"[..14], $"hall{Guid.NewGuid():N}"[..14]);
 
 		await RunAs(staff, $"+help/add {vault}=The vault text.");
-		await RunAs(staff, $"+help/add {vault} keys=The keys text.");
+		await RunAs(staff, $"+help/add {vault}/keys=The keys text.");
 		await RunAs(staff, $"+help/restrict {vault}=flag^wizard");
 		await Assert.That(Joined(await RunAs(staff, $"+help/rename {vault}={attic}"))).Contains($"game/{vault} is now game/{attic}.");
-		await Assert.That(Joined(await RunAs(staff, $"+help {vault} keys"))).Contains("The keys text.");
-		await Assert.That(Joined(await RunAs(reader, $"+help {vault} keys"))).DoesNotContain("The keys text.");
+		await Assert.That(Joined(await RunAs(staff, $"+help {vault}/keys"))).Contains("The keys text.");
+		await Assert.That(Joined(await RunAs(reader, $"+help {vault}/keys"))).DoesNotContain("The keys text.");
 		await Assert.That(Joined(await RunAs(reader, $"+help {attic}"))).DoesNotContain("The vault text.");
 
 		await RunAs(staff, $"+help/add {hall}=The hall text.");
@@ -926,7 +994,7 @@ public class PlusHelpIntegrationTests
 		await Assert.That(Joined(await RunAs(reader, $"+help {attic}"))).Contains("The hall text.");
 
 		await RunAs(staff, $"+help/delete {attic}");
-		await RunAs(staff, $"+help/delete {vault} keys");
+		await RunAs(staff, $"+help/delete {vault}/keys");
 		await RunAs(staff, $"+help/unrestrict {vault}");
 	}
 
@@ -958,9 +1026,9 @@ public class PlusHelpIntegrationTests
 	/// <summary>A list item's wrapped source line reads with one space where the line broke.</summary>
 	[Test]
 	[Arguments("+help scene")]
-	[Arguments("+help scene pose")]
-	[Arguments("+help scene privacy")]
-	[Arguments("+help scene schedule")]
+	[Arguments("+help scene/pose")]
+	[Arguments("+help scene/privacy")]
+	[Arguments("+help scene/schedule")]
 	public async Task AWrappedSourceLine_LeavesOneSpace(string command)
 	{
 		await PutLibrarianInMasterRoomAsync();
@@ -985,14 +1053,14 @@ public class PlusHelpIntegrationTests
 		var staff = await StaffAsync();
 		var reader = await ReaderAsync();
 		await RunAs(staff, $"+help/write {topic}=The {word} is staff business.");
-		await RunAs(staff, $"+help/write {topic} keys=Where the {word} keys are kept.");
+		await RunAs(staff, $"+help/write {topic}/keys=Where the {word} keys are kept.");
 		try
 		{
 			await Assert.That(Joined(await RunAs(staff, $"+help/restrict {topic}=role^wizard")))
 				.Contains($"game/{topic} is now shown only to: role^wizard");
 
 			await Assert.That(Joined(await RunAs(reader, $"+help {topic}"))).Contains("No local topic").And.DoesNotContain(word);
-			await Assert.That(Joined(await RunAs(reader, $"+help {topic} keys"))).Contains("No local topic").And.DoesNotContain(word)
+			await Assert.That(Joined(await RunAs(reader, $"+help {topic}/keys"))).Contains("No local topic").And.DoesNotContain(word)
 				.Because("a lock covers every subtopic below its topic");
 			await Assert.That(Joined(await RunAs(reader, $"+help/search {word}"))).DoesNotContain(topic);
 			await Assert.That(Joined(await RunAs(reader, "+help/list game"))).DoesNotContain(topic);
@@ -1001,12 +1069,12 @@ public class PlusHelpIntegrationTests
 				.And.Contains("Subtopics: keys").And.Contains("Shown only to: role^wizard");
 
 			await Assert.That(Joined(await RunAs(staff, $"+help/unrestrict {topic}"))).Contains($"game/{topic} has no lock of its own now.");
-			await Assert.That(Joined(await RunAs(reader, $"+help {topic} keys"))).Contains(word).And.DoesNotContain("Shown only to");
+			await Assert.That(Joined(await RunAs(reader, $"+help {topic}/keys"))).Contains(word).And.DoesNotContain("Shown only to");
 		}
 		finally
 		{
 			await RunAs(staff, $"+help/unrestrict {topic}");
-			await RunAs(staff, $"+help/delete {topic} keys");
+			await RunAs(staff, $"+help/delete {topic}/keys");
 			await RunAs(staff, $"+help/delete {topic}");
 		}
 	}

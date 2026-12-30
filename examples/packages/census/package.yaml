@@ -1,7 +1,7 @@
 format: "1.28"
 package: census
 title: "Census"
-version: 1.3.2
+version: 1.3.3
 authors: [SharpMUSH]
 description: "+census: counts and lists the game's characters by what staff choose to count, such as theme, gender, role or how long since they were last on, with filters and breakdowns that combine."
 license: MIT
@@ -758,9 +758,9 @@ objects:
         - `+census <dimension>` counts the characters holding each value, such as `+census gender`.
         - `+census <dimension>=<value>` lists the characters who match, such as `+census role=approved`.
         - Terms join with `/`, and every filter must match: `+census theme=Marvel/gender` counts the Marvel
-          characters by gender. See [census queries].
+          characters by gender. See [census/queries].
         - A long answer comes in pages. The page is the last switch: `+census/2 theme=Marvel`.
-        - Staff may take a value off the list. See [census listed].
+        - Staff may take a value off the list. See [census/listed].
 
         Example:
 
@@ -769,8 +769,8 @@ objects:
         Output: a box titled `Census` with a row per value, such as `Female | 12 | 48%%`, most first, then how
         many characters were counted.
 
-        Staff change the dimensions with `+config census/dimensions`, see [census dimensions], and who is
-        counted with `+config census/scope`, see [census scope].
+        Staff change the dimensions with `+config census/dimensions`, see [census/dimensions], and who is
+        counted with `+config census/scope`, see [census/scope].
       HELP`CENSUS`QUERIES: |-
         A query is one or more **terms**, joined with `/`. A term is a dimension, which counts by it, or a
         dimension, a comparison and a value, which keeps only the characters who match.
@@ -820,7 +820,7 @@ objects:
 
         Output: a line saying Marvel is unlisted, then a box with a row per unlisted value: how many
         characters hold it and the day staff unlisted it. `new` marks a value that waits for staff, see
-        [census dimensions].
+        [census/dimensions].
       LOCK`CENSUS`DIMENSIONS: |-
         perm^config.admin
       HELP`CENSUS`DIMENSIONS: |-
@@ -840,7 +840,7 @@ objects:
         portal's Characters page. It is off for every dimension until staff turn it on. The dimension has to
         be of kind `attribute` or `role`, compared as `text`.
 
-        Two more settings decide which values are listed, see [census listed]:
+        Two more settings decide which values are listed, see [census/listed]:
 
         - `new`: `listed` counts a new value at once. `unlisted` leaves it out until staff run `+census/list`.
         - `unlisted`: whether `everyone` or only `staff` may see the unlisted values with `+census/unlisted`.

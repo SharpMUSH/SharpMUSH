@@ -32,7 +32,5 @@ Example:
 
 Output: one line saying what the setting is now and what it was.
 
-[[+help config types|help:plus-config.config_types]] lists what settings accept, and [[+help config writing|help:plus-config.config_writing]] is for coders
+[[+help config/types|help:plus-config.config/types]] lists what settings accept, and [[+help config/writing|help:plus-config.config/writing]] is for coders
 giving a system settings of its own.
-
-**Subtopics:** [[types|help:plus-config.config_types]] · [[writing|help:plus-config.config_writing]]

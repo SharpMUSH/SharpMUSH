@@ -500,7 +500,8 @@ wiki:
   required and written in lower case: `main`, `help` or `category`.
   Biographies (`character`) and engine pages (`system`) are the game's, and a
   package cannot ship them. The slug is one the wiki keeps as it is:
-  lowercase, `_` for a space, no `/`, `#`, `?` or `:`. Changing either part
+  lowercase, `_` for a space, no `#`, `?` or `:`. A `/` makes a subpage
+  (format 1.36): `help:house_rules/pets` is below `help:house_rules`. Changing either part
   makes a new page and drops the old one; a page may be listed once. A
   category page's slug is the category's key: `category:lowered_abilities` is
   the page of the category `Lowered Abilities`.

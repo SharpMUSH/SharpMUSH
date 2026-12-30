@@ -1,7 +1,7 @@
 format: "1.28"
 package: health
 title: "Game health"
-version: 1.7.1
+version: 1.7.2
 authors: [SharpMUSH]
 description: "+health: staff numbers on how the game is doing, counted from poses and scenes: who posed, who is drifting away, how each month's new players stayed, which rooms are used, and when people play."
 license: MIT
@@ -414,7 +414,7 @@ objects:
 
         Output: a table with a row per player, such as `Ann | Mon 07 Sep | 2/30 | 40/60`.
 
-        The 60 days and the 4 are settings: see `+help health settings`.
+        The 60 days and the 4 are settings: see `+help health/settings`.
       HELP`HEALTH`COHORTS: |-
         `+health/cohorts` groups approved characters by the month they were approved, newest first, and shows how many of each month still pose.
 
