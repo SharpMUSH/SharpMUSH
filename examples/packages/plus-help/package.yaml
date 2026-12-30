@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.14.0
+version: 1.14.1
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -737,7 +737,7 @@ objects:
       # named: topic — the name as typed.
       INC`IS`TOPICNAME:
         value: |-
-          think setq(topic_name,u(%!/FUN`GET`TOPICNAME,%<topic>))[setq(topic_name,if(strmatch(%q<topic_name>,game/*),after(%q<topic_name>,/),%q<topic_name>))]; @assert strlen(%q<topic_name>)=@include %!/INC`DISPLAY`WARN=Which topic?; @assert regmatch(%q<topic_name>,^\[^*?\]+$)=@include %!/INC`DISPLAY`WARN=A topic name cannot contain * or ?%, which +help reads as wildcards.; @assert not(strmatch(/%q<topic_name>/,*//*))=@include %!/INC`DISPLAY`WARN=A topic name needs a word on each side of a /.; think setq(topic_attribute,HELP`[u(%!/FUN`TOPIC`PATH,%q<topic_name>)]); @assert valid(attrname,%q<topic_attribute>)=@include %!/INC`DISPLAY`WARN=A topic name has to be storable as an attribute name.; think setq(topic_object,u(%!/SRC`GAME))
+          think setq(topic_name,u(%!/FUN`GET`TOPICNAME,%<topic>))[setq(topic_name,if(strmatch(%q<topic_name>,game/*),after(%q<topic_name>,/),%q<topic_name>))]; @assert strlen(%q<topic_name>)=@include %!/INC`DISPLAY`WARN=Which topic?; @assert regmatch(%q<topic_name>,^\[^*?\]+$)=@include %!/INC`DISPLAY`WARN={A topic name cannot contain * or ?, which +help reads as wildcards.}; @assert not(strmatch(/%q<topic_name>/,*//*))=@include %!/INC`DISPLAY`WARN=A topic name needs a word on each side of a /.; think setq(topic_attribute,HELP`[u(%!/FUN`TOPIC`PATH,%q<topic_name>)]); @assert valid(attrname,%q<topic_attribute>)=@include %!/INC`DISPLAY`WARN=A topic name has to be storable as an attribute name.; think setq(topic_object,u(%!/SRC`GAME))
         flags: [cmdsyntax]
       # Takes its arguments by name (@include/args), so a title carrying what the reader typed, commas
       # and all, arrives whole and nothing is left behind in a register.
@@ -859,7 +859,7 @@ objects:
       # %q<cmd_rest> — <topic>, or <topic>=<topic> to be sure: two different names delete nothing.
       INC`SWITCH`DELETE:
         value: |-
-          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN=The two names differ%, so nothing was deleted.; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/%q<topic_name>.,ok)
+          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN={The two names differ, so nothing was deleted.}; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/%q<topic_name>.,ok)
         flags: [cmdsyntax]
       # A game topic's lock is a LOCK leaf on Game Help at the topic's path, as a package declares
       # one. The key is tried on the writer first, so one that does not parse is refused rather than

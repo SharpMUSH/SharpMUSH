@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen-jobs
 title: "Character applications in the job queue"
-version: 1.2.1
+version: 1.2.2
 authors: [SharpMUSH]
 description: "Joins character applications to the job queue: each +app submission files a job in the Applications bucket, or writes on the one it filed before, and each decision in +app or the portal is written on the job, which approval closes. Reviewers still decide in +app."
 license: MIT
@@ -103,7 +103,7 @@ objects:
       # %<actor> approved %<character>'s application with every place taken: it waits for one, and the job stays
       # with staff, since the applicant has nothing to do.
       INC`WAITLIST: |-
-        @include/args {{tracker}}/INC`WRITE=character,%<character>,actor,%<actor>,kind,REPLY,keep,1,text,[name(%<actor>)] approved it. Every place is taken%, so it waits for one.[u({{tracker}}/FUN`TEXT`SAID,%<actor>,%<message>)]
+        @include/args {{tracker}}/INC`WRITE=character,%<character>,actor,%<actor>,kind,REPLY,keep,1,text,{[name(%<actor>)] approved it. Every place is taken, so it waits for one.[u({{tracker}}/FUN`TEXT`SAID,%<actor>,%<message>)]}
       # %<character>'s application is approved: by %<actor> now (%<record> 1), or as a place opened for it (0). The job
       # closes approved, quietly: chargen told the applicant. A job staff already closed keeps its outcome and gets
       # the approval as a staff note.

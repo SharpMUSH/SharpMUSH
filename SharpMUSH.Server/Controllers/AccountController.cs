@@ -119,9 +119,9 @@ public class AccountController(
 					if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("Character password hashing failed.");
 					salt = "";
 				}
-				var defaultHome = options.CurrentValue.Database.DefaultHome;
+				var playerStart = new DBRef((int)options.CurrentValue.Database.PlayerStart);
 				var playerRef = await mediator.Send(new CreatePlayerCommand(request.Name, password ?? throw new InvalidOperationException("Character credential missing."),
-					new DBRef((int)defaultHome), new DBRef((int)defaultHome), (int)options.CurrentValue.Limit.StartingQuota, Salt: salt), cancellationToken);
+					playerStart, playerStart, (int)options.CurrentValue.Limit.StartingQuota, Salt: salt), cancellationToken);
 				created = playerRef;
 				await accountService.LinkCharacterAsync(accountId, playerRef, cancellationToken);
 				if (await accountService.GetAccountForCharacterAsync(playerRef, cancellationToken) is not { } holder || holder.Id != accountId)

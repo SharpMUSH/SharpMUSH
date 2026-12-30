@@ -32,7 +32,8 @@ public class AccountCharacterCreationTests
 		{
 			var sessions = Substitute.For<IAccountSessionStore>();
 			var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
-			options.CurrentValue.Returns(SharpMUSHOptions.Default());
+			var defaults = SharpMUSHOptions.Default();
+			options.CurrentValue.Returns(defaults with { Database = defaults.Database with { PlayerStart = 67, DefaultHome = 68 } });
 			var validation = Substitute.For<IValidateService>();
 			validation.ValidPlayerName(Arg.Any<MString>(), Arg.Any<AnyOptionalSharpObject>(), Arg.Any<AnyOptionalSharpObject>()).Returns(true);
 			Mediator.CreateStream(Arg.Any<GetPlayerQuery>(), Arg.Any<CancellationToken>()).Returns(AsyncEnumerable.Empty<SharpPlayer>());
@@ -58,6 +59,15 @@ public class AccountCharacterCreationTests
 		await Assert.That(h.Created!.Password).IsEqualTo("nonempty-random-hash");
 		await Assert.That(h.Created.Salt).IsEqualTo("");
 		await h.Accounts.Received(1).LinkCharacterAsync("account", new DBRef(10, 1000), Arg.Any<CancellationToken>());
+	}
+
+	[Test]
+	public async Task ANewCharacterStartsInPlayerStartAndNotInDefaultHome()
+	{
+		var h = new Harness();
+		await h.Controller.CreateCharacter(new("New Character", "chosen-password"), new AccountCredentialGate(), h.Passwords);
+		await Assert.That(h.Created!.Location).IsEqualTo(new DBRef(67));
+		await Assert.That(h.Created.Home).IsEqualTo(new DBRef(67));
 	}
 
 	[Test]

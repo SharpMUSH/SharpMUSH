@@ -1,7 +1,7 @@
 format: "1.28"
 package: casefiles
 title: "Case files"
-version: 1.2.2
+version: 1.2.3
 authors: [SharpMUSH]
 description: "+casefile: a private wiki page per plot, in the Case Files category. Its lead lets characters and roles in as readers, contributors or leads, and contributors post developments to it."
 license: MIT
@@ -134,7 +134,7 @@ objects:
       # %0 a case file: its members, Name (level), leads first, joined by commas.
       FUN`MEMBER`LIST:
         value: |-
-          itemize(iter(wikimembers(%0),[u(%!/FUN`MEMBER`NAME,before(%i0,/))] %([after(%i0,/)]%),%b,|),|,and,%,)
+          itemize(iter(wikimembers(%0),[u(%!/FUN`MEMBER`NAME,before(%i0,/))] %([after(%i0,/)]%),%b,|),|,and,{,})
         flags: [funsyntax]
       # %0 a player name or role:<slug>: the member the page would keep (an objid or role:<slug>), or empty when it
       # names no player and no role the game has. hasrole() with a third argument answers #-1 for a role nobody defined.
@@ -175,7 +175,7 @@ objects:
       # Lets %<member> (a player name or role:<slug>) into case file %<case> at %<level> (reader when empty).
       INC`DO`ADD:
         value: |-
-          think setqm(case_ok,0,case_level,lcstr(firstof(trim(%<level>),reader)),case_title,u(%!/FUN`CASE`FIND,%<case>,%<who>)); @assert strlen(%q<case_title>)=think setq(case_message,No such case file: [trim(%<case>)].); @assert u(%!/FUN`LEVEL`RANK,%q<case_level>)=think setq(case_message,A level is reader%, contributor or lead.); @assert strmatch(u(%!/FUN`CASE`LEVEL,%q<case_title>,%<who>),lead)=think setq(case_message,Permission denied. Only a lead of the case file lets people in or out.); @assert strlen(setr(case_principal,u(%!/FUN`MEMBER`PRINCIPAL,trim(%<member>))))=think setq(case_message,No such player or role: [trim(%<member>)].); @assert not(u(%!/FUN`MEMBER`LASTLEAD,%q<case_principal>,%q<case_title>,%q<case_level>))=think setq(case_message,v(DATA`LASTLEAD)); @force/inline %<who>={@wiki/member/quiet [escape(%q<case_title>)]=[escape(%q<case_principal>/%q<case_level>)]}; @assert strmatch(u(%!/FUN`MEMBER`LEVEL,%q<case_principal>,%q<case_title>),%q<case_level>)=think setq(case_message,Nothing was saved.); think setqm(case_ok,1,case_message,[u(%!/FUN`MEMBER`LABEL,%q<case_principal>)] is now [art(%q<case_level>)] %q<case_level> of %q<case_title>.)
+          think setqm(case_ok,0,case_level,lcstr(firstof(trim(%<level>),reader)),case_title,u(%!/FUN`CASE`FIND,%<case>,%<who>)); @assert strlen(%q<case_title>)=think setq(case_message,No such case file: [trim(%<case>)].); @assert u(%!/FUN`LEVEL`RANK,%q<case_level>)=think setq(case_message,{A level is reader, contributor or lead.}); @assert strmatch(u(%!/FUN`CASE`LEVEL,%q<case_title>,%<who>),lead)=think setq(case_message,Permission denied. Only a lead of the case file lets people in or out.); @assert strlen(setr(case_principal,u(%!/FUN`MEMBER`PRINCIPAL,trim(%<member>))))=think setq(case_message,No such player or role: [trim(%<member>)].); @assert not(u(%!/FUN`MEMBER`LASTLEAD,%q<case_principal>,%q<case_title>,%q<case_level>))=think setq(case_message,v(DATA`LASTLEAD)); @force/inline %<who>={@wiki/member/quiet [escape(%q<case_title>)]=[escape(%q<case_principal>/%q<case_level>)]}; @assert strmatch(u(%!/FUN`MEMBER`LEVEL,%q<case_principal>,%q<case_title>),%q<case_level>)=think setq(case_message,Nothing was saved.); think setqm(case_ok,1,case_message,[u(%!/FUN`MEMBER`LABEL,%q<case_principal>)] is now [art(%q<case_level>)] %q<case_level> of %q<case_title>.)
         flags: [cmdsyntax]
       # Takes %<member> out of case file %<case>.
       INC`DO`REMOVE:
@@ -213,7 +213,7 @@ objects:
       # +casefile/add <case file>=<player or role:slug>[/<level>]
       INC`ADD:
         value: |-
-          @assert cand(strlen(%q<cmd_left_side>),strlen(%q<cmd_right_side>))=@pemit %#=notice(CASEFILE,Usage: +casefile/add <case file>=<player or role:<slug>>%[/<reader%, contributor or lead>%].,warn); @include/nobreak/args %!/INC`DO`ADD=who,%#,case,%q<cmd_left_side>,member,before(%q<cmd_right_side>,/),level,after(%q<cmd_right_side>,/); @pemit %#=notice(CASEFILE,%q<case_message>,if(%q<case_ok>,ok,warn))
+          @assert cand(strlen(%q<cmd_left_side>),strlen(%q<cmd_right_side>))=@pemit %#=notice(CASEFILE,{Usage: +casefile/add <case file>=<player or role:<slug>>%[/<reader, contributor or lead>%].},warn); @include/nobreak/args %!/INC`DO`ADD=who,%#,case,%q<cmd_left_side>,member,before(%q<cmd_right_side>,/),level,after(%q<cmd_right_side>,/); @pemit %#=notice(CASEFILE,%q<case_message>,if(%q<case_ok>,ok,warn))
         flags: [cmdsyntax]
       # +casefile/remove <case file>=<player or role:slug>
       INC`REMOVE:
@@ -351,12 +351,12 @@ objects:
       # %0 a key: the form a contributor posts a development with.
       WEB`SCHEMA`POST:
         value: |-
-          u(%!/WEB`SECTION,Post a development,3,u(%!/WEB`FIELD,heading,Title,text,A few words: what happened.)%r[u(%!/WEB`FIELD,text,What happened,textarea,It goes first under Developments%, dated today and signed with your name.)]%r[u(%!/WEB`BUTTON,Post,post,%0,primary)])
+          u(%!/WEB`SECTION,Post a development,3,u(%!/WEB`FIELD,heading,Title,text,A few words: what happened.)%r[u(%!/WEB`FIELD,text,What happened,textarea,{It goes first under Developments, dated today and signed with your name.})]%r[u(%!/WEB`BUTTON,Post,post,%0,primary)])
         flags: [funsyntax]
       # %0 a key, %1 the title: the forms a lead lets people in and out with.
       WEB`SCHEMA`MEMBERS:
         value: |-
-          u(%!/WEB`SECTION,Let people in or out,4,u(%!/WEB`FIELD,member,Character or role,text,A character's name%, or role:<slug> for everyone holding a role.)%r[u(%!/WEB`SELECT,level,Level,reader~Reader|contributor~Contributor|lead~Lead)]%r[u(%!/WEB`BUTTON,Let in,add,%0)]%r[u(%!/WEB`SELECT,remove,Take out,iter(wikimembers(%1),[before(%i0,/)]~[u(%!/FUN`MEMBER`NAME,before(%i0,/))],%b,|))]%r[u(%!/WEB`BUTTON,Take out,remove,%0,error,Take them out of this case file?)],2)
+          u(%!/WEB`SECTION,Let people in or out,4,u(%!/WEB`FIELD,member,Character or role,text,{A character's name, or role:<slug> for everyone holding a role.})%r[u(%!/WEB`SELECT,level,Level,reader~Reader|contributor~Contributor|lead~Lead)]%r[u(%!/WEB`BUTTON,Let in,add,%0)]%r[u(%!/WEB`SELECT,remove,Take out,iter(wikimembers(%1),[before(%i0,/)]~[u(%!/FUN`MEMBER`NAME,before(%i0,/))],%b,|))]%r[u(%!/WEB`BUTTON,Take out,remove,%0,error,Take them out of this case file?)],2)
         flags: [funsyntax]
 
       DATA`TEMPLATE`WEB`DATA: |-

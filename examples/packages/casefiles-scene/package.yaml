@@ -1,7 +1,7 @@
 format: "1.28"
 package: casefiles-scene
 title: "Case files: scenes"
-version: 1.1.1
+version: 1.1.2
 authors: [SharpMUSH]
 description: "+casefile/scene files a scene into a case file: the case file lists it, linked to its log, and the scene's +scene card names the case file to its members."
 license: MIT
@@ -57,7 +57,7 @@ objects:
       # it because it is public. The page gets a linked line under Scenes, and the store remembers it for the card.
       INC`DO`SCENE:
         value: |-
-          think setqm(case_ok,0,case_title,u(%!/FUN`CASE`FIND,%<case>,%<who>),case_scene,trim(%<scene>)); @assert strlen(%q<case_title>)=think setq(case_message,No such case file: [trim(%<case>)].); @assert gte(u(%!/FUN`LEVEL`RANK,u(%!/FUN`CASE`LEVEL,%q<case_title>,%<who>)),2)=think setq(case_message,Permission denied. Adding a scene needs a contributor or lead of the case file.); @assert cand(isint(%q<case_scene>),not(strmatch(scene(%q<case_scene>),#-*)))=think setq(case_message,No such scene: %q<case_scene>.); @assert cor(t(scene(%q<case_scene>,public)),not(strmatch(scenemember(%q<case_scene>,%<who>),#-*)))=think setq(case_message,Permission denied. Add a scene you are in%, or a public one.); @assert not(member(get({{store}}/SCENE`%q<case_scene>),%q<case_title>,|))=think setq(case_message,Scene %q<case_scene> is already in %q<case_title>.); think setqm(case_before,wiki(%q<case_title>,revision),case_line,u(%!/FUN`SCENE`LINE,%q<case_scene>)); @force/inline %<who>={@wiki/insert/quiet [escape(%q<case_title>)]=[escape(v(DATA`HEADING`SCENES))]/[escape(%q<case_line>)]}; @assert gt(wiki(%q<case_title>,revision),%q<case_before>)=think setq(case_message,Nothing was saved.); &SCENE`%q<case_scene> {{store}}=[setunion(get({{store}}/SCENE`%q<case_scene>),%q<case_title>,|)]; think setqm(case_ok,1,case_message,Added scene %q<case_scene> to %q<case_title>.)
+          think setqm(case_ok,0,case_title,u(%!/FUN`CASE`FIND,%<case>,%<who>),case_scene,trim(%<scene>)); @assert strlen(%q<case_title>)=think setq(case_message,No such case file: [trim(%<case>)].); @assert gte(u(%!/FUN`LEVEL`RANK,u(%!/FUN`CASE`LEVEL,%q<case_title>,%<who>)),2)=think setq(case_message,Permission denied. Adding a scene needs a contributor or lead of the case file.); @assert cand(isint(%q<case_scene>),not(strmatch(scene(%q<case_scene>),#-*)))=think setq(case_message,No such scene: %q<case_scene>.); @assert cor(t(scene(%q<case_scene>,public)),not(strmatch(scenemember(%q<case_scene>,%<who>),#-*)))=think setq(case_message,{Permission denied. Add a scene you are in, or a public one.}); @assert not(member(get({{store}}/SCENE`%q<case_scene>),%q<case_title>,|))=think setq(case_message,Scene %q<case_scene> is already in %q<case_title>.); think setqm(case_before,wiki(%q<case_title>,revision),case_line,u(%!/FUN`SCENE`LINE,%q<case_scene>)); @force/inline %<who>={@wiki/insert/quiet [escape(%q<case_title>)]=[escape(v(DATA`HEADING`SCENES))]/[escape(%q<case_line>)]}; @assert gt(wiki(%q<case_title>,revision),%q<case_before>)=think setq(case_message,Nothing was saved.); &SCENE`%q<case_scene> {{store}}=[setunion(get({{store}}/SCENE`%q<case_scene>),%q<case_title>,|)]; think setqm(case_ok,1,case_message,Added scene %q<case_scene> to %q<case_title>.)
         flags: [cmdsyntax]
       # %0 a scene: its line in a case file, a Markdown link to its log.
       FUN`SCENE`LINE:
@@ -67,7 +67,7 @@ objects:
       # %0 a scene, %1 the reader: the case files it is in that %1 is a member of, joined by commas; empty for none.
       FUN`SCENE`CASES:
         value: |-
-          itemize(trim(squish(iter(get({{store}}/SCENE`%0),if(strlen(u(%!/FUN`CASE`FIND,%i0,%1)),%i0),|,|),|),|),|,and,%,)
+          itemize(trim(squish(iter(get({{store}}/SCENE`%0),if(strlen(u(%!/FUN`CASE`FIND,%i0,%1)),%i0),|,|),|),|),|,and,{,})
         flags: [funsyntax]
       # %0 a scene, %1 the reader: a line for the scene's card naming its case files, or nothing.
       FUN`SCENE`CARD:

@@ -1,7 +1,7 @@
 format: "1.25"
 package: softcode-editor
 title: "Softcode line editor"
-version: 1.3.7
+version: 1.3.8
 authors: [SharpMUSH]
 description: "@editor — an @input-driven line editor for function and command softcode."
 license: MIT
@@ -44,7 +44,7 @@ objects:
       # A save is a command the player is forced to run, so this forces a harmless one first. It never
       # runs for God, or for a player whose permissions stop others from forcing them.
       INC`CHECK`ACTS: |-
-        think setq(can_save,0); @force/inline/noeval %#=think setq(can_save,1); @assert %q<can_save>=@pemit/port %j=notice(EDITOR,The editor cannot save code as [name(%#)]. Use another character%, or set the attribute with &.,error)
+        think setq(can_save,0); @force/inline/noeval %#=think setq(can_save,1); @assert %q<can_save>=@pemit/port %j=notice(EDITOR,{The editor cannot save code as [name(%#)]. Use another character, or set the attribute with &.},error)
       # The syntax an existing attribute %0 (<object>/<attribute>) is flagged with, or nothing.
       FUN`TARGET`MODE:
         value: |-
@@ -80,7 +80,7 @@ objects:
       # Adds %<line> to the draft, keeping the draft before it for .u.
       INC`DRAFT`APPEND: |-
         think setqm(draft,get(%!/DATA`%j`DRAFT),
-        appended,get(%!/DATA`%j`APPENDED)); @break strmatch(attrib_set(%!/DATA`%j`DRAFT,%q<draft>[if(cor(strlen(%q<draft>),%q<appended>),%r)]%<line>),#-1*)={@pemit/port %j=notice(EDITOR,That line would take the code past [config(max_attribute_value_length)] bytes%, so it is left out.,warn); @input/prompt u(%!/FUN`DISPLAY`PROMPT)}; &DATA`%j`UNDO %!=%q<draft>; &DATA`%j`UNDOAPPENDED %!=%q<appended>; &DATA`%j`APPENDED %!=inc(%q<appended>); @input/prompt u(%!/FUN`DISPLAY`PROMPT)
+        appended,get(%!/DATA`%j`APPENDED)); @break strmatch(attrib_set(%!/DATA`%j`DRAFT,%q<draft>[if(cor(strlen(%q<draft>),%q<appended>),%r)]%<line>),#-1*)={@pemit/port %j=notice(EDITOR,{That line would take the code past [config(max_attribute_value_length)] bytes, so it is left out.},warn); @input/prompt u(%!/FUN`DISPLAY`PROMPT)}; &DATA`%j`UNDO %!=%q<draft>; &DATA`%j`UNDOAPPENDED %!=%q<appended>; &DATA`%j`APPENDED %!=inc(%q<appended>); @input/prompt u(%!/FUN`DISPLAY`PROMPT)
       INPUT`LIST: |-
         @pemit/port %j=u(%!/FUN`DISPLAY`LIST); @input/prompt u(%!/FUN`DISPLAY`PROMPT)
       INPUT`HELP: |-
@@ -100,7 +100,7 @@ objects:
         @break strmatch(r(reason,args),timeout)={@include %!/INPUT`START}; @break strmatch(%1,q!)={@include %!/INC`SESSION`CLOSE}; @break strmatch(%1,q)={@include %!/INC`EXIT`QUIT}; @include %!/INC`EXIT`SAVE
       # .q leaves only when nothing is unsaved; .q! discards it.
       INC`EXIT`QUIT: |-
-        @assert u(%!/FUN`DRAFT`UNSAVED)={@include %!/INC`SESSION`CLOSE}; @pemit/port %j=notice(EDITOR,There are unsaved changes. .sq saves and quits%, .q! discards them.,warn); @include %!/INPUT`START
+        @assert u(%!/FUN`DRAFT`UNSAVED)={@include %!/INC`SESSION`CLOSE}; @pemit/port %j=notice(EDITOR,{There are unsaved changes. .sq saves and quits, .q! discards them.},warn); @include %!/INPUT`START
       # .sq leaves only when the save worked; otherwise the editor opens again with the draft.
       INC`EXIT`SAVE: |-
         think setq(saved,0); @include/nobreak %!/INC`SAVE`DRAFT; @assert %q<saved>={@include %!/INPUT`START}; @include %!/INC`SESSION`CLOSE
@@ -144,7 +144,7 @@ objects:
         flags: [funsyntax]
       FUN`DISPLAY`ERROR:
         value: |-
-          json_get(%1,/line,error_line,/column,error_column,/message,error_text)[notice(EDITOR,Line %q<error_line>%, column %q<error_column>: %q<error_text>,warn)]
+          json_get(%1,/line,error_line,/column,error_column,/message,error_text)[notice(EDITOR,{Line %q<error_line>, column %q<error_column>: %q<error_text>},warn)]
         flags: [funsyntax]
       # The draft with line numbers.
       FUN`DISPLAY`LIST:
