@@ -17,7 +17,7 @@ Every time you submit is a **round**. Staff see what you changed since the round
 - `+app/set <field>=<text>`: fill in a field. An empty text clears it.
 - `+app/write <field>`: write a long field over many lines. Send `.done` on a line by itself to save.
 - `+app/set <field>/<chapter>=<text>` and `+app/write <field>/<chapter>`: one chapter of a field
-  that comes in chapters ([[+help app chapters|help:chargen.app_chapters]]).
+  that comes in chapters ([[+help app/chapters|help:chargen.app/chapters]]).
 - `+app/submit`: send it to staff.
 - `+app/withdraw`: take a submitted application back to change it.
 - `+app/comment <section>=<text>`: answer staff about one section; `+app/comment =<text>` about the
@@ -36,5 +36,3 @@ Example:
 Output: `[APP] Done: Archetype saved.`
 
 The web portal has the same application at /apps/chargen.
-
-**Subtopics:** [[chapters|help:chargen.app_chapters]]

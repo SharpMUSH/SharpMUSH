@@ -1,7 +1,7 @@
 format: "1.28"
 package: availability-alts
 title: "Availability: public alts"
-version: 1.1.1
+version: 1.1.2
 authors: [SharpMUSH]
 description: "Counts the characters an account lists in public with +alts as one person in +avail: their weeks, +avail/find and a scene card's free list all count them together. A hidden alt stays on its own."
 license: MIT
@@ -48,7 +48,7 @@ objects:
           setunion(%0,u({{alts/alts}}/API`TOGETHER,%1))
         flags: [funsyntax]
 
-  # The topic, beside the availability topics: +help avail alts once availability-help is installed too.
+  # The topic, beside the availability topics: +help avail/alts once availability-help is installed too.
   - ref: availability_alts_help
     type: thing
     name: "Availability Alts help"

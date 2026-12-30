@@ -1,7 +1,7 @@
 format: "1.36"
 package: info-help-wiki
 title: "Info files and journals: +help topics on the wiki"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Info files and journals topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/info-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,22 +46,22 @@ wiki:
     title: "Info"
     categories: [plus_help_info, plus_help]
     file: wiki/info.md
-  - page: "help:info.info_settings"
-    title: "Info settings"
+  - page: "help:info.info/settings"
+    title: "Info/Settings"
     categories: [plus_help_info, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/info_settings.md
-  - page: "help:info.info_staff"
-    title: "Info staff"
+    file: wiki/info/settings.md
+  - page: "help:info.info/staff"
+    title: "Info/Staff"
     categories: [plus_help_info, plus_help]
     requires:
       view: [softcode.info.staff]
-    file: wiki/info_staff.md
-  - page: "help:info.info_write"
-    title: "Info write"
+    file: wiki/info/staff.md
+  - page: "help:info.info/write"
+    title: "Info/Write"
     categories: [plus_help_info, plus_help]
-    file: wiki/info_write.md
+    file: wiki/info/write.md
   - page: "help:info.journal"
     title: "Journal"
     categories: [plus_help_info, plus_help]

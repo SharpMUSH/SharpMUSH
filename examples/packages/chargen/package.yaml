@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen
 title: "Character applications"
-version: 2.14.0
+version: 2.14.1
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. +app/approve approves a character with or without an application, and +app/unapprove takes the approval back; +approve and +unapprove are aliases of them. The routes chargen-app shows in the portal."
 license: MIT
@@ -2308,7 +2308,7 @@ objects:
         - `+app/set <field>=<text>`: fill in a field. An empty text clears it.
         - `+app/write <field>`: write a long field over many lines. Send `.done` on a line by itself to save.
         - `+app/set <field>/<chapter>=<text>` and `+app/write <field>/<chapter>`: one chapter of a field
-          that comes in chapters \(`+help app chapters`\).
+          that comes in chapters \(`+help app/chapters`\).
         - `+app/submit`: send it to staff.
         - `+app/withdraw`: take a submitted application back to change it.
         - `+app/comment <section>=<text>`: answer staff about one section; `+app/comment =<text>` about the
@@ -2437,7 +2437,7 @@ objects:
         - `+apps/section/order <key>=<number>`: lower comes first.
         - `+apps/section/remove <key>`: an empty section only.
         - `+apps/field <key>=<section>/<label>`: add a text field at the end of a section, or move and relabel one.
-        - `+apps/field/<option> <key>=<value>`: change one of its options \(`+help app fields`\).
+        - `+apps/field/<option> <key>=<value>`: change one of its options \(`+help app/fields`\).
         - `+apps/field/remove <key>`.
 
         A key is one word of letters, digits, `-` and `_`.
@@ -2468,7 +2468,7 @@ objects:
         | `max` | the most characters: 500 for text and as many as an attribute holds for long by default, in each chapter for a field in chapters |
         | `order` | where it comes in its section |
         | `help` | a line shown under an empty field |
-        | `attribute` | the attribute on the character that holds the answer: the key by default. One with a `*` is a pattern, and the field comes in chapters \(`+help app chapters`\) |
+        | `attribute` | the attribute on the character that holds the answer: the key by default. One with a `*` is a pattern, and the field comes in chapters \(`+help app/chapters`\) |
         | `chapters` | for a field in chapters, how many it may have: 20 by default, up to 100 |
 
         Example:

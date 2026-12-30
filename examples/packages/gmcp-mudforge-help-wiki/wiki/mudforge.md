@@ -11,6 +11,4 @@ Your figure is drawn in your race and class. Another player sees them only if th
 
 Staff choose what is shown: `+config gmcp-mudforge`.
 
-**Subtopics:** [[draw|help:gmcp-mudforge.mudforge_draw]] · [[setup|help:gmcp-mudforge.mudforge_setup]]
-
-**See also:** [[gmcp|help:gmcp.gmcp]] · [[gmcp room|help:gmcp.gmcp_room]]
+**See also:** [[gmcp|help:gmcp.gmcp]]

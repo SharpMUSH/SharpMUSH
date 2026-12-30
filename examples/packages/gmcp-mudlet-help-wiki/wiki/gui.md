@@ -9,4 +9,4 @@ SharpMUSH's own interface puts a panel on the right of the game's text: the room
 
 The game can also send Mudlet its **map**, and fill in your **Discord** status with the game's name and the character you play: staff choose with `+config gmcp-mudlet`.
 
-**See also:** [[gmcp|help:gmcp.gmcp]] · [[gmcp room|help:gmcp.gmcp_room]] · [[gmcp char|help:gmcp.gmcp_char]] · [[gmcp comm|help:gmcp.gmcp_comm]]
+**See also:** [[gmcp|help:gmcp.gmcp]]

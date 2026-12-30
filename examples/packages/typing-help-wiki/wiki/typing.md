@@ -7,8 +7,6 @@ You choose for yourself, on the portal under **Settings**, **Game preferences**,
 
 Both are on unless you turn them off, and they follow you to every character on your account.
 
-Someone who is DARK is not shown typing to those who cannot see them. A MUD client other than the portal shows typing only if it is set up to: [[+help typing clients|help:typing.typing_clients]].
+Someone who is DARK is not shown typing to those who cannot see them. A MUD client other than the portal shows typing only if it is set up to: [[+help typing/clients|help:typing.typing/clients]].
 
 Staff choose how long someone stays shown after their client goes quiet: `+config typing`.
-
-**Subtopics:** [[clients|help:typing.typing_clients]]

@@ -34,6 +34,9 @@ public sealed class WikiStoreService(IWikiStore store, WikiMarkdigPipeline rende
 	public Task<IReadOnlyList<WikiPage>> GetAllPagesAsync(int skip = 0, int take = 50, WikiNamespace? ns = null, WikiVisibility? visibility = null)
 		=> store.GetPagesAsync(ns is { } value ? Namespace(value) : null, skip, take, visibility ?? WikiVisibility.All);
 
+	public Task<WikiSubpageList> GetSubpagesAsync(WikiNamespace ns, string slug, int take, WikiVisibility visibility)
+		=> store.GetSubpagesAsync(Namespace(ns), WikiHelpers.Slugify(slug), take, visibility);
+
 	public Task<int> CountPagesAsync(WikiNamespace? ns, WikiVisibility visibility)
 		=> store.CountPagesAsync(ns is { } value ? Namespace(value) : null, visibility);
 
@@ -64,8 +67,8 @@ public sealed class WikiStoreService(IWikiStore store, WikiMarkdigPipeline rende
 		{
 			var key = WikiHelpers.CategoryKey(name);
 			// A name spelled exactly as its key says nothing its key does not, and a page titled with it would only
-			// replace the label the key already gives ("places" shows as "Places").
-			if (name == key || filed.Contains(key)
+			// replace the label the key already gives ("places" shows as "Places"). One that no page may have stays unnamed.
+			if (name == key || filed.Contains(key) || WikiSubpages.NameProblem(key) is not null
 					|| await store.GetPageBySlugAsync(Namespace(WikiNamespace.Category), key) is WikiPage)
 				continue;
 			// A page created meanwhile by someone else wins; its title is the name.
@@ -95,13 +98,15 @@ public sealed class WikiStoreService(IWikiStore store, WikiMarkdigPipeline rende
 		IEnumerable<string>? categories = null,
 		string? slug = null,
 		string? editSummary = null)
-		=> SourceLocaleToStamp(sourceLocale) switch
-		{
-			string stampedLocale => await store.CreatePageAsync(NewPage(title, await RenderAsync(markdown), authorDbref, ns, stampedLocale,
-				WikiHelpers.NormalizeCategories(categories, ns)) with
-			{ Slug = WikiHelpers.Slugify(slug ?? title) }, editSummary),
-			Error<string> error => error,
-		};
+		=> WikiSubpages.NameProblem(WikiHelpers.Slugify(slug ?? title)) is { } problem
+			? new Error<string>(problem)
+			: SourceLocaleToStamp(sourceLocale) switch
+			{
+				string stampedLocale => await store.CreatePageAsync(NewPage(title, await RenderAsync(markdown), authorDbref, ns, stampedLocale,
+					WikiHelpers.NormalizeCategories(categories, ns)) with
+				{ Slug = WikiHelpers.Slugify(slug ?? title) }, editSummary),
+				Error<string> error => error,
+			};
 
 	/// <summary>
 	/// The locale a new page is stamped with. SourceLocale is materialised once and never re-derived, so a

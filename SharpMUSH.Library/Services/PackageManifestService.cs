@@ -385,6 +385,9 @@ public partial class PackageManifestService : IPackageManifestService
 	/// <summary>The first format in which <c>wiki_collection:</c> means something; below it the key is ignored.</summary>
 	public static PackageFormatVersion WikiCollectionFormat { get; } = new(1, 36);
 
+	/// <summary>The format from which a page may be a subpage, with <c>/</c> in its slug.</summary>
+	public static PackageFormatVersion WikiSubpagesFormat { get; } = new(1, 36);
+
 	/// <summary>
 	/// Reads <c>wiki_collection:</c> (format 1.36): the package in <c>depends:</c> whose wiki collection lists this
 	/// package's pages. The name and the entrance of a collection belong to the package it is named after.

@@ -1,7 +1,7 @@
 format: "1.36"
 package: autoset-help-wiki
 title: "Roles on game events: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Roles on game events topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/autoset-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -48,9 +48,9 @@ wiki:
     requires:
       view: ["perm^roles.admin|perm^config.admin"]
     file: wiki/autoset.md
-  - page: "help:autoset.autoset_rules"
-    title: "Autoset rules"
+  - page: "help:autoset.autoset/rules"
+    title: "Autoset/Rules"
     categories: [plus_help_autoset, plus_help]
     requires:
       view: [game.wizard, "perm^roles.admin|perm^config.admin"]
-    file: wiki/autoset_rules.md
+    file: wiki/autoset/rules.md

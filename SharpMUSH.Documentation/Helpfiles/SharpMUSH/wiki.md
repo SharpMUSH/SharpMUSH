@@ -14,6 +14,7 @@
     {"id": "locale-selection", "heading": "Translations and locales", "lookup": "wiki locale selection"},
     {"id": "modifiers", "heading": "Modifiers", "lookup": "wiki modifiers"},
     {"id": "linking", "heading": "Linking pages", "lookup": "wiki links"},
+    {"id": "subpages", "heading": "Subpages", "lookup": "wiki subpages"},
     {"id": "sections", "heading": "Sections and heading links", "lookup": "wiki sections"},
     {"id": "embeds", "heading": "Embedding pages", "lookup": "wiki embeds"},
     {"id": "embed-options", "heading": "Embed options", "lookup": "wiki embed options"}
@@ -38,7 +39,7 @@ Page content is Markdown; see [rendermarkdown supported markdown features], or t
 - [wiki drafts in listings]: how drafts stay out of discovery
 - [wiki locale selection]: your locale, and reading translations
 - [wiki modifiers]: the `/source`, `/md` and `/draft` modifiers
-- [wiki links]: linking one page to another
+- [wiki links], [wiki subpages]: links, and pages below a page
 - [wiki sections]: one section of a page, and links to a heading
 - [wiki embeds], [wiki embed options]: one page shown in another
 - [wiki editing]: creating, editing, translating, rolling back
@@ -148,6 +149,24 @@ The link is clickable under `@wiki` and nowhere else. The same page text through
 - [RENDERMARKDOWN()]
 - [RENDERMARKDOWNCUSTOM()]
 :::
+
+## Subpages
+
+A `/` in a page's name makes it a subpage: `Help:House Rules/Pets` is below `Help:House Rules`. Any page can have subpages, in every namespace, and a subpage can have its own.
+
+```
+> @wiki/create Help:House Rules/Pets=Pets stay outside.
+> @wiki help:house_rules/pets
+```
+
+Output: the page, with `Above: House Rules` under its text. `@wiki help:house_rules` lists `Pets` as one of its subpages.
+
+- The names are links, and only pages you may read are listed.
+- The page above does not have to exist. A subpage is listed under the nearest page above it that does.
+- A subpage has its own permissions. Locking a page does not lock the pages below it. On the website, "New subpage" starts it in the same categories, and what a category requires applies to every page in it.
+- Write the name with no spaces beside the `/`. The last part cannot be `edit`, `history`, `diff` or `revision/<number>`, which the website uses.
+
+`wiki(<page>, subpages)` and `wiki(<page>, above)` return the same pages to softcode.
 
 ## Sections and heading links
 

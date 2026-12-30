@@ -28,6 +28,7 @@ namespace SharpMUSH.Server.Controllers;
 /// The same goes for the <see cref="WikiReadRateLimit"/> policy every wiki controller is under.
 /// </remarks>
 [EnableRateLimiting(WikiReadRateLimit.PolicyName)]
+[UnescapeSlashes]
 public abstract class WikiControllerBase(
 	IWikiService wikiService,
 	IWikiLocalizationService localization,
@@ -185,7 +186,7 @@ public abstract class WikiControllerBase(
 	/// The page DTO with the facts the D1 banner needs (the last editor's name and the first image) and
 	/// what the caller may do with the page.
 	/// </summary>
-	protected async Task<WikiPageDto> ToDtoAsync(WikiPage p) => ToDto(p, await IsRestrictedAsync(p)) with
+	protected async Task<WikiPageDto> ToDtoAsync(WikiPage p) => await PlacedAsync(ToDto(p, await IsRestrictedAsync(p)) with
 	{
 		RenderedHtml = await AnsweredHtmlAsync(p, p.MarkdownSource, p.RenderedHtml, null),
 		LastEditedBy = await Names.NameOfAsync(p.LastEditorDbref, HttpContext.RequestAborted),
@@ -193,10 +194,10 @@ public abstract class WikiControllerBase(
 		Access = await AccessDtoAsync(p),
 		Facts = await FactDtosAsync(p),
 		NamedBy = await NamedByDtosAsync(p),
-	};
+	}, p, null);
 
 	protected async Task<WikiPageDto> ToDtoAsync(LocalizedWikiPage p, IReadOnlyList<string> availableLocales)
-		=> ToDto(p, availableLocales, await IsRestrictedAsync(p.Page)) with
+		=> await PlacedAsync(ToDto(p, availableLocales, await IsRestrictedAsync(p.Page)) with
 		{
 			RenderedHtml = await AnsweredHtmlAsync(p.Page, p.MarkdownSource, p.RenderedHtml, p.RequestedLocale),
 			LastEditedBy = await Names.NameOfAsync(p.LastEditorDbref, HttpContext.RequestAborted),
@@ -204,7 +205,10 @@ public abstract class WikiControllerBase(
 			Access = await AccessDtoAsync(p.Page),
 			Facts = await FactDtosAsync(p.Page),
 			NamedBy = await NamedByDtosAsync(p.Page),
-		};
+		}, p.Page, p.RequestedLocale);
+
+	private async Task<WikiPageDto> PlacedAsync(WikiPageDto dto, WikiPage page, string? lang)
+		=> await WikiPageLinks.PlacedAsync(dto, page, lang, Wiki, Localization, await VisibilityAsync(), await IncludeDraftsAsync());
 
 	/// <summary>
 	/// The page's facts this reader may see, only <paramref name="properties"/>' when named; a value naming a page carries

@@ -13040,4 +13040,16 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privé</value>
   </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Bovenliggende pagina's</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Subpagina's</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>en nog {0}</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Nieuwe subpagina</value>
+  </data>
 </root>

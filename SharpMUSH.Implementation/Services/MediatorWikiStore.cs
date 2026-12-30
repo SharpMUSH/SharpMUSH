@@ -24,6 +24,9 @@ public sealed class MediatorWikiStore(IMediator mediator) : IWikiStore
 	public Task<IReadOnlyList<WikiPage>> GetPagesAsync(string? ns, int skip, int take, WikiVisibility visibility)
 		=> mediator.Send(new GetWikiPagesQuery(ns, skip, take, visibility)).AsTask();
 
+	public Task<WikiSubpageList> GetSubpagesAsync(string ns, string slug, int take, WikiVisibility visibility)
+		=> mediator.Send(new GetWikiSubpagesQuery(ns, slug, take, visibility)).AsTask();
+
 	public Task<int> CountPagesAsync(string? ns, WikiVisibility visibility)
 		=> mediator.Send(new CountWikiPagesQuery(ns, visibility)).AsTask();
 

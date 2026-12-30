@@ -68,6 +68,18 @@ public record WikiPageDto(
 
 	/// <summary>For each page property, the pages this reader may see whose facts name this page.</summary>
 	public IReadOnlyList<WikiFactNamedByDto> NamedBy { get; init; } = [];
+
+	/// <summary>
+	/// The pages above this one that this reader may read, outermost first, each titled as it is under the one before it:
+	/// <c>House</c> and <c>Rules</c> for <c>main:house/rules/pets</c>.
+	/// </summary>
+	public IReadOnlyList<WikiPageLinkDto> Above { get; init; } = [];
+
+	/// <summary>The first subpages directly below this page that this reader may read, titled as they are under it.</summary>
+	public IReadOnlyList<WikiPageLinkDto> Subpages { get; init; } = [];
+
+	/// <summary>How many subpages directly below this page this reader may read.</summary>
+	public int SubpageTotal { get; init; }
 }
 
 /// <summary>

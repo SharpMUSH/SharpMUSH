@@ -9,7 +9,7 @@ Two version numbers matter:
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-12-29
+## [1.4.0] - 2026-12-30
 
 Groups are the largest part of this release: `+group` gives a game guilds, factions and crews with ranks, permissions
 and channels of their own, and who is in one can decide who sees a Discord channel. Players can choose the colours they
@@ -144,8 +144,13 @@ part of the Scene System. Both are described below.
 
 - `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics
   you want on the wiki, such as `jobs-help-wiki`. Every bundled system with topics in `+help` has one. The pages are in
-  the wiki category "+help files", where staff edit them and players read them. `+help/write` makes a page. `+config
-  help/wiki=no` goes back to the built-in topics, and `+config/add help/builtin=jobs` does so for one system.
+  the wiki category "+help files", where staff edit them and players read them. `+help/write` makes a page, and a
+  subtopic is a subpage. `+config help/wiki=no` goes back to the built-in topics, and `+config/add help/builtin=jobs`
+  does so for one system.
+- A wiki page can have subpages. `Help:House Rules/Pets` is below `Help:House Rules`: the page above lists it, it links
+  back up, and both show only the pages the reader may open. This works for every page, on the portal and in `@wiki`,
+  and `wiki(<page>, subpages)` and `wiki(<page>, above)` return the same pages. Packages can bring them (package format
+  1.36).
 - A wiki page, category or namespace can require a lock, written as `@lock` takes it: `@wiki/require staff_notes=read
   role^storyteller|flag^wizard`. The permissions form on the wiki takes one too, and `wiki(<page>, lock)` returns what a
   page requires of its readers. `+help/restrict` puts any lock on a topic's page and on the pages of its subtopics. The
@@ -229,6 +234,16 @@ part of the Scene System. Both are described below.
   kept, a list of 2,000 characters answers in about 205 ms, from about 490 ms.
 - The Characters page draws 300 characters at first, and more as you scroll down, so it opens and searches quickly on a
   game with thousands of them.
+
+#### Wiki and help
+
+- `/` separates a `+help` topic from its subtopics, so a topic's name can have spaces: `+help scene/join` is the
+  subtopic "join" of "scene", and `+help/write house rules/pets=<text>` writes "pets" under "house rules". `+help scene
+  join` still finds "scene/join". For package authors: a topic is a level of its `HELP` tree and `_` is a space, so
+  ``HELP`HOUSE_RULES`PETS`` is "house rules/pets". Write `/` in `SEE` lists and in `[topic]` links. A topic your staff
+  wrote as "house rules" is "house/rules". `+help/rename house/rules=house rules` changes it.
+- `/wiki/<namespace>/<category>/<page>`, an old address of a wiki page, no longer leads to it. It is the address of a
+  subpage.
 
 #### World maps
 
@@ -317,6 +332,8 @@ part of the Scene System. Both are described below.
   "not found" answer before the portal loaded.
 - The wiki's list of the game's own categories shows a category's name when an installed package brought the category's
   page.
+- `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a
+  subtopic whose middle level has no topic of its own.
 
 #### World maps
 

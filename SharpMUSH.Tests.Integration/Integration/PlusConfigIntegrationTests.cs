@@ -241,7 +241,7 @@ public class PlusConfigIntegrationTests
 
 	/// <summary>
 	/// A new entry's own value goes through its field's CHECK like any other, and that CHECK hears which
-	/// entry and field it is checking, as +help config writing promises.
+	/// entry and field it is checking, as +help config/writing promises.
 	/// </summary>
 	[Test]
 	public async Task ANewEntrysValueIsCheckedWithItsFieldNamed()

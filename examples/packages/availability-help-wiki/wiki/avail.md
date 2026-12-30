@@ -8,7 +8,7 @@
 - `+avail/skip <n>=<date>` leaves one date out of a repeating entry, a week you are away: `+avail/skip 1=2026-10-20`. `+avail/unskip <n>=<date>` puts it back. Both take `Bea/2` too.
 - `+avail/find <names>[=<length>]` lists the times you and they are all free: `+avail/find Ann Bob=2h`.
 
-A `<when>` can be a date, a range of dates, or a pattern that repeats, as an office calendar's can: every weekday, every other Tuesday, the last Friday of the month. See [[+help avail when|help:avail.avail_when]].
+A `<when>` can be a date, a range of dates, or a pattern that repeats, as an office calendar's can: every weekday, every other Tuesday, the last Friday of the month. See [[+help avail/when|help:avail.avail/when]].
 
 Times are kept in your own zone, the one `+timezone` sets, and shown to each reader in theirs. A weekly 19:00 stays 19:00 for you when summer time starts.
 
@@ -21,7 +21,5 @@ For example, from a player in America/New_York:
 Output: `[AVAIL] Done: Added 3, busy: Every 2 weeks on Tue, 20:00-22:00.`
 
 **Privacy.** Your entries are kept on the Availability Calendar, not on your character, so no one who can examine your character reads them. Others see only when you are free or busy; your notes stay yours.
-
-**Subtopics:** [[find|help:avail.avail_find]] · [[when|help:avail.avail_when]]
 
 **See also:** [[timezone|help:time.timezone]]

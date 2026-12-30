@@ -1,7 +1,7 @@
 format: "1.28"
 package: census-finger
 title: "Census: +finger fields"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Lets +census count by +finger fields, such as species, age and timezone, reading each one as +finger shows it to whoever asks."
 license: MIT
@@ -88,7 +88,7 @@ objects:
       DIM`TIMEZONE`ORDER: |-
         17
 
-  # The topic, beside the census topics: +help census finger once census-help is installed too.
+  # The topic, beside the census topics: +help census/finger once census-help is installed too.
   - ref: census_finger_help
     type: thing
     name: "Census Finger help"

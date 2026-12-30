@@ -19,7 +19,7 @@ roster defines no way to apply: a game says how in a setting, or installs `roste
 - `+roster` lists the characters available now, by group; `+roster <name>` shows one.
 - `+roster/all` lists every roster character, available, held or closed.
 - Staff use `+roster/add`, `+roster/set`, `+roster/assign`, `+roster/return` and `+roster/close`
-  (`+help roster staff`).
+  (`+help roster/staff`).
 
 ## Add-ons
 

@@ -24,5 +24,3 @@ Until both have confirmed, only the two of you see it.
 `+rel/note <name>=<text>` keeps a note about anyone, related or not, that only you see. It shows on their card, in the game and in the portal. Nothing after the `=` clears it.
 
 What you type is evaluated as you, as `say` is.
-
-**Subtopics:** [[card|help:relationships.rel_card]]

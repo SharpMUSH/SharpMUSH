@@ -1,7 +1,7 @@
 format: "1.28"
 package: gmcp-mudforge
 title: "GMCP for MudForge"
-version: 1.2.1
+version: 1.2.2
 authors: [SharpMUSH]
 description: "A gmcp add-on for MudForge's graphical map: the people and creatures in the rooms around a player, locked and closed doors, kinds of building, and the hour and weather (MudForge.Map), and the player's own figure (Char.Base)."
 license: MIT
@@ -416,7 +416,7 @@ objects:
         first(squish(iter(%0,u(me/FUN`TERRAIN`ERROR,%i0),|,|),|),|)
       # %0 an entry: what is wrong with it, or nothing.
       FUN`TERRAIN`ERROR: |-
-        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),Write each as environment=terrain%, such as canal=water.,not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge terrains lists them.)
+        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),Write each as environment=terrain%, such as canal=water.,not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge/terrains lists them.)
 
       # ---- help -----------------------------------------------------------
       HELP: |-
@@ -455,9 +455,9 @@ objects:
         Frost Gate/MAP`LANDMARK - Set.
         ```
 
-        Write them in small letters. `help world standard types` lists the words. MudForge has no picture for the landmarks `building`, `harbour`, `prison` and `tower`, and draws only the terrain there. For words of your own, see `+help mudforge terrains`.
+        Write them in small letters. `help world standard types` lists the words. MudForge has no picture for the landmarks `building`, `harbour`, `prison` and `tower`, and draws only the terrain there. For words of your own, see `+help mudforge/terrains`.
 
-        Creatures and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge draw`.
+        Creatures and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge/draw`.
 
         The weather is the attribute `WEATHER` on a room, or on its zone for every room in it: `clear`, `cloudy`, `rain`, `storm`, `hail`, `snow` or `fog`. A number after it is the wind, 0 to 5.
 

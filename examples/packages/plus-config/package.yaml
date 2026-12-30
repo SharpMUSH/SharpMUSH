@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-config
 title: "+config"
-version: 1.7.0
+version: 1.7.1
 authors: [SharpMUSH]
 description: "+config — one command for the settings softcode systems keep for themselves, each checked against the type and limits the system declares."
 license: MIT
@@ -282,7 +282,7 @@ objects:
           @break not(comp(setr(store_previous,get(%q<config_target>/%q<config_attribute>)),%<stored>))=@pemit %#=notice(CONFIG,%q<config_name> is already [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%<stored>)].,warn); &%q<config_attribute> %q<config_target>=%<stored>; @pemit %#=notice(CONFIG,%q<config_name> is now [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%<stored>)]%, was [u(%!/FUN`VALUE`SHOW,%q<system_object>,%q<config_meta>,%q<store_previous>)].,ok); @if hasattr(%q<system_object>,ACONFIG)={@trigger/args %q<system_object>/ACONFIG=setting,%q<cmd_setting>,entry,%q<config_entry>,field,%q<config_field>,action,set,value,%<stored>,previous,%q<store_previous>,by,%:}
       INC`CMD`REGISTER:
         value: |-
-          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_system>),strlen(%q<cmd_right_side>))=@pemit %#=notice(CONFIG,+config/register <system>=<object>,warn); @assert u(%!/FUN`NAME`VALID,%q<cmd_system>)=@pemit %#=notice(CONFIG,A system's name is letters%, digits%, - and _.,warn); @assert isdbref(setr(register_object,locate(%#,%q<cmd_right_side>,*)))=@pemit %#=notice(CONFIG,There is no %q<cmd_right_side> here or by that dbref.,warn); @assert words(u(%!/FUN`SETTING`ALL,%q<register_object>))=@pemit %#=notice(CONFIG,[name(%q<register_object>)] declares no settings: give it a DATA`CONFIG`<name> with a TYPE leaf first. +help config writing,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,%q<cmd_system> is registered by its package.,warn); &SYSTEM`%q<cmd_system> %!=objid(%q<register_object>); @pemit %#=notice(CONFIG,%q<cmd_system> is [name(%q<register_object>)]'s settings. +config %q<cmd_system> lists them.,ok)
+          @include %!/INC`NEED`ADMIN; @assert cand(%q<cmd_has_equals>,strlen(%q<cmd_system>),strlen(%q<cmd_right_side>))=@pemit %#=notice(CONFIG,+config/register <system>=<object>,warn); @assert u(%!/FUN`NAME`VALID,%q<cmd_system>)=@pemit %#=notice(CONFIG,A system's name is letters%, digits%, - and _.,warn); @assert isdbref(setr(register_object,locate(%#,%q<cmd_right_side>,*)))=@pemit %#=notice(CONFIG,There is no %q<cmd_right_side> here or by that dbref.,warn); @assert words(u(%!/FUN`SETTING`ALL,%q<register_object>))=@pemit %#=notice(CONFIG,[name(%q<register_object>)] declares no settings: give it a DATA`CONFIG`<name> with a TYPE leaf first. +help config/writing,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,%q<cmd_system> is registered by its package.,warn); &SYSTEM`%q<cmd_system> %!=objid(%q<register_object>); @pemit %#=notice(CONFIG,%q<cmd_system> is [name(%q<register_object>)]'s settings. +config %q<cmd_system> lists them.,ok)
       INC`CMD`UNREGISTER:
         value: |-
           @include %!/INC`NEED`ADMIN; @assert strlen(%q<cmd_system>)=@pemit %#=notice(CONFIG,+config/unregister <system>,warn); @assert cand(u(%!/FUN`NAME`VALID,%q<cmd_system>),hasattr(%!,SYSTEM`%q<cmd_system>))=@pemit %#=notice(CONFIG,No system is called %q<cmd_system>.,warn); @assert not(u(%!/FUN`SYSTEM`PACKAGED,%q<cmd_system>))=@pemit %#=notice(CONFIG,%q<cmd_system> is registered by its package%, and leaves when the package is uninstalled.,warn); &SYSTEM`%q<cmd_system> %!; @pemit %#=notice(CONFIG,%q<cmd_system> is no longer registered. Its settings stay on its object.,ok)
@@ -818,7 +818,7 @@ objects:
 
         Output: one line saying what the setting is now and what it was.
 
-        `+help config types` lists what settings accept, and `+help config writing` is for coders
+        `+help config/types` lists what settings accept, and `+help config/writing` is for coders
         giving a system settings of its own.
       HELP`CONFIG`TYPES: |-
         Every setting has a type, which says what it accepts and how it is stored. The stored form is

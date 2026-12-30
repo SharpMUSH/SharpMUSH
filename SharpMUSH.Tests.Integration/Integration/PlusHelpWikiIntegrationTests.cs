@@ -248,11 +248,6 @@ public class PlusHelpWikiIntegrationTests
 			await As(staff, $"@wiki/edit {page}=See %[%[it|{otherPage}#rules%]%], `+help {other}` and `+help nosuchtopic`.");
 			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains($"\"+help game/{other}").And.Contains($"\"+help {other}")
 				.And.DoesNotContain("\"+help nosuchtopic");
-
-			// A package's page lists its subtopics for the website; +help lists the ones the reader has.
-			await As(staff, $"@wiki/edit {page}=The text.%r%r**Subtopics:** %[%[from the page|{otherPage}%]%]%r%r**See also:** the end");
-			await Assert.That(await LinksIn(ann, $"+help {topic}")).Contains("The text.").And.Contains("the end")
-				.And.DoesNotContain("from the page");
 		}
 		finally
 		{
@@ -295,7 +290,7 @@ public class PlusHelpWikiIntegrationTests
 	public async Task ALockCoversTheTopicsBelowIt()
 	{
 		var word = TestIsolationHelpers.GenerateUniqueName("Hw").ToLowerInvariant().Replace("_", "");
-		var (topic, page, below) = ($"{word}", $"help:{word}", $"help:{word}_rules");
+		var (topic, page, below) = ($"{word}", $"help:{word}", $"help:{word}/rules");
 		try
 		{
 			await InstallAsync();
@@ -303,12 +298,12 @@ public class PlusHelpWikiIntegrationTests
 			var bea = await Player("HwBea");
 			var staff = await Player("HwStaff", wizard: true);
 			await As(staff, $"+help/write {topic}=Top text.");
-			await As(staff, $"+help/write {topic} rules=Rules text.");
+			await As(staff, $"+help/write {topic}/rules=Rules text.");
 
 			await Assert.That(await As(staff, $"+help/restrict {topic}==#{ann.DbRef.Number}|flag^wizard"))
 				.IsEqualTo($"[HELP] Done: game/{topic} is now shown only to: =#{ann.DbRef.Number}|flag^wizard");
 			await Assert.That(await As(ann, $"+help {topic}")).Contains("Top text.").And.Contains("Shown only to:");
-			await Assert.That(await As(ann, $"+help {topic} rules")).Contains("Rules text.");
+			await Assert.That(await As(ann, $"+help {topic}/rules")).Contains("Rules text.");
 			foreach (var hidden in new[] { page, below })
 			{
 				await Assert.That(await As(bea, $"think wiki({hidden})")).StartsWith("#-1");
@@ -316,33 +311,69 @@ public class PlusHelpWikiIntegrationTests
 				await Assert.That(await God($"think wikiaccess({hidden},read,#-1)")).IsEqualTo("0").Because("a web visitor passes no lock");
 			}
 
-			await Assert.That(await As(bea, $"+help {topic} rules")).Contains("No local topic");
+			await Assert.That(await As(bea, $"+help {topic}/rules")).Contains("No local topic");
 			await Assert.That(await As(bea, "+help/list game")).DoesNotContain(topic);
 			await Assert.That(await As(bea, "think wikicategory(plus_help)")).DoesNotContain(page);
 			await Assert.That(await As(bea, "think wikisearch(text)")).DoesNotContain(word);
 
 			// A topic written below a locked one starts with its lock.
-			await As(staff, $"+help/write {topic} new=New text.");
-			await Assert.That(await As(bea, $"+help {topic} new")).Contains("No local topic");
-			await Assert.That(await As(ann, $"+help {topic} new")).Contains("New text.");
+			await As(staff, $"+help/write {topic}/new=New text.");
+			await Assert.That(await As(bea, $"+help {topic}/new")).Contains("No local topic");
+			await Assert.That(await As(ann, $"+help {topic}/new")).Contains("New text.");
 
 			// A lock of its own is asked for as well, and coming off leaves the one above.
-			await As(staff, $"+help/restrict {topic} rules=flag^wizard");
-			await Assert.That(await As(ann, $"+help {topic} rules")).Contains("No local topic");
-			await Assert.That(await As(staff, $"+help/unrestrict {topic} rules")).Contains("A topic above it is still shown only to:");
-			await Assert.That(await As(ann, $"+help {topic} rules")).Contains("Rules text.");
-			await Assert.That(await As(bea, $"+help {topic} rules")).Contains("No local topic");
+			await As(staff, $"+help/restrict {topic}/rules=flag^wizard");
+			await Assert.That(await As(ann, $"+help {topic}/rules")).Contains("No local topic");
+			await Assert.That(await As(staff, $"+help/unrestrict {topic}/rules")).Contains("A topic above it is still shown only to:");
+			await Assert.That(await As(ann, $"+help {topic}/rules")).Contains("Rules text.");
+			await Assert.That(await As(bea, $"+help {topic}/rules")).Contains("No local topic");
 
 			// A lock given to a page on the wiki stays when the topic above it changes.
 			await As(staff, $"@wiki/require {below}=read role^wizard");
 			await Assert.That(await As(staff, $"+help/unrestrict {topic}")).Contains($"{below} keeps the lock it was given on the wiki.");
 			await Assert.That(await As(bea, $"+help {topic}")).Contains("Top text.").And.DoesNotContain("Shown only to:");
-			await Assert.That(await As(bea, $"+help {topic} new")).Contains("New text.");
-			await Assert.That(await As(bea, $"+help {topic} rules")).Contains("No local topic");
+			await Assert.That(await As(bea, $"+help {topic}/new")).Contains("New text.");
+			await Assert.That(await As(bea, $"+help {topic}/rules")).Contains("No local topic");
 		}
 		finally
 		{
-			foreach (var made in new[] { page, below, $"{page}_new" }) await God($"@wiki/delete/quiet {made}");
+			foreach (var made in new[] { page, below, $"{page}/new" }) await God($"@wiki/delete/quiet {made}");
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>
+	/// A subtopic is a subpage and a space is a _, so each finds the other. The wiki's own addresses cannot be a
+	/// subpage's name.
+	/// </summary>
+	[Test]
+	public async Task ASubtopicIsASubpage()
+	{
+		var (topic, page) = NewTopic();
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("HwSubAnn");
+			var staff = await Player("HwSubStaff", wizard: true);
+			await As(staff, $"+help/write {topic}=The rules.");
+			await Assert.That(await As(staff, $"+help/write {topic}/your pets=Pets stay outside."))
+				.IsEqualTo($"[HELP] Done: Wrote game/{topic}/your pets on the wiki page {page}/your_pets.");
+
+			await Assert.That(await As(ann, $"+help {topic}")).Contains("Subtopics: your pets");
+			await Assert.That(await As(ann, $"+help {topic}/your pets")).Contains("Pets stay outside.");
+			await Assert.That(await God($"think wiki({page},subpages)")).IsEqualTo($"{page}/your_pets");
+			await Assert.That(await As(ann, $"@wiki {page}/your_pets")).Contains("Pets stay outside.").And.Contains("Above");
+
+			await Assert.That(await As(staff, $"+help/write {topic}/edit=No.")).Contains("cannot end in /edit");
+			await Assert.That(await As(staff, $"+help/write {topic}//x=No.")).Contains("A topic name is words");
+			await As(staff, $"@wiki/require {page}/your_pets=read wiki.admin");
+			await Assert.That(await As(ann, $"+help {topic}")).DoesNotContain("your pets");
+			await Assert.That(await As(ann, $"think wiki({page},subpages)")).IsEmpty();
+		}
+		finally
+		{
+			await God($"@wiki/delete/quiet {page}/your_pets");
+			await God($"@wiki/delete/quiet {page}");
 			await UninstallAsync();
 		}
 	}

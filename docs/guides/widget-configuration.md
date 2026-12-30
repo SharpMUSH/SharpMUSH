@@ -137,7 +137,7 @@ A list of links, rendered as a nav menu in the sidebars and as chips in the top 
 {
   "links": [
     { "label": "Discord", "url": "https://discord.gg/example", "newTab": true },
-    { "label": "House Rules", "url": "/wiki/main/policies/house-rules" }
+    { "label": "House Rules", "url": "/wiki/main/house-rules" }
   ]
 }
 ```
@@ -152,7 +152,7 @@ A Markdown block, typically the front page greeting.
 | `showToGuests` | bool | `true` | Whether signed-out visitors see it. Set `false` for a members-only notice. |
 
 ```json
-{ "markdown": "# Welcome\n\nNew here? Start with the [Quickstart](/wiki/main/general/quickstart).", "showToGuests": true }
+{ "markdown": "# Welcome\n\nNew here? Start with the [Quickstart](/wiki/main/quickstart).", "showToGuests": true }
 ```
 
 ### Spacer

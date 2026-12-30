@@ -1,7 +1,7 @@
 format: "1.28"
 package: onboarding-config
 title: "Onboarding: +config settings"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Puts the checklist's settings into +config: registers the Onboarding object with the +config registry, so staff choose the steps and when the list shows with +config onboarding."
 license: MIT
@@ -44,7 +44,7 @@ objects:
       SYSTEM`ONBOARDING: |-
         {{onboarding/guide}}
 
-  # +help welcome staff, beside the onboarding package's own topics. Bodies are evaluated, so brackets, parentheses
+  # +help welcome/staff, beside the onboarding package's own topics. Bodies are evaluated, so brackets, parentheses
   # and percent signs are escaped.
   - ref: config_help
     type: thing
