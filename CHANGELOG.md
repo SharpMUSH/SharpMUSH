@@ -23,6 +23,8 @@ Two version numbers matter:
   longer than it looks ahead. `+scenes all` lists them.
 - The bundled packages' softcode puts text that has commas in `{ }`, where it had a `%,` or `\,` for each comma. Their
   commands print the same text. The softcode skill explains when braces work and when `%,` is still needed.
+- A group's abbreviation may have up to 6 letters, and keeps its colours and capitals, so a list shows `(ASCAP)` in green
+  (`groups` 1.4.0).
 - The check that protects C# plugins from breaking changes compares with 1.4.0.
 
 ### Fixed
@@ -34,6 +36,8 @@ Two version numbers matter:
 - `+scene/set` no longer ends its answer with two full stops when the text ends in one (`scene` 1.35.0).
 - When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.2). A
   ticket another package writes on names that package's object (`jobs` 1.26.3).
+- `+group <group>` shows what a group's wiki page says as the group's description. It printed the whole wiki page above the
+  group, with the page's header, and then said "Described on its wiki page".
 - A RhostMUSH database with purged objects in it can be imported. The import stopped at each of their empty numbers.
 - A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
   and `@pcreate` put it in `default_home`.
