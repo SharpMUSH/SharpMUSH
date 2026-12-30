@@ -187,7 +187,8 @@
         string? page = null;
         if (path.StartsWith("/wiki/collections/", StringComparison.Ordinal))
             collection = Uri.UnescapeDataString(path["/wiki/collections/".Length..]);
-        else if (path.StartsWith("/wiki/", StringComparison.Ordinal) && path[6..].Split('/').Length == 2)
+        else if (path.StartsWith("/wiki/", StringComparison.Ordinal) && path[6..].Split('/', 2) is [_, var name]
+            && WikiSubpages.SplitAction(name).Action is null)
             page = path[6..];
         var result = await Wiki.GetNavigationAsync(collection, page, lang: locale);
         if (_disposed || version != _loadVersion || identity != WikiJourneyLinks.NavigationIdentity(Nav.Uri)) return;
@@ -248,7 +249,7 @@
         if (title.Length == 0) return;
         _newOpen = false;
         _newTitle = string.Empty;
-        Nav.NavigateTo(WikiLocaleLinks.WithLocale($"/wiki/main/{Uri.EscapeDataString(WikiHelpers.Slugify(title))}/edit?title={Uri.EscapeDataString(title)}", _locale));
+        Nav.NavigateTo(WikiLocaleLinks.WithLocale($"{WikiRoutes.EscapedWikiPathFor(null, title)}/edit?title={Uri.EscapeDataString(title)}", _locale));
     }
 
     public void Dispose()

@@ -51,6 +51,27 @@ public interface IWikiService
 	Task<IReadOnlyList<WikiPage>> GetAllPagesAsync(int skip = 0, int take = 50, WikiNamespace? ns = null, WikiVisibility? visibility = null);
 
 	/// <summary>
+	/// The subpages of <paramref name="slug"/> that <paramref name="visibility"/> admits, directly below it
+	/// (<see cref="WikiSubpages.DirectlyBelow"/>), in name order: the first <paramref name="take"/> and how many there are.
+	/// The page itself need not exist.
+	/// </summary>
+	Task<WikiSubpageList> GetSubpagesAsync(WikiNamespace ns, string slug, int take, WikiVisibility visibility)
+		=> Task.FromResult(WikiSubpageList.None);
+
+	/// <summary>
+	/// The pages above <paramref name="slug"/> that exist and <paramref name="visibility"/> admits, outermost first.
+	/// </summary>
+	async Task<IReadOnlyList<WikiPage>> GetPagesAboveAsync(WikiNamespace ns, string slug, WikiVisibility visibility)
+	{
+		var pages = new List<WikiPage>();
+		foreach (var name in WikiSubpages.NamesAbove(WikiHelpers.Slugify(slug)))
+		{
+			if (await GetBySlugAsync(name, ns) is WikiPage page && visibility.Admits(page)) pages.Add(page);
+		}
+		return pages;
+	}
+
+	/// <summary>
 	/// Returns the count of pages <paramref name="visibility"/> admits (optionally restricted to one namespace).
 	/// </summary>
 	/// <param name="visibility">

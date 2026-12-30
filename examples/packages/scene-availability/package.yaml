@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene-availability
 title: "Availability in scenes"
-version: 2.1.0
+version: 2.1.1
 authors: [SharpMUSH]
 description: "Availability in scenes: +avail/scene finds a time a scene's cast is all free, a scheduled scene's card shows who of its cast is free at its time, and +avail/find offers to book the first time as a scene."
 license: MIT
@@ -96,7 +96,7 @@ objects:
       TRANSFORM`AVAIL`FIND`SCENE: |-
         %0[if(words(%1),%r[tone(muted,Book the first: +scene/schedule [first(first(%1),:)]/<title>=<pitch>)])]
 
-  # A scheduled scene's card shows who of its cast is free at its time (+help scene filters).
+  # A scheduled scene's card shows who of its cast is free at its time (+help scene/filters).
   - ref: scene_card
     target: "{{scene/logger}}"
     attributes:

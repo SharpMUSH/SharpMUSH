@@ -63,6 +63,8 @@ public sealed class WikiLandingReadService(IWikiService wiki, IPackageRegistrySe
 			LastEditedBy = editor,
 			Image = WikiImages.FirstImageUrl(selected.RenderedHtml)
 		};
+		dto = await WikiPageLinks.PlacedAsync(dto, source, lang, wiki, localization,
+			await access.VisibilityAsync(await readers.ResolveAsync(user, ct)), prepared.IncludeDrafts);
 		if (await FinalizeAsync(user, prepared, ct) is not WikiAccess current) return new NotFound();
 		return dto with { Access = new WikiAccessDto(current.Read, current.Edit, current.Delete, current.Manage) };
 	}

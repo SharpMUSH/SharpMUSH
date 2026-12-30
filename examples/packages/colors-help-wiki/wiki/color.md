@@ -25,6 +25,4 @@ The names of the people in the room with you and of whoever is speaking: the ful
 
 If you set your own `@hearformat`, it takes the place of these colours. To keep them, call `namecolors()` in it: `@hearformat me=[timefmt($H:$M)] [namecolors(%<default>,%<speaker>)]`, which also puts the time in front of each line.
 
-**Subtopics:** [[aliases|help:colors.color_aliases]]
-
 **See also:** [[finger|help:finger.finger]]

@@ -1,7 +1,7 @@
 format: "1.28"
 package: highlights
 title: "Favourite poses and highlights"
-version: 1.8.0
+version: 1.8.1
 authors: [SharpMUSH]
 description: "Favourite poses and the highlights they make: +scene/fav marks a pose you liked, and +scene/highlights shows the poses players favourited most, each credited to the character who wrote it. There is no leaderboard and no counts."
 license: MIT
@@ -214,7 +214,7 @@ objects:
           $(?is)^\+(?\:scene|event)s?/fav(?\:o(?\:u?r(?\:i(?\:t(?\:e)?)?)?)?)?s(?\:/(\d+))?$: @include/args %!/INC`HIGHLIGHT`PAGE=page,%1; think setq(shown_poses,u(%!/FUN`HIGHLIGHT`PAGE,%:,u(%!/FUN`HIGHLIGHT`MINE,%:),%q<page_number>)); @assert words(%q<shown_poses>)=@pemit %#=notice(HIGHLIGHTS,if(gt(%q<page_number>,1),There is no page %q<page_number> of your favourites.,You have no favourite poses yet. +scene/fav <pose> makes one yours.)); @pemit %#=u(%!/FUN`HIGHLIGHT`SCREEN,Your favourites[if(gt(%q<page_number>,1),%b[chr(183)] page %q<page_number>)],%q<shown_poses>,,+scene/favs/[inc(%q<page_number>)] shows more.)
         flags: [REGEXP]
 
-      # A contribution to the line over a pose (+help scene filters): a pose the reader favourited says so beside its scene.
+      # A contribution to the line over a pose (+help scene/filters): a pose the reader favourited says so beside its scene.
       TRANSFORM`POSE`RULE`FAVOURITE: |-
         %0[if(member(get({{store}}/POSE`%2`BY),%:),%b[chr(183)] favourite)]
 
@@ -323,7 +323,7 @@ objects:
       POST`HIGHLIGHTS`TOGGLE: |-
         @trigger/inline/quiet/nobreak/args {{scene/logger}}/WEB`ACT`TOGGLE=viewer,%<viewer>,body,%<body>; @respond/type application/json; think %q<act_result>
 
-  # +help scene highlights, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
+  # +help scene/highlights, a subtopic of +help scene. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
   - ref: highlights_help
     type: thing

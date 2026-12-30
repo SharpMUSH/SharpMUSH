@@ -1,7 +1,7 @@
 format: "1.28"
 package: achievements-finger
 title: "Achievements: featured plaques on +finger"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Shows the plaques a character features on their +oocfinger."
 license: MIT
@@ -56,7 +56,7 @@ objects:
       FIELD`ACHIEVEMENTS`SHOW: |-
         u({{achievements/achievements}}/FUN`FEATURED`NAMES,objid(%<target>))
 
-  # The topic, beside the achievements topics: +help achievements finger once achievements-help is installed too.
+  # The topic, beside the achievements topics: +help achievements/finger once achievements-help is installed too.
   - ref: achievements_finger_help
     type: thing
     name: "Achievements Finger help"

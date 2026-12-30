@@ -1,7 +1,7 @@
 format: "1.36"
 package: timeline-help-wiki
 title: "IC timeline: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The IC timeline topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/timeline-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,7 +46,7 @@ wiki:
     title: "Timeline"
     categories: [plus_help_timeline, plus_help]
     file: wiki/timeline.md
-  - page: "help:timeline.timeline_code"
-    title: "Timeline code"
+  - page: "help:timeline.timeline/code"
+    title: "Timeline/Code"
     categories: [plus_help_timeline, plus_help]
-    file: wiki/timeline_code.md
+    file: wiki/timeline/code.md

@@ -1,7 +1,7 @@
 format: "1.36"
 package: staff-help-wiki
 title: "Staff list: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Staff list topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/staff-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,21 +46,21 @@ wiki:
     title: "Staff"
     categories: [plus_help_staff, plus_help]
     file: wiki/staff.md
-  - page: "help:staff.staff_duties"
-    title: "Staff duties"
+  - page: "help:staff.staff/duties"
+    title: "Staff/Duties"
     categories: [plus_help_staff, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/staff_duties.md
-  - page: "help:staff.staff_filters"
-    title: "Staff filters"
+    file: wiki/staff/duties.md
+  - page: "help:staff.staff/filters"
+    title: "Staff/Filters"
     categories: [plus_help_staff, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/staff_filters.md
-  - page: "help:staff.staff_roles"
-    title: "Staff roles"
+    file: wiki/staff/filters.md
+  - page: "help:staff.staff/roles"
+    title: "Staff/Roles"
     categories: [plus_help_staff, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/staff_roles.md
+    file: wiki/staff/roles.md

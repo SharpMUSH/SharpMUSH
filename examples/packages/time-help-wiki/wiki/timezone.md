@@ -24,7 +24,7 @@ A zone is named the way the tz database names it: a region and a city, such as `
 - `aest`, `aedt`: Australia/Sydney
 - `nzst`, `nzdt`: Pacific/Auckland
 
-`est` is New York's time, which moves to summer time and back, not a clock fixed five hours behind UTC. A game may keep more short names: see `+help time settings`.
+`est` is New York's time, which moves to summer time and back, not a clock fixed five hours behind UTC. A game may keep more short names: see `+help time/settings`.
 
 For example:
 
@@ -38,10 +38,8 @@ Output: `[TIME] Done: Your time zone is America/Los_Angeles (UTC-07:00). It is <
 
 Output: `[TIME] It is 21:04 now in these zones. Choose yours:` and a line for each zone, such as `+timezone Europe/Paris · UTC+02:00`.
 
-See [[+help timezone client|help:time.timezone_client]] for the zone your client reports.
+See [[+help timezone/client|help:time.timezone/client]] for the zone your client reports.
 
 Your zone is a `TZ` attribute, as PennMUSH keeps it: on your account, shared by every character on it, unless the game keeps one per character or you have no account. `time(*<name>)` and `timezone(*<name>)` read it too. Everyone can read it unless you hide it, which clears the attribute's `visual` flag. A zone you hide stays hidden when you change it.
-
-**Subtopics:** [[client|help:time.timezone_client]]
 
 **See also:** [[time|help:time.time]]

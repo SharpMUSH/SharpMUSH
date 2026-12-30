@@ -1,7 +1,7 @@
 format: "1.28"
 package: availability
 title: "Availability"
-version: 1.9.1
+version: 1.9.2
 authors: [SharpMUSH]
 description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free."
 license: MIT
@@ -978,7 +978,7 @@ objects:
         - `+avail/skip <n>=<date>` leaves one date out of a repeating entry, a week you are away: `+avail/skip 1=2026-10-20`. `+avail/unskip <n>=<date>` puts it back. Both take `Bea/2` too.
         - `+avail/find <names>\[=<length>\]` lists the times you and they are all free: `+avail/find Ann Bob=2h`.
 
-        A `<when>` can be a date, a range of dates, or a pattern that repeats, as an office calendar's can: every weekday, every other Tuesday, the last Friday of the month. See `+help avail when`.
+        A `<when>` can be a date, a range of dates, or a pattern that repeats, as an office calendar's can: every weekday, every other Tuesday, the last Friday of the month. See `+help avail/when`.
 
         Times are kept in your own zone, the one `+timezone` sets, and shown to each reader in theirs. A weekly 19:00 stays 19:00 for you when summer time starts.
 

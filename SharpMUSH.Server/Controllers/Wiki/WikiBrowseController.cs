@@ -339,7 +339,7 @@ public class WikiBrowseController(
 			if (await Wiki.GetBySlugAsync(slug, ns) is not WikiPage page || !await CanSeeAsync(page)) continue;
 
 			var localized = await Localization.LocalizeAsync(page, request.Lang, includeDrafts);
-			var address = $"/wiki/{Uri.EscapeDataString(page.Namespace)}/{Uri.EscapeDataString(page.Slug)}";
+			var address = WikiRoutes.EscapedWikiPathFor(page.Namespace, page.Slug);
 			if (heading is null)
 			{
 				openings[name] = new WikiOpeningDto(localized.Title, address, WikiSections.Opening(localized.MarkdownSource));

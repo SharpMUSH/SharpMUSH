@@ -21,6 +21,4 @@ What you type is evaluated as you, as `say` is, less the spaces around the =. Al
 
 A field you hide stays hidden when you change it. It is the attribute's `visual` flag, so `` @set me/PROFILE`AGE=!visual `` hides it too.
 
-[[+help finger notify|help:finger.finger_notify]] is about being told who reads yours.
-
-**Subtopics:** [[notify|help:finger.finger_notify]]
+[[+help finger/notify|help:finger.finger/notify]] is about being told who reads yours.

@@ -72,13 +72,13 @@ public static partial class HelpWikiPages
 		// A page above the line is written by hand and stands in for the topic's own.
 		var byHand = HandWritten().Matches(written[..cut]).Select(match => match.Groups["page"].Value).ToHashSet(StringComparer.Ordinal);
 
-		entries.Append(Entry($"category:{category}", Title(manifest.Title ?? system), ["plus_help"], $"wiki/{category}.md", []));
+		entries.Append(Entry($"category:{category}", Capital(manifest.Title ?? system), ["plus_help"], $"wiki/{category}.md", []));
 		files[$"wiki/{category}.md"] = (Plain(help["HELP"].Value) ?? manifest.Description).Trim() + "\n";
 		var targets = Targets.GetOrAdd(packages, directory => [.. PackagesIn(directory).SelectMany(other => TargetsOf(directory, other))]);
 		foreach (var topic in topics.Where(topic => !byHand.Contains($"help:{source}.{topic.Slug}")))
 		{
 			var file = $"wiki/{topic.Slug}.md";
-			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Name), [category, "plus_help"], file, topic.Requires));
+			entries.Append(Entry($"help:{source}.{topic.Slug}", Title(topic.Path), [category, "plus_help"], file, topic.Requires));
 			files[file] = Body(topic, targets);
 		}
 
@@ -100,7 +100,7 @@ public static partial class HelpWikiPages
 		var pages = Topics(system, source, help, []);
 		return help.Where(entry => entry.Key.StartsWith("HELP`", StringComparison.Ordinal) && entry.Value.Value.Trim().Length > 0)
 			.Select(entry => entry.Key["HELP`".Length..])
-			.Select(path => new Target(source, path.Replace('`', ' ').ToLowerInvariant(), pages.FirstOrDefault(page => page.Path == path)));
+			.Select(path => new Target(source, Name(path), pages.FirstOrDefault(page => page.Path == path)));
 	}
 
 	/// <summary>The files on disk that differ from <paramref name="output"/>, or that it no longer has.</summary>
@@ -134,7 +134,8 @@ public static partial class HelpWikiPages
 	{
 		var directory = Path.Join(root, "wiki");
 		return Directory.Exists(directory)
-			? Directory.EnumerateFiles(directory, "*.md").Select(file => $"wiki/{Path.GetFileName(file)}").Where(file => !output.Files.ContainsKey(file)).ToList()
+			? Directory.EnumerateFiles(directory, "*.md", SearchOption.AllDirectories)
+				.Select(file => Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/')).Where(file => !output.Files.ContainsKey(file)).ToList()
 			: [];
 	}
 
@@ -176,9 +177,9 @@ public static partial class HelpWikiPages
 			.OrderBy(entry => entry.Key, StringComparer.Ordinal))
 		{
 			var path = attribute["HELP`".Length..];
-			var name = path.Replace('`', ' ').ToLowerInvariant();
-			var slug = path.Replace('`', '_').ToLowerInvariant();
-			if (path.Contains('_') || WikiHelpers.Slugify(slug) != slug)
+			var name = Name(path);
+			var slug = path.Replace('`', '/').ToLowerInvariant();
+			if (WikiHelpers.Slugify(slug) != slug || WikiSubpages.NameProblem(slug) is not null)
 			{
 				kept.Add($"{name}. A page's name could not be read back as this topic.");
 			}
@@ -268,7 +269,7 @@ public static partial class HelpWikiPages
 
 	/// <summary>
 	/// The page of <paramref name="topic"/>. A <c>[topic]</c> or a <c>`+help topic`</c> in its text, and each topic its
-	/// <c>SEE</c> names, and each topic below it, is a link to that topic's page, in this system or another. One without a page, or that some readers
+	/// <c>SEE</c> names, is a link to that topic's page, in this system or another. One without a page, or that some readers
 	/// of this page may not read, is the command that shows it.
 	/// </summary>
 	private static string Body(Topic topic, IReadOnlyList<Target> targets)
@@ -284,30 +285,24 @@ public static partial class HelpWikiPages
 				? Link(match.Value.Trim('`'), shown) ?? match.Value
 				: match.Value;
 		}).Trim();
-		// A topic that some readers of this page may not read is left out of the lists below it, as +help leaves it out.
-		var subtopics = targets
-			.Where(target => target.Source == topic.Source && target.Name.StartsWith(topic.Name + ' ', StringComparison.Ordinal))
-			.Select(target => (Name: target.Name[(topic.Name.Length + 1)..], Target: target))
-			.Where(entry => !entry.Name.Contains(' ', StringComparison.Ordinal) && (entry.Target.Page is null || Shown(entry.Target.Page)))
-			.OrderBy(entry => entry.Name, StringComparer.Ordinal)
-			.Select(entry => Link(entry.Name, entry.Target) ?? $"`+help {entry.Target.Name}`");
 		var see = topic.See.Select(name => (Name: name, Target: Find(name)))
 			.Where(entry => entry.Target is { } target && (target.Page is null || Shown(target.Page)))
 			.Select(entry => Link(entry.Name, entry.Target!) ?? $"`+help {entry.Name}`");
-		return body + List("Subtopics", subtopics) + List("See also", see) + "\n";
+		return body + List("See also", see) + "\n";
 
 		static string List(string label, IEnumerable<string> links) =>
 			string.Join(" · ", links) is { Length: > 0 } list ? $"\n\n**{label}:** {list}" : "";
 
 		bool Shown(Topic target) => target.Requires.All(topic.Requires.Contains);
 
-		// As +help finds it: this system's topic first, then the only other one by that name.
+		// As +help finds it: the topic of the source it names, this system's topic first, then the only other one by that name.
 		Target? Find(string name)
 		{
 			var written = name.Trim().ToLowerInvariant();
 			var matches = targets.Where(target => (target.Source != topic.Source || target.Name != topic.Name)
 				&& (target.Name == written || $"{target.Source}/{target.Name}" == written)).ToList();
-			return matches.Find(target => target.Source == topic.Source)
+			return matches.Find(target => target.Name != written)
+				?? matches.Find(target => target.Source == topic.Source)
 				// +help's own topics name other systems' only as examples, and a game may have none of those.
 				?? (matches.Count == 1 && topic.Source != "plus-help" ? matches[0] : null);
 		}
@@ -330,7 +325,13 @@ public static partial class HelpWikiPages
 		return entry.Append("    file: ").Append(file).Append('\n').ToString();
 	}
 
-	private static string Title(string name) => char.ToUpperInvariant(name[0]) + name[1..];
+	private static string Capital(string name) => char.ToUpperInvariant(name[0]) + name[1..];
+
+	/// <summary>A topic's title, each level with a capital: <c>JOBS`BOARD</c> is <c>Jobs/Board</c>, a subpage of <c>Jobs</c>.</summary>
+	private static string Title(string path) => string.Join('/', Name(path).Split('/').Select(Capital));
+
+	/// <summary>A topic's name as <c>+help</c> takes it: <c>HOUSE_RULES`PETS</c> is <c>house rules/pets</c>.</summary>
+	private static string Name(string path) => path.Replace('_', ' ').Replace('`', '/').ToLowerInvariant();
 
 	[GeneratedRegex(@"\{\{(?:[a-z0-9-]+/)?(?<ref>[A-Za-z0-9_]+)\}\}")]
 	private static partial Regex FirstRef();

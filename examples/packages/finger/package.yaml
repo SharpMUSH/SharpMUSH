@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger
 title: "Finger profiles"
-version: 1.12.0
+version: 1.12.1
 authors: [SharpMUSH]
 description: "+finger and +oocfinger: a character's IC and OOC profile, from a field list the game edits with +config."
 license: MIT
@@ -729,7 +729,7 @@ objects:
 
         A field you hide stays hidden when you change it. It is the attribute's `visual` flag, so `` @set me/PROFILE`AGE=!visual `` hides it too.
 
-        `+help finger notify` is about being told who reads yours.
+        `+help finger/notify` is about being told who reads yours.
       HELP`FINGER`NOTIFY: |-
         On a game whose staff allow it, you can be told when someone reads your `+finger` or `+oocfinger`.
 

@@ -380,6 +380,22 @@ public partial class LightningDatabase : IWikiStore
 		=> ReadTask<IReadOnlyList<WikiPage>>(tx =>
 			WikiPagesFromIndex(tx, WikiNamespaceEntries(tx, ns), visibility, skip, take));
 
+	public Task<WikiSubpageList> GetSubpagesAsync(string ns, string slug, int take, WikiVisibility visibility)
+		=> ReadTask(tx =>
+		{
+			// The index key holds the slug, so names are compared without decoding a page.
+			var prefix = Keys.Concat(OrdinalBytes(ns), OrdinalSep, OrdinalBytes($"{slug}/"));
+			var below = tx.Range(Tables.WikiByNamespace, prefix)
+				.Where(entry => WikiEntryAdmitted(tx, entry, visibility))
+				.Select(entry => (Name: $"{slug}/{Encoding.BigEndianUnicode.GetString(entry.Key.AsSpan(prefix.Length, entry.Key.Length - prefix.Length - 10))}",
+					Page: WikiIndexPageKey(entry.Key)))
+				.ToList();
+			var direct = WikiSubpages.DirectlyBelow(slug, [.. below.Select(entry => entry.Name)]).ToHashSet(StringComparer.Ordinal);
+			return new WikiSubpageList(
+				[.. below.Where(entry => direct.Contains(entry.Name)).Take(take).Select(entry => ReadWikiPage(tx, entry.Page)).OfType<WikiPage>()],
+				direct.Count);
+		});
+
 	// `Published ?? true` rather than `== true`, so a row written before the field existed counts the
 	// same way it displays; the index value already carries it that way.
 	public Task<int> CountPagesAsync(string? ns, WikiVisibility visibility)

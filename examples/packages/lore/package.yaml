@@ -1,7 +1,7 @@
 format: "1.25"
 package: lore
 title: "Lore and knowledge"
-version: 1.0.1
+version: 1.0.2
 authors: [SharpMUSH]
 description: "+lore: who knows what. Public lore is any wiki page; a circle's lore is the private wiki pages in that circle's category, readable by the circle's role. Characters can share what they know when the game allows it, an oath can bind what they learn, staff can make a secret public, and every change is in a ledger."
 license: MIT
@@ -806,10 +806,10 @@ objects:
         - `+lore` counts what you know, lists the circle pages you may read, by circle, with who shared one with you, and shows each offer waiting on your oath.
         - `+lore <page>` reads one here, by its title or part of it. A spoiler on the page is one closed line; `+lore <page>=<number>` opens it.
         - `+lore/circles` lists the game's circles, a screenful at a time (`+lore/circles/2` is the next), and which you hold; `+lore/circles <circle>` opens one, with its oath and the pages in it you may read.
-        - `+lore/share <page or circle>=<name>` shares what you know, when the game lets you. +help lore sharing
+        - `+lore/share <page or circle>=<name>` shares what you know, when the game lets you. +help lore/sharing
         - `+lore/swear <offer>` and `+lore/refuse <offer>` answer an offer that comes with an oath; `+lore/oaths` lists those you are under.
 
-        Reading a page your character could not know is not permission to act on it in play. +help lore staff covers what staff do.
+        Reading a page your character could not know is not permission to act on it in play. +help lore/staff covers what staff do.
       HELP`LORE`SHARING: |-
         `+lore/share <page or circle>=<name>` lets another character read a page you know, or hold a whole circle.
 
@@ -845,7 +845,7 @@ objects:
 
         A change you make stays when the package is upgraded: the installer never puts back a grant the game cleared or denied.
       HELP`LORE`STAFF: |-
-        Staff with `softcode.lore.admin` run the circles. +help lore admins covers who holds it. Every change is in the ledger.
+        Staff with `softcode.lore.admin` run the circles. +help lore/admins covers who holds it. Every change is in the ledger.
 
         - `+lore/circle <key>=<name>%[/<who knows it>%]` defines a circle, or renames one. Its role is `lore-<key>`, made in the Lore role category, and its pages go in the wiki category named like the circle.
         - `+lore/set <circle>/<setting>=<value>`: `share-by` (staff, holders or nobody; empty for the game's), `shareable` (no: only staff share it), `whole` (yes: holders may give the whole circle), `oath` (its text; empty for none) and `picture` (an `https://` address, or a path on this site that starts with `/`, that its pages open with in a client that draws pictures; empty for none).

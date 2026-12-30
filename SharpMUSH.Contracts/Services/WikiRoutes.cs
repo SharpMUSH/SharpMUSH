@@ -44,6 +44,10 @@ public static class WikiRoutes
 		return $"/wiki/{normalizedNs}/{WikiHelpers.Slugify(slug)}";
 	}
 
+	/// <summary><see cref="WikiPathFor"/> with each part of the page's name escaped, for an address written into data.</summary>
+	public static string EscapedWikiPathFor(string? ns, string slug) =>
+		string.Join('/', WikiPathFor(ns, slug).Split('/').Select(Uri.EscapeDataString));
+
 	/// <summary>
 	/// A category's page, <c>/wiki/category/{key}</c>: the page in the <see cref="WikiNamespace.Category"/>
 	/// namespace, which lists the category's members.

@@ -265,27 +265,13 @@ public class CanonicalUrlMiddlewareTests
 		await Assert.That((int)response.StatusCode).IsEqualTo(200);
 	}
 
-	// --- Links from before categories left page identity -------------------------------
-	// /wiki/{ns}/{category}/{slug} was the page route; a category is now a tag in the text,
-	// so the middle segment is dropped.
-
-	[Test]
-	[Arguments("/wiki/help/general/markdown_guide", "/wiki/help/markdown_guide")]
-	[Arguments("/wiki/main/lore/dragons", "/wiki/main/dragons")]
-	[Arguments("/wiki/main/lore/dragons/edit", "/wiki/main/dragons/edit")]
-	[Arguments("/wiki/main/lore/dragons/history", "/wiki/main/dragons/history")]
-	[Arguments("/wiki/character/general/mercutio", "/character/mercutio")]
-	[Arguments("/wiki/character/general/mercutio/history", "/wiki/character/mercutio/history")]
-	public async Task BuildCanonical_OldCategoryRoute_DropsTheCategory(string path, string expected)
-	{
-		await Assert.That(CanonicalUrlMiddleware.BuildCanonical(path)).IsEqualTo(expected);
-	}
-
-	/// <summary>A page's own sub-routes are four segments under /wiki and are not mistaken for an old route.</summary>
+	/// <summary>An address that is canonical already, a subpage's among them, is left as it is.</summary>
 	[Test]
 	[Arguments("/wiki/main/dragons/edit")]
 	[Arguments("/wiki/main/dragons/history")]
 	[Arguments("/wiki/main/dragons/diff")]
+	[Arguments("/wiki/help/house/rules")]
+	[Arguments("/wiki/help/house/rules/edit")]
 	[Arguments("/wiki/recent")]
 	public async Task BuildCanonical_CurrentRoutes_Unchanged(string path)
 	{

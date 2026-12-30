@@ -13,8 +13,12 @@ Two version numbers matter:
 
 - `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you
   want on the wiki, such as `jobs-help-wiki`. Every bundled system with topics in `+help` has one. The pages are in the wiki
-  category "+help files", where staff edit them and players read them. `+help/write` makes a page. `+config help/wiki=no`
-  goes back to the built-in topics, and `+config/add help/builtin=jobs` does so for one system.
+  category "+help files", where staff edit them and players read them. `+help/write` makes a page, and a
+  subtopic is a subpage. `+config help/wiki=no` goes back to the built-in topics, and `+config/add help/builtin=jobs` does
+  so for one system.
+- A wiki page can have subpages. `Help:House Rules/Pets` is below `Help:House Rules`: the page above lists it, it links back
+  up, and both show only the pages the reader may open. This works for every page, on the portal and in `@wiki`, and
+  `wiki(<page>, subpages)` and `wiki(<page>, above)` return the same pages. Packages can bring them (package format 1.36).
 - Help topics on the wiki link to each other, and the same links work in `+help`. Text saved with `+help/write` links to a
   topic wherever it says `` `+help <topic>` ``, and `+help` makes that text a link in built-in topics too.
 - On the portal, a wiki category's page lists its subcategories first, each with a line about it and its number of pages,
@@ -162,6 +166,13 @@ Two version numbers matter:
 
 ### Changed
 
+- `/` separates a `+help` topic from its subtopics, so a topic's name can have spaces: `+help scene/join` is the subtopic
+  "join" of "scene", and `+help/write house rules/pets=<text>` writes "pets" under "house rules". `+help scene join` still
+  finds "scene/join". For package authors: a topic is a level of its `HELP` tree and `_` is a space, so
+  ``HELP`HOUSE_RULES`PETS`` is "house rules/pets". Write `/` in `SEE` lists and in `[topic]` links. A topic your staff
+  wrote as "house rules" is "house/rules". `+help/rename house/rules=house rules` changes it.
+- `/wiki/<namespace>/<category>/<page>`, an old address of a wiki page, no longer leads to it. It is the address of a
+  subpage.
 - `+job/create <bucket>/<title>=<text>` files a job for anyone who may file in that bucket, as `+request` does. Before, only
   staff who work the bucket could. `+job/new` with a bucket, title and text does the same (`jobs` 1.25.0).
 - Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
@@ -233,6 +244,8 @@ Two version numbers matter:
 - `gradient()` on plain text uses the reader's theme when its colours are theme colours: `gradient(Welcome,primary|error)`
   runs from the reader's primary colour to their error colour, on the portal and on telnet, as it already did on a
   `box()`. Text saved before this version keeps the colours it was saved with (MarkupString 2.38.0).
+- `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
+  whose middle level has no topic of its own.
 - The game takes input again by itself after its machine loses power or is stopped without a shutdown. NATS could come
   back having lost its place, and then nobody could connect or send a command although the website worked. The shipped
   setups now run NATS 2.14 and save its state to the disk every second. An existing game gets both when it takes the new

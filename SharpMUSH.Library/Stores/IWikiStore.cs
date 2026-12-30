@@ -38,6 +38,15 @@ public interface IWikiStore
 	/// <remarks><paramref name="visibility"/> is applied before <c>skip</c>/<c>take</c>.</remarks>
 	Task<IReadOnlyList<WikiPage>> GetPagesAsync(string? ns, int skip, int take, WikiVisibility visibility);
 
+	/// <summary>
+	/// The pages <paramref name="visibility"/> admits directly below <paramref name="slug"/>
+	/// (<see cref="WikiSubpages.DirectlyBelow"/>), in name order: the first <paramref name="take"/> and how many there are.
+	/// </summary>
+	/// <remarks>The default reads the namespace's listing; indexed stores override it.</remarks>
+	async Task<WikiSubpageList> GetSubpagesAsync(string ns, string slug, int take, WikiVisibility visibility)
+		=> WikiSubpageList.From(slug, take, (await GetPagesAsync(ns, 0, int.MaxValue, visibility))
+			.Where(page => page.Slug.StartsWith($"{slug}/", StringComparison.Ordinal)));
+
 	/// <summary>Scans admitted pages in namespace/slug order without retaining a transaction between batches.</summary>
 	/// <remarks>Legacy implementations use their existing offset listing. Tokens are operation-local positions only.</remarks>
 	Task<WikiPageScanBatch> ScanPagesAsync(WikiVisibility visibility, WikiPageScanPosition position, int take)

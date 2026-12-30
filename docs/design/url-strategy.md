@@ -117,8 +117,10 @@ Server
   api/wiki/{slug}/facts`, or by `@wiki/fact page/property=values`), never part of a URL.
   `/wiki/query?q=<conditions>` lists the pages whose facts meet the conditions, written
   as `wikiquery()` takes them; a fact's value links there.
-- The old three-segment route `/wiki/{namespace}/{category}/{slug}` (and its
-  `/edit`, `/history`, `/diff`) 301s to `/wiki/{namespace}/{slug}`.
+- A slug may hold `/`, which makes the page a subpage: `/wiki/help/house_rules/pets` is
+  `help:house_rules/pets`, below `help:house_rules` (`WikiSubpages`). The last part of a subpage's name
+  may not be `edit`, `history`, `diff` or `revision/<number>`, so `/wiki/{namespace}/{slug}/edit` always
+  edits the page above. The API takes the slug as one segment, with `%2F` for each `/`.
 - Underscores replace spaces in the slug; lookup is case-insensitive
 - Display always shows the page's canonical title (original case)
 - Special characters in slugs are percent-encoded

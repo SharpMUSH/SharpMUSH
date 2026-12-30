@@ -47,5 +47,3 @@ installed counts as approved, and is in `+apps/decided` too.
 ```
 
 Output: `[APP] Done: Approved Cora.` and `[APP] Done: Cora is not approved any more.`
-
-**See also:** [[app review|help:chargen.app_review]]

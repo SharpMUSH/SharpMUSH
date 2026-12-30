@@ -1,6 +1,6 @@
 A **scene** is a shared, logged piece of roleplay. Characters in the room can be in one; the log
 is readable afterwards, in-game and in the portal. What you may do depends on the scene
-permissions you hold; see [[+help scene permissions|help:scene.scene_permissions]].
+permissions you hold; see [[+help scene/permissions|help:scene.scene/permissions]].
 
 `+event` is the same command as `+scene`, with the same switches: `+event/join` does what
 `+scene/join` does. Both words can be plural, and so can a switch that names a thing, such as
@@ -37,7 +37,7 @@ than yours, your pose still goes to yours, and you are told which one, in case y
 - `+scene/title [<id>=]<text>` — rename it
 - `+scene/pitch [<id>=]<text>` — say what it is about, so people can decide to come
 - `+scene/set [<id>/]<detail>=<value>` — a detail, such as its verse or a content warning;
-  see [[+help scene details|help:scene.scene_details]]
+  see [[+help scene/details|help:scene.scene/details]]
 - `+scene/pause` — stop it for now; it leaves the live list for the schedule
 - `+scene/start` — resume a paused scene
 - `+scene/relocate [<id>]` — move a paused scene to the room you stand in, log, cast and settings
@@ -58,7 +58,5 @@ also told when a pose in it is edited, or an edit is undone or redone:
 Staff turn this off with `+config scene/announce=no`.
 
 Wizards, and anyone holding the `scene.manage` permission, can do all of these on any scene.
-
-**Subtopics:** [[details|help:scene.scene_details]] · [[filters|help:scene.scene_filters]] · [[invite|help:scene.scene_invite]] · [[join|help:scene.scene_join]] · [[limit|help:scene.scene_limit]] · [[permissions|help:scene.scene_permissions]] · [[pitch|help:scene.scene_pitch]] · [[policy|help:scene.scene_policy]] · [[pose|help:scene.scene_pose]] · [[privacy|help:scene.scene_privacy]] · [[schedule|help:scene.scene_schedule]] · [[types|help:scene.scene_types]]
 
 **See also:** `+help pot`

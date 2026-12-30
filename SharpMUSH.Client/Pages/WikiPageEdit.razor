@@ -7,7 +7,7 @@
 
 <div class="full-height wiki-edit-host">
     <WikiView @key="@($"{Ns}:{Slug}:{Lang}")" Slug="@Slug" Namespace="@Ns"
-              Locale="@Lang" NewTitle="@NewTitle" NewCategory="@NewCategory" Mode="WikiView.WikiMode.Edit" />
+              Locale="@Lang" NewTitle="@NewTitle" NewCategories="@NewCategories" Mode="WikiView.WikiMode.Edit" />
 </div>
 
 @code {
@@ -33,9 +33,10 @@
     public string? NewTitle { get; set; }
 
     /// <summary>
-    /// A category a new page starts in (<c>?category=</c>, from an empty category's "Write a page here"). Like
-    /// <see cref="NewTitle"/>, only a page that does not exist yet takes it.
+    /// The categories a new page starts in (<c>?category=</c>, once for each): from an empty category's "Write a page
+    /// here", or those of the page above a new subpage. Like <see cref="NewTitle"/>, only a page that does not exist
+    /// yet takes them.
     /// </summary>
     [SupplyParameterFromQuery(Name = "category")]
-    public string? NewCategory { get; set; }
+    public string[]? NewCategories { get; set; }
 }

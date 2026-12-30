@@ -47,6 +47,15 @@ public class WikiArticle
 	/// <summary>For each page property, the pages the reader may see whose facts name this page.</summary>
 	public List<SharpMUSH.Library.API.WikiFactNamedByDto> NamedBy { get; set; } = [];
 
+	/// <summary>The pages above this one that the reader may read, outermost first.</summary>
+	public IReadOnlyList<SharpMUSH.Library.API.WikiPageLinkDto> Above { get; set; } = [];
+
+	/// <summary>The first subpages directly below this page that the reader may read.</summary>
+	public IReadOnlyList<SharpMUSH.Library.API.WikiPageLinkDto> Subpages { get; set; } = [];
+
+	/// <summary>How many subpages directly below this page the reader may read.</summary>
+	public int SubpageTotal { get; set; }
+
 	/// <summary>When false, the page is a draft hidden from anonymous visitors.</summary>
 	public bool Published { get; set; } = true;
 

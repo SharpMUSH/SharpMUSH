@@ -31,6 +31,6 @@ Output, to the owner: `[SAFETY] Warning: Someone in scene 4 asks to skip what is
 
 - `+safety/scene [<id>]` shows the owner of a scene, for each content warning, how many of the other players have a line or veil touching it. The same count appears on the scene's `+scene` card, for its owner only.
 
-A line or veil touches a warning when either contains the other as whole words: a line of `Spiders` touches the warning `Spiders and snakes`. The warnings are the scene's `warning` detail (`+help scene warning`).
+A line or veil touches a warning when either contains the other as whole words: a line of `Spiders` touches the warning `Spiders and snakes`. The warnings are the scene's `warning` detail (`+help scene/warning`).
 
-**See also:** [[scene|help:scene.scene]] · [[scene join|help:scene.scene_join]]
+**See also:** [[scene|help:scene.scene]]

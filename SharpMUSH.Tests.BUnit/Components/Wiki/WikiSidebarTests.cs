@@ -200,10 +200,10 @@ public class WikiSidebarTests : TrackingBunitContext
 			.Because("the editor starts from the title the creator typed, not the slug made from it");
 
 		await creator.Find("button.wiki-side-new").ClickAsync();
-		await creator.Find(".wiki-side-new-form input").InputAsync("What? / Why#");
+		await creator.Find(".wiki-side-new-form input").InputAsync("What?/Why #1");
 		await creator.Find(".wiki-side-new-form").SubmitAsync();
-		await Assert.That(_nav.Uri).EndsWith("/wiki/main/what%3F_%2F_why%23/edit?title=What%3F%20%2F%20Why%23")
-			.Because("a title with ?, / or # must not break the route");
+		await Assert.That(_nav.Uri).EndsWith("/wiki/main/what%3F/why_%231/edit?title=What%3F%2FWhy%20%231")
+			.Because("a / makes a subpage, and ? and # must not break the route");
 	}
 
 	[Test]

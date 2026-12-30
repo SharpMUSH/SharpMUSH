@@ -1,7 +1,7 @@
 format: "1.28"
 package: status-help
 title: "Roleplay status: +help topics"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Puts the Roleplay status topics into +help: registers the status package's help with the +help librarian, and points its messages at +help."
 license: MIT
@@ -52,4 +52,4 @@ objects:
       HINT`STATUS-HELP`SWITCHES: |-
         +help status lists them.
       HINT`STATUS-HELP`STAFF-HELP: |-
-        +help status staff has the rest.
+        +help status/staff has the rest.

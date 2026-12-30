@@ -11,7 +11,7 @@ A name alone is tried as a player first, so `+info Wren` lists Wren's files even
 ## Writing a file
 
 - `+info <file>=<text>` saves a file, or replaces the text of one you have: `+info Background=Raised on the docks.`
-- `+info/write <file>` writes a long one a line at a time. See [[+help info write|help:info.info_write]].
+- `+info/write <file>` writes a long one a line at a time. See [[+help info/write|help:info.info/write]].
 - `+info/get <file>` shows the command that saves the file again, to copy, change and paste back. Brackets, percent signs and the like in it have a backslash before them, so pasting it back stores the text as it is.
 - `+info/rename <file>=<new name>` renames one.
 - `+info/delete <file>` deletes one, and `+info/delete <file>|<file>` several.
@@ -34,6 +34,4 @@ A list longer than your screen comes in pages, the page asked for as the last sw
 
 Output: a table of files with the summary of each, when it was last saved and whether staff locked it, or a file as a box with its name, its summary, its text, and who saved it when.
 
-**Subtopics:** [[write|help:info.info_write]]
-
-**See also:** [[pinfo|help:info.pinfo]] · [[journal|help:info.journal]] · [[info write|help:info.info_write]]
+**See also:** [[pinfo|help:info.pinfo]] · [[journal|help:info.journal]]

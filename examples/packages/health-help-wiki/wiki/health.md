@@ -15,5 +15,3 @@ For example:
 `+health`
 
 Output: a box titled `Health` with the counts for the last 30 days as figures, each with the change from the 30 days before under it, such as `18`, `Posed`, `down from 21`.
-
-**Subtopics:** [[code|help:health.health_code]] · `+help health cohorts` · [[drifting|help:health.health_drifting]] · [[rooms|help:health.health_rooms]] · [[settings|help:health.health_settings]] · [[when|help:health.health_when]]
