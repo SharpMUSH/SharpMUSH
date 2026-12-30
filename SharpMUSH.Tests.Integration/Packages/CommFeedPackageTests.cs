@@ -928,15 +928,22 @@ public class CommFeedPackageTests(ServerWebAppFactory factory)
 	[Arguments("websocket", false, "1")]
 	public async Task TheChannelList_IsMadeOnlyForAConnectionThatCanBeSentIt(string connectionType, bool gmcp, string listens)
 	{
-		var player = await TestIsolationHelpers.CreateTestPlayerAsync(factory.Services, Mediator, "CommListener");
-		var first = await TestIsolationHelpers.ConnectTestHandleAsync(ConnectionService, player, connectionType);
-		if (gmcp) ConnectionService.Update(first, "GMCP", "1");
-		await TestIsolationHelpers.ConnectTestHandleAsync(ConnectionService, player, "telnet");
+		var player = await PlayerThenOnTelnetAsync(connectionType, gmcp);
 
 		var answer = await factory.FunctionParser.EvaluateAsync(
 			MarkupText.Plain($"u([config(event_handler)]/FUN`COMM`LISTENER,#{player.Number})"));
 
 		await Assert.That(answer.ToPlainText()).IsEqualTo(listens);
+	}
+
+	/// <summary>A player on a connection of the given type, and on a plain telnet one they used last.</summary>
+	private async Task<DBRef> PlayerThenOnTelnetAsync(string connectionType, bool gmcp)
+	{
+		var player = await TestIsolationHelpers.CreateTestPlayerAsync(factory.Services, Mediator, "CommListener");
+		var first = await TestIsolationHelpers.ConnectTestHandleAsync(ConnectionService, player, connectionType);
+		if (gmcp) ConnectionService.Update(first, "GMCP", "1");
+		await TestIsolationHelpers.ConnectTestHandleAsync(ConnectionService, player, "telnet");
+		return player;
 	}
 
 	/// <summary>
@@ -961,7 +968,8 @@ public class CommFeedPackageTests(ServerWebAppFactory factory)
 			MarkupText.Plain($"create({TestIsolationHelpers.GenerateUniqueName("CommLister")})"))).ToPlainText();
 		await God($$"""&DATA`{{listed}} {{lister}}={"kind":"{{listed}}","title":"Radio","channels":[{"key":"3","name":"Band"}]}""");
 		await God($"&{source} {lister}=v(DATA`{listed})");
-		await God($"&SLOT`COMM`SOURCES {handler}={lister}/{source} {lister}/NO`SUCH");
+		await God($"&SOURCE`SEEN {lister}=attrib_set(%!/SEEN`[after(num(%0),#)],1)");
+		await God($"&SLOT`COMM`SOURCES {handler}={lister}/{source} {lister}/NO`SUCH {lister}/SOURCE`SEEN");
 		try
 		{
 			await using var watch = await OobWatch.OpenAsync(factory);
@@ -976,6 +984,16 @@ public class CommFeedPackageTests(ServerWebAppFactory factory)
 
 			var unlisted = await watch.SentWhile(() => God($"@feed/join {other}/3={viewer.Number}"), Run, viewer);
 			await Assert.That(Frames(unlisted[viewer.Handle], "comm.channels")).IsEmpty();
+
+			// A refresh asks the sources only about a player who can be sent the list.
+			var plain = await PlayerThenOnTelnetAsync("telnet", gmcp: false);
+			var portal = await PlayerThenOnTelnetAsync("websocket", gmcp: false);
+			await factory.QueueBarrierAsync();
+			await factory.FunctionParser.EvaluateAsync(
+				MarkupText.Plain($"u({handler}/FUN`API`COMM`REFRESH,#{plain.Number} #{portal.Number})"));
+			var asked = await factory.FunctionParser.EvaluateAsync(
+				MarkupText.Plain($"[hasattr({lister},SEEN`{plain.Number})] [hasattr({lister},SEEN`{portal.Number})]"));
+			await Assert.That(asked.ToPlainText()).IsEqualTo("0 1");
 		}
 		finally
 		{

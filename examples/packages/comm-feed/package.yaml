@@ -77,7 +77,7 @@ objects:
       # or GMCP connection. The list takes a row for each channel, so it is not
       # made for a player whose clients cannot be sent it.
       FUN`COMM`LISTENER: |-
-        cand(u(me/FUN`COMM`VIEWER,%0),t(setinter(gmcp websocket,iter(ports(%0),terminfo(%i0)))))
+        cand(u(me/FUN`COMM`VIEWER,%0),words(setinter(gmcp websocket,iter(ports(%0),terminfo(%i0)))))
 
       # ── Values ───────────────────────────────────────────────────────────
       # A line's text as the terminal reads it after the channel name or the
