@@ -19,6 +19,8 @@ Two version numbers matter:
 
 - A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
   and `@pcreate` put it in `default_home`.
+- Packages that need each other can be installed from the portal in one go. A system's `+help` topics and wiki pages were
+  refused when the system was queued with them.
 - For developers: the RhostMUSH export tests no longer fail now and then with "Text file busy".
 
 ## [1.4.0] - 2026-12-30
