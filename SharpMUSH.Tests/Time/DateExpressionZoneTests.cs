@@ -36,4 +36,25 @@ public class DateExpressionZoneTests
 			await Assert.That(resolved.Instant).IsEqualTo(DateTimeOffset.Parse("2026-10-24T00:00:00Z", CultureInfo.InvariantCulture));
 		}
 	}
+
+	/// <summary>A zone's name needs no slash: RhostMUSH players set EST5EDT, and it names one zone.</summary>
+	[Test]
+	[Arguments("EST5EDT", "2027-01-21T00:00:00Z")]
+	[Arguments("GMT", "2027-01-20T19:00:00Z")]
+	[Arguments("Singapore", "2027-01-20T11:00:00Z")]
+	public async Task AZoneNamedWithoutASlashIsRead(string zone, string expected)
+	{
+		var parsed = DateExpressionParser.Parse("2027-01-20 19:00", zone, DateTimeOffset.UnixEpoch);
+		await Assert.That(parsed is ResolvedDateExpression resolved ? resolved.Instant : default)
+			.IsEqualTo(DateTimeOffset.Parse(expected, CultureInfo.InvariantCulture));
+	}
+
+	[Test]
+	[Arguments("EST")]
+	[Arguments("CST")]
+	[Arguments("Nowhere")]
+	public async Task AnAbbreviationIsNoZone(string zone)
+	{
+		await Assert.That(DateExpressionParser.Parse("2027-01-20 19:00", zone, DateTimeOffset.UnixEpoch) is DateExpressionFailure).IsTrue();
+	}
 }
