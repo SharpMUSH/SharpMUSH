@@ -11,10 +11,14 @@ Two version numbers matter:
 
 ### Changed
 
+- The bundled packages' softcode puts text that has commas in `{ }`, where it had a `%,` or `\,` for each comma. Their
+  commands print the same text. The softcode skill explains when braces work and when `%,` is still needed.
 - The check that protects C# plugins from breaking changes compares with 1.4.0.
 
 ### Fixed
 
+- A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
+  and `@pcreate` put it in `default_home`.
 - For developers: the RhostMUSH export tests no longer fail now and then with "Text file busy".
 
 ## [1.4.0] - 2026-12-30

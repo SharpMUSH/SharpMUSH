@@ -1,7 +1,7 @@
 format: "1.28"
 package: staff
 title: "Staff list"
-version: 1.1.2
+version: 1.1.3
 authors: [SharpMUSH]
 description: "+staff and +stafflist: the game's staff and the duties each one holds, such as Head Director or Builder. Characters with a staff role are listed on their own; duties are a +config table."
 license: MIT
@@ -162,7 +162,7 @@ objects:
         if(isdbref(setr(duty_holder,u(%!/FUN`DUTY`HOLDER,%0))),u(%!/FUN`DUTY`GIVE,after(%q<duty_holder>,#),%1,%0),setq(staff_open,if(strlen(%q<staff_open>),%q<staff_open>%*<|>)%1))
       # %0 a holder's number, %1 a title, %2 the duty's attribute: the title added to theirs.
       FUN`DUTY`GIVE: |-
-        setq(staff_duty_%0,if(strlen(r(staff_duty_%0)),r(staff_duty_%0)%,%b)%1)[if(not(member(%q<staff_holders>,#%0)),setqm(staff_holders,trim(%q<staff_holders> #%0),
+        setq(staff_duty_%0,if(strlen(r(staff_duty_%0)),{[r(staff_duty_%0)],%b})%1)[if(not(member(%q<staff_holders>,#%0)),setqm(staff_holders,trim(%q<staff_holders> #%0),
         staff_order_%0,u(%!/FUN`DUTY`ORDER,%2)))]
 
       # ---- who is listed --------------------------------------------------------
@@ -193,7 +193,7 @@ objects:
       # %0 the characters, in order: the box with the table, how many are connected and the open duties.
       # A character a mortal cannot see on the who list is shown Offline.
       FUN`DISPLAY`SCREEN: |-
-        box(if(words(%0),u(%!/FUN`DISPLAY`TABLE,%0),tone(muted,Nobody is listed as staff yet.))%r[rule()]%r[tone(muted,u(%!/FUN`DISPLAY`COUNT,%0))][if(strlen(%q<staff_open>),%r[tone(muted,Open: [iter(%q<staff_open>,%i0,%*<|>,%,%b)])])],Staff)
+        box(if(words(%0),u(%!/FUN`DISPLAY`TABLE,%0),tone(muted,Nobody is listed as staff yet.))%r[rule()]%r[tone(muted,u(%!/FUN`DISPLAY`COUNT,%0))][if(strlen(%q<staff_open>),%r[tone(muted,Open: [iter(%q<staff_open>,%i0,%*<|>,{,%b})])])],Staff)
       DATA`TEMPLATE`DISPLAY`TABLE: |-
         {"delim":"","nowrap":"","priority":"","grow":"","min":""}
       # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package

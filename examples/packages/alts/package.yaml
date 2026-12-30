@@ -1,7 +1,7 @@
 format: "1.28"
 package: alts
 title: "Alts"
-version: 1.8.1
+version: 1.8.2
 authors: [SharpMUSH]
 description: "+alts: list the characters on your account, and choose whether anyone else may. Private until you make the list public; hide one alt and the rest stay listed, or split them into numbered groups that are never linked to each other."
 license: MIT
@@ -198,7 +198,7 @@ objects:
       # Stops a command whose player is on no account.
       INC`NEED`ACCOUNT:
         value: |-
-          @assert strlen(%q<viewer_key>)=@pemit %#=notice(ALTS,This character is on no account%, so it has no alts.,warn)
+          @assert strlen(%q<viewer_key>)=@pemit %#=notice(ALTS,{This character is on no account, so it has no alts.},warn)
         flags: [cmdsyntax]
 
       DATA`TEMPLATE`DISPLAY`FRAME: |-
@@ -280,7 +280,7 @@ objects:
       # +alts/public [on|off]: for the whole account, from any of its characters.
       INC`CMD`PUBLIC:
         value: |-
-          @include %!/INC`NEED`ACCOUNT; @break not(strlen(%q<cmd_argument>))={@pemit %#=notice(ALTS,Your list is [if(u(%!/FUN`IS`PUBLIC,%q<viewer_key>),public,private)]. +alts/public on lets anyone list your alts%, +alts/public off keeps them to you.)}; @assert member(on off,lcstr(%q<cmd_argument>))=@pemit %#=notice(ALTS,+alts/public on lets anyone list your alts%, +alts/public off keeps them to you.,warn); @assert cor(strmatch(%q<cmd_argument>,off),u(%!/FUN`ROOM,2))=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @break strmatch(%q<cmd_argument>,on)={&ACCOUNT`%q<viewer_key> {{store}}=%q<viewer_account>; &ACCOUNT`%q<viewer_key>`PUBLIC {{store}}=1; @pemit %#=notice(ALTS,Your alts are public: anyone can list them with +alts <name>. +alts/hide <name> keeps one off the list.,ok)}; &ACCOUNT`%q<viewer_key>`PUBLIC {{store}}; @pemit %#=notice(ALTS,Your alts are private: only you and staff see them.,ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
+          @include %!/INC`NEED`ACCOUNT; @break not(strlen(%q<cmd_argument>))={@pemit %#=notice(ALTS,{Your list is [if(u(%!/FUN`IS`PUBLIC,%q<viewer_key>),public,private)]. +alts/public on lets anyone list your alts, +alts/public off keeps them to you.})}; @assert member(on off,lcstr(%q<cmd_argument>))=@pemit %#=notice(ALTS,{+alts/public on lets anyone list your alts, +alts/public off keeps them to you.},warn); @assert cor(strmatch(%q<cmd_argument>,off),u(%!/FUN`ROOM,2))=@pemit %#=notice(ALTS,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @break strmatch(%q<cmd_argument>,on)={&ACCOUNT`%q<viewer_key> {{store}}=%q<viewer_account>; &ACCOUNT`%q<viewer_key>`PUBLIC {{store}}=1; @pemit %#=notice(ALTS,Your alts are public: anyone can list them with +alts <name>. +alts/hide <name> keeps one off the list.,ok)}; &ACCOUNT`%q<viewer_key>`PUBLIC {{store}}; @pemit %#=notice(ALTS,Your alts are private: only you and staff see them.,ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
         flags: [cmdsyntax]
 
       # ---- +alts/hide and +alts/unhide ---------------------------------------------
@@ -298,7 +298,7 @@ objects:
       # +alts/unhide <alt>, or <number>
       INC`CMD`UNHIDE:
         value: |-
-          @break isint(%q<cmd_argument>)={@include %!/INC`CMD`UNHIDE`GROUP}; @include %!/INC`NEED`ALT; @assert u(%!/FUN`IS`HIDDEN,%q<alt_target>,%q<viewer_key>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is not hidden.,warn); &ACCOUNT`%q<viewer_key>`HIDDEN`%q<alt_charkey> {{store}}; @pemit %#=notice(ALTS,name(%q<alt_target>) is back on your public list[if(not(u(%!/FUN`IS`PUBLIC,%q<viewer_key>)),%, which is private: +alts/public on makes it public)].,ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
+          @break isint(%q<cmd_argument>)={@include %!/INC`CMD`UNHIDE`GROUP}; @include %!/INC`NEED`ALT; @assert u(%!/FUN`IS`HIDDEN,%q<alt_target>,%q<viewer_key>)=@pemit %#=notice(ALTS,name(%q<alt_target>) is not hidden.,warn); &ACCOUNT`%q<viewer_key>`HIDDEN`%q<alt_charkey> {{store}}; @pemit %#=notice(ALTS,name(%q<alt_target>) is back on your public list[if(not(u(%!/FUN`IS`PUBLIC,%q<viewer_key>)),{, which is private: +alts/public on makes it public})].,ok); @include/args %!/INC`DO`TIDY=key,%q<viewer_key>
         flags: [cmdsyntax]
 
       # Sets alts_list to the player's characters in the group %q<cmd_argument>, and stops when there are none.
@@ -331,7 +331,7 @@ objects:
       # %0 the character, %1 its group, %2 who else is in it.
       FUN`DISPLAY`GROUPED:
         value: |-
-          notice(ALTS,[name(%0)] is in group %1 now[if(words(%2),%, with [itemize(iter(%2,name(%i0),,|),|)],%, alone)]. [if(u(%!/FUN`IS`PUBLIC,%q<viewer_key>),Others see only the characters in the same group together.,Your list is private%, so nobody else sees any group.)],ok)
+          notice(ALTS,[name(%0)] is in group %1 now[if(words(%2),{, with [itemize(iter(%2,name(%i0),,|),|)]},{, alone})]. [if(u(%!/FUN`IS`PUBLIC,%q<viewer_key>),Others see only the characters in the same group together.,{Your list is private, so nobody else sees any group.})],ok)
         flags: [funsyntax]
 
       # ---- PLAYER`UNLINK ----------------------------------------------------------

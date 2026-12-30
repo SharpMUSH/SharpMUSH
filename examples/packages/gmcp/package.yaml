@@ -1,7 +1,7 @@
 format: "1.25"
 package: gmcp
 title: "GMCP"
-version: 1.1.7
+version: 1.1.8
 authors: [SharpMUSH]
 description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window), Char (name, gauges and status) and Char.Commands (the commands a player's context offers, and words for tab completion). Client-specific add-ons, such as gmcp-mudlet, build on it."
 license: MIT
@@ -165,7 +165,7 @@ objects:
       # %0 a room: x,y,z from the attributes the coordinates setting names, a missing one as 0; empty when the
       # room has none of them, or one is not a number.
       FUN`GMCP`ROOM`COORDINATES: |-
-        setq(gmcp_axes,u(me/FUN`GMCP`SETTING,COORDINATES))[if(cand(words(setr(gmcp_set,squish(iter(%q<gmcp_axes>,get(%0/%i0))))),every(me/FUN`GMCP`ROOM`ISNUM,%q<gmcp_set>)),iter(%q<gmcp_axes>,strfirstof(get(%0/%i0),0),,%,))]
+        setq(gmcp_axes,u(me/FUN`GMCP`SETTING,COORDINATES))[if(cand(words(setr(gmcp_set,squish(iter(%q<gmcp_axes>,get(%0/%i0))))),every(me/FUN`GMCP`ROOM`ISNUM,%q<gmcp_set>)),iter(%q<gmcp_axes>,strfirstof(get(%0/%i0),0),,{,}))]
       FUN`GMCP`ROOM`ISNUM: |-
         isnum(%0)
       DATA`TEMPLATE`GMCP`ROOM`INFO: |-
@@ -202,10 +202,10 @@ objects:
       # A channel line as the terminal shows it, from named arguments: channel, style, name, message. An
       # @cemit and a connect or disconnect line name nobody.
       FUN`GMCP`COMM`CHANNELLINE: |-
-        <%<channel>> [switch(%<style>,pose,%<name> %<message>,semipose,%<name>%<message>,emit,%<message>,presence,%<message>,%<name> says%, "%<message>")]
+        <%<channel>> [switch(%<style>,pose,%<name> %<message>,semipose,%<name>%<message>,emit,%<message>,presence,%<message>,{%<name> says, "%<message>"})]
       # A page as a recipient's terminal shows it, from named arguments: style, name, message.
       FUN`GMCP`COMM`PAGEIN: |-
-        switch(%<style>,pose,From afar%, %<name> %<message>,semipose,From afar%, %<name>%<message>,%<name> pages: %<message>)
+        switch(%<style>,pose,{From afar, %<name> %<message>},semipose,{From afar, %<name>%<message>},%<name> pages: %<message>)
       # A page as the pager's terminal shows it, from named arguments: style, name (the pager's own), message,
       # to (the names it reached).
       FUN`GMCP`COMM`PAGEOUT: |-
@@ -537,7 +537,7 @@ objects:
       # %<attribute> one attribute: in the table, watched, and handled, unless someone else watches it.
       # %<by> whoever changed the setting, told when it is left alone; empty at install.
       INC`WATCH`ATTRIBUTE: |-
-        @if strmatch(attrwatch(%<attribute>),#-1*)={@attribute/access %<attribute>=none}; @if not(strlen(attrwatch(%<attribute>)))={@attribute/watch %<attribute>}; @if u(%!/FUN`WATCH`ISDEFAULT,%<attribute>)={@cpattr u(%!/FUN`WATCH`EVENTHANDLER)/TEMPLATE`GMCP`WATCH=u(%!/FUN`WATCH`EVENTHANDLER)/WATCH`%<attribute>`GMCP}, {@if hasattr(u(%!/FUN`WATCH`EVENTHANDLER),WATCH`%<attribute>`GMCP)={@wipe u(%!/FUN`WATCH`EVENTHANDLER)/WATCH`%<attribute>`GMCP}; @pemit strfirstof(%<by>,%#)=notice(GMCP,%<attribute> is already watched with [attrwatch(%<attribute>)]%, so it is left as it is and its changes are not sent.,warn)}
+        @if strmatch(attrwatch(%<attribute>),#-1*)={@attribute/access %<attribute>=none}; @if not(strlen(attrwatch(%<attribute>)))={@attribute/watch %<attribute>}; @if u(%!/FUN`WATCH`ISDEFAULT,%<attribute>)={@cpattr u(%!/FUN`WATCH`EVENTHANDLER)/TEMPLATE`GMCP`WATCH=u(%!/FUN`WATCH`EVENTHANDLER)/WATCH`%<attribute>`GMCP}, {@if hasattr(u(%!/FUN`WATCH`EVENTHANDLER),WATCH`%<attribute>`GMCP)={@wipe u(%!/FUN`WATCH`EVENTHANDLER)/WATCH`%<attribute>`GMCP}; @pemit strfirstof(%<by>,%#)=notice(GMCP,{%<attribute> is already watched with [attrwatch(%<attribute>)], so it is left as it is and its changes are not sent.},warn)}
       # %<attribute> one attribute no longer named: its handler goes (and the empty WATCH`<attribute> left above
       # it), and its watch too if it is the default one and nothing else is left that it runs.
       INC`WATCH`REMOVE: |-

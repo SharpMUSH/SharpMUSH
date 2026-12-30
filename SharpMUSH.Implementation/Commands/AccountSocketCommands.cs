@@ -338,12 +338,11 @@ public partial class Commands
 			return new None();
 		}
 
-		// Create the MUSH character using the same path as @pcreate
-		var defaultHome = Configuration.CurrentValue.Database.DefaultHome;
-		var defaultHomeDbref = new DBRef((int)defaultHome);
+		// PennMUSH's create_player (src/player.c:548) puts a new player in player_start and links them there.
+		var playerStart = new DBRef((int)Configuration.CurrentValue.Database.PlayerStart);
 		var startingQuota = (int)Configuration.CurrentValue.Limit.StartingQuota;
 
-		var playerDbRef = await Mediator.Send(new CreatePlayerCommand(charName, charPassword, defaultHomeDbref, defaultHomeDbref, startingQuota));
+		var playerDbRef = await Mediator.Send(new CreatePlayerCommand(charName, charPassword, playerStart, playerStart, startingQuota));
 
 		await AccountService.LinkCharacterAsync(accountId, playerDbRef);
 		var connection = ConnectionService.Get(handle);

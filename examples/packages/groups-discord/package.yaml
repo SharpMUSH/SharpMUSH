@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups-discord
 title: "Groups: Discord channels"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Gives groups chat channels that are on Discord too: +group/discordchannel makes the group's channel and its Discord channel, which only the group's members see. They see it when they join the group and lose it when they leave."
 license: MIT
@@ -129,7 +129,7 @@ objects:
       # Discord account has to do that first.
       ON`JOIN:
         value: |-
-          think setq(linked_places,u(%!/FUN`LINKED,%<group>)); @assert words(%q<linked_places>); @pemit %<player>=notice(GROUPS,On Discord%, [u({{groups/groups}}/FUN`API`NAME,%<group>)] has [u(%!/FUN`LISTED,%q<linked_places>)]. You see [if(gt(words(%q<linked_places>),1),them,it)] there once your Discord account is linked to your game account: type /link in the Discord server. To speak in [if(gt(words(%q<linked_places>),1),one,it)]%, type /speakas [name(%<player>)] in it.)
+          think setq(linked_places,u(%!/FUN`LINKED,%<group>)); @assert words(%q<linked_places>); @pemit %<player>=notice(GROUPS,{On Discord, [u({{groups/groups}}/FUN`API`NAME,%<group>)] has [u(%!/FUN`LISTED,%q<linked_places>)]. You see [if(gt(words(%q<linked_places>),1),them,it)] there once your Discord account is linked to your game account: type /link in the Discord server. To speak in [if(gt(words(%q<linked_places>),1),one,it)], type /speakas [name(%<player>)] in it.})
         flags: [cmdsyntax]
 
   # The +help topic, listed under +help groups. Evaluated, so brackets, parentheses and percent signs are escaped.

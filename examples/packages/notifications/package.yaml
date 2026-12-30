@@ -1,7 +1,7 @@
 format: "1.25"
 package: notifications
 title: "Push notifications"
-version: 1.3.6
+version: 1.3.7
 authors: [SharpMUSH]
 description: "Notifications: a page or @mail sends a push notification to the player's phone or browser while they are away, as each player chooses with +notify."
 license: MIT
@@ -92,7 +92,7 @@ objects:
         default(%0/NOTIFY`%1,get(%!/DATA`[u(%!/FUN`SETTING`BRANCH,%1)]`DEFAULT))
       # %0 a player: their settings, as +notify shows them.
       FUN`DISPLAY`SETTINGS: |-
-        box(datacolumns(,Setting|[iter(u(%!/FUN`SETTING`LIST),lcstr(%i0),,|)],On|[iter(u(%!/FUN`SETTING`LIST),if(u(%!/FUN`PREFERENCE`WANTS,%0,%i0),tone(success,on),tone(muted,off)),,|)],What it covers|[iter(u(%!/FUN`SETTING`LIST),u(%!/FUN`SETTING`LABEL,%i0),,|)])%r[rule()]%r[tone(muted,+notify <setting>=on or off changes one. Turn notifications on for a phone or browser in the portal: Settings%, Notifications.)],Notifications)
+        box(datacolumns(,Setting|[iter(u(%!/FUN`SETTING`LIST),lcstr(%i0),,|)],On|[iter(u(%!/FUN`SETTING`LIST),if(u(%!/FUN`PREFERENCE`WANTS,%0,%i0),tone(success,on),tone(muted,off)),,|)],What it covers|[iter(u(%!/FUN`SETTING`LIST),u(%!/FUN`SETTING`LABEL,%i0),,|)])%r[rule()]%r[tone(muted,{+notify <setting>=on or off changes one. Turn notifications on for a phone or browser in the portal: Settings, Notifications.})],Notifications)
 
       # ---- sending --------------------------------------------------------------
       # Sends a notification of kind %<kind> to player %<to>, when they want that kind: %<title> always, %<text>

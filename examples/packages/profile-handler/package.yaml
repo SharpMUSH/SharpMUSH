@@ -1,7 +1,7 @@
 format: "1.28"
 package: profile-handler
 title: "Character directory"
-version: 1.6.0
+version: 1.6.1
 authors: [SharpMUSH]
 description: "Read-only character directory, online list, and profile API, served through the HTTP verb routers."
 license: MIT
@@ -148,7 +148,7 @@ objects:
         &CACHE`PROFILE`ERROR me=%0; &CACHE`PROFILE`NEXT me=[add(secs(),max(v(DATA`PROFILE`CACHEWINDOW),mul(10,sub(secs(),v(CACHE`PROFILE`BUILDING)))))]; &CACHE`PROFILE`BUILDING me
       # %0 and %1 with a comma between them, or the one that is not empty.
       FUN`PROFILE`JOIN: |-
-        %0[if(cand(strlen(%0),strlen(%1)),\,)]%1
+        %0[if(cand(strlen(%0),strlen(%1)),{,})]%1
       # The directory rows of the players in %0, as a JSON array. %1 = the attribute that builds a row: FUN`PROFILE`KEPTENTRY
       # or FUN`PROFILE`ENTRY.
       FUN`PROFILE`ROWS: |-

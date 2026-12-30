@@ -43,8 +43,7 @@ public partial class Commands
 		}
 
 		if (await RejectIfTooFewArguments(parser, _2) is { } tooFewArguments) return tooFewArguments;
-		var defaultHome = Configuration.CurrentValue.Database.DefaultHome;
-		var defaultHomeDbref = new DBRef((int)defaultHome);
+		var playerStart = new DBRef((int)Configuration.CurrentValue.Database.PlayerStart);
 		var startingQuota = (int)Configuration.CurrentValue.Limit.StartingQuota;
 		var args = parser.CurrentState.ArgumentList;
 		var name = args["0"].Message.ToPlainText();
@@ -53,7 +52,7 @@ public partial class Commands
 
 		if (await BuildingHelpers.WithRequestedDbrefsAsync(Mediator, NotifyService, executor,
 				[BuildingHelpers.Argument(args, "2")],
-				async at => await CreatePlayerAtAsync(executor, name, password, defaultHomeDbref, startingQuota, at[0]))
+				async at => await CreatePlayerAtAsync(executor, name, password, playerStart, startingQuota, at[0]))
 			is not DBRef player)
 		{
 			return CallState.Empty;
@@ -75,7 +74,7 @@ public partial class Commands
 	/// requested-dbref gate, which this runs inside.
 	/// </summary>
 	private async ValueTask<Result<DBRef>> CreatePlayerAtAsync(AnySharpObject executor, string name, string password,
-		DBRef home, int quota, DBRef? requested)
+		DBRef start, int quota, DBRef? requested)
 	{
 		if (await Mediator.CreateStream(new GetPlayerQuery(name))
 				.AnyAsync(x => x.Object.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase)))
@@ -96,7 +95,7 @@ public partial class Commands
 			return new Error<string>(ErrorMessages.Returns.BadPassword);
 		}
 
-		return await Mediator.Send(new CreatePlayerCommand(name, password, home, home, quota,
+		return await Mediator.Send(new CreatePlayerCommand(name, password, start, start, quota,
 			RequestedDbref: requested?.Number));
 	}
 

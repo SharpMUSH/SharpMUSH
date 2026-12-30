@@ -2,7 +2,7 @@
 
 Brackets, truth tests, evaluation, named arguments, registers and attribute names, in full.
 
-**Contents:** Brackets: only where a call follows something · `t()` inside a condition: never · Evaluation · Substitutions · Registers and their scope · Attribute names
+**Contents:** Brackets: only where a call follows something · `t()` inside a condition: never · Text with a comma: braces · Evaluation · Substitutions · Registers and their scope · Attribute names
 
 ## Brackets: only where a call follows something
 
@@ -74,6 +74,34 @@ A position, count or lookup is a condition already. `match()`, `member()` and `w
 `strlen()` is a different test, not a longer spelling: `0` is false, but `strlen(0)` is `1`. Use it only where the empty string must be the only false value.
 
 PennMUSH works the same way: its `t()`, `if()`, `@break` and `@assert` all call `parse_boolean()`, and its `filter()` keeps only `1`. `TruthinessGuideTests` in SharpMUSH checks these rules.
+
+## Text with a comma: braces
+
+A comma ends an argument, so an argument with a comma in its text goes in `{ }`. The braces don't print:
+
+```sharp
+@pemit %#=notice(CHALLENGE,{A roll is an ability or a number, such as Archery, 3x Archery or 3x Archery/+2.},warn)
+```
+
+This works for any argument of a function, and for the arguments of a command that splits on commas: `` @include me/INC`SAY={The two names differ, so nothing was deleted.},warn ``. A separator can go in braces too: `iter(%0,name(%i0),%b,{,%b})`.
+
+Inside the braces:
+
+- Substitutions and `[…]` work as before: `{%q<who> is here, with [words(%0)] others}`.
+- **A call needs brackets even at the start.** `if(1,name(%#)%, hello)` becomes `if(1,{[name(%#)], hello})`. Without the brackets, the braces print the call as text.
+- `%[` and `%]` stay escaped. `;`, `(` and `)` can be written plainly.
+- A second pair of braces prints: `strcat({a {b}, c})` gives `a {b}, c`.
+
+**Where a comma needs neither.** Outside any call, a comma is text: `` &FUN`HINT obj=Pick a board, or post here. ``, `@pemit %#=Hello, [name(%#)].`
+
+**Where to write `%,`:**
+
+- **In an argument that is inside another braced argument.** Most functions print the inner braces: `strcat({a, [ucstr({b, c})]})` gives `a, {B, C}`. Write `strcat({a, [ucstr(b%, c)]})`. Only `if()`, `ifelse()`, `cond()` and `localize()` take off braces of their own there: `strcat({a, [if(1,{b, c})]})` gives `a, b, c`. The same goes for a call inside a braced command argument, such as `think {x [ucstr({a, b})]}`. The braces round a list of commands, as in `@if %0={…}`, don't count.
+- **In an argument with braces of its own that must not print.**
+
+`lit()` prints its argument as written, braces and `%,` included, and needs neither: `lit(a, b)` gives `a, b`.
+
+`BracketEvaluationGuideTests` in SharpMUSH checks these rules.
 
 ## Evaluation
 

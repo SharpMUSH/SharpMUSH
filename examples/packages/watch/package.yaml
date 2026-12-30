@@ -1,7 +1,7 @@
 format: "1.28"
 package: watch
 title: "Watch list"
-version: 1.9.0
+version: 1.9.1
 authors: [SharpMUSH]
 description: "Watch: +watch tells you when the people you follow connect and leave, and shows their +who status. One list can serve every character on your account."
 license: MIT
@@ -451,7 +451,7 @@ objects:
       # list, or no room to record it.
       INC`WATCH`ADD`CHECK:
         value: |-
-          @assert comp(%q<watch_target>,%q<viewer_objid>)=@pemit %#=notice(WATCH,You cannot watch yourself.,warn); think setq(watch_list,u(%!/FUN`WATCH`LIST,%q<viewer_key>)); @assert not(member(%q<watch_list>,%q<watch_target>))=@pemit %#=notice(WATCH,You already watch [name(%q<watch_target>)].,warn); @assert u(%!/FUN`WATCH`SHOWN,%q<watch_target>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] does not allow being watched.,warn); @break u(%!/FUN`ACCOUNT`HOLDS,%q<viewer_account>,%q<watch_target_key>)=@pemit %#=notice(WATCH,Your account already watches [name(%q<watch_target>)]%, so every character on it does.,warn); @assert lt(words(%q<watch_list>),get(%!/DATA`CONFIG`MAX))=@pemit %#=notice(WATCH,You watch [get(%!/DATA`CONFIG`MAX)] people%, as many as you can. +%q<cmd_word>/del <name> makes room.,warn); think setq(watch_by,setunion(get({{store}}/WATCH`%q<watch_target_key>`BY),%q<viewer_objid>)); @assert u(%!/FUN`ROOM,4)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @assert lte(strlen(%q<watch_by>),config(max_attribute_value_length))=@pemit %#=notice(WATCH,[name(%q<watch_target>)] has as many watchers as fit in [config(max_attribute_value_length)] bytes.,warn)
+          @assert comp(%q<watch_target>,%q<viewer_objid>)=@pemit %#=notice(WATCH,You cannot watch yourself.,warn); think setq(watch_list,u(%!/FUN`WATCH`LIST,%q<viewer_key>)); @assert not(member(%q<watch_list>,%q<watch_target>))=@pemit %#=notice(WATCH,You already watch [name(%q<watch_target>)].,warn); @assert u(%!/FUN`WATCH`SHOWN,%q<watch_target>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] does not allow being watched.,warn); @break u(%!/FUN`ACCOUNT`HOLDS,%q<viewer_account>,%q<watch_target_key>)=@pemit %#=notice(WATCH,{Your account already watches [name(%q<watch_target>)], so every character on it does.},warn); @assert lt(words(%q<watch_list>),get(%!/DATA`CONFIG`MAX))=@pemit %#=notice(WATCH,{You watch [get(%!/DATA`CONFIG`MAX)] people, as many as you can. +%q<cmd_word>/del <name> makes room.},warn); think setq(watch_by,setunion(get({{store}}/WATCH`%q<watch_target_key>`BY),%q<viewer_objid>)); @assert u(%!/FUN`ROOM,4)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @assert lte(strlen(%q<watch_by>),config(max_attribute_value_length))=@pemit %#=notice(WATCH,[name(%q<watch_target>)] has as many watchers as fit in [config(max_attribute_value_length)] bytes.,warn)
         flags: [cmdsyntax]
       # Records that %# watches %q<watch_target>.
       INC`WATCH`ADD`WRITE:
@@ -478,12 +478,12 @@ objects:
       # Stops a command whose player is on no account.
       INC`WATCH`NEED`ACCOUNT:
         value: |-
-          @assert strlen(%q<viewer_account>)=@pemit %#=notice(WATCH,This character is on no account. +%q<cmd_word>/add%, /del%, /optout and /optin work for this character alone.,warn)
+          @assert strlen(%q<viewer_account>)=@pemit %#=notice(WATCH,{This character is on no account. +%q<cmd_word>/add, /del, /optout and /optin work for this character alone.},warn)
         flags: [cmdsyntax]
       # +watch/accadd <player>: every character on the account watches them.
       INC`WATCH`ACCADD:
         value: |-
-          @include %!/INC`WATCH`NEED`ACCOUNT; @include %!/INC`WATCH`NEED`TARGET; @assert comp(u(%!/FUN`ACCOUNT`OF,%q<watch_target>),%q<viewer_account>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] is on your own account.,warn); @break u(%!/FUN`ACCOUNT`HOLDS,%q<viewer_account>,%q<watch_target_key>)=@pemit %#=notice(WATCH,Your account already watches [name(%q<watch_target>)].,warn); @assert u(%!/FUN`WATCH`SHOWN,%q<watch_target>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] does not allow being watched.,warn); @assert lt(words(u(%!/FUN`ACCOUNT`LIST,%q<viewer_account>)),get(%!/DATA`CONFIG`MAX))=@pemit %#=notice(WATCH,Your account watches [get(%!/DATA`CONFIG`MAX)] people%, as many as it can. +%q<cmd_word>/accdel <name> makes room.,warn); @assert u(%!/FUN`ROOM,7)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`WATCH`ACCADD`WRITE; @pemit %#=notice(WATCH,Every character on your account watches [name(%q<watch_target>)] now. Their +%q<cmd_word>/watchers names only [name(%#)].[u(%!/FUN`HINT,ADD,%q<watch_target>)],ok)
+          @include %!/INC`WATCH`NEED`ACCOUNT; @include %!/INC`WATCH`NEED`TARGET; @assert comp(u(%!/FUN`ACCOUNT`OF,%q<watch_target>),%q<viewer_account>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] is on your own account.,warn); @break u(%!/FUN`ACCOUNT`HOLDS,%q<viewer_account>,%q<watch_target_key>)=@pemit %#=notice(WATCH,Your account already watches [name(%q<watch_target>)].,warn); @assert u(%!/FUN`WATCH`SHOWN,%q<watch_target>)=@pemit %#=notice(WATCH,[name(%q<watch_target>)] does not allow being watched.,warn); @assert lt(words(u(%!/FUN`ACCOUNT`LIST,%q<viewer_account>)),get(%!/DATA`CONFIG`MAX))=@pemit %#=notice(WATCH,{Your account watches [get(%!/DATA`CONFIG`MAX)] people, as many as it can. +%q<cmd_word>/accdel <name> makes room.},warn); @assert u(%!/FUN`ROOM,7)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`WATCH`ACCADD`WRITE; @pemit %#=notice(WATCH,Every character on your account watches [name(%q<watch_target>)] now. Their +%q<cmd_word>/watchers names only [name(%#)].[u(%!/FUN`HINT,ADD,%q<watch_target>)],ok)
         flags: [cmdsyntax]
       # Moves %q<watch_target> from %#'s own list, when they are on it, to the account's.
       INC`WATCH`ACCADD`WRITE:
@@ -511,13 +511,13 @@ objects:
         flags: [cmdsyntax]
       INC`WATCH`TOGETHER`OFF:
         value: |-
-          @assert member(%q<watch_marked>,%q<watch_target>)=@pemit %#=notice(WATCH,You do not watch [name(%q<watch_target>)]'s alts.,warn); @if %q<watch_by_account>={&ACCOUNT`%q<viewer_account>`WATCH`%q<watch_target_key>`ALTS {{store}}}; @include/args %!/INC`WATCH`ALTS`FORGET=who,%q<watch_target>; @pemit %#=notice(WATCH,You watch only [name(%q<watch_target>)] now%, not their alts.,ok)
+          @assert member(%q<watch_marked>,%q<watch_target>)=@pemit %#=notice(WATCH,You do not watch [name(%q<watch_target>)]'s alts.,warn); @if %q<watch_by_account>={&ACCOUNT`%q<viewer_account>`WATCH`%q<watch_target_key>`ALTS {{store}}}; @include/args %!/INC`WATCH`ALTS`FORGET=who,%q<watch_target>; @pemit %#=notice(WATCH,{You watch only [name(%q<watch_target>)] now, not their alts.},ok)
         flags: [cmdsyntax]
       # %0 a player, %1 their alts the reader may follow: the answer. The same whether the alts are private, hidden or
       # none at all, so it never says which.
       FUN`DISPLAY`TOGETHER:
         value: |-
-          You watch [name(%0)] and their public alts now[if(words(%1),: [u(%!/FUN`DISPLAY`NAMES,%1)],. You can follow none at the moment)]. Alts they make public later are added%, and ones they make private are dropped.
+          You watch [name(%0)] and their public alts now[if(words(%1),: [u(%!/FUN`DISPLAY`NAMES,%1)],. You can follow none at the moment)]. Alts they make public later are added, and ones they make private are dropped.
         flags: [funsyntax]
 
       # ---- screens ----------------------------------------------------------------
@@ -568,7 +568,7 @@ objects:
       # %0 an objid on the reader's list: whose list has them, or whose alt they are watched as.
       FUN`DISPLAY`SOURCE:
         value: |-
-          if(strlen(setr(watch_whose,u(%!/FUN`REACH`WHOSE,%0))),alt of [name(%q<watch_whose>)],[if(member(%q<watch_account_list>,%0),your account,this character)][if(member(%q<watch_marked>,%0),%, with alts)])
+          if(strlen(setr(watch_whose,u(%!/FUN`REACH`WHOSE,%0))),alt of [name(%q<watch_whose>)],[if(member(%q<watch_account_list>,%0),your account,this character)][if(member(%q<watch_marked>,%0),{, with alts})])
         flags: [funsyntax]
       # %0 objids: name, on or when last on, and whose list has them. Who is on comes from %q<watch_online>.
       FUN`DISPLAY`LIST:
@@ -613,22 +613,22 @@ objects:
       # +watch/optout, or /hide: for this character.
       INC`WATCH`OPTOUT:
         value: |-
-          @break strmatch(get({{store}}/WATCH`%q<viewer_key>`HIDE),1)=@pemit %#=notice(WATCH,You already opted out of being watched.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &WATCH`%q<viewer_key> {{store}}=%q<viewer_objid>; &WATCH`%q<viewer_key>`HIDE {{store}}=1; @pemit %#=notice(WATCH,Nobody can watch you now%, or hear when you connect or leave. +%q<cmd_word>/optin undoes it.[if(strlen(%q<viewer_account>),%b+%q<cmd_word>/accoptout does the same for every character on your account.)],ok)
+          @break strmatch(get({{store}}/WATCH`%q<viewer_key>`HIDE),1)=@pemit %#=notice(WATCH,You already opted out of being watched.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &WATCH`%q<viewer_key> {{store}}=%q<viewer_objid>; &WATCH`%q<viewer_key>`HIDE {{store}}=1; @pemit %#=notice(WATCH,{Nobody can watch you now, or hear when you connect or leave. +%q<cmd_word>/optin undoes it.[if(strlen(%q<viewer_account>),%b+%q<cmd_word>/accoptout does the same for every character on your account.)]},ok)
         flags: [cmdsyntax]
       # +watch/optin, or /unhide: for this character.
       INC`WATCH`OPTIN:
         value: |-
-          @assert u(%!/FUN`IS`HIDDEN,%q<viewer_objid>)=@pemit %#=notice(WATCH,People can already watch you.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &WATCH`%q<viewer_key> {{store}}=%q<viewer_objid>; &WATCH`%q<viewer_key>`HIDE {{store}}=0; @pemit %#=if(u(%!/FUN`IS`HIDDEN,%q<viewer_objid>),notice(WATCH,Your whole account opted out%, so nobody can watch you yet. +%q<cmd_word>/accoptin undoes that.,warn),notice(WATCH,People can watch you now%, and those who do hear when you connect and leave. +%q<cmd_word>/optout stops it.,ok))
+          @assert u(%!/FUN`IS`HIDDEN,%q<viewer_objid>)=@pemit %#=notice(WATCH,People can already watch you.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &WATCH`%q<viewer_key> {{store}}=%q<viewer_objid>; &WATCH`%q<viewer_key>`HIDE {{store}}=0; @pemit %#=if(u(%!/FUN`IS`HIDDEN,%q<viewer_objid>),notice(WATCH,{Your whole account opted out, so nobody can watch you yet. +%q<cmd_word>/accoptin undoes that.},warn),notice(WATCH,{People can watch you now, and those who do hear when you connect and leave. +%q<cmd_word>/optout stops it.},ok))
         flags: [cmdsyntax]
       # +watch/accoptout: for every character on the account, now and later.
       INC`WATCH`ACCOPTOUT:
         value: |-
-          @include %!/INC`WATCH`NEED`ACCOUNT; @break strmatch(u(%!/FUN`ACCOUNT`HIDE,%q<viewer_account>),1)=@pemit %#=notice(WATCH,Your account already opted out of being watched.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_account> {{store}}=account(%#); &ACCOUNT`%q<viewer_account>`HIDE {{store}}=1; @pemit %#=notice(WATCH,Nobody can watch any character on your account now%, including ones you add later. +%q<cmd_word>/accoptin undoes it.,ok)
+          @include %!/INC`WATCH`NEED`ACCOUNT; @break strmatch(u(%!/FUN`ACCOUNT`HIDE,%q<viewer_account>),1)=@pemit %#=notice(WATCH,Your account already opted out of being watched.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_account> {{store}}=account(%#); &ACCOUNT`%q<viewer_account>`HIDE {{store}}=1; @pemit %#=notice(WATCH,{Nobody can watch any character on your account now, including ones you add later. +%q<cmd_word>/accoptin undoes it.},ok)
         flags: [cmdsyntax]
       # +watch/accoptin: for every character on the account.
       INC`WATCH`ACCOPTIN:
         value: |-
-          @include %!/INC`WATCH`NEED`ACCOUNT; @break not(u(%!/FUN`IS`HIDDENBY,,u(%!/FUN`ACCOUNT`HIDE,%q<viewer_account>)))=@pemit %#=notice(WATCH,People can already watch the characters on your account%, except any that used +%q<cmd_word>/optout.,warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_account> {{store}}=account(%#); &ACCOUNT`%q<viewer_account>`HIDE {{store}}=0; @pemit %#=notice(WATCH,People can watch the characters on your account now%, except any that used +%q<cmd_word>/optout.,ok)
+          @include %!/INC`WATCH`NEED`ACCOUNT; @break not(u(%!/FUN`IS`HIDDENBY,,u(%!/FUN`ACCOUNT`HIDE,%q<viewer_account>)))=@pemit %#=notice(WATCH,{People can already watch the characters on your account, except any that used +%q<cmd_word>/optout.},warn); @assert u(%!/FUN`ROOM,2)=@pemit %#=notice(WATCH,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &ACCOUNT`%q<viewer_account> {{store}}=account(%#); &ACCOUNT`%q<viewer_account>`HIDE {{store}}=0; @pemit %#=notice(WATCH,{People can watch the characters on your account now, except any that used +%q<cmd_word>/optout.},ok)
         flags: [cmdsyntax]
       INC`WATCH`MUTE:
         value: |-

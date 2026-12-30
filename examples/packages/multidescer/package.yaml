@@ -1,7 +1,7 @@
 format: "1.25"
 package: multidescer
 title: "Multi-descer"
-version: 1.2.6
+version: 1.2.7
 authors: [SharpMUSH]
 description: "+desc, +wear and +remove: save whole descriptions and pieces of one, wear them alone or layered by slot, keep outfits, and set a +shortdesc."
 license: MIT
@@ -294,7 +294,7 @@ objects:
       # Parses the command into registers every routine shares, checks the switch, and runs the routine.
       INC`COMMAND`RUN:
         value: |-
-          @assert hastype(%#,player)=@pemit %#=notice(DESC,Only players use +%<word>.,warn); think setqm(md_who,%#,md_tell,%#,md_keepmarks,); think u(%!/FUN`COMMAND`PARSE,%<word>,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Use one switch at a time%, besides /noisy.,warn); @assert strlen(%q<cmd_route>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,+%q<cmd_word> has no /%q<cmd_switch> switch. +help %q<cmd_word> lists them.,warn); @assert cor(not(%q<cmd_noisy>),member(v(DATA`NOISY),%q<cmd_route>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,/noisy goes with a change to what you have on.,warn); @include %!/INC`%q<cmd_route>
+          @assert hastype(%#,player)=@pemit %#=notice(DESC,Only players use +%<word>.,warn); think setqm(md_who,%#,md_tell,%#,md_keepmarks,); think u(%!/FUN`COMMAND`PARSE,%<word>,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Use one switch at a time, besides /noisy.},warn); @assert strlen(%q<cmd_route>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,+%q<cmd_word> has no /%q<cmd_switch> switch. +help %q<cmd_word> lists them.,warn); @assert cor(not(%q<cmd_noisy>),member(v(DATA`NOISY),%q<cmd_route>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,/noisy goes with a change to what you have on.,warn); @include %!/INC`%q<cmd_route>
         flags: [cmdsyntax]
       # %0 the word, %1 the switches and %2 the argument, as typed. Sets cmd_word, cmd_switch_list, cmd_noisy (1 when
       # /noisy was given, which is then left out of the list), cmd_switch, cmd_argument, cmd_has_equals, cmd_left_side
@@ -391,7 +391,7 @@ objects:
       # The game's slots table: a slot's covers, %0, for entry %2, checked as a player's hides are.
       FUN`CONFIG`CHECK`COVERS:
         value: |-
-          setq(md_who,)[cond(member(lcstr(%0),lcstr(%2)),A slot cannot hide itself.,u(%!/FUN`SLOT`LOOP,lcstr(%2),%0),Those slots already hide '[lcstr(%2)]'%, so it cannot hide them back.,)]
+          setq(md_who,)[cond(member(lcstr(%0),lcstr(%2)),A slot cannot hide itself.,u(%!/FUN`SLOT`LOOP,lcstr(%2),%0),{Those slots already hide '[lcstr(%2)]', so it cannot hide them back.},)]
         flags: [funsyntax]
       FUN`SLOT`MAX:
         value: |-
@@ -405,7 +405,7 @@ objects:
       # %0 a name a player typed for a slot: why it cannot name one, or nothing.
       FUN`SLOT`PROBLEM:
         value: |-
-          cond(not(strlen(%0)),Give the slot a name.,gt(strlen(%0),20),Keep a slot's name to 20 characters.,not(regmatch(%0,^%[A-Za-z%]%[A-Za-z0-9_%]*$)),A slot's name is one word of letters%, digits and _%, starting with a letter.,member(none,lcstr(%0)),none clears a setting%, so it cannot name a slot.,)
+          cond(not(strlen(%0)),Give the slot a name.,gt(strlen(%0),20),Keep a slot's name to 20 characters.,not(regmatch(%0,^%[A-Za-z%]%[A-Za-z0-9_%]*$)),{A slot's name is one word of letters, digits and _, starting with a letter.},member(none,lcstr(%0)),{none clears a setting, so it cannot name a slot.},)
         flags: [funsyntax]
 
       # ---- reading the wardrobe ---------------------------------------------------
@@ -466,7 +466,7 @@ objects:
       # %0 a name as typed: why it cannot name a piece or outfit, or nothing.
       FUN`NAME`PROBLEM:
         value: |-
-          cond(not(strlen(%0)),Give it a name.,gt(strlen(%0),get(%!/DATA`CONFIG`NAME-LENGTH)),Keep a name to [get(%!/DATA`CONFIG`NAME-LENGTH)] characters.,not(regmatch(%0,^%[A-Za-z0-9%]%[A-Za-z0-9 _'-%]*$)),A name is letters%, digits%, spaces%, _ ' and -%, and starts with a letter or digit.,)
+          cond(not(strlen(%0)),Give it a name.,gt(strlen(%0),get(%!/DATA`CONFIG`NAME-LENGTH)),Keep a name to [get(%!/DATA`CONFIG`NAME-LENGTH)] characters.,not(regmatch(%0,^%[A-Za-z0-9%]%[A-Za-z0-9 _'-%]*$)),{A name is letters, digits, spaces, _ ' and -, and starts with a letter or digit.},)
         flags: [funsyntax]
       # %0 text: why it cannot be kept as a piece, or nothing.
       FUN`TEXT`PROBLEM:
@@ -576,7 +576,7 @@ objects:
       # for each marker, with the pieces worn in its slot.
       FUN`ASSEMBLE`PIECE:
         value: |-
-          if(words(setr(assemble_marks,setinter(u(%!/FUN`PIECE`MARKS,%0),%q<assemble_marked>))),%[[iter(%q<assemble_marks>,edit%(,%b,)]u%(%%!/MULTIDESC`PIECE`%0`TEXT%)[iter(%q<assemble_marks>,%,<%i0>%,[u(%!/FUN`ASSEMBLE`FILL,%i0)]%),%b,)]%],%[u%(%%!/MULTIDESC`PIECE`%0`TEXT%)%])
+          if(words(setr(assemble_marks,setinter(u(%!/FUN`PIECE`MARKS,%0),%q<assemble_marked>))),%[[iter(%q<assemble_marks>,edit%(,%b,)]u%(%%!/MULTIDESC`PIECE`%0`TEXT%)[iter(%q<assemble_marks>,{,<%i0>,[u(%!/FUN`ASSEMBLE`FILL,%i0)]%)},%b,)]%],%[u%(%%!/MULTIDESC`PIECE`%0`TEXT%)%])
         flags: [funsyntax]
       # %0 a slot: the code of the pieces worn in it, joined by a space.
       FUN`ASSEMBLE`FILL:
@@ -652,7 +652,7 @@ objects:
       INC`LIST`SLOTS:
         value: |-
           think setqm(slot_names,u(%!/FUN`SLOT`NAMES),
-          slot_own,u(%!/FUN`SLOT`OWN)); @pemit %q<md_tell>=uargs(%!/FUN`DISPLAY`CARD,title,if(%q<slot_own>,Your slots,Slots),body,datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r4,1%r2%r2%r1,%r%r1%r),tone(strong,Slot)%r[iter(%q<slot_names>,%i0,%b,%r)],tone(strong,Paragraph)%r[iter(%q<slot_names>,firstof(u(%!/FUN`SLOT`PARAGRAPHNAME,%i0),-),%b,%r)],tone(strong,Hides)%r[iter(%q<slot_names>,firstof(u(%!/FUN`SLOT`COVERS,%i0),-),%b,%r)],tone(strong,Max)%r[iter(%q<slot_names>,if(u(%!/FUN`SLOT`MAX,%i0),u(%!/FUN`SLOT`MAX,%i0),none),%b,%r)]),footer,if(%q<slot_own>,Your own list. +desc/slot <slot>/<setting>=<value> changes a slot%, +desc/addslot <slot>=<after> adds one%, +desc/delslot <slot> takes one away%, and +desc/resetslots goes back to the game's.,The game's list. Change a slot with +desc/slot <slot>/<setting>=<value> or add one with +desc/addslot <slot>=<after>%, and you keep a list of your own.) +desc/save <slot>/<name>=<text> saves a piece in a slot.)
+          slot_own,u(%!/FUN`SLOT`OWN)); @pemit %q<md_tell>=uargs(%!/FUN`DISPLAY`CARD,title,if(%q<slot_own>,Your slots,Slots),body,datacolumns(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r4,1%r2%r2%r1,%r%r1%r),tone(strong,Slot)%r[iter(%q<slot_names>,%i0,%b,%r)],tone(strong,Paragraph)%r[iter(%q<slot_names>,firstof(u(%!/FUN`SLOT`PARAGRAPHNAME,%i0),-),%b,%r)],tone(strong,Hides)%r[iter(%q<slot_names>,firstof(u(%!/FUN`SLOT`COVERS,%i0),-),%b,%r)],tone(strong,Max)%r[iter(%q<slot_names>,if(u(%!/FUN`SLOT`MAX,%i0),u(%!/FUN`SLOT`MAX,%i0),none),%b,%r)]),footer,if(%q<slot_own>,{Your own list. +desc/slot <slot>/<setting>=<value> changes a slot, +desc/addslot <slot>=<after> adds one, +desc/delslot <slot> takes one away, and +desc/resetslots goes back to the game's.},{The game's list. Change a slot with +desc/slot <slot>/<setting>=<value> or add one with +desc/addslot <slot>=<after>, and you keep a list of your own.}) +desc/save <slot>/<name>=<text> saves a piece in a slot.)
         flags: [cmdsyntax]
 
       # ---- +desc/addslot, /delslot, /slot, /resetslots ---------------------------------
@@ -664,7 +664,7 @@ objects:
       # under MULTIDESC`SLOT on the character. Does nothing when they already have one.
       INC`SLOT`OWN:
         value: |-
-          @include %!/INC`ROOT`PROTECT; think setq(own_copy,lattr({{store}}/SLOT`**)); @assert cor(u(%!/FUN`SLOT`OWN),lte(words(lattr({{store}}/SLOT`*)),get(%!/DATA`CONFIG`MAX-SLOTS)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,The game's list has [words(lattr({{store}}/SLOT`*))] slots%, more than the [get(%!/DATA`CONFIG`MAX-SLOTS)] a character may keep%, so yours cannot be changed. Staff can raise max-slots.,error); @assert cor(u(%!/FUN`SLOT`OWN),u(%!/FUN`ROOM,inc(words(%q<own_copy>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so your slots cannot be changed.,error); @if not(u(%!/FUN`SLOT`OWN))={&MULTIDESC`SLOT %q<md_who>=v(DATA`SLOTROOT); @dolist/inline %q<own_copy>={&MULTIDESC`## %q<md_who>=get({{store}}/##)}}; @assert u(%!/FUN`SLOT`OWN)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your slots could not be saved%, so nothing was changed.,error)
+          @include %!/INC`ROOT`PROTECT; think setq(own_copy,lattr({{store}}/SLOT`**)); @assert cor(u(%!/FUN`SLOT`OWN),lte(words(lattr({{store}}/SLOT`*)),get(%!/DATA`CONFIG`MAX-SLOTS)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{The game's list has [words(lattr({{store}}/SLOT`*))] slots, more than the [get(%!/DATA`CONFIG`MAX-SLOTS)] a character may keep, so yours cannot be changed. Staff can raise max-slots.},error); @assert cor(u(%!/FUN`SLOT`OWN),u(%!/FUN`ROOM,inc(words(%q<own_copy>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so your slots cannot be changed.},error); @if not(u(%!/FUN`SLOT`OWN))={&MULTIDESC`SLOT %q<md_who>=v(DATA`SLOTROOT); @dolist/inline %q<own_copy>={&MULTIDESC`## %q<md_who>=get({{store}}/##)}}; @assert u(%!/FUN`SLOT`OWN)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your slots could not be saved, so nothing was changed.},error)
         flags: [cmdsyntax]
       DATA`SLOTROOT: |-
         This character's own slots, copied from the game's: one branch each, holding its order, with PARAGRAPH, COVERS and MAX beneath.
@@ -684,7 +684,7 @@ objects:
       INC`SLOT`ADD:
         value: |-
           think setqm(slot_name,lcstr(%q<cmd_left_side>),
-          slot_after,lcstr(firstof(%q<cmd_right_side>,last(u(%!/FUN`SLOT`NAMES))))); @assert not(strlen(setr(slot_problem,u(%!/FUN`SLOT`PROBLEM,%q<slot_name>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<slot_problem> +desc/addslot <slot>=<after> adds one.,warn); @assert not(u(%!/FUN`SLOT`EXISTS,%q<slot_name>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You already have a slot called '%q<slot_name>'.,warn); @assert u(%!/FUN`SLOT`EXISTS,%q<slot_after>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have no slot called '%q<slot_after>' to put it after. +desc/slots lists yours.,warn); @assert lt(words(u(%!/FUN`SLOT`NAMES)),get(%!/DATA`CONFIG`MAX-SLOTS))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have [get(%!/DATA`CONFIG`MAX-SLOTS)] slots%, the most there can be. +desc/delslot one first.,warn); @include %!/INC`DESC`KEEP; @include %!/INC`SLOT`OWN; @assert u(%!/FUN`ROOM,2)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so the slot was not added.,error); think setq(slot_paragraph,u(%!/FUN`SLOT`PARAGRAPH,%q<slot_after>)); &MULTIDESC`SLOT`%q<slot_name> %q<md_who>=9999; &MULTIDESC`SLOT`%q<slot_name>`PARAGRAPH %q<md_who>=%q<slot_paragraph>; @include/args %!/INC`SLOT`PLACE=slot,%q<slot_name>,after,%q<slot_after>; think setq(slot_said,Added the slot '%q<slot_name>' after '%q<slot_after>'%, in the %q<slot_paragraph> paragraph. +desc/save %q<slot_name>/<name>=<text> saves a piece in it.); @include %!/INC`SLOT`DONE
+          slot_after,lcstr(firstof(%q<cmd_right_side>,last(u(%!/FUN`SLOT`NAMES))))); @assert not(strlen(setr(slot_problem,u(%!/FUN`SLOT`PROBLEM,%q<slot_name>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<slot_problem> +desc/addslot <slot>=<after> adds one.,warn); @assert not(u(%!/FUN`SLOT`EXISTS,%q<slot_name>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You already have a slot called '%q<slot_name>'.,warn); @assert u(%!/FUN`SLOT`EXISTS,%q<slot_after>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have no slot called '%q<slot_after>' to put it after. +desc/slots lists yours.,warn); @assert lt(words(u(%!/FUN`SLOT`NAMES)),get(%!/DATA`CONFIG`MAX-SLOTS))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{You have [get(%!/DATA`CONFIG`MAX-SLOTS)] slots, the most there can be. +desc/delslot one first.},warn); @include %!/INC`DESC`KEEP; @include %!/INC`SLOT`OWN; @assert u(%!/FUN`ROOM,2)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so the slot was not added.},error); think setq(slot_paragraph,u(%!/FUN`SLOT`PARAGRAPH,%q<slot_after>)); &MULTIDESC`SLOT`%q<slot_name> %q<md_who>=9999; &MULTIDESC`SLOT`%q<slot_name>`PARAGRAPH %q<md_who>=%q<slot_paragraph>; @include/args %!/INC`SLOT`PLACE=slot,%q<slot_name>,after,%q<slot_after>; think setq(slot_said,{Added the slot '%q<slot_name>' after '%q<slot_after>', in the %q<slot_paragraph> paragraph. +desc/save %q<slot_name>/<name>=<text> saves a piece in it.}); @include %!/INC`SLOT`DONE
         flags: [cmdsyntax]
       # +desc/delslot <slot>: takes a slot away; a slot that hid it hides what it hid instead. Its pieces stay saved, and a
       # worn one comes last.
@@ -698,15 +698,15 @@ objects:
       # hides, and makes max no limit. The whole description slot keeps its name and its place first.
       INC`SLOT`SET:
         value: |-
-          @assert cand(%q<cmd_has_slash>,%q<cmd_has_equals>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,+desc/slot <slot>/<setting>=<value> changes a slot. The settings are name%, after%, paragraph%, hides and max.,warn); think setqm(slot_name,%q<cmd_slot>,
+          @assert cand(%q<cmd_has_slash>,%q<cmd_has_equals>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{+desc/slot <slot>/<setting>=<value> changes a slot. The settings are name, after, paragraph, hides and max.},warn); think setqm(slot_name,%q<cmd_slot>,
           slot_setting,lcstr(%q<cmd_name>),
-          slot_value,u(%!/FUN`SLOT`VALUE,%q<slot_setting>,%q<cmd_right_side>)); @assert u(%!/FUN`SLOT`EXISTS,%q<slot_name>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have no slot called '%q<slot_name>'. +desc/slots lists yours.,warn); @assert member(name after paragraph hides max,%q<slot_setting>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,A slot has no setting called '%q<slot_setting>'. The settings are name%, after%, paragraph%, hides and max.,warn); @assert cor(comp(%q<slot_name>,whole),member(hides max,%q<slot_setting>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,The whole description slot keeps its name and its paragraph%, and comes first. Its hides and max change.,warn); @assert not(strlen(setr(slot_problem,u(%!/FUN`SLOT`CHECK`[ucstr(%q<slot_setting>)],%q<slot_name>,%q<slot_value>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<slot_problem>,warn); @include %!/INC`DESC`KEEP; @include %!/INC`SLOT`OWN; think setq(slot_leaf,if(member(paragraph hides max,%q<slot_setting>),MULTIDESC`SLOT`%q<slot_name>`[u(%!/FUN`SLOT`LEAF,%q<slot_setting>)])); @assert cor(not(strlen(%q<slot_leaf>)),not(strlen(%q<slot_value>)),hasattr(%q<md_who>,%q<slot_leaf>),u(%!/FUN`ROOM,1))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so the slot was not changed.,error); @include %!/INC`SLOT`WRITE`[ucstr(%q<slot_setting>)]; @assert cor(not(strlen(%q<slot_leaf>)),not(comp(get(%q<md_who>/%q<slot_leaf>),%q<slot_value>)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,The slot's %q<slot_setting> could not be saved.,error); @include %!/INC`SLOT`DONE
+          slot_value,u(%!/FUN`SLOT`VALUE,%q<slot_setting>,%q<cmd_right_side>)); @assert u(%!/FUN`SLOT`EXISTS,%q<slot_name>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have no slot called '%q<slot_name>'. +desc/slots lists yours.,warn); @assert member(name after paragraph hides max,%q<slot_setting>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{A slot has no setting called '%q<slot_setting>'. The settings are name, after, paragraph, hides and max.},warn); @assert cor(comp(%q<slot_name>,whole),member(hides max,%q<slot_setting>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{The whole description slot keeps its name and its paragraph, and comes first. Its hides and max change.},warn); @assert not(strlen(setr(slot_problem,u(%!/FUN`SLOT`CHECK`[ucstr(%q<slot_setting>)],%q<slot_name>,%q<slot_value>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<slot_problem>,warn); @include %!/INC`DESC`KEEP; @include %!/INC`SLOT`OWN; think setq(slot_leaf,if(member(paragraph hides max,%q<slot_setting>),MULTIDESC`SLOT`%q<slot_name>`[u(%!/FUN`SLOT`LEAF,%q<slot_setting>)])); @assert cor(not(strlen(%q<slot_leaf>)),not(strlen(%q<slot_value>)),hasattr(%q<md_who>,%q<slot_leaf>),u(%!/FUN`ROOM,1))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so the slot was not changed.},error); @include %!/INC`SLOT`WRITE`[ucstr(%q<slot_setting>)]; @assert cor(not(strlen(%q<slot_leaf>)),not(comp(get(%q<md_who>/%q<slot_leaf>),%q<slot_value>)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,The slot's %q<slot_setting> could not be saved.,error); @include %!/INC`SLOT`DONE
         flags: [cmdsyntax]
       # %0 a setting, %1 a value typed or posted for it: the value as the setting takes it. Commas read as spaces; none
       # or - clears paragraph and hides, and makes max 0, no limit. A name or after is kept as typed.
       FUN`SLOT`VALUE:
         value: |-
-          setq(sv_value,squish(lcstr(edit(%1,%,,%b))))[switch(%0,name,%q<sv_value>,after,%q<sv_value>,max,if(member(none -,%q<sv_value>),0,firstof(%q<sv_value>,0)),if(member(none -,%q<sv_value>),,%q<sv_value>))]
+          setq(sv_value,squish(lcstr(edit(%1,{,},%b))))[switch(%0,name,%q<sv_value>,after,%q<sv_value>,max,if(member(none -,%q<sv_value>),0,firstof(%q<sv_value>,0)),if(member(none -,%q<sv_value>),,%q<sv_value>))]
         flags: [funsyntax]
       # %0 a setting: the attribute under a slot that holds it.
       FUN`SLOT`LEAF:
@@ -724,15 +724,15 @@ objects:
         flags: [funsyntax]
       FUN`SLOT`CHECK`PARAGRAPH:
         value: |-
-          if(cand(strlen(%1),not(cand(lte(strlen(%1),20),regmatch(%1,^%[a-z%]%[a-z0-9_%]*$)))),A paragraph's name is one word of letters%, digits and _%, starting with a letter%, up to 20 characters.)
+          if(cand(strlen(%1),not(cand(lte(strlen(%1),20),regmatch(%1,^%[a-z%]%[a-z0-9_%]*$)))),{A paragraph's name is one word of letters, digits and _, starting with a letter, up to 20 characters.})
         flags: [funsyntax]
       FUN`SLOT`CHECK`HIDES:
         value: |-
-          cond(member(%1,%0),A slot cannot hide itself.,strlen(setr(check_missing,squish(iter(%1,if(u(%!/FUN`SLOT`EXISTS,%i0),,%i0))))),You have no slot called [itemize(iter(%q<check_missing>,'%i0',%b,|),|,or)].,u(%!/FUN`SLOT`LOOP,%0,%1),Those slots already hide '%0'%, so it cannot hide them back.,)
+          cond(member(%1,%0),A slot cannot hide itself.,strlen(setr(check_missing,squish(iter(%1,if(u(%!/FUN`SLOT`EXISTS,%i0),,%i0))))),You have no slot called [itemize(iter(%q<check_missing>,'%i0',%b,|),|,or)].,u(%!/FUN`SLOT`LOOP,%0,%1),{Those slots already hide '%0', so it cannot hide them back.},)
         flags: [funsyntax]
       FUN`SLOT`CHECK`MAX:
         value: |-
-          if(cor(not(isint(%1)),lt(%1,0),gt(%1,100)),Max is a number from 0 to 100%, or none for no limit.)
+          if(cor(not(isint(%1)),lt(%1,0),gt(%1,100)),{Max is a number from 0 to 100, or none for no limit.})
         flags: [funsyntax]
       # Each writes %q<slot_value> to %q<slot_name> and leaves what it did in %q<slot_said>.
       INC`SLOT`WRITE`AFTER:
@@ -745,7 +745,7 @@ objects:
         flags: [cmdsyntax]
       INC`SLOT`WRITE`HIDES:
         value: |-
-          &MULTIDESC`SLOT`%q<slot_name>`COVERS %q<md_who>=%q<slot_value>; think setq(slot_said,if(strlen(%q<slot_value>),While you wear a piece in '%q<slot_name>'%, your pieces in [itemize(iter(%q<slot_value>,'%i0',%b,|),|)] do not show.,'%q<slot_name>' hides nothing.))
+          &MULTIDESC`SLOT`%q<slot_name>`COVERS %q<md_who>=%q<slot_value>; think setq(slot_said,if(strlen(%q<slot_value>),{While you wear a piece in '%q<slot_name>', your pieces in [itemize(iter(%q<slot_value>,'%i0',%b,|),|)] do not show.},'%q<slot_name>' hides nothing.))
         flags: [cmdsyntax]
       INC`SLOT`WRITE`MAX:
         value: |-
@@ -755,11 +755,11 @@ objects:
       # in whole descriptions.
       INC`SLOT`WRITE`NAME:
         value: |-
-          @assert u(%!/FUN`ROOM,4)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so the slot was not renamed.,error); think setqm(rename_old,%q<slot_name>,
+          @assert u(%!/FUN`ROOM,4)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so the slot was not renamed.},error); think setqm(rename_old,%q<slot_name>,
           rename_new,%q<slot_value>,
           rename_pieces,filterbool(%!/FUN`PIECE`INSLOT,u(%!/FUN`ENTRY`IDS,PIECE),,,%q<rename_old>),
           rename_marked,filterbool(%!/FUN`PIECE`MARKS`SLOT,u(%!/FUN`ENTRY`IDS,PIECE),,,%q<rename_old>),
-          rename_long,filterbool(%!/FUN`PIECE`RENAMED`LONG,%q<rename_marked>)); @assert not(words(%q<rename_long>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,With <%q<rename_new>> in place of <%q<rename_old>>%, [u(%!/FUN`PIECE`NAMES,%q<rename_long>)] would be longer than the game keeps%, so the slot was not renamed.,error); &MULTIDESC`SLOT`%q<rename_new> %q<md_who>=get(%q<md_who>/MULTIDESC`SLOT`%q<rename_old>); @dolist/inline PARAGRAPH COVERS MAX={&MULTIDESC`SLOT`%q<rename_new>`## %q<md_who>=get(%q<md_who>/MULTIDESC`SLOT`%q<rename_old>`##); &MULTIDESC`SLOT`%q<rename_old>`## %q<md_who>}; &MULTIDESC`SLOT`%q<rename_old> %q<md_who>; @dolist/inline %q<rename_pieces>={&MULTIDESC`PIECE`##`SLOT %q<md_who>=%q<rename_new>}; @dolist/inline u(%!/FUN`SLOT`NAMES)={&MULTIDESC`SLOT`##`COVERS %q<md_who>=trim(iter(lcstr(get(%q<md_who>/MULTIDESC`SLOT`##`COVERS)),if(comp(%i0,%q<rename_old>),%i0,%q<rename_new>)))}; @dolist/inline %q<rename_marked>={&MULTIDESC`PIECE`##`TEXT %q<md_who>=edit(get(%q<md_who>/MULTIDESC`PIECE`##`TEXT),<%q<rename_old>>,<%q<rename_new>>)}; think setq(slot_said,'%q<rename_old>' is now called '%q<rename_new>'[if(words(%q<rename_pieces>),%, and [words(%q<rename_pieces>)] piece[if(neq(words(%q<rename_pieces>),1),s)] moved with it)].)
+          rename_long,filterbool(%!/FUN`PIECE`RENAMED`LONG,%q<rename_marked>)); @assert not(words(%q<rename_long>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{With <%q<rename_new>> in place of <%q<rename_old>>, [u(%!/FUN`PIECE`NAMES,%q<rename_long>)] would be longer than the game keeps, so the slot was not renamed.},error); &MULTIDESC`SLOT`%q<rename_new> %q<md_who>=get(%q<md_who>/MULTIDESC`SLOT`%q<rename_old>); @dolist/inline PARAGRAPH COVERS MAX={&MULTIDESC`SLOT`%q<rename_new>`## %q<md_who>=get(%q<md_who>/MULTIDESC`SLOT`%q<rename_old>`##); &MULTIDESC`SLOT`%q<rename_old>`## %q<md_who>}; &MULTIDESC`SLOT`%q<rename_old> %q<md_who>; @dolist/inline %q<rename_pieces>={&MULTIDESC`PIECE`##`SLOT %q<md_who>=%q<rename_new>}; @dolist/inline u(%!/FUN`SLOT`NAMES)={&MULTIDESC`SLOT`##`COVERS %q<md_who>=trim(iter(lcstr(get(%q<md_who>/MULTIDESC`SLOT`##`COVERS)),if(comp(%i0,%q<rename_old>),%i0,%q<rename_new>)))}; @dolist/inline %q<rename_marked>={&MULTIDESC`PIECE`##`TEXT %q<md_who>=edit(get(%q<md_who>/MULTIDESC`PIECE`##`TEXT),<%q<rename_old>>,<%q<rename_new>>)}; think setq(slot_said,'%q<rename_old>' is now called '%q<rename_new>'[if(words(%q<rename_pieces>),{, and [words(%q<rename_pieces>)] piece[if(neq(words(%q<rename_pieces>),1),s)] moved with it})].)
         flags: [cmdsyntax]
       # %0 a piece marked with <%q<rename_old>>: whether its text would be too long to keep with <%q<rename_new>>.
       FUN`PIECE`RENAMED`LONG:
@@ -790,28 +790,28 @@ objects:
       # writes it from then on. Clears nothing: written with &, which SAFE does not stop, where @wipe would be refused.
       INC`ROOT`PROTECT:
         value: |-
-          think setq(root_new,not(hasflag(%q<md_who>/MULTIDESC,wizard))); @assert cor(not(%q<root_new>),u(%!/FUN`ROOM,1))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so +desc cannot start.,error); @if %q<root_new>={&MULTIDESC %q<md_who>=v(DATA`ROOT); @set %q<md_who>/MULTIDESC=wizard; @set %q<md_who>/MULTIDESC=no_command}; @assert hasflag(%q<md_who>/MULTIDESC,wizard)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your descriptions could not be protected%, so nothing was changed.,error)
+          think setq(root_new,not(hasflag(%q<md_who>/MULTIDESC,wizard))); @assert cor(not(%q<root_new>),u(%!/FUN`ROOM,1))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so +desc cannot start.},error); @if %q<root_new>={&MULTIDESC %q<md_who>=v(DATA`ROOT); @set %q<md_who>/MULTIDESC=wizard; @set %q<md_who>/MULTIDESC=no_command}; @assert hasflag(%q<md_who>/MULTIDESC,wizard)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your descriptions could not be protected, so nothing was changed.},error)
         flags: [cmdsyntax]
       # Before DESCRIBE is written: a description the package did not write (the one the character had before, or
       # one set with @describe since) is saved as a whole piece and becomes what is worn, so nothing is lost.
       # MULTIDESC`LAST is the DESCRIBE the package last wrote. The first is called original, later ones kept-<id>.
       INC`DESC`KEEP:
         value: |-
-          @include %!/INC`ROOT`PROTECT; think setq(keep_need,cand(strlen(get(%q<md_who>/DESCRIBE)),comp(get(%q<md_who>/DESCRIBE),get(%q<md_who>/MULTIDESC`LAST))))[setq(keep_id,u(%!/FUN`ENTRY`NEXT,PIECE))][setq(keep_name,if(strlen(u(%!/FUN`ENTRY`EXACT,v(DATA`ORIGINAL))),kept-%q<keep_id>,v(DATA`ORIGINAL)))]; @assert cor(not(%q<keep_need>),u(%!/FUN`ROOM,5))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so your description cannot be kept and nothing was changed.,error); @if %q<keep_need>={&MULTIDESC`PIECE`%q<keep_id>`TEXT %q<md_who>=get(%q<md_who>/DESCRIBE)}; @assert cor(not(%q<keep_need>),not(comp(get(%q<md_who>/MULTIDESC`PIECE`%q<keep_id>`TEXT),get(%q<md_who>/DESCRIBE))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your description could not be kept%, so nothing was changed.,error); @if %q<keep_need>={&MULTIDESC`PIECE`%q<keep_id>`SLOT %q<md_who>=whole; &MULTIDESC`PIECE`%q<keep_id>`NAME %q<md_who>=%q<keep_name>; &MULTIDESC`WORN %q<md_who>=%q<keep_id>; &MULTIDESC`LAST %q<md_who>=get(%q<md_who>/DESCRIBE); @pemit %q<md_tell>=u(%!/FUN`NOTICE,Your description is saved as '%q<keep_name>'. +desc %q<keep_name> wears it again.)}
+          @include %!/INC`ROOT`PROTECT; think setq(keep_need,cand(strlen(get(%q<md_who>/DESCRIBE)),comp(get(%q<md_who>/DESCRIBE),get(%q<md_who>/MULTIDESC`LAST))))[setq(keep_id,u(%!/FUN`ENTRY`NEXT,PIECE))][setq(keep_name,if(strlen(u(%!/FUN`ENTRY`EXACT,v(DATA`ORIGINAL))),kept-%q<keep_id>,v(DATA`ORIGINAL)))]; @assert cor(not(%q<keep_need>),u(%!/FUN`ROOM,5))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so your description cannot be kept and nothing was changed.},error); @if %q<keep_need>={&MULTIDESC`PIECE`%q<keep_id>`TEXT %q<md_who>=get(%q<md_who>/DESCRIBE)}; @assert cor(not(%q<keep_need>),not(comp(get(%q<md_who>/MULTIDESC`PIECE`%q<keep_id>`TEXT),get(%q<md_who>/DESCRIBE))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your description could not be kept, so nothing was changed.},error); @if %q<keep_need>={&MULTIDESC`PIECE`%q<keep_id>`SLOT %q<md_who>=whole; &MULTIDESC`PIECE`%q<keep_id>`NAME %q<md_who>=%q<keep_name>; &MULTIDESC`WORN %q<md_who>=%q<keep_id>; &MULTIDESC`LAST %q<md_who>=get(%q<md_who>/DESCRIBE); @pemit %q<md_tell>=u(%!/FUN`NOTICE,Your description is saved as '%q<keep_name>'. +desc %q<keep_name> wears it again.)}
         flags: [cmdsyntax]
       # %<ids> piece ids to have on, in the order put on: keeps no more in a slot than it holds, writes DESCRIBE and,
       # once it is kept, WORN and LAST, and tells the player %<told> (nothing when empty), or with /noisy the room
       # %<said>. Run INC`DESC`KEEP first.
       INC`WEAR`APPLY:
         value: |-
-          think setq(apply_ids,u(%!/FUN`WORN`LIMIT,u(%!/FUN`WORN`UNIQUE,%<ids>)))[setq(apply_code,u(%!/FUN`ASSEMBLE,%q<apply_ids>))]; &DESCRIBE %q<md_who>=%q<apply_code>; @assert not(comp(get(%q<md_who>/DESCRIBE),%q<apply_code>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your description could not be written%, so nothing was changed.,error); &MULTIDESC`WORN %q<md_who>=%q<apply_ids>; &MULTIDESC`LAST %q<md_who>=%q<apply_code>; @if %q<cmd_noisy>={@remit/spoof/silent loc(%q<md_who>)=notice(DESC,name(%q<md_who>) %<said>.)},{@if strlen(%<told>)={@pemit %q<md_tell>=u(%!/FUN`NOTICE,You %<told>.)}}
+          think setq(apply_ids,u(%!/FUN`WORN`LIMIT,u(%!/FUN`WORN`UNIQUE,%<ids>)))[setq(apply_code,u(%!/FUN`ASSEMBLE,%q<apply_ids>))]; &DESCRIBE %q<md_who>=%q<apply_code>; @assert not(comp(get(%q<md_who>/DESCRIBE),%q<apply_code>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your description could not be written, so nothing was changed.},error); &MULTIDESC`WORN %q<md_who>=%q<apply_ids>; &MULTIDESC`LAST %q<md_who>=%q<apply_code>; @if %q<cmd_noisy>={@remit/spoof/silent loc(%q<md_who>)=notice(DESC,name(%q<md_who>) %<said>.)},{@if strlen(%<told>)={@pemit %q<md_tell>=u(%!/FUN`NOTICE,You %<told>.)}}
         flags: [cmdsyntax]
       # %q<cmd_name>, names joined by +: sets wear_refs to the entries and wear_missing to the names that match none.
       INC`WEAR`FIND:
         value: |-
           @assert strlen(%q<cmd_argument>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,What do you want to wear? +desc lists what you have.,warn); think setqm(wear_names,iter(%q<cmd_argument>,trim(%i0),+,|),
           wear_refs,squish(iter(%q<wear_names>,u(%!/FUN`ENTRY`FIND,%i0),|,%b)),
-          wear_missing,filterbool(%!/FUN`WEAR`MISSING,%q<wear_names>,|,|)); @assert not(strlen(%q<wear_missing>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,if(eq(words(%q<wear_missing>,|),1),u(%!/FUN`NOTFOUND,%q<wear_missing>,0),You have nothing saved called [itemize(iter(%q<wear_missing>,'%i0',|,|),|,or)]. +desc lists what you have.),warn); think setq(wear_ids,iter(%q<wear_refs>,u(%!/FUN`ENTRY`PIECES,%i0))); @assert words(%q<wear_ids>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,[u(%!/FUN`WEAR`NAMES)] has no pieces left. +desc/delete it%, or save it again with +desc/outfit.,warn)
+          wear_missing,filterbool(%!/FUN`WEAR`MISSING,%q<wear_names>,|,|)); @assert not(strlen(%q<wear_missing>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,if(eq(words(%q<wear_missing>,|),1),u(%!/FUN`NOTFOUND,%q<wear_missing>,0),You have nothing saved called [itemize(iter(%q<wear_missing>,'%i0',|,|),|,or)]. +desc lists what you have.),warn); think setq(wear_ids,iter(%q<wear_refs>,u(%!/FUN`ENTRY`PIECES,%i0))); @assert words(%q<wear_ids>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{[u(%!/FUN`WEAR`NAMES)] has no pieces left. +desc/delete it, or save it again with +desc/outfit.},warn)
         flags: [cmdsyntax]
       FUN`WEAR`MISSING:
         value: |-
@@ -836,7 +836,7 @@ objects:
         flags: [cmdsyntax]
       INC`REMOVE`NOTHING:
         value: |-
-          @pemit %q<md_tell>=u(%!/FUN`NOTICE,+remove <name> takes a piece off%, and +remove/all takes everything off.,warn)
+          @pemit %q<md_tell>=u(%!/FUN`NOTICE,{+remove <name> takes a piece off, and +remove/all takes everything off.},warn)
         flags: [cmdsyntax]
       # +remove <name>[ + <name>...]: takes those pieces off.
       INC`REMOVE`SOME:
@@ -858,7 +858,7 @@ objects:
           @include %!/INC`ROOT`PROTECT; think setqm(save_slot,strfirstof(%q<cmd_slot>,whole),
           save_typed,if(%q<cmd_has_equals>,%q<cmd_right_side>,get(%q<md_who>/DESCRIBE)),
           save_code,if(cor(not(%q<cmd_has_equals>),t(%q<cmd_code>)),1),
-          save_text,if(%q<save_code>,%q<save_typed>,decompose(%q<save_typed>))); @include %!/INC`PIECE`CHECKSLOT; @assert not(strlen(setr(save_problem,u(%!/FUN`NAME`PROBLEM,%q<cmd_name>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @assert cor(%q<cmd_has_equals>,strlen(%q<save_typed>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have no description to save. +desc/save <name>=<text> saves new text.,warn); @assert not(strlen(setr(save_problem,u(%!/FUN`TEXT`PROBLEM,%q<save_typed>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @assert not(strlen(setr(save_taken,u(%!/FUN`ENTRY`EXACT,%q<cmd_name>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You already have [if(u(%!/FUN`ENTRY`ISOUTFIT,%q<save_taken>),an outfit,a piece)] called '[u(%!/FUN`ENTRY`NAME,%q<save_taken>)]'. +desc/replace changes a piece's text.,warn); @assert lt(u(%!/FUN`ENTRY`COUNT),get(%!/DATA`CONFIG`MAX-ENTRIES))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You keep [get(%!/DATA`CONFIG`MAX-ENTRIES)] pieces and outfits%, the most there can be. +desc/delete one first.,warn); @assert u(%!/FUN`ROOM,5)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so nothing was saved.,error); think setq(save_id,u(%!/FUN`ENTRY`NEXT,PIECE)); @include/args %!/INC`PIECE`WRITE=id,%q<save_id>; &MULTIDESC`PIECE`%q<save_id>`NAME %q<md_who>=%q<cmd_name>; @pemit %q<md_tell>=u(%!/FUN`NOTICE,Saved the [if(strmatch(%q<save_slot>,whole),description,%q<save_slot> piece)] '%q<cmd_name>'. +[if(strmatch(%q<save_slot>,whole),desc,wear)] %q<cmd_name> wears it.)
+          save_text,if(%q<save_code>,%q<save_typed>,decompose(%q<save_typed>))); @include %!/INC`PIECE`CHECKSLOT; @assert not(strlen(setr(save_problem,u(%!/FUN`NAME`PROBLEM,%q<cmd_name>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @assert cor(%q<cmd_has_equals>,strlen(%q<save_typed>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You have no description to save. +desc/save <name>=<text> saves new text.,warn); @assert not(strlen(setr(save_problem,u(%!/FUN`TEXT`PROBLEM,%q<save_typed>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @assert not(strlen(setr(save_taken,u(%!/FUN`ENTRY`EXACT,%q<cmd_name>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You already have [if(u(%!/FUN`ENTRY`ISOUTFIT,%q<save_taken>),an outfit,a piece)] called '[u(%!/FUN`ENTRY`NAME,%q<save_taken>)]'. +desc/replace changes a piece's text.,warn); @assert lt(u(%!/FUN`ENTRY`COUNT),get(%!/DATA`CONFIG`MAX-ENTRIES))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{You keep [get(%!/DATA`CONFIG`MAX-ENTRIES)] pieces and outfits, the most there can be. +desc/delete one first.},warn); @assert u(%!/FUN`ROOM,5)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so nothing was saved.},error); think setq(save_id,u(%!/FUN`ENTRY`NEXT,PIECE)); @include/args %!/INC`PIECE`WRITE=id,%q<save_id>; &MULTIDESC`PIECE`%q<save_id>`NAME %q<md_who>=%q<cmd_name>; @pemit %q<md_tell>=u(%!/FUN`NOTICE,Saved the [if(strmatch(%q<save_slot>,whole),description,%q<save_slot> piece)] '%q<cmd_name>'. +[if(strmatch(%q<save_slot>,whole),desc,wear)] %q<cmd_name> wears it.)
         flags: [cmdsyntax]
       # %q<save_slot> must be one the game has, or whole, where a piece saved without a slot goes even when staff took
       # it out of the table.
@@ -869,7 +869,7 @@ objects:
       # Writes %q<save_text> and %q<save_slot> to piece %<id>, and checks the text was kept.
       INC`PIECE`WRITE:
         value: |-
-          &MULTIDESC`PIECE`%<id>`TEXT %q<md_who>=%q<save_text>; @assert not(comp(get(%q<md_who>/MULTIDESC`PIECE`%<id>`TEXT),%q<save_text>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,The game keeps no text that long%, so nothing was saved.,error); &MULTIDESC`PIECE`%<id>`SLOT %q<md_who>=%q<save_slot>; &MULTIDESC`PIECE`%<id>`TYPED %q<md_who>=[if(not(%q<save_code>),1)]
+          &MULTIDESC`PIECE`%<id>`TEXT %q<md_who>=%q<save_text>; @assert not(comp(get(%q<md_who>/MULTIDESC`PIECE`%<id>`TEXT),%q<save_text>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{The game keeps no text that long, so nothing was saved.},error); &MULTIDESC`PIECE`%<id>`SLOT %q<md_who>=%q<save_slot>; &MULTIDESC`PIECE`%<id>`TYPED %q<md_who>=[if(not(%q<save_code>),1)]
         flags: [cmdsyntax]
       # +desc/replace [<slot>/]<name>=<text>: new text for a piece, and a new slot when one is given. A worn piece
       # changes the description at once; moved into a slot that is full, the oldest there comes off.
@@ -878,12 +878,12 @@ objects:
           @assert %q<cmd_has_equals>=@pemit %q<md_tell>=u(%!/FUN`NOTICE,+desc/replace <name>=<text> gives a piece new text.,warn); @include/args %!/INC`ENTRY`NEED=exact,1; @assert not(u(%!/FUN`ENTRY`ISOUTFIT,%q<entry_ref>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,'%q<entry_name>' is an outfit. +desc/outfit %q<entry_name> saves what you have on as it.,warn); think setqm(save_id,after(%q<entry_ref>,`),
           save_slot,strfirstof(%q<cmd_slot>,u(%!/FUN`PIECE`SLOT,after(%q<entry_ref>,`))),
           save_code,if(t(%q<cmd_code>),1),
-          save_text,if(%q<save_code>,%q<cmd_right_side>,decompose(%q<cmd_right_side>))); @assert cor(not(strlen(%q<cmd_slot>)),not(comp(%q<save_slot>,whole)),u(%!/FUN`SLOT`EXISTS,%q<save_slot>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,There is no slot called '%q<save_slot>'. +desc/slots lists them.,warn); @assert not(strlen(setr(save_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @include %!/INC`DESC`KEEP; @include/args %!/INC`PIECE`WRITE=id,%q<save_id>; think setq(replace_worn,member(u(%!/FUN`WORN),%q<save_id>)); @include/args %!/INC`WEAR`APPLY=ids,u(%!/FUN`WORN),said,,told,; @pemit %q<md_tell>=u(%!/FUN`NOTICE,'%q<entry_name>' has new text[if(member(u(%!/FUN`WORN),%q<save_id>),%, and you are wearing it,if(%q<replace_worn>,%, and it came off: %q<save_slot> holds no more))].)
+          save_text,if(%q<save_code>,%q<cmd_right_side>,decompose(%q<cmd_right_side>))); @assert cor(not(strlen(%q<cmd_slot>)),not(comp(%q<save_slot>,whole)),u(%!/FUN`SLOT`EXISTS,%q<save_slot>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,There is no slot called '%q<save_slot>'. +desc/slots lists them.,warn); @assert not(strlen(setr(save_problem,u(%!/FUN`TEXT`PROBLEM,%q<cmd_right_side>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @include %!/INC`DESC`KEEP; @include/args %!/INC`PIECE`WRITE=id,%q<save_id>; think setq(replace_worn,member(u(%!/FUN`WORN),%q<save_id>)); @include/args %!/INC`WEAR`APPLY=ids,u(%!/FUN`WORN),said,,told,; @pemit %q<md_tell>=u(%!/FUN`NOTICE,'%q<entry_name>' has new text[if(member(u(%!/FUN`WORN),%q<save_id>),{, and you are wearing it},if(%q<replace_worn>,{, and it came off: %q<save_slot> holds no more}))].)
         flags: [cmdsyntax]
       # +desc/outfit <name>: what is worn now, saved as an outfit. Saving over an outfit of that name replaces it.
       INC`OUTFIT`SAVE:
         value: |-
-          @assert not(strlen(setr(save_problem,u(%!/FUN`NAME`PROBLEM,%q<cmd_argument>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @assert words(setr(outfit_ids,u(%!/FUN`WORN)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You are wearing nothing from +desc to save.,warn); think setq(outfit_ref,u(%!/FUN`ENTRY`EXACT,%q<cmd_argument>)); @assert cor(not(strlen(%q<outfit_ref>)),u(%!/FUN`ENTRY`ISOUTFIT,%q<outfit_ref>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You already have a piece called '[u(%!/FUN`ENTRY`NAME,%q<outfit_ref>)]'. Choose another name.,warn); @assert cor(strlen(%q<outfit_ref>),lt(u(%!/FUN`ENTRY`COUNT),get(%!/DATA`CONFIG`MAX-ENTRIES)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You keep [get(%!/DATA`CONFIG`MAX-ENTRIES)] pieces and outfits%, the most there can be. +desc/delete one first.,warn); @assert cor(strlen(%q<outfit_ref>),u(%!/FUN`ROOM,4))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Your character holds as many attributes as the game allows%, so nothing was saved.,error); think setq(outfit_ref,firstof(%q<outfit_ref>,OUTFIT`[u(%!/FUN`ENTRY`NEXT,OUTFIT)])); &MULTIDESC`%q<outfit_ref>`PIECES %q<md_who>=%q<outfit_ids>; &MULTIDESC`%q<outfit_ref>`NAME %q<md_who>=firstof(u(%!/FUN`ENTRY`NAME,%q<outfit_ref>),%q<cmd_argument>); @pemit %q<md_tell>=u(%!/FUN`NOTICE,Saved the outfit '[u(%!/FUN`ENTRY`NAME,%q<outfit_ref>)]': [u(%!/FUN`PIECE`NAMES,%q<outfit_ids>)]. +desc [u(%!/FUN`ENTRY`NAME,%q<outfit_ref>)] wears it.)
+          @assert not(strlen(setr(save_problem,u(%!/FUN`NAME`PROBLEM,%q<cmd_argument>))))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,%q<save_problem>,warn); @assert words(setr(outfit_ids,u(%!/FUN`WORN)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You are wearing nothing from +desc to save.,warn); think setq(outfit_ref,u(%!/FUN`ENTRY`EXACT,%q<cmd_argument>)); @assert cor(not(strlen(%q<outfit_ref>)),u(%!/FUN`ENTRY`ISOUTFIT,%q<outfit_ref>))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,You already have a piece called '[u(%!/FUN`ENTRY`NAME,%q<outfit_ref>)]'. Choose another name.,warn); @assert cor(strlen(%q<outfit_ref>),lt(u(%!/FUN`ENTRY`COUNT),get(%!/DATA`CONFIG`MAX-ENTRIES)))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{You keep [get(%!/DATA`CONFIG`MAX-ENTRIES)] pieces and outfits, the most there can be. +desc/delete one first.},warn); @assert cor(strlen(%q<outfit_ref>),u(%!/FUN`ROOM,4))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,{Your character holds as many attributes as the game allows, so nothing was saved.},error); think setq(outfit_ref,firstof(%q<outfit_ref>,OUTFIT`[u(%!/FUN`ENTRY`NEXT,OUTFIT)])); &MULTIDESC`%q<outfit_ref>`PIECES %q<md_who>=%q<outfit_ids>; &MULTIDESC`%q<outfit_ref>`NAME %q<md_who>=firstof(u(%!/FUN`ENTRY`NAME,%q<outfit_ref>),%q<cmd_argument>); @pemit %q<md_tell>=u(%!/FUN`NOTICE,Saved the outfit '[u(%!/FUN`ENTRY`NAME,%q<outfit_ref>)]': [u(%!/FUN`PIECE`NAMES,%q<outfit_ids>)]. +desc [u(%!/FUN`ENTRY`NAME,%q<outfit_ref>)] wears it.)
         flags: [cmdsyntax]
       # +desc/rename <name>=<new name>
       INC`ENTRY`RENAME:
@@ -895,7 +895,7 @@ objects:
       INC`ENTRY`DELETE:
         value: |-
           @include/args %!/INC`ENTRY`NEED=exact,1; @include %!/INC`DESC`KEEP; think setqm(delete_id,after(%q<entry_ref>,`),
-          delete_was_worn,cand(not(u(%!/FUN`ENTRY`ISOUTFIT,%q<entry_ref>)),member(u(%!/FUN`WORN),after(%q<entry_ref>,`)))); @dolist/inline NAME SLOT TEXT TYPED PIECES={&MULTIDESC`%q<entry_ref>`## %q<md_who>}; &MULTIDESC`%q<entry_ref> %q<md_who>; @assert not(hasattr(%q<md_who>,MULTIDESC`%q<entry_ref>`NAME))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,'%q<entry_name>' could not be deleted.,error); &MULTIDESC`TOP`[before(%q<entry_ref>,`)] %q<md_who>=max(%q<delete_id>,firstof(get(%q<md_who>/MULTIDESC`TOP`[before(%q<entry_ref>,`)]),0)); @break u(%!/FUN`ENTRY`ISOUTFIT,%q<entry_ref>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Deleted the outfit '%q<entry_name>'. Its pieces are still saved.); @dolist/inline u(%!/FUN`ENTRY`IDS,OUTFIT)={&MULTIDESC`OUTFIT`##`PIECES %q<md_who>=remove(get(%q<md_who>/MULTIDESC`OUTFIT`##`PIECES),%q<delete_id>)}; @include/args %!/INC`WEAR`APPLY=ids,u(%!/FUN`WORN),said,,told,; @pemit %q<md_tell>=u(%!/FUN`NOTICE,Deleted '%q<entry_name>'[if(%q<delete_was_worn>,%, and took it off)].)
+          delete_was_worn,cand(not(u(%!/FUN`ENTRY`ISOUTFIT,%q<entry_ref>)),member(u(%!/FUN`WORN),after(%q<entry_ref>,`)))); @dolist/inline NAME SLOT TEXT TYPED PIECES={&MULTIDESC`%q<entry_ref>`## %q<md_who>}; &MULTIDESC`%q<entry_ref> %q<md_who>; @assert not(hasattr(%q<md_who>,MULTIDESC`%q<entry_ref>`NAME))=@pemit %q<md_tell>=u(%!/FUN`NOTICE,'%q<entry_name>' could not be deleted.,error); &MULTIDESC`TOP`[before(%q<entry_ref>,`)] %q<md_who>=max(%q<delete_id>,firstof(get(%q<md_who>/MULTIDESC`TOP`[before(%q<entry_ref>,`)]),0)); @break u(%!/FUN`ENTRY`ISOUTFIT,%q<entry_ref>)=@pemit %q<md_tell>=u(%!/FUN`NOTICE,Deleted the outfit '%q<entry_name>'. Its pieces are still saved.); @dolist/inline u(%!/FUN`ENTRY`IDS,OUTFIT)={&MULTIDESC`OUTFIT`##`PIECES %q<md_who>=remove(get(%q<md_who>/MULTIDESC`OUTFIT`##`PIECES),%q<delete_id>)}; @include/args %!/INC`WEAR`APPLY=ids,u(%!/FUN`WORN),said,,told,; @pemit %q<md_tell>=u(%!/FUN`NOTICE,Deleted '%q<entry_name>'[if(%q<delete_was_worn>,{, and took it off})].)
         flags: [cmdsyntax]
 
       # ---- +shortdesc ---------------------------------------------------------------
@@ -1053,7 +1053,7 @@ objects:
       # Field %0 of the posted JSON, a list of strings: the strings, lower case and space-separated.
       WEB`POSTED`LIST:
         value: |-
-          setq(posted_list,json_query(%q<web_body>,get,%0))[if(strmatch(%q<posted_list>,%[*),lcstr(squish(iter(lnum(json_query(%q<posted_list>,size)),json_query(json_query(%q<posted_list>,get,%i0),unescape)))),lcstr(squish(edit(u(%!/WEB`POSTED,%0),%,,%b))))]
+          setq(posted_list,json_query(%q<web_body>,get,%0))[if(strmatch(%q<posted_list>,%[*),lcstr(squish(iter(lnum(json_query(%q<posted_list>,size)),json_query(json_query(%q<posted_list>,get,%i0),unescape)))),lcstr(squish(edit(u(%!/WEB`POSTED,%0),{,},%b))))]
         flags: [funsyntax]
       WEB`POSTED`TRUE:
         value: |-
@@ -1114,7 +1114,7 @@ objects:
       # the page asked for a slot the player does not have.
       WEB`SCHEMA`SLOTS:
         value: |-
-          setqm(page_target,slots,page_own,u(%!/FUN`SLOT`OWN))[u(%!/WEB`DOCUMENT,Your slots,[if(%0,u(%!/WEB`SECTION,,0,v(DATA`WEB`EL`SLOTMISSING))%r)][u(%!/WEB`SECTION,,1,v(DATA`WEB`EL`BACK)%r[u(%!/WEB`MD,v(DATA`WEB`SLOTS`[if(%q<page_own>,OWN,GAME)]))]%r[v(DATA`WEB`EL`SLOTTABLE)]%r[u(%!/WEB`MD,v(DATA`WEB`SLOTS`MARKERS))])]%r[u(%!/WEB`SECTION,Add a slot,2,v(DATA`WEB`EL`NEWSLOTNAME)%r[u(%!/WEB`SLOT`CHOICE,new_slot_after,After,The new slot comes right after this one%, in the same paragraph.,)]%r[v(DATA`WEB`EL`NEWSLOTSAVE)],2)][if(%q<page_own>,%r[u(%!/WEB`SECTION,Start again,3,u(%!/WEB`MD,v(DATA`WEB`SLOTS`RESET))%r[u(%!/WEB`BUTTON,Go back to the game's slots,resetslots,error,Go back to the game's slots? Your own list is cleared. Your pieces stay saved.)])])])]
+          setqm(page_target,slots,page_own,u(%!/FUN`SLOT`OWN))[u(%!/WEB`DOCUMENT,Your slots,[if(%0,u(%!/WEB`SECTION,,0,v(DATA`WEB`EL`SLOTMISSING))%r)][u(%!/WEB`SECTION,,1,v(DATA`WEB`EL`BACK)%r[u(%!/WEB`MD,v(DATA`WEB`SLOTS`[if(%q<page_own>,OWN,GAME)]))]%r[v(DATA`WEB`EL`SLOTTABLE)]%r[u(%!/WEB`MD,v(DATA`WEB`SLOTS`MARKERS))])]%r[u(%!/WEB`SECTION,Add a slot,2,v(DATA`WEB`EL`NEWSLOTNAME)%r[u(%!/WEB`SLOT`CHOICE,new_slot_after,After,{The new slot comes right after this one, in the same paragraph.},)]%r[v(DATA`WEB`EL`NEWSLOTSAVE)],2)][if(%q<page_own>,%r[u(%!/WEB`SECTION,Start again,3,u(%!/WEB`MD,v(DATA`WEB`SLOTS`RESET))%r[u(%!/WEB`BUTTON,Go back to the game's slots,resetslots,error,Go back to the game's slots? Your own list is cleared. Your pieces stay saved.)])])])]
         flags: [funsyntax]
       WEB`DATA`SLOTS:
         value: |-

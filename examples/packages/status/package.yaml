@@ -1,7 +1,7 @@
 format: "1.28"
 package: status
 title: "Roleplay status"
-version: 1.9.0
+version: 1.9.1
 authors: [SharpMUSH]
 description: "Status: +status says whether you are looking for roleplay (LFRP) or glad to be asked (RP_OK), shown in +who. The game keeps the list of statuses."
 license: MIT
@@ -434,7 +434,7 @@ objects:
       # +status <name>[=<line>]
       INC`STATUS`SET:
         value: |-
-          think setq(status_typed,if(%q<cmd_has_equals>,%q<cmd_left_side>,%q<cmd_argument>)); @assert strlen(setr(status_name,u(%!/FUN`STATUS`FIND,%q<status_typed>)))=@pemit %#=notice(STATUS,There is no status '%q<status_typed>'. +status lists them.,warn); think setq(status_line,if(%q<cmd_has_equals>,%q<cmd_right_side>)); @assert lte(strlen(%q<status_line>),get(%!/DATA`CONFIG`LINE-LENGTH))=@pemit %#=notice(STATUS,Keep it to [get(%!/DATA`CONFIG`LINE-LENGTH)] characters. +status/note takes the rest.,warn); @include %!/INC`STATUS`TOUCH; &PLAYER`%q<viewer_key>`LINE {{store}}=%q<status_line>; @pemit %#=notice(STATUS,Your status: [u(%!/FUN`STATUS`TEXT,%#)],ok)%r[tone(muted,u(%!/FUN`STATUS`LASTS,%q<status_name>) +status/note adds an OOC note%, +status/place where to find you%, and +status/off ends it.)]
+          think setq(status_typed,if(%q<cmd_has_equals>,%q<cmd_left_side>,%q<cmd_argument>)); @assert strlen(setr(status_name,u(%!/FUN`STATUS`FIND,%q<status_typed>)))=@pemit %#=notice(STATUS,There is no status '%q<status_typed>'. +status lists them.,warn); think setq(status_line,if(%q<cmd_has_equals>,%q<cmd_right_side>)); @assert lte(strlen(%q<status_line>),get(%!/DATA`CONFIG`LINE-LENGTH))=@pemit %#=notice(STATUS,Keep it to [get(%!/DATA`CONFIG`LINE-LENGTH)] characters. +status/note takes the rest.,warn); @include %!/INC`STATUS`TOUCH; &PLAYER`%q<viewer_key>`LINE {{store}}=%q<status_line>; @pemit %#=notice(STATUS,Your status: [u(%!/FUN`STATUS`TEXT,%#)],ok)%r[tone(muted,{[u(%!/FUN`STATUS`LASTS,%q<status_name>)] +status/note adds an OOC note, +status/place where to find you, and +status/off ends it.})]
         flags: [cmdsyntax]
       # +status/note [<text>]
       INC`STATUS`NOTE:
@@ -444,7 +444,7 @@ objects:
       # +status/place [<text>|here]
       INC`STATUS`PLACE:
         value: |-
-          @include %!/INC`STATUS`NEED`ACTIVE; @assert lte(strlen(%q<cmd_argument>),get(%!/DATA`CONFIG`PLACE-LENGTH))=@pemit %#=notice(STATUS,Keep the place to [get(%!/DATA`CONFIG`PLACE-LENGTH)] characters.,warn); @include %!/INC`STATUS`TOUCH; @break strmatch(%q<cmd_argument>,here)={&PLAYER`%q<viewer_key>`PLACE {{store}}=here; @pemit %#=notice(STATUS,Others see where you are standing%, wherever you go.,ok)}; @break strlen(%q<cmd_argument>)={&PLAYER`%q<viewer_key>`PLACE {{store}}=%q<cmd_argument>; @pemit %#=notice(STATUS,Where to find you: %q<cmd_argument>,ok)}; &PLAYER`%q<viewer_key>`PLACE {{store}}; @pemit %#=notice(STATUS,Your place is cleared.,ok)
+          @include %!/INC`STATUS`NEED`ACTIVE; @assert lte(strlen(%q<cmd_argument>),get(%!/DATA`CONFIG`PLACE-LENGTH))=@pemit %#=notice(STATUS,Keep the place to [get(%!/DATA`CONFIG`PLACE-LENGTH)] characters.,warn); @include %!/INC`STATUS`TOUCH; @break strmatch(%q<cmd_argument>,here)={&PLAYER`%q<viewer_key>`PLACE {{store}}=here; @pemit %#=notice(STATUS,{Others see where you are standing, wherever you go.},ok)}; @break strlen(%q<cmd_argument>)={&PLAYER`%q<viewer_key>`PLACE {{store}}=%q<cmd_argument>; @pemit %#=notice(STATUS,Where to find you: %q<cmd_argument>,ok)}; &PLAYER`%q<viewer_key>`PLACE {{store}}; @pemit %#=notice(STATUS,Your place is cleared.,ok)
         flags: [cmdsyntax]
       # +status/off [<player>]: your own status, or anyone's for a moderator.
       INC`STATUS`OFF:

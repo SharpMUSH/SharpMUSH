@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.34.2
+version: 1.34.3
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -608,7 +608,7 @@ objects:
         setq(detail_listed,squish(iter(scenedetail(),if(cand(scenedetail(%i0,listed),strlen(scene(%0,%i0))),%i0))))[if(words(%q<detail_listed>),tone(muted,%b[chr(183)] [iter(%q<detail_listed>,u(%!/FUN`DETAIL`SHOW,%0,%i0),,%b[chr(183)]%b)]))]
       # What detail %0 takes: its choices, or any text, and whether several.
       FUN`DETAIL`TAKES: |-
-        if(strlen(setr(detail_choices,scenedetail(%0,choices))),itemize(%q<detail_choices>,|,or),any text)[if(scenedetail(%0,many),\, several split by |)]
+        if(strlen(setr(detail_choices,scenedetail(%0,choices))),itemize(%q<detail_choices>,|,or),any text)[if(scenedetail(%0,many),{, several split by |})]
       # %0's value for catalogue field %1, as JSON: choices are a list split by |, many and listed yes or no.
       FUN`DETAIL`VALUE: |-
         switch(%0,choices,json_array(iter(%1,json(string,trim(%i0)),|,%r),%r),many,u(%!/FUN`DETAIL`BOOL,%1),listed,u(%!/FUN`DETAIL`BOOL,%1),order,if(isint(%1),%1,json(string,%1)),json(string,%1))
@@ -637,7 +637,7 @@ objects:
         flags: [REGEXP]
       CMD`DETAIL`REMOVE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/details?/remove +(.+)$: @assert permission(%#,layout.admin)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`DETAILS),error); think setq(detail_key,lcstr(trim(%1))); @assert hasattr(%!,DETAIL`%q<detail_key>)=@pemit %#=notice(SCENE,No scene detail called %q<detail_key>.,warn); &DETAIL`%q<detail_key> %!; @pemit %#=notice(SCENE,Removed scene detail %q<detail_key>. Scenes keep their values for it[if(get(%!/DATA`CONFIG`OPEN-DETAILS),\, shown under its key)].,ok)
+          $(?is)^\+(?\:scene|event)s?/details?/remove +(.+)$: @assert permission(%#,layout.admin)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`DETAILS),error); think setq(detail_key,lcstr(trim(%1))); @assert hasattr(%!,DETAIL`%q<detail_key>)=@pemit %#=notice(SCENE,No scene detail called %q<detail_key>.,warn); &DETAIL`%q<detail_key> %!; @pemit %#=notice(SCENE,Removed scene detail %q<detail_key>. Scenes keep their values for it[if(get(%!/DATA`CONFIG`OPEN-DETAILS),{, shown under its key})].,ok)
         flags: [REGEXP]
       # +scene/set [<id>/]<detail>=<value>: the focused scene, or the one named; an empty value clears it. Its owner
       # or a scene manager, as for the title and pitch. scenedetail(<key>,value,<value>) refuses a key that can't be a detail and a value
@@ -694,7 +694,7 @@ objects:
       #   CB.RSArgs and splits its RHS on commas BEFORE evaluating each arg, and a backslash-escaped
       #   `\,` does not survive the $-command body parse + RSArgs split (it shifts the obj/attr arg,
       #   so FORMAT is never read). chr(44) emits the comma during per-arg evaluation, after the split.
-      #   The recorded @scene/addpose line below is NOT RSArgs in the same way, so it still uses \,.
+      #   The recorded @scene/addpose line below puts { } around its text instead, so the comma in it is plain.
       #
       # Flow per hook (one physical line, `;`-separated):
       #   0. %q<words> is what was said after the speaker's SPEECHMOD (FUN`SPEECHMOD), as the built-in reads it.
@@ -781,7 +781,7 @@ objects:
       # lcon() (the speaker is filtered out by dbref number, since lcon() may list objids).
       CMD`CAPTURE`SAY:
         value: |-
-          $(?is)^(say |")(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,"))[setq(format,u(%!/FUN`FORMAT,%#,SAY))]; @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,say,,%q<poser_name> says\, "%q<words>"; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,SAY,speech,say,self,You say[chr(44)] "%q<words>",words,%q<words>,line,%q<poser_name> says[chr(44)] "%q<words>",heard,%q<poser_name> says[chr(44)] "%q<words>",hearers,[iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))],scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/say [iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))]=%q<poser_name> says[chr(44)] "%q<words>",%q<format>,%q<words>,##; @if %q<may_speak>={@message/spoof/say %#=You say[chr(44)] "%q<words>",%q<format>,%q<words>,##}}
+          $(?is)^(say |")(.*)$: think setq(words,u(%!/FUN`SPEECHMOD,%#,%2,"))[setq(format,u(%!/FUN`FORMAT,%#,SAY))]; @include %!/INC`CAPTURE`DECIDE; @if %q<will_capture>={@scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,say,,{%q<poser_name> says, "%q<words>"}; @include/args %!/INC`CAPTURE`LINE=type,IC,verb,SAY,speech,say,self,You say[chr(44)] "%q<words>",words,%q<words>,line,%q<poser_name> says[chr(44)] "%q<words>",heard,%q<poser_name> says[chr(44)] "%q<words>",hearers,[iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))],scene,%q<scene_id>,room,%q<room_id>},{@message/spoof/say [iter(%q<hearers>,if(strmatch(before(%i0,:),%#),,%i0))]=%q<poser_name> says[chr(44)] "%q<words>",%q<format>,%q<words>,##; @if %q<may_speak>={@message/spoof/say %#=You say[chr(44)] "%q<words>",%q<format>,%q<words>,##}}
         flags: [REGEXP]
 
       # Built-in SEMIPOSE (MoreCommands.SemiPose) emits "<name><message>" (no space).
@@ -825,7 +825,7 @@ objects:
       # The rendered line matches its hook exactly, framed by the same rule in the room,
       # so a pose composed on the web and one typed in a terminal are indistinguishable in the archive
       # and on screen. Note the two comma spellings, both required and
-      # for different reasons: `\,` inside @scene/addpose's argument list, and `[chr(44)]` inside
+      # for different reasons: { } round the text in @scene/addpose's argument list, and `[chr(44)]` inside
       # @message's RHS, which is CB.RSArgs and splits on commas BEFORE evaluating each argument.
       #
       # The co-location test compares objid(loc(%#)) against scene(<id>,room), which answers with an
@@ -866,7 +866,7 @@ objects:
 
       CMD`WEB`SAY:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/sa(?\:y)? (.*?)=(.*?)$: @include/args %!/INC`WEB`CHECK=scene,%1; @include/args %!/INC`WEB`ENTER=scene,%1; @scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,say,,%q<poser_name> says\, "%2"; @if strmatch(objid(loc(%#)),%q<room_id>)={@include/args %!/INC`CAPTURE`LINE=type,IC,verb,SAY,self,You say[chr(44)] "%2",words,%2,line,%q<poser_name> says[chr(44)] "%2",heard,%q<poser_name> says[chr(44)] "%2",hearers,[iter(lcon(%q<room_id>),if(strmatch(before(%i0,:),%#),,%i0))],scene,%q<scene_id>,room,%q<room_id>}
+          $(?is)^\+(?\:scene|event)s?/sa(?\:y)? (.*?)=(.*?)$: @include/args %!/INC`WEB`CHECK=scene,%1; @include/args %!/INC`WEB`ENTER=scene,%1; @scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,say,,{%q<poser_name> says, "%2"}; @if strmatch(objid(loc(%#)),%q<room_id>)={@include/args %!/INC`CAPTURE`LINE=type,IC,verb,SAY,self,You say[chr(44)] "%2",words,%2,line,%q<poser_name> says[chr(44)] "%2",heard,%q<poser_name> says[chr(44)] "%2",hearers,[iter(lcon(%q<room_id>),if(strmatch(before(%i0,:),%#),,%i0))],scene,%q<scene_id>,room,%q<room_id>}
         flags: [REGEXP]
 
       CMD`WEB`SEMIPOSE:
@@ -931,9 +931,9 @@ objects:
       FUN`START`DENY: |-
         switch(%1,active,Scene %0 is already running.,cancelled,Scene %0 was cancelled and can't be started again.,Scene %0 is finished.)
       FUN`PAUSE`DENY: |-
-        switch(%1,paused,Scene %0 is already paused.,finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,Scene %0 has not started\, so there is nothing to pause.)
+        switch(%1,paused,Scene %0 is already paused.,finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,{Scene %0 has not started, so there is nothing to pause.})
       FUN`FINISH`DENY: |-
-        switch(%1,finished,Scene %0 is already finished.,Scene %0 was cancelled\, so there is nothing to finish.)
+        switch(%1,finished,Scene %0 is already finished.,{Scene %0 was cancelled, so there is nothing to finish.})
 
       # A paused scene stops recording and leaves the live list for the schedule, where it stays until
       # +scene/start resumes it. Pausing without a time clears any time the scene had, so the schedule
@@ -975,7 +975,7 @@ objects:
         @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%0,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(setr(scene_status,scene(%q<scene_id>,status)),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert strmatch(%q<scene_status>,paused)=@pemit %#=notice(SCENE,u(%!/FUN`RELOCATE`DENY,%q<scene_id>,%q<scene_status>),warn); @assert hastype(%L,ROOM)=@pemit %#=notice(SCENE,You need to stand in a room to move a scene there.,warn); @assert not(strmatch(num(scene(%q<scene_id>,room)),num(%L)))=@pemit %#=notice(SCENE,Scene %q<scene_id> is already here.,warn); @assert not(hasflag(%L,SCENE_ROOM))=@pemit %#=notice(SCENE,This room is a copy made for a scene. Move the scene to one of the game's own rooms.,warn); think setq(relocate_from,scene(%q<scene_id>,room)); @scene/set %q<scene_id>/room=%L; @if scene(%q<scene_id>,istemp)={@scene/set %q<scene_id>/istemp=0}; @trigger %!/HERE`SYNC=squish(%q<relocate_from> %L); @pemit %#=notice(SCENE,Scene %q<scene_id> moved here. +scene/start %q<scene_id> resumes it.,ok)
       # Why scene %0, whose status is %1, can't move.
       FUN`RELOCATE`DENY: |-
-        switch(%1,active,Scene %0 is running. Pause it with +scene/pause %0 first\, then move it.,finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,Scene %0 has not started. +scene/start %0 starts it where you stand.)
+        switch(%1,active,{Scene %0 is running. Pause it with +scene/pause %0 first, then move it.},finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,Scene %0 has not started. +scene/start %0 starts it where you stand.)
 
       CMD`FINISH:
         value: |-
@@ -999,7 +999,7 @@ objects:
         %[[switch(setr(tags_policy,firstof(scene(%0,joinpolicy),open)),invite-only,invite,%q<tags_policy>)]%][if(gt(firstof(scene(%0,playercap),0),0),%b%[cap [scene(%0,playercap)]%])]
       CMD`POLICY:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/pol(?\:i(?\:c(?\:y|ies?)?)?)? (?\:(\d+)=)?(.*)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%1,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert match(open invite-only limited,setr(policy,lcstr(trim(%2))))=@pemit %#=notice(SCENE,Use +scene/policy [<id>=]open|invite-only|limited.,warn); @assert cor(not(strmatch(%q<policy>,limited)),gt(firstof(scene(%q<scene_id>,playercap),0),0))=@pemit %#=notice(SCENE,Set a positive +scene/limit first.,warn); @assert not(strmatch(setr(policy_result,sceneset(%q<scene_id>,joinpolicy,%q<policy>)),#-1*))=@pemit %#=notice(SCENE,No such scene or invalid joining policy.,warn); @pemit %#=notice(SCENE,Joining policy set to %q<policy>.[if(scene(%q<scene_id>,hidden),%bScene %q<scene_id> is private\, so only its owner\, its members\, the players invited to it and staff can see it.)],ok)
+          $(?is)^\+(?\:scene|event)s?/pol(?\:i(?\:c(?\:y|ies?)?)?)? (?\:(\d+)=)?(.*)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%1,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert match(open invite-only limited,setr(policy,lcstr(trim(%2))))=@pemit %#=notice(SCENE,Use +scene/policy [<id>=]open|invite-only|limited.,warn); @assert cor(not(strmatch(%q<policy>,limited)),gt(firstof(scene(%q<scene_id>,playercap),0),0))=@pemit %#=notice(SCENE,Set a positive +scene/limit first.,warn); @assert not(strmatch(setr(policy_result,sceneset(%q<scene_id>,joinpolicy,%q<policy>)),#-1*))=@pemit %#=notice(SCENE,No such scene or invalid joining policy.,warn); @pemit %#=notice(SCENE,Joining policy set to %q<policy>.[if(scene(%q<scene_id>,hidden),{%bScene %q<scene_id> is private, so only its owner, its members, the players invited to it and staff can see it.})],ok)
         flags: [REGEXP]
       CMD`LIMIT:
         value: |-
@@ -1041,7 +1041,7 @@ objects:
       # joining it (FUN`GO`MAY). The Logger is WIZARD, so its @tel checks none of this itself.
       CMD`GO:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/go? +(.+?)$: @assert u(%!/FUN`MAY,%#,scene.join)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.join),error); @assert not(strmatch(setr(scene_status,scene(setr(scene_id,trim(%1)),status)),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert strmatch(%q<scene_status>,active)=@pemit %#=notice(SCENE,u(%!/FUN`GO`DENY,%q<scene_id>,%q<scene_status>),warn); @assert u(%!/FUN`GO`MAY,%q<scene_id>,%#)=@pemit %#=notice(SCENE,Permission denied. Scene %q<scene_id> is invite-only\, so only the players invited to it can go there.,error); @assert isdbref(setr(go_room,scene(%q<scene_id>,room)))=@pemit %#=notice(SCENE,Scene %q<scene_id> has no room to go to.,warn); @assert not(strmatch(objid(%L),%q<go_room>))=@pemit %#=notice(SCENE,You are already where scene %q<scene_id> is.,warn); @assert not(hasflag(%#,FIXED))=@pemit %#=notice(SCENE,Permission denied. You are FIXED\, so you can't travel to a scene.,error); @assert not(u(%!/FUN`NOTEL,%#))=@pemit %#=notice(SCENE,Permission denied. You can't teleport out of this room\, so you can't travel to a scene from here.,error); @tel %#=%q<go_room>; @pemit %#=notice(SCENE,You go to scene %q<scene_id>[if(not(strmatch(scenefocus(%#),%q<scene_id>)),. +scene/join %q<scene_id> joins it)].,ok)
+          $(?is)^\+(?\:scene|event)s?/go? +(.+?)$: @assert u(%!/FUN`MAY,%#,scene.join)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.join),error); @assert not(strmatch(setr(scene_status,scene(setr(scene_id,trim(%1)),status)),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert strmatch(%q<scene_status>,active)=@pemit %#=notice(SCENE,u(%!/FUN`GO`DENY,%q<scene_id>,%q<scene_status>),warn); @assert u(%!/FUN`GO`MAY,%q<scene_id>,%#)=@pemit %#=notice(SCENE,{Permission denied. Scene %q<scene_id> is invite-only, so only the players invited to it can go there.},error); @assert isdbref(setr(go_room,scene(%q<scene_id>,room)))=@pemit %#=notice(SCENE,Scene %q<scene_id> has no room to go to.,warn); @assert not(strmatch(objid(%L),%q<go_room>))=@pemit %#=notice(SCENE,You are already where scene %q<scene_id> is.,warn); @assert not(hasflag(%#,FIXED))=@pemit %#=notice(SCENE,{Permission denied. You are FIXED, so you can't travel to a scene.},error); @assert not(u(%!/FUN`NOTEL,%#))=@pemit %#=notice(SCENE,{Permission denied. You can't teleport out of this room, so you can't travel to a scene from here.},error); @tel %#=%q<go_room>; @pemit %#=notice(SCENE,You go to scene %q<scene_id>[if(not(strmatch(scenefocus(%#),%q<scene_id>)),. +scene/join %q<scene_id> joins it)].,ok)
         flags: [REGEXP]
       # 1 when player %0 is in a NO_TEL room, or in something inside one, and may not teleport out of it. As with
       # @teleport, whoever controls the room, royalty and holders of Tport_Anywhere still may.
@@ -1053,7 +1053,7 @@ objects:
         cor(not(strmatch(scene(%0,joinpolicy),invite-only)),not(strmatch(scenemember(%0,%1),#-1*)),member(scene(%0,invited),num(%1)),u(%!/FUN`MANAGES,%1),strmatch(num(%1),#1),permission(%1,game.wizard))
       # Why +scene/go can't go to scene %0, whose status is %1.
       FUN`GO`DENY: |-
-        switch(%1,paused,Scene %0 is paused\, so it is not running anywhere.,finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,Scene %0 has not started yet.)
+        switch(%1,paused,{Scene %0 is paused, so it is not running anywhere.},finished,Scene %0 is finished.,cancelled,Scene %0 was cancelled.,Scene %0 has not started yet.)
 
       # NOTE: one physical line (q-registers cross `;` but not newlines in a $-command body).
       # Capture the focused scene id into %q<scene_id> BEFORE @scene/focus clears it (@assert sets the
@@ -1070,7 +1070,7 @@ objects:
         cand(words(setr(posed_ids,sceneposes(%0,%1))),lor(iter(%q<posed_ids>,not(scenepose(%0,##,deleted)))))
       # What +scene/leave tells the player: %0 the scene, %1 owner, inactive or gone.
       FUN`LEAVE`TEXT: |-
-        switch(%1,owner,You own scene %0\, so you stay in it as inactive: your poses are not recorded. +scene/activate %0 resumes; +scene/pause %0 pauses the scene.,inactive,Left scene %0. Your poses stay in it\, so you stay on its cast as inactive. +scene/activate %0 comes back.,Left scene %0.)
+        switch(%1,owner,{You own scene %0, so you stay in it as inactive: your poses are not recorded. +scene/activate %0 resumes; +scene/pause %0 pauses the scene.},inactive,{Left scene %0. Your poses stay in it, so you stay on its cast as inactive. +scene/activate %0 comes back.},Left scene %0.)
 
       # +scene/tag and its common name, +scene/rsvp.
       CMD`TAG:
@@ -1145,7 +1145,7 @@ objects:
       # +scene/public [<id>] and +scene/private [<id>]: the focused scene, or the one named.
       CMD`PRIVACY:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/(pu(?\:b(?\:l(?\:i(?\:c)?)?)?)?|pr(?\:i(?\:v(?\:a(?\:t(?\:e)?)?)?)?)?)(?\: +(\d+))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%2,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @scene/set %q<scene_id>/public=strmatch(%1,pu*); @pemit %#=notice(SCENE,Scene %q<scene_id> is now [if(strmatch(%1,pu*),public,private)].[if(cand(not(strmatch(%1,pu*)),strmatch(scene(%q<scene_id>,joinpolicy),invite-only)),%bIt is invite-only\, so only its owner\, its members\, the players invited to it and staff can see it.)],ok)
+          $(?is)^\+(?\:scene|event)s?/(pu(?\:b(?\:l(?\:i(?\:c)?)?)?)?|pr(?\:i(?\:v(?\:a(?\:t(?\:e)?)?)?)?)?)(?\: +(\d+))?$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%2,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @scene/set %q<scene_id>/public=strmatch(%1,pu*); @pemit %#=notice(SCENE,Scene %q<scene_id> is now [if(strmatch(%1,pu*),public,private)].[if(cand(not(strmatch(%1,pu*)),strmatch(scene(%q<scene_id>,joinpolicy),invite-only)),{%bIt is invite-only, so only its owner, its members, the players invited to it and staff can see it.})],ok)
         flags: [REGEXP]
 
       # ---- viewing --------------------------------------------------------------
@@ -1327,7 +1327,7 @@ objects:
         think setq(pot_rows,u(%!/FUN`POT`ROWS,%<scene>,%L)); @pemit %#=box(u(%!/FUN`POT`TABLE,%<scene>,%q<pot_rows>,%<brief>)%r[rule()]%r[u(%!/FUN`POT`FOOTER)],Pose Tracker [chr(183)] Scene %<scene>,,u(%!/FUN`FRAME))
       # Marks the player as observing until their next pose, or no longer observing.
       INC`POT`OBSERVE: |-
-        @assert strmatch(scenefocus(%#),%<scene>)=@pemit %#=notice(SCENE,You are not in scene %<scene>. +scene/join %<scene> joins it.,warn); think setq(pot_pose,firstof(u(%!/API`LASTPOSE,%<scene>,%#),0))[setq(pot_was,u(%!/FUN`POT`OBSERVING,%<scene>,%#,%q<pot_pose>))]; &SCENE`OBSERVING %#=if(%q<pot_was>,,%<scene> %q<pot_pose>); @pemit %#=notice(SCENE,if(%q<pot_was>,You are back in the pose order for scene %<scene>.,You are observing scene %<scene>. Your next pose puts you back in the order\, and so does +pot/observe.),ok)
+        @assert strmatch(scenefocus(%#),%<scene>)=@pemit %#=notice(SCENE,You are not in scene %<scene>. +scene/join %<scene> joins it.,warn); think setq(pot_pose,firstof(u(%!/API`LASTPOSE,%<scene>,%#),0))[setq(pot_was,u(%!/FUN`POT`OBSERVING,%<scene>,%#,%q<pot_pose>))]; &SCENE`OBSERVING %#=if(%q<pot_was>,,%<scene> %q<pot_pose>); @pemit %#=notice(SCENE,if(%q<pot_was>,You are back in the pose order for scene %<scene>.,{You are observing scene %<scene>. Your next pose puts you back in the order, and so does +pot/observe.}),ok)
       # Marks the time of a GM pose, so the order shows who has posed since, and tells everyone in the scene. The mark
       # is never earlier than the scene's last pose. Marks of scenes that have ended are cleared here too.
       INC`POT`GM: |-
@@ -1361,7 +1361,7 @@ objects:
       # Checks the summary, tells the room, and holds it for +pot. %<text> was evaluated as the player when typed and is
       # only substituted here, never evaluated again.
       INC`SUMMARY: |-
-        @assert not(strlen(%<switches>))=@pemit %#=notice(SUMMARY,+summary takes no switches. +summary <text> sums up your last pose.,warn); @assert strlen(%<text>)=@pemit %#=notice(SUMMARY,What happened? +summary <text> sums up your last pose in a line for the room.,warn); think setq(summary_max,v(DATA`CONFIG`SUMMARY-LENGTH)); @assert lte(strlen(%<text>),%q<summary_max>)=@pemit %#=notice(SUMMARY,Keep a summary to %q<summary_max> characters. That one is [strlen(%<text>)].,warn); @assert isdbref(setr(summary_room,loc(%#)))=@pemit %#=notice(SUMMARY,You are nowhere to sum anything up.,warn); @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SUMMARY,You cannot speak while gagged.,error); @assert elock(%q<summary_room>/Speech,%#)=@pemit %#=notice(SUMMARY,You may not speak there.,error); @remit/spoof/silent %q<summary_room>=u(%!/FUN`FILTER,SUMMARY,notice(SUMMARY,[tone(strong,name(%#))]: %<text>),num(%#),%<text>); @assert strmatch(scene(setr(summary_scene,scenefocus(%#)),status),active); @assert strlen(setr(summary_pose,u(%!/API`LASTPOSE,%q<summary_scene>,%#)))=@pemit %#=notice(SUMMARY,You have not posed in scene %q<summary_scene> yet\, so +pot does not show your summary.,info); &SCENE`SUMMARY`%q<summary_scene> %#=%q<summary_pose> %<text>
+        @assert not(strlen(%<switches>))=@pemit %#=notice(SUMMARY,+summary takes no switches. +summary <text> sums up your last pose.,warn); @assert strlen(%<text>)=@pemit %#=notice(SUMMARY,What happened? +summary <text> sums up your last pose in a line for the room.,warn); think setq(summary_max,v(DATA`CONFIG`SUMMARY-LENGTH)); @assert lte(strlen(%<text>),%q<summary_max>)=@pemit %#=notice(SUMMARY,Keep a summary to %q<summary_max> characters. That one is [strlen(%<text>)].,warn); @assert isdbref(setr(summary_room,loc(%#)))=@pemit %#=notice(SUMMARY,You are nowhere to sum anything up.,warn); @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SUMMARY,You cannot speak while gagged.,error); @assert elock(%q<summary_room>/Speech,%#)=@pemit %#=notice(SUMMARY,You may not speak there.,error); @remit/spoof/silent %q<summary_room>=u(%!/FUN`FILTER,SUMMARY,notice(SUMMARY,[tone(strong,name(%#))]: %<text>),num(%#),%<text>); @assert strmatch(scene(setr(summary_scene,scenefocus(%#)),status),active); @assert strlen(setr(summary_pose,u(%!/API`LASTPOSE,%q<summary_scene>,%#)))=@pemit %#=notice(SUMMARY,{You have not posed in scene %q<summary_scene> yet, so +pot does not show your summary.},info); &SCENE`SUMMARY`%q<summary_scene> %#=%q<summary_pose> %<text>
       # Removes the summaries held for scene %<scene>.
       INC`SUMMARY`CLEAR: |-
         @dolist/inline scenemembers(%<scene>)={@if isdbref(##)={&SCENE`SUMMARY`%<scene> ##}}
@@ -1450,7 +1450,7 @@ objects:
       # unfinished ones or the finished ones. A detail to match has an =, so it never reaches this.
       CMD`BROWSE`PLAYER:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/(lis(?\:ts?)?|ol(?\:d)?)(?\:/(\d+))? +([^=]+)$: @assert permission(%#,scene.view)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.view),error); think setqm(list_of,trim(%3),list_over,if(strmatch(%1,o*),1,0)); @assert isdbref(setr(list_who,u(%!/FUN`WITH`PLAYER,%q<list_of>)))=@pemit %#=notice(SCENE,No such player: %q<list_of>,warn); think setq(list_scenes,squish(iter(scenelist(mine,%q<list_who>),if(eq(match(finished cancelled,scene(%i0,status)),0),if(%q<list_over>,,%i0),if(%q<list_over>,%i0))))); @include/args %!/INC`LIST`PAGE=filter,[if(strmatch(%q<list_who>,num(%#)),yours,name(%q<list_who>))][if(%q<list_over>,%, finished)],page,%2,switch,if(%q<list_over>,OLD,LIST),detail,,pattern,,typed,%q<list_of>
+          $(?is)^\+(?\:scene|event)s?/(lis(?\:ts?)?|ol(?\:d)?)(?\:/(\d+))? +([^=]+)$: @assert permission(%#,scene.view)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.view),error); think setqm(list_of,trim(%3),list_over,if(strmatch(%1,o*),1,0)); @assert isdbref(setr(list_who,u(%!/FUN`WITH`PLAYER,%q<list_of>)))=@pemit %#=notice(SCENE,No such player: %q<list_of>,warn); think setq(list_scenes,squish(iter(scenelist(mine,%q<list_who>),if(eq(match(finished cancelled,scene(%i0,status)),0),if(%q<list_over>,,%i0),if(%q<list_over>,%i0))))); @include/args %!/INC`LIST`PAGE=filter,[if(strmatch(%q<list_who>,num(%#)),yours,name(%q<list_who>))][if(%q<list_over>,{, finished})],page,%2,switch,if(%q<list_over>,OLD,LIST),detail,,pattern,,typed,%q<list_of>
         flags: [REGEXP]
       # +scene/with <name>: the scenes that player and the reader are both in; <name>=<name> for two others. Only the
       # scenes the reader may see are listed.
@@ -1503,7 +1503,7 @@ objects:
       # it already is.
       CMD`UNSCHEDULE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/(?\:uns(?\:c(?\:h(?\:e(?\:d(?\:u(?\:l(?\:e)?)?)?)?)?)?)?|ca(?\:n(?\:c(?\:e(?\:l)?)?)?)?) (.+)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(scene(%1,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %1,warn); @assert u(%!/FUN`OWNS,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert not(strmatch(setr(scene_status,scene(%1,status)),cancelled))=@pemit %#=notice(SCENE,Scene %1 is already cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(match(active finished,scene(%1,status))))=@pemit %#=notice(SCENE,Scene %1 is [scene(%1,status)]. Only a scene that has not started can be cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(scene(%1,posecount)))=@pemit %#=notice(SCENE,Scene %1 has poses in it\, so only a wizard or someone holding the scene.manage permission can cancel it.,error); @scene/set %1/scheduledfor=; @scene/set %1/status=cancelled; @trigger %!/HERE`SYNC=scene(%1,room); @trigger %!/TRIG`ANNOUNCE=%1,%q<scene_status>,%#; @pemit %#=notice(SCENE,Cancelled scene %1.,ok)
+          $(?is)^\+(?\:scene|event)s?/(?\:uns(?\:c(?\:h(?\:e(?\:d(?\:u(?\:l(?\:e)?)?)?)?)?)?)?|ca(?\:n(?\:c(?\:e(?\:l)?)?)?)?) (.+)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(scene(%1,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %1,warn); @assert u(%!/FUN`OWNS,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert not(strmatch(setr(scene_status,scene(%1,status)),cancelled))=@pemit %#=notice(SCENE,Scene %1 is already cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(match(active finished,scene(%1,status))))=@pemit %#=notice(SCENE,Scene %1 is [scene(%1,status)]. Only a scene that has not started can be cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(scene(%1,posecount)))=@pemit %#=notice(SCENE,{Scene %1 has poses in it, so only a wizard or someone holding the scene.manage permission can cancel it.},error); @scene/set %1/scheduledfor=; @scene/set %1/status=cancelled; @trigger %!/HERE`SYNC=scene(%1,room); @trigger %!/TRIG`ANNOUNCE=%1,%q<scene_status>,%#; @pemit %#=notice(SCENE,Cancelled scene %1.,ok)
         flags: [REGEXP]
       # The schedule reads like a calendar: scenes in time order, the day named on the first scene of
       # each day, the scenes with no time last. One table, so the columns line up from day to day. %1 is
@@ -1558,7 +1558,7 @@ objects:
       # than join/leave, which add/remove membership.
       CMD`DEACTIVATE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/dea(?\:c(?\:t(?\:i(?\:v(?\:a(?\:t(?\:e)?)?)?)?)?)?)?$: @assert not(strmatch(setr(scene_id,scenefocus(%#)),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @scene/focus %#=; @context/drop %#=scene_focus; @pemit %#=notice(SCENE,Deactivated scene %q<scene_id> - still a member\, poses paused. +scene/activate %q<scene_id> to resume.,ok)
+          $(?is)^\+(?\:scene|event)s?/dea(?\:c(?\:t(?\:i(?\:v(?\:a(?\:t(?\:e)?)?)?)?)?)?)?$: @assert not(strmatch(setr(scene_id,scenefocus(%#)),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @scene/focus %#=; @context/drop %#=scene_focus; @pemit %#=notice(SCENE,{Deactivated scene %q<scene_id> - still a member, poses paused. +scene/activate %q<scene_id> to resume.},ok)
         flags: [REGEXP]
       CMD`ACTIVATE:
         value: |-
