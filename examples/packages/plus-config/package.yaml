@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-config
 title: "+config"
-version: 1.7.2
+version: 1.7.3
 authors: [SharpMUSH]
 description: "+config — one command for the settings softcode systems keep for themselves, each checked against the type and limits the system declares."
 license: MIT
@@ -357,6 +357,11 @@ objects:
       FUN`SETTING`PERMISSION:
         value: |-
           firstof(get(%0/DATA`CONFIG`%1`PERMISSION),v(DATA`PERMISSION))
+        flags: [funsyntax]
+      # %0 an object, %1 a setting: 1 when the reader may change it. A screen shows how to change a setting only then.
+      FUN`SETTING`MAYCHANGE:
+        value: |-
+          permission(%#,u(%!/FUN`SETTING`PERMISSION,%0,%1))
         flags: [funsyntax]
       # %0 an object, %1 a setting: 1 when its value is not its default.
       FUN`SETTING`CHANGED:
@@ -718,7 +723,7 @@ objects:
         flags: [funsyntax]
       FUN`DISPLAY`FOOTER:
         value: |-
-          %r[rule()]%r[tone(muted,%0)]
+          if(strlen(%0),%r[rule()]%r[tone(muted,%0)])
         flags: [funsyntax]
 
       # ── Screens ─────────────────────────────────────────────────────────────
@@ -734,7 +739,7 @@ objects:
         flags: [funsyntax]
       FUN`SCREEN`SYSTEMFOOTER:
         value: |-
-          if(words(iter(%2,if(u(%!/FUN`SETTING`CHANGED,%1,%i0),%i0),%b,%b)),* changed from its default.%b%b)+config %0/<setting>=<value> changes one.
+          if(words(iter(%2,if(u(%!/FUN`SETTING`CHANGED,%1,%i0),%i0),%b,%b)),* changed from its default.%b%b)+config %0/<setting>[if(words(iter(%2,if(u(%!/FUN`SETTING`MAYCHANGE,%1,%i0),%i0),%b,%b)),=<value> changes one.,%bshows one.)]
         flags: [funsyntax]
       # %0 the system, %1 its object, %2 the setting.
       FUN`SCREEN`SETTING:
@@ -743,15 +748,15 @@ objects:
         flags: [funsyntax]
       FUN`SCREEN`SETTINGLABELS:
         value: |-
-          if(hasattr(%0,DATA`CONFIG`%1`LABEL),Name%*<|>)Value%*<|>Default%*<|>Allowed[if(hasattr(%0,DATA`CONFIG`%1`EXAMPLE),%*<|>Example)]%*<|>What it does%*<|>Changed by
+          if(hasattr(%0,DATA`CONFIG`%1`LABEL),Name%*<|>)Value%*<|>Default%*<|>Allowed[if(cand(u(%!/FUN`SETTING`MAYCHANGE,%0,%1),hasattr(%0,DATA`CONFIG`%1`EXAMPLE)),%*<|>Example)]%*<|>What it does%*<|>Changed by
         flags: [funsyntax]
       FUN`SCREEN`SETTINGVALUES:
         value: |-
-          if(hasattr(%1,DATA`CONFIG`%2`LABEL),u(%!/FUN`SETTING`META,%1,%2,LABEL)%*<|>)[u(%!/FUN`VALUE`SHOW,%1,%2,u(%!/FUN`VALUE`GET,%1,%2))]%*<|>[if(hasattr(%1,DATA`CONFIG`%2`DEFAULT),u(%!/FUN`VALUE`SHOW,%1,%2,u(%!/FUN`SETTING`META,%1,%2,DEFAULT)),tone(muted,none))]%*<|>[u(%!/FUN`VALUE`ALLOWED,%1,%2)][if(hasattr(%1,DATA`CONFIG`%2`EXAMPLE),%*<|>+config %0/%2=[u(%!/FUN`SETTING`META,%1,%2,EXAMPLE)])]%*<|>[firstof(u(%!/FUN`SETTING`META,%1,%2,DESCRIPTION),tone(muted,not described))]%*<|>The [u(%!/FUN`SETTING`PERMISSION,%1,%2)] permission
+          if(hasattr(%1,DATA`CONFIG`%2`LABEL),u(%!/FUN`SETTING`META,%1,%2,LABEL)%*<|>)[u(%!/FUN`VALUE`SHOW,%1,%2,u(%!/FUN`VALUE`GET,%1,%2))]%*<|>[if(hasattr(%1,DATA`CONFIG`%2`DEFAULT),u(%!/FUN`VALUE`SHOW,%1,%2,u(%!/FUN`SETTING`META,%1,%2,DEFAULT)),tone(muted,none))]%*<|>[u(%!/FUN`VALUE`ALLOWED,%1,%2)][if(cand(u(%!/FUN`SETTING`MAYCHANGE,%1,%2),hasattr(%1,DATA`CONFIG`%2`EXAMPLE)),%*<|>+config %0/%2=[u(%!/FUN`SETTING`META,%1,%2,EXAMPLE)])]%*<|>[firstof(u(%!/FUN`SETTING`META,%1,%2,DESCRIPTION),tone(muted,not described))]%*<|>The [u(%!/FUN`SETTING`PERMISSION,%1,%2)] permission
         flags: [funsyntax]
       FUN`SCREEN`SETTINGFOOTER:
         value: |-
-          +config %0/%2=<value> sets it[if(strmatch(u(%!/FUN`SETTING`TYPE,%1,%2),LIST),{, /add and /remove change items})], /reset goes back to the default.
+          if(u(%!/FUN`SETTING`MAYCHANGE,%1,%2),{+config %0/%2=<value> sets it[if(strmatch(u(%!/FUN`SETTING`TYPE,%1,%2),LIST),{, /add and /remove change items})], /reset goes back to the default.})
         flags: [funsyntax]
 
       # %0 the system, %1 its object, %2 the table.
@@ -762,13 +767,13 @@ objects:
         flags: [funsyntax]
       FUN`SCREEN`TABLEFOOTER:
         value: |-
-          +config %0/%2/<entry> shows one[if(not(u(%!/FUN`SETTING`META,%1,%2,FIXED)),{. +config/add %0/%2/<entry>[if(strlen(setr(screen_entry_field,u(%!/FUN`SETTING`META,%1,%2,ENTRY))),=<[lcstr(u(%!/FUN`TABLE`LABEL,%1,%2,%q<screen_entry_field>))]>)] adds one, /remove takes one away})].
+          +config %0/%2/<entry> shows one[if(cand(u(%!/FUN`SETTING`MAYCHANGE,%1,%2),not(u(%!/FUN`SETTING`META,%1,%2,FIXED))),{. +config/add %0/%2/<entry>[if(strlen(setr(screen_entry_field,u(%!/FUN`SETTING`META,%1,%2,ENTRY))),=<[lcstr(u(%!/FUN`TABLE`LABEL,%1,%2,%q<screen_entry_field>))]>)] adds one, /remove takes one away})].
         flags: [funsyntax]
       # %0 the system, %1 its object, %2 the table, %3 the entry.
       FUN`SCREEN`ENTRY:
         value: |-
           setqm(screen_store,u(%!/FUN`TABLE`STORE,%1,%2),
-          screen_fields,u(%!/FUN`TABLE`FIELDS,%1,%2))[box(datacolumns(u(%!/FUN`DISPLAY`OPTIONS,1,1%r1%r3%r2,%r%r%r1,%r%r%r12),[tone(strong,Field)]%r[iter(%q<screen_fields>,%i0,%b,%r)],[tone(strong,Value)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`SHOW,%1,%2`FIELD`%i0,u(%!/FUN`TABLE`VALUE,%1,%2,%q<screen_store>,%3,%i0)),%b,%r)],[tone(strong,Allowed)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`ALLOWED,%1,%2`FIELD`%i0),%b,%r)],[tone(strong,What it does)]%r[iter(%q<screen_fields>,u(%!/FUN`DISPLAY`DESCRIBED,u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,LABEL),u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,DESCRIPTION)),%b,%r)])[u(%!/FUN`DISPLAY`FOOTER,{+config %0/%2/%3/<field>=<value> changes a field, /reset sets it to a new entry's.})],%0/%2/%3)]
+          screen_fields,u(%!/FUN`TABLE`FIELDS,%1,%2))[box(datacolumns(u(%!/FUN`DISPLAY`OPTIONS,1,1%r1%r3%r2,%r%r%r1,%r%r%r12),[tone(strong,Field)]%r[iter(%q<screen_fields>,%i0,%b,%r)],[tone(strong,Value)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`SHOW,%1,%2`FIELD`%i0,u(%!/FUN`TABLE`VALUE,%1,%2,%q<screen_store>,%3,%i0)),%b,%r)],[tone(strong,Allowed)]%r[iter(%q<screen_fields>,u(%!/FUN`VALUE`ALLOWED,%1,%2`FIELD`%i0),%b,%r)],[tone(strong,What it does)]%r[iter(%q<screen_fields>,u(%!/FUN`DISPLAY`DESCRIBED,u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,LABEL),u(%!/FUN`SETTING`META,%1,%2`FIELD`%i0,DESCRIPTION)),%b,%r)])[u(%!/FUN`DISPLAY`FOOTER,if(u(%!/FUN`SETTING`MAYCHANGE,%1,%2),{+config %0/%2/%3/<field>=<value> changes a field, /reset sets it to a new entry's.}))],%0/%2/%3)]
         flags: [funsyntax]
 
 

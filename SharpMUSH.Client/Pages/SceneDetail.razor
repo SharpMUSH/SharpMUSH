@@ -187,7 +187,10 @@
                                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="scene-edit-detail" />
                         }
                     }
-                    <MudSwitch @bind-Value="_editPublic" Label="@Loc["RolScenePublicLabel"]" Color="Color.Primary" Class="scene-edit-public" />
+                    @if (SceneDetails.Catalogue.PrivateScenes || !scene.IsPublic)
+                    {
+                        <MudSwitch @bind-Value="_editPublic" Label="@Loc["RolScenePublicLabel"]" Color="Color.Primary" Class="scene-edit-public" />
+                    }
                     <MudSwitch @bind-Value="_editInviteOnly" Label="@Loc["RolSceneInviteOnly"]" Color="Color.Primary" Class="scene-edit-invite-only" />
                     @* The invitations the scene holds now; a closed chip is withdrawn when the form is saved. *@
                     @if (_invited.Count > 0)

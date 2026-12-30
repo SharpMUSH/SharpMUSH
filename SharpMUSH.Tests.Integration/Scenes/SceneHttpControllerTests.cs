@@ -124,7 +124,7 @@ public class SceneHttpControllerTests(ServerWebAppFactory factory)
 	}
 
 	private record SceneDetailDto(string Key, string Label, string Hint, List<string> Choices, bool Many, bool Listed, string Tone, int Order);
-	private record SceneDetailsDto(List<SceneDetailDto> Details, List<JsonElement> Problems);
+	private record SceneDetailsDto(List<SceneDetailDto> Details, List<JsonElement> Problems, bool PrivateScenes);
 	private record SceneDetailValueDto(string Value, int Scenes);
 	private record SceneDetailValuesDto(string Key, List<SceneDetailValueDto> Values);
 
@@ -151,9 +151,15 @@ public class SceneHttpControllerTests(ServerWebAppFactory factory)
 			await Assert.That(first.Many).IsTrue();
 			await Assert.That(first.Listed).IsFalse();
 			await Assert.That(first.Tone).IsEqualTo("warning").Because("a tone is kept lower case");
+			await Assert.That(dto.PrivateScenes).IsTrue();
+
+			await Eval($"attrib_set(#{logger.Number}/DATA`CONFIG`PRIVATE-SCENES,0)");
+			await Assert.That((await CreateClient().GetFromJsonAsync<SceneDetailsDto>("api/scenes/details"))!.PrivateScenes).IsFalse()
+				.Because("+config scene/private-scenes=no takes the choice out of the portal's forms");
 		}
 		finally
 		{
+			await Eval($"attrib_set(#{logger.Number}/DATA`CONFIG`PRIVATE-SCENES,1)");
 			await Eval($"attrib_set(#{logger.Number}/DETAIL`{key})");
 		}
 	}

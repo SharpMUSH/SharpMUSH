@@ -45,6 +45,9 @@ public sealed record SceneDetailCatalogue(IReadOnlyList<SceneDetailInfo> Details
 {
 	public static readonly SceneDetailCatalogue Empty = new([], []);
 
+	/// <summary>Whether an owner may make a scene private (<c>+config scene/private-scenes</c>).</summary>
+	public bool PrivateScenes { get; init; } = true;
+
 	/// <summary>The first detail that orders scenes by a key of its own, such as the IC date, or null when none does.</summary>
 	public SceneDetailInfo? Chronology => Details.FirstOrDefault(d => !d.Hidden && d.Sort.Length > 0);
 

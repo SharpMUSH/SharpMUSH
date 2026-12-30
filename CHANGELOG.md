@@ -38,6 +38,17 @@ Two version numbers matter:
 - Tables and grids take the whole width by default: `grid()`, `datatable()`, `ldatatable()`, `datacolumns()` and the
   server's own listings share the spare width between their columns.
 - `+staff` shows each person's duty text, and whether they are on or off duty beside the name (`staff` 1.2.0).
+- `+staff` shows Off duty and Offline as coloured badges, as On duty is: green on duty, yellow off duty, red offline
+  (`staff` 1.2.1).
+- `+config scene/private-scenes=no` turns private scenes off: `+scene/private` and `+scene/schedule/private` refuse, and
+  the portal's scene forms have no choice for them. It is on unless staff change it, and a scene that is private already
+  stays so until its owner makes it public (`scene` 1.38.0).
+- `+scene <id>` has a Privacy line in place of Watchers: Public, or who a private scene is for and from when (`scene`
+  1.38.0).
+- Screens name only the commands their reader may use. `+group`, `+group/roles` and `+group/settings` show how to change
+  a group to those with its manage permission (`groups` 1.6.2), `+config` shows how to change a setting to those who may
+  (`plus-config` 1.7.3, `bboards-config` 1.2.1), `+info` no longer offers to write a file staff keep (`info` 1.10.3), and
+  the command palette offers "Post to a board" to those who may post on one (`bboards` 1.20.1).
 - A notice of a new board post starts with the `BBS` mark, and links to the board and the post (`bboards` 1.20.0).
 - `+scene/last` and `+scene/recall` name the scene once, above its poses, instead of on each line (`scene` 1.36.0).
 - `+scene/upcoming` counts paused scenes apart from those to come, and only counts the ones that have been quiet for

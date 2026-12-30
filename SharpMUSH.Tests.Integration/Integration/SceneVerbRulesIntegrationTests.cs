@@ -570,7 +570,7 @@ public class SceneVerbRulesIntegrationTests
 
 		await Assert.That(await RunAs(insiderHandle, $"think scene({id},status)")).IsEqualTo("active");
 		await Assert.That(await RunAs(insiderHandle, $"think member(scenelist(active),{id})")).IsEqualTo("1");
-		await Assert.That(await RunAs(insiderHandle, $"+scene {id}")).Contains($"Behind doors {Tag}").And.Contains("Members and invited players");
+		await Assert.That(await RunAs(insiderHandle, $"+scene {id}")).Contains($"Behind doors {Tag}").And.Contains("Private, for members and invited players");
 		await Assert.That(await RunAs(insiderHandle, $"+scene/join {id}")).Contains("Joined");
 	}
 
@@ -653,6 +653,44 @@ public class SceneVerbRulesIntegrationTests
 	/// Leaving makes a player inactive: unfocused, still on the cast while the scene has a pose of theirs. A
 	/// player with none, or only deleted ones, comes off the cast; the owner never does.
 	/// </summary>
+	/// <summary>
+	/// With private scenes off, neither +scene/private nor +scene/schedule/private makes one, a public scene's card has
+	/// no Privacy line, and a scene that is private already can still be made public. The setting is the game's, so this
+	/// test runs alone.
+	/// </summary>
+	[Test, NotInParallel]
+	public async Task StaffCanTurnPrivateScenesOff()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, ownerHandle) = await CreatePlayerAsync($"PrivOwner{Tag}");
+		var id = await CreateSceneAsync(ownerHandle, $"Shut {Tag}");
+		await Assert.That(await RunAs(ownerHandle, $"+scene {id}")).Matches("Privacy: +Public");
+		await RunAs(ownerHandle, $"+scene/private {id}");
+		await Assert.That(await RunAs(ownerHandle, $"+scene {id}")).Matches("Privacy: +Private once it ends");
+
+		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
+		var logger = DBRef.Parse((await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid);
+		await God1($"&DATA`CONFIG`PRIVATE-SCENES {logger}=0");
+		try
+		{
+			await Assert.That(await RunAs(ownerHandle, $"+scene {id}")).Matches("Privacy: +Private once it ends");
+			await RunAs(ownerHandle, $"+scene/public {id}");
+			await Assert.That(await Eval($"scene({id},public)")).IsEqualTo("1");
+			await Assert.That(await RunAs(ownerHandle, $"+scene {id}")).Contains($"Shut {Tag}").And.DoesNotContain("Privacy");
+
+			await Assert.That(await RunAs(ownerHandle, $"+scene/private {id}")).Contains("This game has no private scenes.");
+			await Assert.That(await Eval($"scene({id},public)")).IsEqualTo("1");
+			await Assert.That(await RunAs(ownerHandle, $"+scene/schedule/private +3d/Later {Tag}=A pitch."))
+				.Contains("This game has no private scenes.");
+			await Assert.That(await RunAs(ownerHandle, $"+scene/schedule/invite-only +3d/Later {Tag}=A pitch."))
+				.Contains("It is invite-only.");
+		}
+		finally
+		{
+			await God1($"&DATA`CONFIG`PRIVATE-SCENES {logger}=1");
+		}
+	}
+
 	/// <summary>
 	/// With join-by-posing on, posing in the room of a running scene puts a player on its cast and records the pose.
 	/// Somebody who stopped the recording, and a scene that takes only those invited, stay as they are. The setting is

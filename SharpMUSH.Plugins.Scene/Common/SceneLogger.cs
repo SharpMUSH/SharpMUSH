@@ -103,6 +103,14 @@ public static class SceneLogger
 	}
 
 	/// <summary>
+	/// Whether an owner may make a scene private: the scene package's <c>private-scenes</c> setting. True without the
+	/// package or the setting.
+	/// </summary>
+	public static async ValueTask<bool> PrivateScenesAsync(IServiceProvider services) =>
+		await FindAsync(services) is not { } logger
+		|| await WordsAsync(services, logger, "DATA`CONFIG`PRIVATE-SCENES") is not ["0"];
+
+	/// <summary>
 	/// Every pose action the scene package's <c>scene/pose-actions</c> slot holds, in the slot's order, and the
 	/// <c>ACTION`</c> attributes that do not read as one: the packages' <c>ACTION`&lt;KEY&gt;</c> attributes listed in the
 	/// logger's <c>SLOT`POSE`ACTIONS</c>, then each <c>ACTION`&lt;KEY&gt;</c> set on the logger by hand whose key none of

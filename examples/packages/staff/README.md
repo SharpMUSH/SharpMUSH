@@ -12,12 +12,12 @@ are on duty and how long they have been idle.
 ```
 > +staff
 +==================================< Staff >=================================+
-| Name  Duty                                 Role     Status            Idle |
+| Name                 Duty                                   Role      Idle |
 | -------------------------------------------------------------------------- |
-| John  Head Director                        Wizard   [On duty] * LFRP   10s |
-| Ann   Plot Staff, Theme                    Royalty  Off duty           11s |
-| Jim   Builder                                       Offline                |
-| Kit                                        Helper   Offline                |
+| John [On duty]       Head Director                          Wizard     10s |
+| Ann [Off duty]       Plot Staff, Theme                      Royalty    11s |
+| Jim [Offline]        Builder                                               |
+| Kit [Offline]                                               Helper         |
 +============================================================================+
 | 4 staff, 2 connected                                                       |
 | Open: Storyteller                                                          |
@@ -35,17 +35,18 @@ are on duty and how long they have been idle.
 - **Order.** A character is listed at their lowest duty's order, then by the place of their role in the
   `roles` setting, then by name.
 - **On duty.** A listed staff member types `+staff/on` and `+staff/off`; ``ONDUTY`<key>`` on the Staff
-  Store marks them on duty until they go off. Status is `On duty` or `Off duty` while they are connected.
-- **Who is on.** Status and Idle are read only for characters on the who list as a mortal sees it
-  (`mwho()`), so a hidden staff member shows Offline, on duty or not.
+  Store marks them on duty until they go off. After their name it says `[On duty]` in green or `[Off duty]` in yellow while
+  they are connected.
+- **Who is on.** The badge and Idle are read only for characters on the who list as a mortal sees it
+  (`mwho()`), so a hidden staff member shows `[Offline]` in red, on duty or not.
 
-## Extending the Status column
+## Extending the badge
 
-Another package changes the Status column with a filter on the Staff List: an attribute named
+Another package changes the badge after a name with a filter on the Staff List: an attribute named
 ``FILTER`STAFF`STATUS`<name>``. Filters run in name order with `chain()`; each gets the status so far as
 `%0`, the character as `%1` and `1` as `%2` when they are connected, and returns the status to show.
 [`staff-status`](../staff-status/) is one: it joins this package and `status`, adding each connected staff
-member's `+status` tag, `On duty · LFRP`.
+member's `+status` tag, `[On duty] · LFRP`.
 
 ## Settings
 

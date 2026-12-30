@@ -11,5 +11,10 @@ its members, the players invited to it and staff see it, wherever scenes are lis
 - `+scene/private [<id>]` — make the focused scene, or the one named, private
 - `+scene/public [<id>]` — put it back
 
+`+scene <id>` says which it is on its Privacy line.
+
+Staff can turn private scenes off with `+config scene/private-scenes=no`. A scene that is private already
+stays so until its owner makes it public.
+
 Only the scene's owner (or staff) can change this. Privacy is about who may *read*; who may
 *pose* is decided by who has joined.

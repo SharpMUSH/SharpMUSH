@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.20.0
+version: 1.20.1
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -543,7 +543,7 @@ objects:
       PALETTE`READ: |-
         {"label":"Read a board or post","line":"+bbread <path>","icon":"Article","keywords":"bboards"}
       PALETTE`POST: |-
-        {"label":"Post to a board","line":"+bbpost <board>/<title>=<text>","icon":"PostAdd","keywords":"bboards write"}
+        {"label":"Post to a board","line":"+bbpost <board>/<title>=<text>","lock":"FUN`PALETTE`MAYPOST/1","icon":"PostAdd","keywords":"bboards write"}
       PALETTE`READER: |-
         {"label":"Open the reader","line":"+bbreader","icon":"ChromeReaderMode","keywords":"bboards keys"}
       # While the reader takes the player's lines, its keys. FUN`PALETTE`WRITING decides which set.
@@ -559,6 +559,9 @@ objects:
         {"label":"Reader keys","line":"?","context":"input","lock":"FUN`PALETTE`WRITING/0","order":5}
       PALETTE`KEY_POST: |-
         {"label":"Post what you wrote","line":".","context":"input","lock":"FUN`PALETTE`WRITING/1","order":1}
+      # 1 when the player (%#) may post on a board they read. It stops at the first one.
+      FUN`PALETTE`MAYPOST: |-
+        t(words(iter(u(%!/FUN`STORE`DESCENDANTS,{{store}},%#,1,,0),if(u(%!/FUN`PERMISSION`ALLOWS,first(%i0,~),post,%#),1[ibreak()]))))
       # 1 while the player (%#) is writing in the reader.
       FUN`PALETTE`WRITING: |-
         t(strlen(get(u(%!/FUN`READER`SELF,objid(%#))/BBOARD`READER`WRITE)))

@@ -283,6 +283,15 @@ public class GroupsIntegrationTests
 			await God($"+group/add {group}/{member.Name}");
 
 			await Assert.That(await As(member, $"+group/assign {group}/{member.Name}=organizer")).Contains("You need the manage permission");
+
+			// A screen names only the commands its reader may use.
+			await Assert.That(await As(member, $"+group {group}")).Contains("+group/roles").And.DoesNotContain("+group/settings");
+			await Assert.That(await As(member, $"+group/roles {group}")).Contains("Recruiter").And.DoesNotContain("+group/assign");
+			await Assert.That(await As(member, $"+group/settings {group}")).Contains("The group's key is").And.DoesNotContain("+group/set ");
+			await Assert.That(await As(leader, $"+group {group}")).Contains("+group/settings");
+			await Assert.That(await As(leader, $"+group/roles {group}")).Contains("+group/assign");
+			await Assert.That(await As(leader, $"+group/settings {group}")).Contains("+group/set ");
+
 			await Assert.That(await As(leader, $"+group/assign {group}/{leader.Name}=organizer")).Contains("You are now Organizer")
 				.Because("rank 1 can have an OOC role too");
 			await Assert.That(await As(leader, $"+group/assign {group}/{member.Name}=recruiter"))

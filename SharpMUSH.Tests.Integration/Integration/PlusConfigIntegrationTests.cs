@@ -140,7 +140,11 @@ public class PlusConfigIntegrationTests
 		try
 		{
 			// Anyone may look; changing needs config.admin.
-			await Assert.That(await As(mortal, $"+config {system}/columns")).Contains("A whole number from 1 to 4");
+			await Assert.That(await As(mortal, $"+config {system}/columns")).Contains("A whole number from 1 to 4")
+				.And.DoesNotContain("sets it");
+			await Assert.That(await As(mortal, $"+config {system}")).Contains("shows one.").And.DoesNotContain("changes one.");
+			await Assert.That(await As(staff, $"+config {system}/columns")).Contains("sets it");
+			await Assert.That(await As(staff, $"+config {system}")).Contains("changes one.");
 			await Assert.That(await As(mortal, $"+config {system}/columns=3")).Contains("needs the config.admin permission.");
 			await Assert.That(await As(mortal, $"+config/register x={obj}")).Contains("needs the config.admin permission.");
 

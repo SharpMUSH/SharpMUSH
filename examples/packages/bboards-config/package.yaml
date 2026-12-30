@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards-config
 title: "Bulletin boards: +config settings"
-version: 1.2.0
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Puts the Bulletin boards settings into +config: registers them with the +config registry, so staff see and change them with +config bboards, and points its messages at +config."
 license: MIT
@@ -50,6 +50,6 @@ objects:
       HINT`BBOARDS-CONFIG: |-
         bboards-config's entries for bboards/hints, one leaf each.
       HINT`BBOARDS-CONFIG`DEFAULTS: |-
-        ·%b+config bboards changes the defaults.
+        if(permission(%#,config.admin),·%b+config bboards changes the defaults.)
       HINT`BBOARDS-CONFIG`DEFAULT: |-
         +config bboards/default-%0=<value> changes it.

@@ -220,11 +220,11 @@ public class SceneVerbSurfaceIntegrationTests
 		var sceneId = await Eval($"scenefocus({Num(_actors[ownerHandle].ToString())})");
 
 		var open = string.Join(" ", await RunAs(ownerHandle, $"+scene/info {sceneId}"));
-		await Assert.That(open).Contains("Anyone").Because("a new scene is watchable and should say so");
+		await Assert.That(open).Contains("Public").Because("a new scene is public and should say so");
 
 		await RunAs(ownerHandle, "+scene/private");
 		var shut = string.Join(" ", await RunAs(ownerHandle, $"+scene/info {sceneId}"));
-		await Assert.That(shut).Contains("Members").Because("the card must reflect the exception once it is made");
+		await Assert.That(shut).Contains("Private once it ends").Because("the card must reflect the exception once it is made");
 	}
 
 	/// <summary>
