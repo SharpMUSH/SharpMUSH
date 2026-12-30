@@ -84,9 +84,9 @@ public static class ServerLayout
 	/// </summary>
 	public static LayoutTheme DefaultLook { get; } = new() { Border = BorderStyle.Double };
 
-	/// <summary>A table with the house heading rule and two cells between columns.</summary>
+	/// <summary>A table as wide as what it stands in, with the house heading rule and at least two cells between columns.</summary>
 	public static Table Listing(ImmutableArray<TableColumn> columns, IEnumerable<ImmutableArray<Block>> rows) =>
-		new(columns, [.. rows]);
+		new(columns, [.. rows]) { Fill = true };
 
 	/// <summary>A table of plain-text rows with the house heading rule.</summary>
 	public static Table Listing(ImmutableArray<TableColumn> columns, IEnumerable<IEnumerable<string>> rows) =>

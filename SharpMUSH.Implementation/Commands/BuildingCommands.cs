@@ -839,7 +839,7 @@ public partial class Commands
 	/// dig, so NO_TEL and Z_TEL still apply and a refused teleport leaves the room dug. <c>dig()</c>
 	/// passes no teleport flag (<c>fundb.c:2188</c>), so this lives here and not in the helper.</para>
 	/// </remarks>
-	[SharpCommand(Name = "@DIG", Output = CommandOutput.Value, Switches = ["TELEPORT"], Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
+	[SharpCommand(Name = "@DIG", Output = CommandOutput.Value, Switches = ["TELEPORT", "QUIET"], Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
 		MinArgs = 1, MaxArgs = 6,
 		ParameterNames = ["name", "exit to", "exit from", "room dbref", "to dbref", "from dbref"])]
 	public async ValueTask<Option<CallState>> Dig(IMUSHCodeParser parser, SharpCommandAttribute _2)
@@ -855,7 +855,8 @@ public partial class Commands
 			BuildingHelpers.Argument(args, "1"), BuildingHelpers.Argument(args, "2"),
 			BuildingHelpers.Argument(args, "3"), BuildingHelpers.Argument(args, "4"),
 			BuildingHelpers.Argument(args, "5"),
-			parser.CurrentState.Switches.Contains("TELEPORT") ? Teleport : null) switch
+			parser.CurrentState.Switches.Contains("TELEPORT") ? Teleport : null,
+			parser.CurrentState.Switches.Contains("QUIET")) switch
 		{
 			DBRef room => new CallState(room.ToString()),
 			Error<string> refused => new CallState(refused.Value)
@@ -881,7 +882,7 @@ public partial class Commands
 	/// standing in. That is an artifact of <c>NOTHING</c> doing double duty as a sentinel, not a
 	/// contract, so an unlinked forward exit refuses the return one instead.
 	/// </remarks>
-	[SharpCommand(Name = "@OPEN", Output = CommandOutput.Value, Switches = [], Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
+	[SharpCommand(Name = "@OPEN", Output = CommandOutput.Value, Switches = ["QUIET"], Behavior = CB.Default | CB.EqSplit | CB.RSArgs | CB.NoGagged,
 		MinArgs = 1, MaxArgs = 6,
 		ParameterNames = ["exit", "destination", "return exit", "source room", "dbref", "return dbref"])]
 	public async ValueTask<Option<CallState>> Open(IMUSHCodeParser parser, SharpCommandAttribute _2)
@@ -911,7 +912,8 @@ public partial class Commands
 		var opened = new List<DBRef>();
 		var built = await BuildingHelpers.WithRequestedDbrefsAsync(Mediator, NotifyService, executor,
 			[BuildingHelpers.Argument(args, "4"), BuildingHelpers.Argument(args, "5")],
-			async at => await OpenBothAsync(executor, args, sourceRoom, at[0], at[1], opened));
+			async at => await OpenBothAsync(executor, args, sourceRoom, at[0], at[1], opened,
+				parser.CurrentState.Switches.Contains("QUIET")));
 
 		// Outside the gate: each do_real_open queues its own OBJECT`CREATE (create.c:181), forward first.
 		foreach (var exit in opened)
@@ -929,17 +931,17 @@ public partial class Commands
 	/// <summary>The forward exit, and on success the rest of <c>do_open</c>.</summary>
 	private async ValueTask<Result<DBRef>> OpenBothAsync(AnySharpObject executor,
 		IReadOnlyDictionary<string, CallState> args, AnySharpContainer sourceRoom, DBRef? forwardAt, DBRef? backAt,
-		List<DBRef> opened)
+		List<DBRef> opened, bool quiet)
 	{
 		var result = await BuildingHelpers.OpenExitAsync(Mediator, RelationshipCycles, Configuration, NotifyService,
-			PermissionService, LockService, executor, args["0"].Message, sourceRoom, forwardAt);
+			PermissionService, LockService, executor, args["0"].Message, sourceRoom, forwardAt, quiet);
 		if (result is not DBRef forward)
 		{
 			return result;
 		}
 
 		opened.Add(forward);
-		return await LinkForwardAndOpenBackAsync(executor, args, forward, sourceRoom, backAt, opened);
+		return await LinkForwardAndOpenBackAsync(executor, args, forward, sourceRoom, backAt, opened, quiet);
 	}
 
 	/// <summary>
@@ -951,7 +953,7 @@ public partial class Commands
 	/// </summary>
 	private async ValueTask<DBRef> LinkForwardAndOpenBackAsync(AnySharpObject executor,
 		IReadOnlyDictionary<string, CallState> args, DBRef forward, AnySharpContainer sourceRoom, DBRef? backAt,
-		List<DBRef> opened)
+		List<DBRef> opened, bool quiet)
 	{
 		if (BuildingHelpers.Argument(args, "1") is not { } destinationName)
 		{
@@ -961,20 +963,20 @@ public partial class Commands
 		// Penn keeps an exit it could not link (create.c:167-171), and opens no return exit from a
 		// destination that is not an object (:230): LinkOpenedExitAsync has said why.
 		if (await BuildingHelpers.LinkOpenedExitAsync(Mediator, NotifyService, PermissionService, AttributeService,
-				executor, forward, destinationName.ToPlainText()) is not AnySharpContainer destination)
+				executor, forward, destinationName.ToPlainText(), quiet) is not AnySharpContainer destination)
 		{
 			return forward;
 		}
 
 		if (BuildingHelpers.Argument(args, "2") is { } returnName
 				&& await BuildingHelpers.OpenExitAsync(Mediator, RelationshipCycles, Configuration, NotifyService,
-					PermissionService, LockService, executor, returnName, destination, backAt) is DBRef back)
+					PermissionService, LockService, executor, returnName, destination, backAt, quiet) is DBRef back)
 		{
 			opened.Add(back);
 
 			// unparse_dbref(source) (create.c:236) — the bare #N, not the objid.
 			await BuildingHelpers.LinkOpenedExitAsync(Mediator, NotifyService, PermissionService, AttributeService,
-				executor, back, $"#{sourceRoom.Object().DBRef.Number}");
+				executor, back, $"#{sourceRoom.Object().DBRef.Number}", quiet);
 		}
 
 		return forward;

@@ -62,4 +62,5 @@ nothing to hide it from them. Use `tone()` for colour, so readers get their own 
 A `prose` or `aside` type is shown under a line naming who posed, the pose and the scene. A
 `band`, `message` or `notice` type has no line: it is one line of its own, so its format
 should say the scene, as the shipped `ooc` one does: `<OOC` followed by a middle dot and the
-scene id, then `>`. A type with no format is shown that way too, with its name.
+scene id, then `>`. In `+scene/last`, `/recall` and `/log` the heading names the scene, so `%4` is
+1 there and the shipped `ooc` format leaves the scene out. A type with no format is shown that way too, with its name.

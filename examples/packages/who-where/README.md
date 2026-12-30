@@ -28,7 +28,7 @@ players or locations each part of a screen sends, and ``DATA`CONFIG`` for the
 (``FUN`WHERE`<SWITCH>``), and each screen's parts are drawn by
 ``FUN`<SCREEN>`PART``.
 
-Another package adds to `+who` without editing this one: it attaches
+Another package adds to `+who` without editing this one. It fills the slot `who-where/columns` with a column of its own, or attaches
 ``FILTER`WHO`STATUS`<NAME>`` to `ww_functions`, and
 ``u({{who-where/ww_functions}}/FUN`FILTER`APPLY,WHO`STATUS,,<player>)`` gives
 what every such filter makes of a player.

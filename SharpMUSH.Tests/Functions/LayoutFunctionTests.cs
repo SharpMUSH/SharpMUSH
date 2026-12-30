@@ -783,13 +783,17 @@ public class LayoutFunctionTests
 	}
 
 	/// <summary>
-	/// A column that grows takes the width left over, so the table spans its width; without one the
-	/// table is as wide as its cells.
+	/// A table or grid spans its width, with a growing column or without one; <c>"fill":false</c> leaves it as wide
+	/// as its cells.
 	/// </summary>
 	[Test]
 	[Arguments("datatable({{\"width\":30,\"grow\":\"|1\"}},A|B,1|2)", 30)]
-	[Arguments("datatable({{\"width\":30}},A|B,1|2)", 4)]
-	public async Task AGrowingColumnFillsTheTable(string code, int width)
+	[Arguments("datatable({{\"width\":30}},A|B,1|2)", 30)]
+	[Arguments("datatable({{\"width\":30,\"fill\":false}},A|B,1|2)", 4)]
+	[Arguments("datacolumns({{\"width\":30}},A|1,B|2)", 30)]
+	[Arguments("grid(Ash Birch Cedar,,{{\"width\":32}})", 27)]
+	[Arguments("grid(Ash Birch Cedar,,{{\"width\":32,\"fill\":false}})", 19)]
+	public async Task ATableOrGridFillsItsWidth(string code, int width)
 	{
 		var lines = (await Eval(code)).ToPlainText().Split('\n');
 		await Assert.That(lines.Max(line => line.TrimEnd().Length)).IsEqualTo(width);

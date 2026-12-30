@@ -11,6 +11,14 @@ Two version numbers matter:
 
 ### Added
 
+- `grid()`, `datatable()`, `ldatatable()` and `datacolumns()` take `"fill":false`, for columns only as wide as their text.
+- `@dig/quiet` and `@open/quiet` say nothing unless something goes wrong.
+- `+config who-where/who-columns` chooses the columns of `+who`, their order and headings, and packages can add their own
+  (`who-where` 1.13.0). The new bundled package `groups-who` adds a column with each player's groups, whose heading is
+  `+config groups/who-heading`.
+- `+config colors/me`, `colors/speaker`, `colors/others`, `colors/quotes` and `colors/ooc` set the game's own colours for
+  names, speech and out-of-character lines (new bundled package `colors-config`). A player's `+colors` choice comes first,
+  `default` goes back to the game's, and `+colors/ooc` colours the `<OOC>` mark (`colors` 1.1.0).
 - `+config scene/join-by-posing=yes`: a player who poses in the room of a running scene joins it, and is told so. It is
   off by default. `+scene/deactivate` still stops the recording of one's own poses (`scene` 1.35.0).
 - `+bb <text>` adds a line to an open draft when it names no board, as in Myrddin's boards. `+bbedit body=<old>/<new>`
@@ -19,6 +27,11 @@ Two version numbers matter:
 
 ### Changed
 
+- Tables and grids take the whole width by default: `grid()`, `datatable()`, `ldatatable()`, `datacolumns()` and the
+  server's own listings share the spare width between their columns.
+- `+staff` shows each person's duty text, and whether they are on or off duty beside the name (`staff` 1.2.0).
+- A notice of a new board post starts with the `BBS` mark, and links to the board and the post (`bboards` 1.20.0).
+- `+scene/last` and `+scene/recall` name the scene once, above its poses, instead of on each line (`scene` 1.36.0).
 - `+scene/upcoming` counts paused scenes apart from those to come, and only counts the ones that have been quiet for
   longer than it looks ahead. `+scenes all` lists them.
 - The bundled packages' softcode puts text that has commas in `{ }`, where it had a `%,` or `\,` for each comma. Their
@@ -29,11 +42,15 @@ Two version numbers matter:
 
 ### Fixed
 
+- A name somebody coloured with `@ansiname` on RhostMUSH keeps its colours after an import. The codes were stored as an
+  `ansi()` call, which `@moniker` shows as nothing. Groups draw their leaders and members in these colours (`groups`).
+- A new board post or comment is announced in parts, fifty readers at a time. With a few hundred players online it ran
+  past the limit for one command, and nobody heard of it (`bboards` 1.20.0).
 - `dateparse()`, and with it `+scene/schedule`, knows time zones whose names have no slash, such as `EST5EDT`, `GMT` and `Singapore`.
   Players with one of them, common after an import from RhostMUSH, could not schedule a scene.
 - A scene's card counts each player's poses without their out-of-character talk and radio lines (`scene` 1.35.0).
   `sceneposes()` takes the pose types to list as its fourth argument.
-- A scene that has only out-of-character lines in it can be cancelled by its owner. `+scene/leave` takes a player who
+- A scene that has only out-of-character lines in it can be cancelled by its owner, also while it runs. `+scene/leave` takes a player who
   only talked out of character off the cast (`scene` 1.35.0).
 - `+scene/set` no longer ends its answer with two full stops when the text ends in one (`scene` 1.35.0).
 - When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.2). A

@@ -1770,11 +1770,11 @@ These commands work like @emit, @lemit, @pemit, @prompt, @remit, @oemit, and @ze
 :::
 # @open
 <!-- since: 0.9.0 -->
-`@open <exit name>[=<destination>,<return exit name>,<source room>,<dbref>,<return dbref>]`
+`@open[/quiet] <exit name>[=<destination>,<return exit name>,<source room>,<dbref>,<return dbref>]`
 
 This command opens an exit, named `<exit name>`, in your current location, or in `<source room>` if one is given. Exits can only be opened from rooms. If a `<destination>` is given, the exit will be linked (as per @link) to that object. If you don't have permission to link to `<destination>`, the exit will be created but unlinked.
 
-`@open` outputs the new exit's dbref, as `open()` returns it.
+`@open` outputs the new exit's dbref, as `open()` returns it. With `/quiet`, the lines about what was made are left out. You are still told when something can't be made.
 
 If `<return exit name>` is given, the MUSH will attempt to open an exit back from `<destination>` and link it to `<exit name>`'s source.
 

@@ -834,6 +834,17 @@ public class SceneVerbSurfaceIntegrationTests
 		await RunAs(ownerHandle, $"+scene/delete {poses[1]}");
 		await RunAs(ownerHandle, $"+scene/cancel {sceneId}");
 		await Assert.That(await Eval($"scene({sceneId},status)")).IsEqualTo("cancelled");
+
+		await RunAs(ownerHandle, $"+scene/create Still Running {Tag}");
+		var runningId = await Eval($"scenefocus({Num(owner)})");
+		await RunAs(ownerHandle, "+scene/start");
+		await RunAs(ownerHandle, $"+scene/ooc {runningId}=Another night, then {Tag}.");
+		await God1($"@scene/addpose {runningId}={owner},,,challenge,emit,,A roll of the dice {Tag}.");
+		await Assert.That((await Eval($"sceneposes({runningId})")).Split(' ').Length).IsEqualTo(2);
+		await RunAs(ownerHandle, $"+scene/cancel {runningId}");
+		await Assert.That(await Eval($"scene({runningId},status)")).IsEqualTo("cancelled")
+			.Because("a running scene nobody posed in needs no pause first, and a package's dice roll is no pose");
+		await Assert.That(await Eval($"scenefocus({Num(owner)})")).IsNotEqualTo(runningId);
 	}
 
 	/// <summary>

@@ -41,6 +41,7 @@ public partial class Functions
 		.Width((laid, width) => laid with { Width = width })
 		.Int("gap", 0, LayoutOptionGroups.MaxGap, (laid, gap) => laid with { Block = laid.Block with { Gap = gap } })
 		.Flag("across", (laid, across) => laid with { Block = laid.Block with { Across = across } })
+		.Flag("fill", (laid, fill) => laid with { Block = laid.Block with { Fill = fill } })
 		.Custom("template", (laid, template) => AreaTemplate(template.ToPlainText()) is { } rows
 			? laid with { Template = rows }
 			: new Error<string>("#-1 INVALID AREA TEMPLATE"));
@@ -71,6 +72,7 @@ public partial class Functions
 		.Width((settings, width) => settings with { Width = width })
 		.NonEmptyText("delim", (settings, delimiter) => settings with { Delimiter = delimiter })
 		.Int("gap", 0, LayoutOptionGroups.MaxGap, (settings, gap) => settings with { Table = settings.Table with { Gap = gap } })
+		.Flag("fill", (settings, fill) => settings with { Table = settings.Table with { Fill = fill } })
 		.Text("sep", (settings, separator) => settings with { Table = settings.Table with { Separator = separator.Length == 0 ? null : separator } })
 		.Text("rule", (settings, rule) => settings with { Table = settings.Table with { HeaderRule = rule } })
 		.Text("priority", (settings, list) => settings with { ColumnLists = settings.ColumnLists.Add(("priority", list)) })
@@ -150,7 +152,7 @@ public partial class Functions
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		var items = ListItems(Arg(args, 0), Arg(args, 1));
-		return ValueTask.FromResult(GridSchema.Apply(Arg(args, 2), new Laid<Grid>(new Grid([.. items.Select(Inline)]), MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
+		return ValueTask.FromResult(GridSchema.Apply(Arg(args, 2), new Laid<Grid>(new Grid([.. items.Select(Inline)]) { Fill = true }, MarkupText.Empty, DefaultBorder(), LayoutThemeService.Read)) switch
 		{
 			Laid<Grid> { Template: { } template } laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : TemplateGrid(parser, laid, template, items),
 			Laid<Grid> laid => items.Length == 0 ? EmptyUnlessBadWidth(parser, laid.Width) : Finish(parser, laid.Block, laid.Width, laid.Border, laid.Theme, name: laid.Name),
@@ -225,7 +227,7 @@ public partial class Functions
 
 	/// <summary>A table from its options and, once the delimiter is known, its headings and rows of cells.</summary>
 	private CallState BuildDataTable(IMUSHCodeParser parser, MString options, Func<MString, (MString[] Headings, MString[][] Rows)> read) =>
-		DataTableSchema.Apply(options, new TableSettings(new Table([], []), MarkupText.Empty, MarkupText.Plain("|"), DefaultBorder(), LayoutThemeService.Read)) switch
+		DataTableSchema.Apply(options, new TableSettings(new Table([], []) { Fill = true }, MarkupText.Empty, MarkupText.Plain("|"), DefaultBorder(), LayoutThemeService.Read)) switch
 		{
 			TableSettings settings => BuildDataTable(parser, settings, read),
 			Error<string> error => new CallState(error.Value),

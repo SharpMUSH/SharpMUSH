@@ -710,6 +710,32 @@ public class RhostDatabaseTranslatorTests
 			.Contains(line => line.StartsWith("#11/USES: double() called through localfun()"));
 	}
 
+	/// <summary>
+	/// An @ansiname arrives as the coloured name @moniker keeps, not as the ansi() call its codes are written as elsewhere.
+	/// </summary>
+	[Test]
+	[Arguments("%cr%chTilda%cn%cn", "\u001b[1;31mTilda")]
+	[Arguments("%c0xb2%chBramwell%cn%cn", "\u001b[1;38;5;178mBramwell")]
+	[Arguments("%cbTour%cn the %cgGreen%cn", "\u001b[34mTour")]
+	[Arguments("%ch%cy", "\u001b[1;33mTilda")]
+	[Arguments("Plain", "Plain")]
+	public async Task AColouredNameIsKeptAsItsColours(string stored, string startsWith)
+	{
+		var flatfile = new RhostFlatfile(0, 13, 300, new Dictionary<int, RhostAttributeDefinition>(),
+		[
+			new RhostFlatfileObject { DBRef = 0, Name = "Limbo", Owner = 1, Flags = [(uint)RhostObjectType.Room, 0, 0, 0], Toggles = new uint[8] },
+			new RhostFlatfileObject
+			{
+				DBRef = 1, Name = "Tilda", Owner = 1, Location = 0, Flags = [(uint)RhostObjectType.Player, 0, 0, 0], Toggles = new uint[8],
+				Attributes = [new RhostFlatfileAttribute(220, "MONIKER", 1, 0, stored)]
+			}
+		]);
+
+		var moniker = Object(RhostDatabaseTranslator.Translate(flatfile), 1).Attributes.First(a => a.Name == "MONIKER").Value;
+
+		await Assert.That(moniker).StartsWith(startsWith).And.DoesNotContain("ansi(");
+	}
+
 	[Test]
 	public async Task MailArrivesWithItsStateAndFolders()
 	{

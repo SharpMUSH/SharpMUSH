@@ -647,7 +647,7 @@ public class SceneRoleplayIntegrationTests
 
 	/// <summary>
 	/// The names other scene systems use: +scene/list, +event &lt;id&gt;, +scene/rsvp and /unrsvp,
-	/// +scene/cancel (which, like +scene/unschedule, takes a scene that has not started off the schedule);
+	/// +scene/cancel (which, like +scene/unschedule, takes a scene off the schedule);
 	/// and +scene/title, which renames the focused scene.
 	/// </summary>
 	[Test]
@@ -681,10 +681,6 @@ public class SceneRoleplayIntegrationTests
 		await Assert.That(await Eval($"scenemember({sceneId}, {wes}, role)")).IsEqualTo("attending");
 		await RunAndCollectAs(wesHandle, $"+scene/unrsvp {sceneId}");
 		await Assert.That(await Eval($"scenemember({sceneId}, {wes}, role)")).StartsWith("#-1");
-
-		// A running scene is finished, not cancelled.
-		await RunAndCollectAs(vicHandle, $"+scene/cancel {sceneId}");
-		await Assert.That(await Eval($"scene({sceneId}, status)")).IsEqualTo("active");
 
 		await RunAndCollectAs(vicHandle, $"+scene/pause {sceneId}=2524608000");
 		await RunAndCollectAs(vicHandle, $"+scene/cancel {sceneId}");

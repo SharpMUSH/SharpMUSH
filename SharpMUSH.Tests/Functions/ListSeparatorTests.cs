@@ -119,12 +119,12 @@ public class ListSeparatorTests
 	// lfields() splits labels and values on a marked delimiter.
 	[Arguments("lfields({{\"border\":\"ascii\"}},Name%*<|>Motto,Raya%*<|>a|b,%*<|>)", "Name:  Raya\nMotto: a|b")]
 	// ldatatable() splits rows on a marked delimiter; cells split on '|' as before.
-	[Arguments("ldatatable({{\"border\":\"ascii\"}},Name|Motto,Raya|a^b%*<^>Mannaz|c,%*<^>)", "Name    Motto\n-------------\nRaya    a^b\nMannaz  c")]
+	[Arguments("ldatatable({{\"fill\":false,\"border\":\"ascii\"}},Name|Motto,Raya|a^b%*<^>Mannaz|c,%*<^>)", "Name    Motto\n-------------\nRaya    a^b\nMannaz  c")]
 	// A marked cell delimiter written into the options splits cells only where it is marked.
-	[Arguments("ldatatable({{\"border\":\"ascii\",\"delim\":\"%*<^>\"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)", "Name    Motto\n-------------\nRaya    a^b\nMannaz  c")]
+	[Arguments("ldatatable({{\"fill\":false,\"border\":\"ascii\",\"delim\":\"%*<^>\"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)", "Name    Motto\n-------------\nRaya    a^b\nMannaz  c")]
 	// The option lists split on the same marked delimiter.
-	[Arguments("ldatatable({{\"border\":\"ascii\",\"delim\":\"%*<^>\",\"priority\":\"1%*<^>9\"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)", "Name    Motto\n-------------\nRaya    a^b\nMannaz  c")]
-	[Arguments("ldatatable({{\"border\":\"ascii\",\"delim\":\"%*<^>\",\"priority\":\"1^9\"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)", "#-1 LAYOUT OPTION PRIORITY: INVALID ARGUMENT")]
+	[Arguments("ldatatable({{\"fill\":false,\"border\":\"ascii\",\"delim\":\"%*<^>\",\"priority\":\"1%*<^>9\"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)", "Name    Motto\n-------------\nRaya    a^b\nMannaz  c")]
+	[Arguments("ldatatable({{\"fill\":false,\"border\":\"ascii\",\"delim\":\"%*<^>\",\"priority\":\"1^9\"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)", "#-1 LAYOUT OPTION PRIORITY: INVALID ARGUMENT")]
 	public async Task LayoutsSplitOnMarkedDelimiters(string code, string expected)
 		=> await Assert.That(string.Join("\n", (await Eval(code)).Split('\n').Select(line => line.TrimEnd()))).IsEqualTo(expected);
 
@@ -135,7 +135,7 @@ public class ListSeparatorTests
 		var root = TestIsolationHelpers.GenerateUniqueName("MOTTO").ToUpperInvariant();
 		await Eval($"attrib_set(me/{root}`MANNAZ,Dark|Light)[attrib_set(me/{root}`RAYA,Bard^Poet)]");
 
-		var table = await Eval($"ldatatable({{{{\"width\":30,\"delim\":\"%*<|>\"}}}},Name%*<|>Motto,iter(lattr(me/{root}`*),[after(##,`)]%*<|>[unmark(v(##))],%b,%*<^>),%*<^>)");
+		var table = await Eval($"ldatatable({{{{\"width\":30,\"fill\":false,\"delim\":\"%*<|>\"}}}},Name%*<|>Motto,iter(lattr(me/{root}`*),[after(##,`)]%*<|>[unmark(v(##))],%b,%*<^>),%*<^>)");
 
 		await Assert.That(string.Join("\n", table.Split('\n').Select(line => line.TrimEnd())))
 			.IsEqualTo("Name    Motto\n------------------\nMANNAZ  Dark|Light\nRAYA    Bard^Poet");

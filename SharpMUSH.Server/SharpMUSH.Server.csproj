@@ -575,6 +575,10 @@
       <Link>BundledPackages\finger-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.finger-config.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\colors-config\package.yaml">
+      <Link>BundledPackages\colors-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.colors-config.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\multidescer\package.yaml">
       <Link>BundledPackages\multidescer.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.multidescer.package.yaml</LogicalName>
@@ -826,6 +830,10 @@
     <EmbeddedResource Include="..\examples\packages\groups-profile\package.yaml">
       <Link>BundledPackages\groups-profile.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.groups-profile.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\groups-who\package.yaml">
+      <Link>BundledPackages\groups-who.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.groups-who.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\roster\package.yaml">
       <Link>BundledPackages\roster.package.yaml</Link>

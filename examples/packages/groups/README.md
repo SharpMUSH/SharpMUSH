@@ -106,6 +106,8 @@ can, and its channels are open to them. So are its boards with `groups-bboards`,
 - `groups-bboards`: bulletin boards for a group's members, as many as it needs. `+bbread` lists them under the group's name.
 - `groups-config`: the settings in `+config groups`.
 - `groups-help`: the topics in `+help groups`.
+- `groups-who`: a column in `+who` with the abbreviation of each player's group, in its colours. `+config groups/who-heading`
+  names the column, and `+config who-where/who-columns` places it.
 - `groups-profile`: a "Group" button on the portal's Characters page, once staff set `+config groups/page=yes`. Each group
   is a card with its logo and description, which opens its members by rank. A hidden group shows only to those who can see
   it, and a private one doesn't show its members.

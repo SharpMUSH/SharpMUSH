@@ -290,7 +290,7 @@ public class SceneDetailIntegrationTests
 		await Assert.That(await Eval($"scenepose({scene},{pose},tags)")).IsEqualTo("dream flashback");
 		await God($"@scene/setpose {pose}/tags");
 		await Assert.That(await Eval($"scenepose({scene},{pose},tags)")).IsEqualTo("dream flashback").Because("without an = nothing is set");
-		await Assert.That(await As(owner, $"+scene/recall {scene}=1")).Contains($"Scene {scene} · dream · flashback");
+		await Assert.That(await As(owner, $"+scene/recall {scene}=1")).Contains("┤ dream · flashback ├");
 
 		await As(poser, $"+scene/unmark {pose}=dream");
 		await Assert.That(await As(poser, $"+scene/unmark {pose}=flashback")).Contains("no longer marked flashback");

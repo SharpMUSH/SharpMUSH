@@ -19,9 +19,9 @@
 -->
 # @dig
 
-`@dig[/teleport] <room name>[=<exit to>, <exit from>, <room dbref>, <to dbref>, <from dbref>]`
+`@dig[/<switch>] <room name>[=<exit to>, <exit from>, <room dbref>, <to dbref>, <from dbref>]`
 
-This command creates a new room named `<room name>`. Creating a room consumes one building-quota slot when quotas are enabled; SharpMUSH has no penny balance and does not charge `room_cost`. If the `/teleport` switch is given, you will be teleported to the room after it's created, as per the @teleport command.
+This command creates a new room named `<room name>`. Creating a room consumes one building-quota slot when quotas are enabled; SharpMUSH has no penny balance and does not charge `room_cost`. If the `/teleport` switch is given, you will be teleported to the room after it's created, as per the @teleport command. With `/quiet`, the lines about what was made are left out. You are still told when something can't be made.
 
 `@dig` outputs the new room's dbref, as `dig()` returns it.
 

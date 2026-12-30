@@ -213,6 +213,7 @@ public partial class ScenePoseOrderIntegrationTests
 		var last = await As(dee, "+scene/last");
 		await Assert.That(last).Contains("waits by the door.").And.Contains("second line.")
 			.And.DoesNotContain("enters early").And.DoesNotContain("first line");
+		await Assert.That(last.Split($"Scene {scene}")).Count().IsEqualTo(2).Because("the list names its scene once");
 		await Assert.That(PlaceOf(last, "waits by the door.")).IsLessThan(PlaceOf(last, "second line."));
 		await Assert.That(last).Contains($"Posed by {bo.Name} · just now").And.DoesNotContain($"Posed by {ann.Name}");
 

@@ -602,10 +602,12 @@ public partial class BBoardsIntegrationTests
 		var adminBefore = Notifications.CountFor(admin.DbRef);
 		var listenerBefore = Notifications.CountFor(listener.DbRef);
 		await As(mira, $"+bbcomment {post}=Something.");
+		await Notifications.WaitForAsync(listener.DbRef, $"{post}/1", startIndex: listenerBefore);
+		await Notifications.WaitForAsync(admin.DbRef, $"{post}/1", startIndex: adminBefore);
 		await Assert.That(string.Join("\n", Notifications.For(listener.DbRef).Skip(listenerBefore)))
-			.Contains($"New BB comment ({post}/1) posted to '{board}'").And.Contains(": Talk");
+			.Contains($"New comment in {board} by ").And.Contains($": Talk ({post}/1)");
 		await Assert.That(string.Join("\n", Notifications.For(admin.DbRef).Skip(adminBefore)))
-			.Contains($"New BB comment ({post}/1)").And.Contains("on your post");
+			.Contains($": Talk ({post}/1), on your post");
 	}
 
 	/// <summary>

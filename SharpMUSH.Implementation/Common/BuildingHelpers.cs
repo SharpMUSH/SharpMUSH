@@ -198,6 +198,7 @@ public static class BuildingHelpers
 	/// <c>@dig/teleport</c> (<c>create.c:518-521</c>) is not here: Penn re-runs the whole of
 	/// <c>@teleport</c> so NO_TEL and Z_TEL still apply, which belongs with the teleport seam rather
 	/// than with the digging.
+	/// <para><paramref name="quiet"/> leaves out what was built. A refusal is always told.</para>
 	/// </remarks>
 	public static async ValueTask<Result<DBRef>> DigAsync(
 		IMUSHCodeParser parser,
@@ -216,7 +217,8 @@ public static class BuildingHelpers
 		MString? roomDbref,
 		MString? toDbref,
 		MString? fromDbref,
-		Func<DBRef, ValueTask>? beforeRoomEvent = null)
+		Func<DBRef, ValueTask>? beforeRoomEvent = null,
+		bool quiet = false)
 	{
 		if (string.IsNullOrWhiteSpace(roomName.ToPlainText()))
 		{
@@ -231,7 +233,7 @@ public static class BuildingHelpers
 		var dug = await WithRequestedDbrefsAsync(mediator, notifyService, executor,
 			[roomDbref, toDbref, fromDbref],
 			async at => await DugAsync(mediator, cycleChecker, configuration, notifyService, permissionService,
-				lockService, attributeService, executor, roomName, exitTo, exitFrom, at[0], at[1], at[2], openedExits));
+				lockService, attributeService, executor, roomName, exitTo, exitFrom, at[0], at[1], at[2], openedExits, quiet));
 
 		// Outside the gate. Each exit's do_real_open queues its own event (create.c:181) before do_dig
 		// queues the room's (:526), so the exits come first.
@@ -270,7 +272,8 @@ public static class BuildingHelpers
 		DBRef? roomAt,
 		DBRef? toAt,
 		DBRef? fromAt,
-		List<DBRef> openedExits)
+		List<DBRef> openedExits,
+		bool quiet)
 	{
 		var owner = await executor.Object().Owner.WithCancellation(CancellationToken.None);
 
@@ -281,7 +284,7 @@ public static class BuildingHelpers
 			owner, roomAt) switch
 		{
 			DBRef dug => await RoomDugAsync(mediator, cycleChecker, configuration, notifyService, permissionService,
-				lockService, attributeService, executor, roomName, exitTo, exitFrom, dug, toAt, fromAt, openedExits),
+				lockService, attributeService, executor, roomName, exitTo, exitFrom, dug, toAt, fromAt, openedExits, quiet),
 			Error<string> refused => refused
 		};
 	}
@@ -306,10 +309,14 @@ public static class BuildingHelpers
 		DBRef dug,
 		DBRef? toAt,
 		DBRef? fromAt,
-		List<DBRef> openedExits)
+		List<DBRef> openedExits,
+		bool quiet)
 	{
-		await notifyService.NotifyLocalized(executor.Object().DBRef,
-			nameof(ErrorMessages.Notifications.RoomCreatedWithNumberFormat), executor, roomName, dug.Number);
+		if (!quiet)
+		{
+			await notifyService.NotifyLocalized(executor.Object().DBRef,
+				nameof(ErrorMessages.Notifications.RoomCreatedWithNumberFormat), executor, roomName, dug.Number);
+		}
 
 		if (await mediator.Send(new GetObjectNodeQuery(dug)) is not (AnySharpObject and SharpRoom room))
 		{
@@ -331,13 +338,13 @@ public static class BuildingHelpers
 		if (Given(exitTo) is not null)
 		{
 			await DugExitAsync(mediator, cycleChecker, configuration, notifyService, permissionService, lockService,
-				attributeService, executor, exitTo!, where, $"#{dug.Number}", toAt, openedExits);
+				attributeService, executor, exitTo!, where, $"#{dug.Number}", toAt, openedExits, quiet);
 		}
 
 		if (Given(exitFrom) is not null)
 		{
 			await DugExitAsync(mediator, cycleChecker, configuration, notifyService, permissionService, lockService,
-				attributeService, executor, exitFrom!, room, "here", fromAt, openedExits);
+				attributeService, executor, exitFrom!, room, "here", fromAt, openedExits, quiet);
 		}
 
 		return dug;
@@ -363,10 +370,11 @@ public static class BuildingHelpers
 		AnySharpContainer from,
 		string linkTo,
 		DBRef? requestedDbref,
-		List<DBRef> openedExits)
+		List<DBRef> openedExits,
+		bool quiet)
 	{
 		if (await OpenExitAsync(mediator, cycleChecker, configuration, notifyService, permissionService, lockService,
-				executor, exitName, from, requestedDbref) is not DBRef opened)
+				executor, exitName, from, requestedDbref, quiet) is not DBRef opened)
 		{
 			return;
 		}
@@ -375,7 +383,7 @@ public static class BuildingHelpers
 
 		// unparse_dbref(room) for the exit in, "here" for the exit back (create.c:507, :517).
 		await LinkOpenedExitAsync(mediator, notifyService, permissionService, attributeService, executor, opened,
-			linkTo);
+			linkTo, quiet);
 	}
 
 	/// <summary>
@@ -420,10 +428,14 @@ public static class BuildingHelpers
 		IAttributeService attributeService,
 		AnySharpObject executor,
 		DBRef opened,
-		string linkTo)
+		string linkTo,
+		bool quiet = false)
 	{
-		await notifyService.NotifyLocalized(executor.Object().DBRef, nameof(ErrorMessages.Notifications.TryingToLink),
-			executor);
+		if (!quiet)
+		{
+			await notifyService.NotifyLocalized(executor.Object().DBRef, nameof(ErrorMessages.Notifications.TryingToLink),
+				executor);
+		}
 
 		if (await mediator.Send(new GetObjectNodeQuery(opened)) is not (AnySharpObject exitObject and SharpExit exit))
 		{
@@ -444,27 +456,36 @@ public static class BuildingHelpers
 		{
 			await attributeService.SetAttributeAsync(executor, exitObject, TeleportHelpers.AttrLinkType,
 				MarkupText.Plain(linkType));
-			await notifyService.NotifyLocalized(executor.Object().DBRef,
-				nameof(ErrorMessages.Notifications.LinkedExitToRoom), executor, opened.Number, keyword.Number);
+			if (!quiet)
+			{
+				await notifyService.NotifyLocalized(executor.Object().DBRef,
+					nameof(ErrorMessages.Notifications.LinkedExitToRoom), executor, opened.Number, keyword.Number);
+			}
+
 			return new AnyOptionalSharpContainer(new None());
 		}
 
 		return await LinkableRoomAsync(mediator, notifyService, permissionService, executor, linkTo.Trim()) switch
 		{
 			AnySharpContainer destination => await LinkedOpenedExitAsync(mediator, notifyService, executor, exit,
-				destination),
+				destination, quiet),
 			_ => new AnyOptionalSharpContainer(new None())
 		};
 	}
 
 	/// <summary>The new exit's link, once <c>parse_linkable_room</c> has allowed the destination.</summary>
 	private static async ValueTask<AnyOptionalSharpContainer> LinkedOpenedExitAsync(IMediator mediator,
-		INotifyService notifyService, AnySharpObject executor, SharpExit exit, AnySharpContainer destination)
+		INotifyService notifyService, AnySharpObject executor, SharpExit exit, AnySharpContainer destination,
+		bool quiet)
 	{
 		await mediator.Send(new LinkExitCommand(exit, destination));
-		await notifyService.NotifyLocalized(executor.Object().DBRef,
-			nameof(ErrorMessages.Notifications.LinkedExitToRoom), executor, exit.Object.DBRef.Number,
-			destination.Object().DBRef.Number);
+		if (!quiet)
+		{
+			await notifyService.NotifyLocalized(executor.Object().DBRef,
+				nameof(ErrorMessages.Notifications.LinkedExitToRoom), executor, exit.Object.DBRef.Number,
+				destination.Object().DBRef.Number);
+		}
+
 		return new AnyOptionalSharpContainer(destination);
 	}
 
@@ -583,7 +604,8 @@ public static class BuildingHelpers
 		AnySharpObject executor,
 		MString exitName,
 		AnySharpContainer sourceRoom,
-		DBRef? requestedDbref = null)
+		DBRef? requestedDbref = null,
+		bool quiet = false)
 	{
 		if (!sourceRoom.IsRoom)
 		{
@@ -610,7 +632,7 @@ public static class BuildingHelpers
 		return await ExitChargedAsync(mediator, configuration, notifyService, executor, name, aliases,
 			sourceRoom, owner, requestedDbref) switch
 		{
-			DBRef opened => await OpenedAsync(mediator, cycleChecker, notifyService, executor, opened),
+			DBRef opened => await OpenedAsync(mediator, cycleChecker, notifyService, executor, opened, quiet),
 			Error<string> refused => refused
 		};
 	}
@@ -729,15 +751,19 @@ public static class BuildingHelpers
 		IRelationshipCycleChecker cycleChecker,
 		INotifyService notifyService,
 		AnySharpObject executor,
-		DBRef exit)
+		DBRef exit,
+		bool quiet)
 	{
 		if (await mediator.Send(new GetObjectNodeQuery(exit)) is AnySharpObject opened)
 		{
 			await InheritZonesAsync(mediator, cycleChecker, executor, opened);
 		}
 
-		await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.OpenedExit), executor,
-			$"#{exit.Number}");
+		if (!quiet)
+		{
+			await notifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.OpenedExit), executor,
+				$"#{exit.Number}");
+		}
 
 		return exit;
 	}
