@@ -397,6 +397,8 @@ public partial class Commands
 			newKey = key;
 		}
 
+		newKey = newKey.ToLowerInvariant();
+
 		if (!FeedNames.IsKey(newKey))
 			return $"'{newKey}' is not a feed key: up to {FeedNames.MaxKeyLength} characters, no / and no spaces.";
 		if (newKey == target.Feed.Key) return $"{target.Feed.Name} already has that key.";

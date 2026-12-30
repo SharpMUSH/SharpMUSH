@@ -359,7 +359,8 @@
     /// <summary>Whether there is somewhere for a line to go.</summary>
     private bool CanSend => Group is not null ? SendTo is not null : TakesLines(Key);
 
-    private bool TakesLines(string channel) => Feed.Channel(channel)?.TakesLines != false;
+    /// <summary>Whether <paramref name="channel"/> can be spoken on. A feed its package no longer lists can't: nothing says which command would send the line.</summary>
+    private bool TakesLines(string channel) => Feed.Channel(channel) is { } listed ? listed.TakesLines : CommFeedKey.Read(channel) is null;
 
     private CommConversation? Conversation => Feed.Conversations.FirstOrDefault(c => c.Key == Key);
 

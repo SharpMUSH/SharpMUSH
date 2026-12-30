@@ -112,6 +112,18 @@ public class ThemeResolverTests
 		}
 	}
 
+	/// <summary>A game's own theme whose text only just reads on the output's background still reads on a striped row.</summary>
+	[Test]
+	public async Task AStripe_StaysReadable_WhenTheTextOnlyJustReadsOnTheBackground()
+	{
+		var tokens = new Dictionary<string, string>(BuiltInThemes.Phosphor.Tokens) { ["surface-3"] = "#767676", [ThemeTokens.Text] = "#ffffff" };
+		var theme = ThemeResolver.Resolve(BuiltInThemes.Phosphor with { Tokens = tokens });
+
+		await Assert.That(theme.Token("surface-3")).IsEqualTo("#767676");
+		await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("text")), ThemeColor.Parse(theme.Token("ms-stripe"))))
+			.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast);
+	}
+
 	[Test]
 	public async Task RailIconsReadOnEveryBuiltInThemesRail()
 	{

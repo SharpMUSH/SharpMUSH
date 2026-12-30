@@ -54,12 +54,17 @@ public sealed class ChannelBrowserService(GameCommandService commands, ICommHist
 		};
 	}
 
+	/// <summary>
+	/// The standing after a package's command ran. When the server can't say, the row stays as it was, with what the
+	/// command said; the package's next list corrects it.
+	/// </summary>
 	private async Task<ApiResult<Answer>> StandingAsync(CommChannel channel, IReadOnlyList<string> output, string? character)
 	{
 		var server = history is CommHistoryService service && character is not null ? service.For(() => character) : history;
 		return await server.StandingAsync(channel.Name) switch
 		{
 			FeedStanding standing => new Answer(standing.Joined, standing.Gagged, output),
+			ApiFailure when output.Count > 0 => new Answer(channel.Joined, channel.Gagged, output),
 			ApiFailure failure => failure,
 		};
 	}

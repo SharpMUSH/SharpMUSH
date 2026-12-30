@@ -253,12 +253,13 @@ event handler object are there for it to call:
 A tap that sends every line on:
 
 ```sharp
-&TAP`PLAY obj=think null(oob(%<recipients>,comm.message,uargs(#9/FUN`API`COMM`LINE,feed,%<feed>,speaker,%<speaker>,name,name(%<speaker>),style,%<style>,message,%<text>,time,div(%<id>,1000),id,%<id>)))
+&TAP`PLAY obj=think null(oob(%<recipients>,comm.message,uargs(#9/FUN`API`COMM`LINE,feed,%<feed>,speaker,%<speaker>,name,firstof(%<name>,name(%<speaker>)),style,%<style>,message,%<text>,time,div(%<id>,1000),id,%<id>)))
 @feed/tap radio=obj/TAP`PLAY
 ```
 
-The portal reads the rest from the server, which answers only a member of the
-feed, and only for a kind whose owner has ``FEED`<KIND>`MESSAGE``:
+The portal reads the rest from the server, which answers only for a kind whose
+owner has ``FEED`<KIND>`MESSAGE``. The first endpoint tells anyone whether they
+are on the feed; the others answer only its members:
 
 | Endpoint | Answers |
 |---|---|

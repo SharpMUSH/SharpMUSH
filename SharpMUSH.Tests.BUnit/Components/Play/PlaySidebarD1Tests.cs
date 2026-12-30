@@ -547,6 +547,21 @@ public class PlaySidebarD1Tests : TrackingBunitContext
 		await Assert.That(cut.Find("[data-channel='feed radio/4'] [role=switch]").GetAttribute("aria-checked")).IsEqualTo("false");
 	}
 
+	/// <summary>The command ran, but the server can't say where the character stands: what the command said is shown.</summary>
+	[Test]
+	public async Task AListedFeedsBrowser_ShowsWhatTheCommandSaid_WhenTheStandingCannotBeRead()
+	{
+		CaptureCommands("", "RADIO: You tune in to Police Band.");
+		_feed.ChannelList = [Frequency("3", "Police Band", false)];
+		var cut = RenderSidebar();
+		await cut.Find(".play-side-browse[data-source=radio]").ClickAsync();
+
+		await cut.Find("[data-channel='feed radio/3'] [role=switch]").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".chan-browse-error"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".chan-browse-error").TextContent).Contains("You tune in to Police Band.");
+	}
+
 	/// <summary>A guest has no account session, so the switch types the command in their terminal instead.</summary>
 	[Test]
 	[Arguments("feed radio/3", "+radio/join Police Band")]

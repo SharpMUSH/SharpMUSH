@@ -569,6 +569,23 @@ public class CommViewTests : TrackingBunitContext
 		await Assert.That(cut.Find(".comm-notice-text").TextContent).Contains("You are restricted.");
 	}
 
+	/// <summary>A feed that its package no longer lists stays readable, and nothing can be sent: no command is known for a line to it.</summary>
+	[Test]
+	public async Task AFeedNoLongerListed_TakesNoLines()
+	{
+		const string key = "feed radio/3";
+		_feed.ChannelList = [new CommChannel("Public", 0)];
+		_feed.Lines[key] = [new CommMessage("channel", key, [], "Sgt Vance", null, "Copy", Now.AddMinutes(-5))];
+		var cut = RenderView(key);
+
+		await Assert.That(cut.Markup).Contains("Copy");
+		await cut.Find(".comm-compose textarea").InputAsync("hello");
+		await cut.Instance.SendFromEnter();
+
+		await Assert.That(_sent).IsEmpty();
+		await Assert.That(cut.Find(".comm-send").HasAttribute("disabled")).IsTrue();
+	}
+
 	/// <summary>A page that got through and was told nothing else adds no notice: the page itself comes through the feed.</summary>
 	[Test]
 	public async Task APageThatGotThrough_AddsNoNotice()

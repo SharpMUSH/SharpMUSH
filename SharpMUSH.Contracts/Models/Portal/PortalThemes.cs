@@ -1183,8 +1183,8 @@ public static class ThemeResolver
 		tokens["ms-header-rule"] = tokens[ThemeTokens.Border];
 		tokens["ms-gauge"] = accent.Hex;
 		tokens["ms-gauge-empty"] = tokens[ThemeTokens.Border];
-		// Every second row of a striped table: the output's own background moved a little toward its text, which stays readable.
-		tokens["ms-stripe"] = surface3.Mix(text, 0.05).Hex;
+		// Every second row of a striped table: the output's own background moved a little toward its text, or less where the text would stop being readable on it.
+		tokens["ms-stripe"] = Behind(surface3.Mix(text, 0.05), surface3, text).Hex;
 		tokens["ms-muted"] = tokens[ThemeTokens.TextFaint];
 	}
 }

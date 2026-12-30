@@ -222,7 +222,7 @@ The web portal's Play page can list a kind's feeds in a section of their own and
 - `FEED`<KIND>`MESSAGE` is evaluated for each stored line a member reads back, and returns that line as a JSON object: `from` (the name to show), `text`, and optionally `fromObjid` (whose portrait to show), `style`, `markup` and `picture`. It gets `%<id>`, `%<key>`, `%<recipient>`, `%<speaker>`, `%<style>`, `%<text>`, `%<name>`, `%<picture>` and `%<time>` (milliseconds since 1970). A line it returns nothing for is not shown. It decides what a reader learns about a line, so leave the speaker's real name and `fromObjid` out where the system hides them.
 - `FEED`<KIND>`WHO` returns the objids of who is listening, separated by spaces. It gets `%<key>` and `%<recipient>`, the player who asked.
 
-The portal serves a kind only when its owner has `FEED`<KIND>`MESSAGE`, and a feed only to its members. The lines of such a kind also count as channel lines on the Play page: **Hide channel messages**, sounds and highlights treat them as they treat a channel's.
+The portal serves a kind only when its owner has `FEED`<KIND>`MESSAGE`, and what is said on a feed only to its members. The lines of such a kind also count as channel lines on the Play page: **Hide channel messages**, sounds and highlights treat them as they treat a channel's. Lines that a `FEED`<KIND>`DELIVER` sends itself do not.
 
 The list itself, and each new line as it is said, are sent by a package that fills the `comm-feed/sources` slot (`@package/slot comm-feed/sources`).
 
