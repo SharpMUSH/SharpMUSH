@@ -83,7 +83,7 @@ packages:
   - path: chargen-jobs/
     name: Character applications in the job queue
     package: chargen-jobs
-    version: 1.2.1
+    version: 1.2.2
     description: Each +app submission files or reopens a job in the Applications bucket, and each decision is written on it (requires chargen and jobs)
   - path: chargen-jobs-help/
     name: Character applications in the job queue help
@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.34.3
+    version: 1.35.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.26.2
+    version: 1.26.3
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.18.2
+    version: 1.19.0
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -824,7 +824,7 @@ packages:
   - path: scene-help-wiki/
     name: Scene help on the wiki
     package: scene-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The scene topics of +help as wiki pages (requires scene-help and plus-help-wiki)
   - path: achievements-help-wiki/
     name: "Achievements help on the wiki"
@@ -849,7 +849,7 @@ packages:
   - path: bboards-help-wiki/
     name: "Bulletin boards help on the wiki"
     package: bboards-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The bboards topics of +help as wiki pages (requires bboards-help and plus-help-wiki)
   - path: casefiles-help-wiki/
     name: "Case files help on the wiki"

@@ -126,9 +126,24 @@ public static class PackageWikiPlanner
 		if (page.Requires.All.Where(scope => !WikiRequirementEntry.IsLock(scope) && !PortalPermission.IsKnown(scope) && !inputs.CustomPermissions.Contains(scope)).ToList()
 			is { Count: > 0 } unknown)
 		{
-			return Blocked(page, live, $"It requires {string.Join(", ", unknown)}, which the game does not have and the package does not declare.", summary);
+			var blocked = Blocked(page, live, $"It requires {string.Join(", ", unknown)}, which the game does not have and the package does not declare.", summary);
+			return blocked with
+			{
+				Change = blocked.Change with
+				{
+					OncePermitted = PlanAllowedPage(page, baseline, live, next, summary).Change,
+					MissingPermissions = unknown
+				}
+			};
 		}
 
+		return PlanAllowedPage(page, baseline, live, next, summary);
+	}
+
+	/// <summary>The step for a page nothing blocks, from what the game has and what the package wrote last.</summary>
+	private static PackageWikiStep PlanAllowedPage(PackageWikiPageSpec page, PackageWikiPageRecord? baseline,
+		PackageWikiLivePage? live, PackageWikiContent next, string summary)
+	{
 		// A page of the same slug that is not the one the package wrote is the game's: the package's was deleted.
 		if (baseline is not null && live is not null && live.Id != baseline.PageId)
 		{

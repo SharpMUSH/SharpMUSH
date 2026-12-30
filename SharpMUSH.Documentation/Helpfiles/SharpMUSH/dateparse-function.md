@@ -31,7 +31,7 @@ A number given as the expression or the reference is always seconds, whatever `<
 
 ## What it understands
 
-dateparse() understands, among others, `tomorrow 7pm`, `the day after tomorrow at noon`, `Tuesday 18:30`, `next week Tuesday 18:30`, `in 90 minutes`, `+1h30m`, `in 7 days at 18:30`, `two weeks from now at 7pm`, `October 23 at 7pm`, `23 Oct 2026 19:00`, ISO timestamps, a number of seconds, `a week from Tuesday at 7pm`, `first Saturday of next month at noon` and `last Friday of November at 18:00`. Month and weekday names can be cut to three letters, case and extra spaces do not matter, and `at` before a time is optional.
+dateparse() understands, among others, `tomorrow 7pm`, `the day after tomorrow at noon`, `Tuesday 18:30`, `next week Tuesday 18:30`, `in 90 minutes`, `+1h30m`, `in 7 days at 18:30`, `two weeks from now at 7pm`, `October 23 at 7pm`, `23 Oct 2026 19:00`, `Oct 23 19:00 2026`, ISO timestamps, a number of seconds, `a week from Tuesday at 7pm`, `first Saturday of next month at noon` and `last Friday of November at 18:00`. Month and weekday names can be cut to three letters, case and extra spaces do not matter, and `at` before a time is optional.
 
 What it cannot read returns `#-1 INCOMPLETE DATE: ...`, `#-1 AMBIGUOUS DATE: ...`, `#-1 UNSUPPORTED DATE: ...` or `#-1 INVALID DATE: ...`, followed by what to change. convtime() reads dates its own way, as PennMUSH's does.
 

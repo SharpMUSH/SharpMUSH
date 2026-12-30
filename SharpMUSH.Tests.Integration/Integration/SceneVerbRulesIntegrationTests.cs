@@ -653,6 +653,101 @@ public class SceneVerbRulesIntegrationTests
 	/// Leaving makes a player inactive: unfocused, still on the cast while the scene has a pose of theirs. A
 	/// player with none, or only deleted ones, comes off the cast; the owner never does.
 	/// </summary>
+	/// <summary>
+	/// With join-by-posing on, posing in the room of a running scene puts a player on its cast and records the pose.
+	/// Somebody who stopped the recording, and a scene that takes only those invited, stay as they are. The setting is
+	/// the game's, so this test runs alone.
+	/// </summary>
+	[Test, NotInParallel]
+	public async Task PosingJoinsTheRunningSceneWhenStaffAllowIt()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, ownerHandle) = await CreatePlayerAsync($"PosingOwner{Tag}");
+		var (poser, poserHandle) = await CreatePlayerAsync($"PosingPoser{Tag}");
+		var id = await CreateSceneAsync(ownerHandle, $"Posing {Tag}");
+
+		await RunAs(poserHandle, $"pose is off the record {Tag}.");
+		await Assert.That(await Eval($"scenemember({id},{Num(poser)})")).StartsWith("#-1").Because("the setting is off at first");
+
+		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
+		var logger = DBRef.Parse((await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid);
+		await God1($"&DATA`CONFIG`JOIN-BY-POSING {logger}=1");
+		try
+		{
+			var said = await RunAs(poserHandle, $"pose lights a lamp {Tag}.");
+			await Assert.That(said).Contains($"You joined scene {id}: Posing {Tag} by posing here");
+			await Assert.That(await Eval($"scenefocus({Num(poser)})")).IsEqualTo(id);
+			await Assert.That(await Eval($"scenepose({id},last(sceneposes({id})),content)")).Contains($"lights a lamp {Tag}.");
+
+			await Assert.That(await RunAs(poserHandle, $"say Again {Tag}.")).DoesNotContain("by posing here");
+			await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo("2");
+
+			await RunAs(poserHandle, "+scene/deactivate");
+			await RunAs(poserHandle, $"pose steps out {Tag}.");
+			await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo("2").Because("+scene/deactivate stops the recording");
+
+			var (guest, guestHandle) = await CreatePlayerAsync($"PosingGuest{Tag}");
+			await RunAs(guestHandle, $"+scene/rsvp {id}");
+			await Assert.That(await Eval($"scenemember({id},{Num(guest)},role)")).IsEqualTo("attending");
+			await Assert.That(await RunAs(guestHandle, $"pose arrives {Tag}.")).Contains("by posing here");
+			await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo("3").Because("someone who said they would come joins too");
+
+			var (_, brieflyHandle) = await CreatePlayerAsync($"PosingBriefly{Tag}");
+			await RunAs(brieflyHandle, $"+scene/join {id}");
+			await RunAs(brieflyHandle, $"+scene/ooc {id}=Wrong scene {Tag}.");
+			await Assert.That(await RunAs(brieflyHandle, "+scene/leave")).Contains("posing here does not join it again");
+			var before = await Eval($"words(sceneposes({id}))");
+			await RunAs(brieflyHandle, $"pose reads a book {Tag}.");
+			await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo(before).Because("someone who left is not brought back by posing");
+
+			var (late, lateHandle) = await CreatePlayerAsync($"PosingLate{Tag}");
+			await RunAs(ownerHandle, $"+scene/policy {id}=invite-only");
+			await Assert.That(await RunAs(lateHandle, $"pose looks in {Tag}.")).Contains($"looks in {Tag}.");
+			await Assert.That(await Eval($"scenemember({id},{Num(late)})")).StartsWith("#-1");
+		}
+		finally
+		{
+			await God1($"&DATA`CONFIG`JOIN-BY-POSING {logger}=0");
+		}
+	}
+
+	/// <summary>
+	/// A bare +scene/upcoming counts a paused scene apart from those to come, and one quiet for longer than it looks
+	/// ahead only in its last line.
+	/// </summary>
+	[Test]
+	public async Task UpcomingLeavesOutAPausedSceneNobodyHasTouched()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, handle) = await CreatePlayerAsync($"QuietOwner{Tag}");
+		var id = await CreateSceneAsync(handle, $"Quiet {Tag}");
+		await RunAs(handle, $"+scene/pause {id}");
+
+		await Assert.That(await RunAs(handle, "+scene/upcoming")).Contains($"Quiet {Tag}").And.Contains(" paused");
+
+		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
+		var logger = DBRef.Parse((await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid);
+		// The clock can't be moved, so the window is moved: it ends yesterday, which makes every pause an old one.
+		await Assert.That(await Eval($"u({logger}/FUN`SCHEDULE`RENDER,-1,UTC)")).DoesNotContain($"Quiet {Tag}").And.Contains("paused longer ago");
+		await Assert.That(await RunAs(handle, "+scenes all")).Contains($"Quiet {Tag}");
+		await RunAs(handle, $"+scene/cancel {id}");
+	}
+
+	[Test]
+	public async Task TheCardCountsPosesWithoutOutOfCharacterTalk()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (_, handle) = await CreatePlayerAsync($"CountOwner{Tag}");
+		var id = await CreateSceneAsync(handle, $"Counting {Tag}");
+		await RunAs(handle, $"+scene/pose {id}=The one pose.");
+		for (var line = 0; line < 3; line++)
+			await RunAs(handle, $"+scene/ooc {id}=Talk {line}.");
+
+		var card = await RunAs(handle, $"+scene {id}");
+		await Assert.That(card.Split('\n').Last(line => line.Contains($"CountOwner{Tag}")).TrimEnd())
+			.EndsWith(" 1");
+	}
+
 	[Test]
 	public async Task LeavingMarksPlayersInactiveAndDropsOnlyThoseWithNoPoses()
 	{

@@ -290,6 +290,15 @@ public sealed record PackageWikiChange(
 	/// <summary>The prefix of a wiki page's <see cref="PackageConflictDecision.TargetRef"/>.</summary>
 	public const string TargetRefPrefix = "wiki:";
 
+	/// <summary>
+	/// Set when the only thing blocking the page is permissions the game does not have: what the apply does with it once
+	/// they exist. A batch that installs the packages declaring them first uses this change instead.
+	/// </summary>
+	public PackageWikiChange? OncePermitted { get; init; }
+
+	/// <summary>The permissions <see cref="OncePermitted"/> waits for.</summary>
+	public IReadOnlyList<string>? MissingPermissions { get; init; }
+
 	/// <summary><c>wiki:&lt;namespace&gt;</c>, the decision's target.</summary>
 	public string TargetRef => TargetRefPrefix + Namespace;
 }

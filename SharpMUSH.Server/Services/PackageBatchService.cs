@@ -412,13 +412,17 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		var reviews = (request.Reviews ?? []).GroupBy(r => r.StepId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 		if (reviews.Count != request.Reviews?.Count && request.Reviews is not null) Block("", "duplicate-reviews", "Submit only one review per step.");
 		var steps = new List<PackageBatchStep>();
+		// What the game has when each step runs: the installed packages, as the steps before it leave them.
+		var membersBefore = installed.Select(PackageSlotCheck.Of).ToList();
 		var stylesBefore = new HashSet<(string Setting, string Value)>();
+		var permissionsBefore = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var step in plan.Steps)
 		{
 			if (step.Intent.Action != PackageBatchAction.Install)
 			{
 				if (step.Intent.Action == PackageBatchAction.Uninstall && (!reviews.TryGetValue(step.StepId, out var consent) || !consent.ConfirmUninstall))
 					Block(step.Intent.TargetId, "confirmation-required", "Confirm this uninstall and its existing removal effects.");
+				if (step.Intent.Action == PackageBatchAction.Uninstall) membersBefore.RemoveAll(p => Same(p.Id, step.Intent.TargetId));
 				steps.Add(step); continue;
 			}
 			var matching = candidates.Where(c => Same(c.Manifest.Name, step.Intent.TargetId) && c.Source == step.Intent.Source).ToArray();
@@ -430,7 +434,12 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 			var answers = review?.ConfigureAnswers ?? new Dictionary<string, string>();
 			var changeset = answers.Count > 0 ? await installer.PlanAsync(candidate.Manifest, answers, token) : identityPlan;
 			changeset = changeset with { DependencyIssues = PackagePlanService.CheckDependenciesAndConflicts(candidate.Manifest, desired, desiredPlugins) };
+			changeset = WithSlotsInstalledBefore(changeset, candidate.Manifest, membersBefore);
+			changeset = WithPermissionsInstalledBefore(changeset, permissionsBefore);
 			changeset = WithStylesInstalledBefore(changeset, stylesBefore);
+			membersBefore.RemoveAll(p => Same(p.Id, candidate.Manifest.Name));
+			membersBefore.Add(PackageSlotCheck.Of(candidate.Manifest));
+			permissionsBefore.UnionWith(candidate.Manifest.Declared.Permissions.Select(p => p.Name));
 			stylesBefore.UnionWith(candidate.Manifest.PackagedStyleChoices.Select(c => (c.Setting, ThemeStyleChoice.ValueOf(candidate.Manifest.Name, c.Name))));
 			var payload = PackageReviewPresenter.For(candidate.Manifest, candidate.Commit, changeset, answers, candidate.Warnings ?? []);
 			steps.Add(step with { StepId = stepId, Review = payload });
@@ -448,6 +457,29 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		plan = plan with { Steps = steps, Blockers = blockers.Distinct().ToArray() };
 		return new(plan, JsonDigest.Of(new { Projection = projection.Digest(), Steps = steps, engine.Current, installOptions.Allowed }), candidates);
 	}
+
+	/// <summary>
+	/// <paramref name="changeset"/> with its slots checked against <paramref name="members"/>, the packages as the batch's
+	/// earlier steps leave them, so a package may fill a slot of one the batch installs before it.
+	/// </summary>
+	private static PackageChangeset WithSlotsInstalledBefore(PackageChangeset changeset, PackageManifest manifest,
+		IReadOnlyList<PackageSlotCheck.Member> members)
+		=> changeset.Slots is null ? changeset : changeset with
+		{
+			Slots = PackageSlotCheck.Plan(PackageSlotCheck.Of(manifest), members.FirstOrDefault(m => Same(m.Id, manifest.Name)),
+				[.. members.Where(m => !Same(m.Id, manifest.Name))])
+		};
+
+	/// <summary>
+	/// <paramref name="changeset"/> with each wiki page unblocked that waits only for <paramref name="permissions"/>: those
+	/// declared by the packages the batch installs before it. The apply plans it again once they are in.
+	/// </summary>
+	private static PackageChangeset WithPermissionsInstalledBefore(PackageChangeset changeset, IReadOnlySet<string> permissions)
+		=> changeset.Wiki is null ? changeset : changeset with
+		{
+			Wiki = [.. changeset.Wiki.Select(page => page is { OncePermitted: { } permitted, MissingPermissions: { } missing }
+				&& missing.All(permissions.Contains) ? permitted : page)]
+		};
 
 	/// <summary>
 	/// <paramref name="changeset"/> with each theme unblocked that waits only for style choices <paramref name="styles"/>
