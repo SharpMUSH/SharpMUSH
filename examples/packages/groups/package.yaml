@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.6.1
+version: 1.6.2
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -1653,7 +1653,7 @@ objects:
       # +group/roles [<group>]: its OOC roles, what each lets a member do and who has it. For members and staff.
       INC`CMD`ROLES:
         value: |-
-          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert lt(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),999)=@pemit %#=notice(GROUPS,Permission denied. Only members of [u(%!/FUN`GROUP`NAME,%q<group_key>)] can see its OOC roles.,error); @assert words(u(%!/FUN`OOC`LIST,%q<group_key>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no OOC roles. +group/addrole makes one.); @pemit %#=u(%!/FUN`DISPLAY`ROLES,%q<group_key>)
+          @include/args %!/INC`NEED`GROUP=text,%q<cmd_argument>; @assert lt(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),999)=@pemit %#=notice(GROUPS,Permission denied. Only members of [u(%!/FUN`GROUP`NAME,%q<group_key>)] can see its OOC roles.,error); @assert words(u(%!/FUN`OOC`LIST,%q<group_key>))=@pemit %#=notice(GROUPS,u(%!/FUN`GROUP`NAME,%q<group_key>) has no OOC roles.[if(lte(u(%!/FUN`RANK`ACTING,%#,%q<group_key>),1),%b+group/addrole makes one.)]); @pemit %#=u(%!/FUN`DISPLAY`ROLES,%q<group_key>)
         flags: [cmdsyntax]
       # %<text> names an OOC role of group_key: sets role_key and role_name.
       INC`NEED`OOCROLE:
@@ -2094,7 +2094,7 @@ objects:
       # %0 a group, %1 a viewer: the commands they can use next, as links.
       FUN`DISPLAY`ACTIONS:
         value: |-
-          iter(cond(u(%!/FUN`MEMBER`INVITED,%1,%0),accept|decline,u(%!/FUN`MEMBER`APPLIED,%1,%0),withdraw,%q<card_inside>,members|ranks|roles|settings[if(u(%!/FUN`IS`ABLE,%1,%0,invite),|requests)],cand(u(%!/FUN`GROUP`GET,%0,OPEN),u(%!/FUN`IS`ELIGIBLE,%1)),apply,),u(%!/FUN`DISPLAY`LINK,+group/%i0 %0),|,%b[chr(183)]%b)
+          iter(cond(u(%!/FUN`MEMBER`INVITED,%1,%0),accept|decline,u(%!/FUN`MEMBER`APPLIED,%1,%0),withdraw,%q<card_inside>,members|ranks|roles[if(u(%!/FUN`IS`ABLE,%1,%0,manage),|settings)][if(u(%!/FUN`IS`ABLE,%1,%0,invite),|requests)],cand(u(%!/FUN`GROUP`GET,%0,OPEN),u(%!/FUN`IS`ELIGIBLE,%1)),apply,),u(%!/FUN`DISPLAY`LINK,+group/%i0 %0),|,%b[chr(183)]%b)
         flags: [funsyntax]
       # %0 a group, %1 members: the +group/members table.
       FUN`DISPLAY`MEMBERS:
@@ -2118,7 +2118,7 @@ objects:
       # %0 a group: the +group/roles screen.
       FUN`DISPLAY`ROLES:
         value: |-
-          box(ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1,1%r2%r1,%r2%r1),tone(strong,OOC role)%r[tone(strong,Permissions)]%r[tone(strong,Members)],iter(u(%!/FUN`OOC`LIST,%0),u(%!/FUN`OOC`NAME,%0,%i0)%r[firstof(itemize(u(%!/FUN`OOC`PERMISSIONS,%0,%i0)),none)]%r[firstof(u(%!/FUN`DISPLAY`NAMES,u(%!/FUN`OOC`HOLDERS,%0,%i0)),-)],,%*<^>),%*<^>)%r[rule()]%r+group/assign %0/<player>=<OOC role> gives one to a member.,u(%!/FUN`GROUP`NAME,%0): OOC roles)
+          box(ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1,1%r2%r1,%r2%r1),tone(strong,OOC role)%r[tone(strong,Permissions)]%r[tone(strong,Members)],iter(u(%!/FUN`OOC`LIST,%0),u(%!/FUN`OOC`NAME,%0,%i0)%r[firstof(itemize(u(%!/FUN`OOC`PERMISSIONS,%0,%i0)),none)]%r[firstof(u(%!/FUN`DISPLAY`NAMES,u(%!/FUN`OOC`HOLDERS,%0,%i0)),-)],,%*<^>),%*<^>)[if(u(%!/FUN`IS`ABLE,%#,%0,manage),%r[rule()]%r+group/assign %0/<player>=<OOC role> gives one to a member.)],u(%!/FUN`GROUP`NAME,%0): OOC roles)
         flags: [funsyntax]
       # %0 a group: the +group/ranks screen.
       FUN`DISPLAY`RANKS:
@@ -2156,7 +2156,7 @@ objects:
       # %0 a group: the +group/settings screen.
       FUN`DISPLAY`SETTINGS:
         value: |-
-          box(ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r4,1%r1%r3%r2,%r1%r1%r),tone(strong,Setting)%r[tone(strong,Value)]%r[tone(strong,What it is)]%r[tone(strong,Changed by)],iter(v(DATA`SETTINGS),%i0%r[setq(setting_text,unmark(edit(u(%!/FUN`DISPLAY`SETTING,%0,%i0),%r,%b)))][if(gt(strlen(%q<setting_text>),60),left(%q<setting_text>,57)...,firstof(%q<setting_text>,-))]%r[v(DATA`SETTING`%i0`DESCRIPTION)]%r[if(strmatch(v(DATA`SETTING`%i0`WHO),manage),manage permission,staff)],,%*<^>),%*<^>)%r[rule()]%r+group/set %0/<setting>=<value> changes one. The group's key is %0.,u(%!/FUN`GROUP`NAME,%0): settings)
+          box(ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r4,1%r1%r3%r2,%r1%r1%r),tone(strong,Setting)%r[tone(strong,Value)]%r[tone(strong,What it is)]%r[tone(strong,Changed by)],iter(v(DATA`SETTINGS),%i0%r[setq(setting_text,unmark(edit(u(%!/FUN`DISPLAY`SETTING,%0,%i0),%r,%b)))][if(gt(strlen(%q<setting_text>),60),left(%q<setting_text>,57)...,firstof(%q<setting_text>,-))]%r[v(DATA`SETTING`%i0`DESCRIPTION)]%r[if(strmatch(v(DATA`SETTING`%i0`WHO),manage),manage permission,staff)],,%*<^>),%*<^>)%r[rule()]%r[if(u(%!/FUN`IS`ABLE,%#,%0,manage),+group/set %0/<setting>=<value> changes one.%b)]The group's key is %0.,u(%!/FUN`GROUP`NAME,%0): settings)
         flags: [funsyntax]
       # %0 a group, %1 a setting: its value in words.
       FUN`DISPLAY`SETTING:

@@ -1,7 +1,7 @@
 format: "1.28"
 package: info
 title: "Info files and journals"
-version: 1.10.2
+version: 1.10.3
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
@@ -712,7 +712,7 @@ objects:
       # The page of the target's files in %q<page_shown>: a table, or a line saying there are none.
       FUN`FILE`LISTING:
         value: |-
-          uargs(%!/FUN`DISPLAY`CARD,title,%q<file_holder> · %q<file_title>,body,if(words(%q<page_shown>),u(%!/FUN`FILE`TABLE,%q<page_shown>),tone(muted,No files yet.)),footer,if(%q<file_own>,+%q<cmd_word> <file> reads one · +%q<cmd_word> <file>=<text> sets one,+%q<cmd_word> %q<file_holder>/<file> reads one),pager,u(%!/FUN`PAGE`FOOTER))
+          uargs(%!/FUN`DISPLAY`CARD,title,%q<file_holder> · %q<file_title>,body,if(words(%q<page_shown>),u(%!/FUN`FILE`TABLE,%q<page_shown>),tone(muted,No files yet.)),footer,if(%q<file_own>,+%q<cmd_word> <file> reads one[if(cor(%q<viewer_is_staff>,not(u(%!/FUN`FILE`APPROVED))),%b· +%q<cmd_word> <file>=<text> sets one)],+%q<cmd_word> %q<file_holder>/<file> reads one),pager,u(%!/FUN`PAGE`FOOTER))
         flags: [funsyntax]
       # %0 file ids: the name and when it was last set. The number staff give a file, its summary and its lock are
       # columns when a file shown has one, and beside a summary the date stands without the time.

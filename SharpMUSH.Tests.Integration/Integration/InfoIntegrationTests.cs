@@ -149,11 +149,13 @@ public class InfoIntegrationTests
 
 			// Off by default: an approved character still writes their own.
 			await Assert.That(await As(ann, "+info Look=Taller.")).Contains("is updated.");
+			await Assert.That(await As(ann, "+info")).Contains("sets one");
 			await God("+config info/approval-lock=1");
 			try
 			{
 				await Assert.That(await As(ann, "+info Look=Tallest.")).Contains("Staff keep your files now you are approved.");
 				await Assert.That(await As(ann, "+info New=x")).Contains("Staff keep your files now you are approved.");
+				await Assert.That(await As(ann, "+info")).Contains("reads one").And.DoesNotContain("sets one");
 			}
 			finally
 			{
