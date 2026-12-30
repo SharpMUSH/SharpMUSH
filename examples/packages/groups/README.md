@@ -65,7 +65,7 @@ without it. `+config groups/logo-side=left` moves every group's logo to the left
 ## Description
 
 `+group/set navy/description=Ships and sails.` writes the group's description. It is kept on a wiki page named after the
-group, and `+group navy` shows that page. The page is made the first time a description is written, and only those with the
+group, and `+group navy` shows what the page says. The page is made the first time a description is written, and only those with the
 `manage` permission in the group can edit it, with the same command or on the wiki. While a group is hidden, its page is
 private to its members.
 

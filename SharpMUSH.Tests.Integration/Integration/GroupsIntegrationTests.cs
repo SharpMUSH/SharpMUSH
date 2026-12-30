@@ -367,10 +367,10 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}#Debts")).Contains("has no heading 'Debts'");
 			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}")).Contains($"wiki is {page} now");
 
-			// No description of its own: the page is shown first, and the screen links to it.
+			// No description of its own: what the page says is the description, without the header @wiki puts over a page.
 			var shown = await As(outsider, $"+group {group}");
 			await Assert.That(shown).Contains("Lamps and harbours.").And.Contains("Never leave a lamp dark.")
-				.And.Contains("Described on its wiki page.").And.Contains("Wiki page");
+				.And.Contains("Wiki page").And.DoesNotContain("Categories:").And.DoesNotContain("No description.");
 
 			await As(leader, $"+group/set {group}/wiki={page}#Oaths");
 			await Assert.That(await As(outsider, $"+group {group}")).Contains("Never leave a lamp dark.").And.DoesNotContain("Lamps and harbours.");
@@ -417,7 +417,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(leader, $"+group/set {group}/description=We keep the lamps.%rAll of them."))
 				.Contains($"is saved on the wiki page '{group}'");
 			await Assert.That(await As(newcomer, $"@wiki/view/md {group}")).Contains("We keep the lamps.\\");
-			await Assert.That(await As(newcomer, $"+group {group}")).Contains("We keep the lamps.").And.Contains("Described on its wiki page.");
+			await Assert.That(await As(newcomer, $"+group {group}")).Contains("We keep the lamps.").And.DoesNotContain("Categories:");
 
 			// The manage permission in the group is what the page asks of its editors.
 			await As(writer, $"@wiki/edit {group}=Vandals.");

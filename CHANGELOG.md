@@ -17,6 +17,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `+group <group>` shows what a group's wiki page says as the group's description. It printed the whole wiki page above the
+  group, with the page's header, and then said "Described on its wiki page".
 - A RhostMUSH database with purged objects in it can be imported. The import stopped at each of their empty numbers.
 - A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
   and `@pcreate` put it in `default_home`.

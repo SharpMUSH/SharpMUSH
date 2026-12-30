@@ -3,9 +3,9 @@
 With the `manage` permission:
 
 - `name`: the group's name, 2 to 64 letters, digits, spaces and any of `' - , . &`.
-- `description`: what the group is. `%r` starts a new line. It is kept on a wiki page named after the group, which is made the first time, and `+group <group>` shows that page. Making the page needs `wiki.create`; for anyone without it the description is kept on the group instead. Staff choose where descriptions are kept with `+config groups/descriptions`.
+- `description`: what the group is. `%r` starts a new line. It is kept on a wiki page named after the group, which is made the first time, and `+group <group>` shows what the page says. Making the page needs `wiki.create`; for anyone without it the description is kept on the group instead. Staff choose where descriptions are kept with `+config groups/descriptions`.
 - `logo`: the address of a picture, shown at the top right of `+group <group>`, beside the description. It is an `https:` address, or a path on the game's own site such as `/assets/navy.png`. The web portal shows it, and so do terminals and MXP clients that draw pictures. Everyone else sees the screen without it. It shows only from sites the game allows. Write `\%` for each `%` in the address.
-- `wiki`: the title of a wiki page about the group, or `<page>#<heading>` for one section of it. `+group <group>` shows the page and links to it. Only those who can read the page on the wiki see it here.
+- `wiki`: the title of a wiki page about the group, or `<page>#<heading>` for one section of it. `+group <group>` shows what it says as the description, with a link to it. Only those who can read the page on the wiki see it here.
 - `open`: `yes` lets players apply to join.
 - `titles`: `yes` lets members set their own title.
 - `start`: the rank new members get, by its number or name. It can't be rank 1.
