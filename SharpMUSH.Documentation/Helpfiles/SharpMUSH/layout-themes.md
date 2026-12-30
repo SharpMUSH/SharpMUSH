@@ -151,7 +151,7 @@ The colours, which `"colors"` sets by name:
 - `primary` - borders, rules, gauge bars and table headings
 - `secondary` - titles and field labels
 - `tertiary` - list bullets
-- `heading` - table headings, those in [TONE()]'s `strong` as well; unset, they are in `primary`
+- `heading` - table headings; unset, they are in `primary`, or in `foreground` where a package wrote them with [TONE()]'s `strong`
 - `muted` - tree guides, separators, the line under table headings, a gauge's empty part
 - `success`, `warning`, `error`, `info` - [BADGE()] and [NOTICE()] use these
 - `subtle` - text quieter than `muted`, such as timestamps
