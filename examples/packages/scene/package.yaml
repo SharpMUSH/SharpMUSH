@@ -435,13 +435,14 @@ objects:
       DATA`TEMPLATE`LISTING: |-
         {"title":"left","titles":[{"text":"","side":"right"}]}
       DATA`TEMPLATE`LISTING`POSE: |-
-        {"border":"single","title":"left","titles":[{"text":"","side":"right"}]}
+        {"border":"single","title":"left","titles":[{"text":"","side":"right"},{"text":"","side":"right","priority":1000}]}
       DATA`TEMPLATE`LISTING`LINE: |-
         {"border":"single"}
       # The rule over pose %1 of scene %0 in a list: who posed it and the pose on the left, and its marks and when it
-      # was made (%2) on the right. The marks come through the POSE`RULE filters, less the scene.
+      # was made (%2) on the right. A line too narrow for both leaves out the time. The marks come through the POSE`RULE
+      # filters, less the scene.
       FUN`LISTING`RULE: |-
-        setq(listing_marks,u(%!/FUN`POSE`MARKS,%0,%1))[setq(listing_marks,case(1,strmatch(%q<listing_marks>,Scene %0),,strmatch(%q<listing_marks>,Scene %0%b[chr(183)]*),trim(after(%q<listing_marks>,chr(183))),%q<listing_marks>))][rule(u(%!/FUN`POSE`BY,%0,%1),,json_fill(v(DATA`TEMPLATE`LISTING`POSE),/titles/0/text,%q<listing_marks>[if(cand(strlen(%q<listing_marks>),strlen(%2)),%b[chr(183)]%b)]%2))]
+        setq(listing_marks,u(%!/FUN`POSE`MARKS,%0,%1))[setq(listing_marks,case(1,strmatch(%q<listing_marks>,Scene %0),,strmatch(%q<listing_marks>,Scene %0%b[chr(183)]*),trim(after(%q<listing_marks>,chr(183))),%q<listing_marks>))][rule(u(%!/FUN`POSE`BY,%0,%1),,json_fill(v(DATA`TEMPLATE`LISTING`POSE),/titles/0/text,%q<listing_marks>,/titles/1/text,%2))]
       # Pose %1 of scene %3 in a list, type %0 and line %2, as reader %4 sees it. %5 is when it was made, for its rule. Nothing
       # when its type's FORMAT draws nothing. A type drawn without a rule has no scene in its mark, since the list has
       # named it, and a plain thin rule when it follows a pose that has one.
