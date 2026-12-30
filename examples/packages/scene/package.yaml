@@ -1094,10 +1094,11 @@ objects:
       # register and no-ops cleanly when not focused), then drive the writes off %q<scene_id>.
       # Leaving makes the player inactive: they stay a member, unfocused, as +scene/deactivate leaves them. The
       # owner stops there, since a scene keeps its owner. Anyone else with no poses in the scene comes off its
-      # cast; a deleted pose or an out-of-character line does not count (FUN`POSED).
+      # cast; a deleted pose or an out-of-character line does not count (FUN`POSED). With JOIN-BY-POSING on
+      # they stay as inactive too, or their next pose in the room would bring them back.
       CMD`LEAVE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/le(?\:a(?\:v(?\:e)?)?)?$: @assert not(strmatch(setr(scene_id,scenefocus(%#)),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @scene/focus %#=; @context/drop %#=scene_focus; think setq(leave_as,switch(1,strmatch(scene(%q<scene_id>,owner),%#),owner,u(%!/FUN`POSED,%q<scene_id>,%#),inactive,gone)); @if strmatch(%q<leave_as>,gone)={@scene/unmember %q<scene_id>=%#}; @pemit %#=notice(SCENE,u(%!/FUN`LEAVE`TEXT,%q<scene_id>,%q<leave_as>),ok)
+          $(?is)^\+(?\:scene|event)s?/le(?\:a(?\:v(?\:e)?)?)?$: @assert not(strmatch(setr(scene_id,scenefocus(%#)),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @scene/focus %#=; @context/drop %#=scene_focus; think setq(leave_as,switch(1,strmatch(scene(%q<scene_id>,owner),%#),owner,u(%!/FUN`POSED,%q<scene_id>,%#),inactive,v(DATA`CONFIG`JOIN-BY-POSING),quiet,gone)); @if strmatch(%q<leave_as>,gone)={@scene/unmember %q<scene_id>=%#}; @pemit %#=notice(SCENE,u(%!/FUN`LEAVE`TEXT,%q<scene_id>,%q<leave_as>),ok)
         flags: [REGEXP]
       # 1 when scene %0 has a pose that counts (FUN`POSE`COUNTS), by player %1 when one is given.
       FUN`POSED: |-
@@ -1105,9 +1106,9 @@ objects:
       # 1 when pose %0 is a real pose: not deleted, and not an out-of-character, radio or notice line.
       FUN`POSE`COUNTS: |-
         cand(not(scenepose(,%0,deleted)),u(%!/FUN`TYPE`FRAMED,scenepose(,%0,type)))
-      # What +scene/leave tells the player: %0 the scene, %1 owner, inactive or gone.
+      # What +scene/leave tells the player: %0 the scene, %1 owner, inactive, quiet (inactive with no poses) or gone.
       FUN`LEAVE`TEXT: |-
-        switch(%1,owner,{You own scene %0, so you stay in it as inactive: your poses are not recorded. +scene/activate %0 resumes; +scene/pause %0 pauses the scene.},inactive,{Left scene %0. Your poses stay in it, so you stay on its cast as inactive. +scene/activate %0 comes back.},Left scene %0.)
+        switch(%1,owner,{You own scene %0, so you stay in it as inactive: your poses are not recorded. +scene/activate %0 resumes; +scene/pause %0 pauses the scene.},inactive,{Left scene %0. Your poses stay in it, so you stay on its cast as inactive. +scene/activate %0 comes back.},quiet,{Left scene %0. You stay on its cast as inactive, so posing here does not join it again. +scene/activate %0 comes back.},Left scene %0.)
 
       # +scene/tag and its common name, +scene/rsvp.
       CMD`TAG:
@@ -2048,8 +2049,8 @@ objects:
         - `+scene/tag <id>` — RSVP to a scheduled scene without joining it yet
         - `+scene/untag <id>` — withdraw the RSVP
         - `+scene/leave` — leave the focused scene. You stay on its cast as inactive while it has poses
-          of yours; with none, or only deleted ones, you leave no trace. The owner can't leave: it makes
-          them inactive, as `+scene/deactivate` does
+          of yours; with none you come off its cast. Deleted poses and out-of-character lines don't count.
+          The owner can't leave: it makes them inactive, as `+scene/deactivate` does
         - `+scene/deactivate` — stay a member but stop recording; `+scene/activate <id>` resumes
         - `+scene/go <id>` — go to the room the scene is running in. Only a running scene: one that is
           scheduled, paused or finished is not happening anywhere. A FIXED character can't go.
@@ -2059,7 +2060,8 @@ objects:
         Joining and going need the `scene.join` permission.
 
         Staff can let posing do it: with `+config scene/join-by-posing=yes`, whoever poses in the room of a
-        running scene joins it and is told so. `+scene/deactivate` and `+scene/leave` still stop the recording.
+        running scene joins it and is told so. `+scene/deactivate` and `+scene/leave` still stop the recording:
+        whoever leaves stays on the cast as inactive, even with no poses.
       HELP`SCENE`POSE: |-
         With a scene focused, ordinary `pose`, `say`, `semipose` and `@emit` in its room are captured
         as you write them — nothing extra to type.
