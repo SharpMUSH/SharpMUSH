@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.5.0
+version: 1.6.0
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -2035,7 +2035,8 @@ objects:
         value: |-
           setqm(card_inside,lt(u(%!/FUN`RANK`ACTING,%1,%0),999),
           card_lines,u(%!/FUN`DISPLAY`GROUPLINES,%0,%1),
-          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)))[card(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`ABOUT,%0,%1),u(%!/FUN`GROUP`PAGETEXT,u(%!/FUN`GROUP`PAGE,%0,%1)),tone(muted,No description.))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])],u(%!/FUN`GROUP`NAME,%0),u(%!/FUN`DISPLAY`ACTIONS,%0,%1))]
+          card_subgroups,u(%!/FUN`GROUP`SORT,filterbool(%!/FUN`GROUP`VISIBLE,u(%!/FUN`GROUP`DESCENDANTS,%0),,,%1)),
+          card_actions,u(%!/FUN`DISPLAY`ACTIONS,%0,%1))[box(u(%!/FUN`DISPLAY`WITHLOGO,%0,firstof(u(%!/FUN`GROUP`ABOUT,%0,%1),u(%!/FUN`GROUP`PAGETEXT,u(%!/FUN`GROUP`PAGE,%0,%1)),tone(muted,No description.))%r%r[lfields(,iter(%q<card_lines>,before(%i0,|),%*<^>,%*<^>),iter(%q<card_lines>,after(%i0,|),%*<^>,%*<^>),%*<^>)])[if(words(%q<card_subgroups>),%r[rule()]%r[u(%!/FUN`DISPLAY`TREE,Subgroups,%q<card_subgroups>,%1)])][if(u(%!/FUN`GROUP`SHOWSMEMBERS,%0,%1),%r[rule(Members: [u(%!/FUN`DISPLAY`ONLINE,u(%!/FUN`MEMBER`LIST,%0))] online)]%r[u(%!/FUN`DISPLAY`ROSTER,%0)][u(%!/FUN`DISPLAY`ROLEHOLDERS,%0)])][if(u(%!/FUN`IS`SHOWNPERMISSIONS,%1,%0),%r[rule(Permissions)]%r[u(%!/FUN`DISPLAY`PERMISSIONS,%0)])][if(strlen(%q<card_actions>),%r[rule()]%r%q<card_actions>)],u(%!/FUN`GROUP`NAME,%0))]
         flags: [funsyntax]
       # %0 a group, %1 the top of its screen: with the group's logo at its side, for a reader whose client draws pictures there.
       # Everyone else, and a group with no logo, gets %1 alone. DATA`LOGO is the logo's width and height in characters.
@@ -2058,12 +2059,27 @@ objects:
         value: |-
           setq(join_lines,)[null(iter(lnum(0,9),if(strlen(after(v(%i0),|)),setq(join_lines,%q<join_lines>[if(strlen(%q<join_lines>),%*<^>)][v(%i0)]))))]%q<join_lines>
         flags: [funsyntax]
-      # %0 a group: its members by rank, a line each rank that has any.
+      # %0 a group: a table of its members by rank, with their titles and how long each has been idle. The first page of
+      # them, and a link to the rest.
       FUN`DISPLAY`ROSTER:
         value: |-
           setqm(roster_members,u(%!/FUN`MEMBER`SORTED,%0),
-          roster_ranks,iter(%q<roster_members>,u(%!/FUN`RANK`NUMBER,%i0,%0)),
-          roster_used,setunion(%q<roster_ranks>,,,n))[if(words(%q<roster_members>),lfields(,iter(%q<roster_used>,u(%!/FUN`RANK`NAME,%0,%i0),,|),iter(%q<roster_used>,u(%!/FUN`DISPLAY`NAMES,squish(iter(%q<roster_members>,if(eq(elements(%q<roster_ranks>,inum(0)),%i1),%i0)))),,|),|),Nobody is in it yet.)]
+          roster_rows,v(DATA`LIMIT`ROWS),
+          roster_online,mwho())[if(words(%q<roster_members>),
+          ldatatable(u(%!/FUN`DISPLAY`TABLEOPTIONS,1%r2%r4,1%r1%r1%r2,%r%r1%r),tone(strong,Name)%r[tone(strong,Rank)]%r[tone(strong,Title)]%r>[tone(strong,Idle)],
+          iter(extract(%q<roster_members>,1,%q<roster_rows>),u(%!/FUN`DISPLAY`ROSTERROW,%i0,%0),,%*<^>),%*<^>)[if(gt(words(%q<roster_members>),%q<roster_rows>),
+          %r[u(%!/FUN`DISPLAY`LINK,+group/members/2 %0)] shows the next [min(%q<roster_rows>,sub(words(%q<roster_members>),%q<roster_rows>))].)],
+          Nobody is in it yet.)]
+        flags: [funsyntax]
+      # %0 a member, %1 the group: their row in the table on the group's screen.
+      FUN`DISPLAY`ROSTERROW:
+        value: |-
+          moniker(%0)%r[u(%!/FUN`DISPLAY`RANK,%1,u(%!/FUN`RANK`NUMBER,%0,%1))]%r[unmark(u(%!/FUN`MEMBER`GET,%0,%1,TITLE))]%r[if(member(%q<roster_online>,num(%0)),u(%!/FUN`DISPLAY`IDLE,idle(%0)),tone(muted,off))]
+        flags: [funsyntax]
+      # %0 how long a player has been idle, in seconds: such as 5m, in the colours +who and +staff use.
+      FUN`DISPLAY`IDLE:
+        value: |-
+          tone(cond(lt(%0,600),success,lt(%0,3600),warning,1,muted),if(lt(%0,1),0s,first(etime(%0))))
         flags: [funsyntax]
       # %0 a group: the OOC roles somebody has and who, under a rule, or nothing.
       FUN`DISPLAY`ROLEHOLDERS:
@@ -2220,7 +2236,7 @@ objects:
         A **group** is a guild, faction, crew, club or any other body of characters. Its members have **ranks** and titles. Its leader has every **permission**, such as inviting players, and can give permissions to others. A group may have chat channels only its members can join. A group inside another is a **subgroup**.
 
         - `+group` lists the groups by category, with subgroups under the group they are in. It shows who leads each one, and how many members are online out of all of them. Your own rank follows a group you are in, and `open` one that takes applications.
-        - `+group <group>` shows one: what it is, its members and your rank in it.
+        - `+group <group>` shows one: what it is, your rank in it, and its members with their ranks, titles and idle times.
         - `+group/members \[<group>\]` lists its members with their titles.
         - `+group/mine` lists your groups, your invitations and your applications.
         - `+group/select <group>` chooses the group your other `+group` commands mean when you name none.

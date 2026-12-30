@@ -582,7 +582,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.5.0
+    version: 1.6.0
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -924,7 +924,7 @@ packages:
   - path: groups-help-wiki/
     name: "Groups help on the wiki"
     package: groups-help-wiki
-    version: 1.1.1
+    version: 1.1.2
     description: The groups topics of +help as wiki pages (requires groups-help and plus-help-wiki)
   - path: health-help-wiki/
     name: "Game health help on the wiki"

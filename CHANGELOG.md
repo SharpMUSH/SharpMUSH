@@ -27,6 +27,7 @@ Two version numbers matter:
 
 ### Changed
 
+- `+group <group>` lists the members in a table with their rank, title and idle time (`groups` 1.6.0).
 - Tables and grids take the whole width by default: `grid()`, `datatable()`, `ldatatable()`, `datacolumns()` and the
   server's own listings share the spare width between their columns.
 - `+staff` shows each person's duty text, and whether they are on or off duty beside the name (`staff` 1.2.0).
