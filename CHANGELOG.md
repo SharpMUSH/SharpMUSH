@@ -13,6 +13,11 @@ Two version numbers matter:
 
 - The check that protects C# plugins from breaking changes compares with 1.4.0.
 
+### Fixed
+
+- When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.1). A
+  ticket another package writes on names that package's object (`jobs` 1.26.2).
+
 ## [1.4.0] - 2026-12-30
 
 This release moves the world to format 6. The server upgrades the world by itself the first time it starts on 1.4.0,

@@ -83,7 +83,7 @@ packages:
   - path: chargen-jobs/
     name: Character applications in the job queue
     package: chargen-jobs
-    version: 1.2.0
+    version: 1.2.1
     description: Each +app submission files or reopens a job in the Applications bucket, and each decision is written on it (requires chargen and jobs)
   - path: chargen-jobs-help/
     name: Character applications in the job queue help
@@ -112,7 +112,7 @@ packages:
   - path: jobs/
     name: Jobs
     package: jobs
-    version: 1.26.1
+    version: 1.26.2
     description: +job, +request and their kin — a request queue with role-worked buckets, due dates and bucket hooks (requires http-handler)
   - path: jobs-help/
     name: Jobs help

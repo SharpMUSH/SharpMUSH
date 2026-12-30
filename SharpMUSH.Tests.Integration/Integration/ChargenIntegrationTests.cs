@@ -980,6 +980,16 @@ public class ChargenIntegrationTests
 	private async Task<string> LastEntry(string jobs, string job, int? entry = null) =>
 		await God($"think [setq(0,u({jobs}/FUN`JOB`FIND,{job}))][get(%q0/JOB`ENTRY`{entry?.ToString() ?? "[last(squish(iter(lnum(1,get(%q0/JOB`ENTRIES)),if(match(reply note,get(%q0/JOB`ENTRY`%i0`KIND)),%i0))))]"}`TEXT)]");
 
+	/// <summary>What <paramref name="listener"/> is told while <paramref name="action"/> runs.</summary>
+	private async Task<string> ToldAsync(TestIsolationHelpers.TestPlayer listener, Func<Task> action)
+	{
+		await SettleCommandsAsync();
+		var told = Notifications.CountFor(listener.DbRef);
+		await action();
+		await SettleCommandsAsync();
+		return string.Join("\n", Notifications.For(listener.DbRef).Skip(told));
+	}
+
 	[Test]
 	public async Task AJobFollowsEachApplication()
 	{
@@ -1057,8 +1067,29 @@ public class ChargenIntegrationTests
 			await Assert.That(await God($"think [job({secondJob},state)] [job({secondJob},outcome)]")).IsEqualTo("closed approved");
 			await Assert.That(await LastEntry(jobs, secondJob)).IsEqualTo("A place opened: the application is approved.");
 
-			// A job staff closed themselves keeps its outcome, and the approval is a staff note on it.
+			// The others who work the bucket are told who decided. A reviewer who doesn't work it writes through the
+			// package's own object, and the job's turn moves the same way for both.
 			await God($"&DATA`CONFIG`CAP {await Chargen()}=0");
+			var worker = await Player("CgJobWork", "job-admin-applications");
+			var outsideCase = await Player("CgJobOut");
+			await ApplyAsync(outsideCase);
+			var outsideJob = await God("think [first(jobs(Applications,all))]");
+			await Assert.That(await ToldAsync(worker, () => As(reviewer, $"+app/approve {outsideCase.Name}")))
+				.Contains($"Application Jobs approved job {outsideJob}");
+
+			await God($"@role/assign #{reviewer.DbRef.Number}=job-admin-applications");
+			var insideCase = await Player("CgJobIn");
+			await ApplyAsync(insideCase);
+			var insideJob = await God("think [first(jobs(Applications,all))]");
+			await Assert.That(await ToldAsync(worker, () => As(reviewer, $"+app/return {insideCase.Name}=Name the river, please.")))
+				.Contains($"{reviewer.Name} replied").And.DoesNotContain("Someone");
+			await Assert.That(await God($"think [job({insideJob},state)]")).IsEqualTo("player");
+			await As(insideCase, "+app/submit");
+			await Assert.That(await ToldAsync(worker, () => As(reviewer, $"+app/approve {insideCase.Name}")))
+				.Contains($"{reviewer.Name} approved job {insideJob}");
+			await Assert.That(await LastEntry(jobs, insideJob)).IsEqualTo($"{reviewer.Name} approved it.");
+
+			// A job staff closed themselves keeps its outcome, and the approval is a staff note on it.
 			await Assert.That(await As(applicant, "+app/submit")).Contains("Submitted.");
 			await God($"@trigger/inline/nobreak/args {jobs}/INC`API`CLOSE=job,{job},actor,#1,outcome,canceled,text,Closed by hand.");
 			await As(reviewer, $"+app/approve {applicant.Name}");

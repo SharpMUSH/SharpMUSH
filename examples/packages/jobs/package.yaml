@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.26.1
+version: 1.26.2
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -721,9 +721,9 @@ objects:
       # %<self> (is %<person>), for %<person> on %<job>.
       FUN`PERSON`NAME: |-
         uargs({{jobs}}/FUN`PERSON`NAMEAS,person,%0,job,%1,staff,u({{jobs}}/FUN`CAN`WORK,get(%1/JOB`BUCKET),%2),self,strmatch(%0,objid(%2)))
-      # A bucket writing (an acknowledgement, an approval at once) is named as itself.
+      # A bucket or another package's object that writes is named as itself. Someone is a writer who is gone.
       FUN`PERSON`NAMEAS: |-
-        switch(1,not(strlen(%<person>)),Nobody,%<self>,name(%<person>),strmatch(objid(loc(%<person>)),{{buckets}}),name(%<person>),cand(strmatch(%<person>,get(%<job>/JOB`FILED`BY)),strmatch(get(get(%<job>/JOB`BUCKET)/ANONYMOUS),filer)),Anonymous,cand(not(%<staff>),strmatch(get(get(%<job>/JOB`BUCKET)/ANONYMOUS),staff),not(strmatch(%<person>,get(%<job>/JOB`FILED`BY)))),Staff,hastype(%<person>,PLAYER),name(%<person>),Someone)
+        switch(1,not(strlen(%<person>)),Nobody,%<self>,name(%<person>),strmatch(objid(loc(%<person>)),{{buckets}}),name(%<person>),cand(strmatch(%<person>,get(%<job>/JOB`FILED`BY)),strmatch(get(get(%<job>/JOB`BUCKET)/ANONYMOUS),filer)),Anonymous,cand(not(%<staff>),strmatch(get(get(%<job>/JOB`BUCKET)/ANONYMOUS),staff),not(strmatch(%<person>,get(%<job>/JOB`FILED`BY)))),Staff,isdbref(%<person>),name(%<person>),Someone)
       # Job %0 state as the list shows it; %1 is 1 for someone who works the bucket.
       # An approval at once that staff have not checked yet tells staff so.
       FUN`STATE`TEXT: |-
