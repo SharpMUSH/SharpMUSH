@@ -203,4 +203,7 @@ public sealed record PackageRevisionSnapshotStructure(
 
 	/// <summary>The <c>privilege:</c> the object was installed with, or null.</summary>
 	public PackagePrivilege? Privilege { get; init; }
+
+	/// <summary>The name the package gave the object (<see cref="PackageStructureBaseline.Name"/>).</summary>
+	public string? Name { get; init; }
 }

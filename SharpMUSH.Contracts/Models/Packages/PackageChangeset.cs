@@ -150,7 +150,7 @@ public enum PackageObjectAction
 /// <param name="Ref">Manifest ref (current name; for deletes, the retired ref).</param>
 /// <param name="Action">What the apply phase would do.</param>
 /// <param name="Type">Object type from the manifest (or registry record for deletes).</param>
-/// <param name="Name">In-game name from the manifest (or registry for deletes).</param>
+/// <param name="Name">The object's name after the apply: the manifest's, or the live one when the object keeps it.</param>
 /// <param name="Objid">Existing object identity, when the object already exists.</param>
 /// <param name="RenamedFromRef">For renames, the installed ref being retired.</param>
 /// <param name="MetadataDiffs">Human-readable metadata differences (e.g. <c>name: 'Old' -> 'New'</c>).</param>
@@ -368,6 +368,12 @@ public sealed record PackageStructureBaseline(
 
 	/// <summary>The <c>privilege:</c> the object was installed with, or null.</summary>
 	public PackagePrivilege? Privilege { get; init; }
+
+	/// <summary>
+	/// The name the package gave the object, without exit aliases: an object called anything else was renamed on this game,
+	/// and keeps its name. Null for an attached object, and in a baseline written before names were recorded.
+	/// </summary>
+	public string? Name { get; init; }
 
 	public static PackageStructureBaseline Empty { get; } = new(
 		[], [], new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),

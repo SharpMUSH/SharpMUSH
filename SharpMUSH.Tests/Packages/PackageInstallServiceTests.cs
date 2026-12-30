@@ -1087,6 +1087,59 @@ public class PackageInstallServiceTests
 	}
 
 	/// <summary>
+	/// A ticket bucket the game renamed stays renamed through updates and rollbacks; one it left alone follows the
+	/// package. An install whose record holds no names keeps every name on its first update, and tracks them after it.
+	/// </summary>
+	[Test, NotInParallel]
+	public async Task RenamedObject_KeepsItsNameThroughUpdateAndRollback()
+	{
+		const string id = "renamed-object-pkg";
+		PackageManifest Version(string version, string plain) => Parse($"""
+			package: {id}
+			version: "{version}"
+			objects:
+			  - ref: apps
+			    type: thing
+			    name: Applications
+			  - ref: plain
+			    type: thing
+			    name: {plain}
+			""");
+		var store = WebAppFactoryArg.Services.GetRequiredService<IObjectStore>();
+		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+		var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+		async Task<AnySharpObject> NodeAsync(string objid) => (await store.GetObjectNodeAsync(DBRef.Parse(objid))).Expect<AnySharpObject>();
+		async Task<string> NameAsync(string objid) => (await NodeAsync(objid)).Object().Name;
+
+		var created = (await ApplyAsync(Version("1.0", "First"))).Expect<PackageApplyResult>().CreatedObjects;
+		var (apps, plain) = (created["apps"], created["plain"]);
+		await mediator.Send(new SetNameCommand(await NodeAsync(apps), MarkupText.Plain("Apps")));
+
+		var updated = (await ApplyAsync(Version("1.1", "Second"), commit: "commit-2")).Expect<PackageApplyResult>();
+		await Assert.That(await NameAsync(apps)).IsEqualTo("Apps");
+		await Assert.That(await NameAsync(plain)).IsEqualTo("Second");
+		await Assert.That(updated.Notes.Any(n => n.Contains("'Apps'") && n.Contains("'Applications'"))).IsTrue();
+
+		(await Installer.RollbackAsync(id, 1)).Expect<PackageRollbackResult>();
+		await Assert.That(await NameAsync(apps)).IsEqualTo("Apps");
+		await Assert.That(await NameAsync(plain)).IsEqualTo("First");
+
+		foreach (var record in await Registry.GetManagedStructuresAsync(id))
+		{
+			await Registry.UpsertManagedStructureAsync(record with { StructureJson = JsonSerializer.Serialize(PackageStructureBaseline.Empty, json) });
+		}
+
+		await ApplyAsync(Version("1.2", "Third"), commit: "commit-3");
+		await Assert.That(await NameAsync(plain)).IsEqualTo("First");
+		await mediator.Send(new SetNameCommand(await NodeAsync(plain), MarkupText.Plain("Third")));
+		await ApplyAsync(Version("1.3", "Fourth"), commit: "commit-4");
+		await Assert.That(await NameAsync(plain)).IsEqualTo("Fourth");
+		await Assert.That(await NameAsync(apps)).IsEqualTo("Apps");
+
+		await Assert.That((await Installer.UninstallAsync(id)).Value).IsTypeOf<Success>();
+	}
+
+	/// <summary>
 	/// End-to-end through the real DB registry: a plugin package deposits its carried DLL into scratch plugin
 	/// directories, the install records the deployed file list and the plugin kind on the installed-package record
 	/// (proving both round-trip through the active provider), and uninstall removes the directory. A dedicated

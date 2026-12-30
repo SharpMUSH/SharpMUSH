@@ -579,7 +579,8 @@ public partial class PackageInstallService
 	/// <summary>
 	/// Reconciles each object's package-managed structure to a revision snapshot
 	/// (rollback): sets the snapshot's flags/powers/locks/attribute flags and
-	/// unsets package-managed elements absent from it. Scoped to elements the
+	/// unsets package-managed elements absent from it, and gives back the
+	/// name the package had for the object unless the game renamed it. Scoped to elements the
 	/// package set, so admin-added extras are never disturbed. An attribute another package also
 	/// manages keeps its flags: its value is retained too, and the flags are part of what that package
 	/// installed (a shared function_invocation_limit is only read while it stays internal).
@@ -605,9 +606,12 @@ public partial class PackageInstallService
 		var current = DeserializeStructureBaselines(await registry.GetManagedStructuresAsync(packageId))
 			.ToDictionary(kv => kv.Key, kv => PackageStructureRoles.Fold(kv.Value), StringComparer.Ordinal);
 
+		var owned = snapshot.Objects.Where(o => o.Relation != PackageObjectRelation.Attached)
+			.Select(o => o.Objid).ToHashSet(StringComparer.Ordinal);
+
 		foreach (var objid in target.Keys.Union(current.Keys, StringComparer.Ordinal))
 		{
-			if (await GetKnownAsync(objid, cancellationToken) is null)
+			if (await GetKnownAsync(objid, cancellationToken) is not { } node)
 			{
 				notes.Add($"Skipped structure for {objid}: object no longer exists.");
 				continue;
@@ -627,7 +631,20 @@ public partial class PackageInstallService
 				}
 			}
 
-			if (want is null)
+			// An object the game renamed keeps its name; any other gets the name it had at the revision.
+			if (want?.Name is { } name && node.Object().Name == have.Name)
+			{
+				await writes.SetNameAsync(node, name, cancellationToken);
+			}
+
+			// A revision written before names were recorded has none to restore: the object's name and its record stay.
+			var recordedName = want?.Name ?? (owned.Contains(objid) ? have.Name : null);
+			if (want is null && recordedName is not null)
+			{
+				await writes.UpsertManagedStructureAsync(new ManagedStructureRecord(packageId, objid,
+					JsonSerializer.Serialize(PackageStructureBaseline.Empty with { Name = recordedName }, SnapshotJson), snapshot.Version));
+			}
+			else if (want is null)
 			{
 				await writes.RemoveManagedStructureAsync(packageId, objid);
 			}
@@ -636,7 +653,8 @@ public partial class PackageInstallService
 				var baseline = await WithRolesTheGameHasAsync(new PackageStructureBaseline(want.Flags, want.Powers, want.Locks, want.AttributeFlags)
 				{
 					Roles = want.Roles,
-					Privilege = want.Privilege
+					Privilege = want.Privilege,
+					Name = recordedName
 				}, cancellationToken);
 				await writes.UpsertManagedStructureAsync(new ManagedStructureRecord(
 					packageId, objid, JsonSerializer.Serialize(baseline, SnapshotJson), snapshot.Version));

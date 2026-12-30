@@ -168,7 +168,8 @@ public partial class PackageInstallService(
 		return manifest.Configure.GetValueOrDefault(key)?.Default;
 	}
 
-	private static string PrimaryName(string name)
+	/// <summary>A manifest name without its exit aliases: <c>Out</c> for <c>Out;out;o</c>.</summary>
+	internal static string PrimaryName(string name)
 	{
 		Span<System.Range> aliases = stackalloc System.Range[2];
 		name.AsSpan().Split(aliases, ';', StringSplitOptions.TrimEntries);
