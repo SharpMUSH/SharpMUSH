@@ -367,10 +367,10 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}#Debts")).Contains("has no heading 'Debts'");
 			await Assert.That(await As(leader, $"+group/set {group}/wiki={page}")).Contains($"wiki is {page} now");
 
-			// No description of its own: the page is shown first, and the screen links to it.
+			// No description of its own: what the page says is the description, without the header @wiki puts over a page.
 			var shown = await As(outsider, $"+group {group}");
 			await Assert.That(shown).Contains("Lamps and harbours.").And.Contains("Never leave a lamp dark.")
-				.And.Contains("Described on its wiki page.").And.Contains("Wiki page");
+				.And.Contains("Wiki page").And.DoesNotContain("Categories:").And.DoesNotContain("No description.");
 
 			await As(leader, $"+group/set {group}/wiki={page}#Oaths");
 			await Assert.That(await As(outsider, $"+group {group}")).Contains("Never leave a lamp dark.").And.DoesNotContain("Lamps and harbours.");
@@ -417,7 +417,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(leader, $"+group/set {group}/description=We keep the lamps.%rAll of them."))
 				.Contains($"is saved on the wiki page '{group}'");
 			await Assert.That(await As(newcomer, $"@wiki/view/md {group}")).Contains("We keep the lamps.\\");
-			await Assert.That(await As(newcomer, $"+group {group}")).Contains("We keep the lamps.").And.Contains("Described on its wiki page.");
+			await Assert.That(await As(newcomer, $"+group {group}")).Contains("We keep the lamps.").And.DoesNotContain("Categories:");
 
 			// The manage permission in the group is what the page asks of its editors.
 			await As(writer, $"@wiki/edit {group}=Vandals.");
@@ -801,6 +801,33 @@ public class GroupsIntegrationTests
 			await God($"+group/set {navy}/name=Harbour Guard, Lamps & Co");
 			await Assert.That(await As(viewer, "+group")).Contains("Harbour Guard, Lamps &").And.DoesNotMatch($"(?<!sub){navy}");
 			await Assert.That(await As(staff, "+group")).Matches($"(?<!sub){navy}").Because("staff see a key its name no longer gives");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
+	public async Task AnAbbreviationKeepsItsCapitalsAndIsShownAfterTheName()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpALead");
+			var staff = await Player("GrpAStaff", "groups-admin");
+			var navy = await Group(leader);
+			var family = await Group(leader);
+			groups.Add(navy);
+			groups.Add(family);
+
+			await Assert.That(await As(staff, $"+group/set {navy}/abbreviation=[ansi(green,GrpAbb)]")).Contains("GrpAbb");
+			await Assert.That(await As(leader, "+group")).Contains("(GrpAbb)");
+			await Assert.That(await As(leader, "+group grpabb")).Contains(navy);
+			await Assert.That(await As(staff, $"+group/set {family}/abbreviation=GRPABB")).Contains("Another group has that abbreviation.");
+			await Assert.That(await As(staff, $"+group/set {family}/abbreviation=GrpAbbr")).Contains("An abbreviation is 1 to 6 letters.");
 		}
 		finally
 		{
