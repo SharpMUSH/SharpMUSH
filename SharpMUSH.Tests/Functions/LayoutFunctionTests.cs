@@ -746,6 +746,10 @@ public class LayoutFunctionTests
 		await Assert.That(green).Contains(Painted(7, "Wren")).Because("a cell is not a heading");
 		await Assert.That(ToneMarkup.ForTelnet(table, none).Render(MarkupFormat.Ansi)).Contains(Painted(7, "Name"));
 		await Assert.That(table.Render(MarkupFormat.Html)).Contains("class=\"tone tone-strong tone-heading\"");
+
+		var game = ToneMarkup.InHeading(ToneMarkup.Build(ToneMarkup.Tones["strong"], MarkupText.Plain("Name"), ThemeColor.Standard(7)), ThemeColor.Standard(2));
+		await Assert.That(ToneMarkup.ForTelnet(game, null).Render(MarkupFormat.Ansi)).Contains(Painted(2, "Name"))
+			.Because("a reader without a theme sees the game's heading colour");
 	}
 
 	/// <summary>

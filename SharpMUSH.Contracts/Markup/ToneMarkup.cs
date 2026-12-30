@@ -79,19 +79,20 @@ public static class ToneMarkup
 	/// <summary>
 	/// <paramref name="heading"/>, a table's heading, with each <c>strong</c> tone in it marked as a heading's: a theme
 	/// that gives headings a colour of their own (<see cref="ThemeRole.Heading"/>) paints it in that, any other as it
-	/// paints <c>strong</c>. The portal's stylesheets see the class <c>tone-heading</c>.
+	/// paints <c>strong</c>. A reader without a theme is sent <paramref name="fallback"/>, the game's own heading colour,
+	/// or the tone's where there is none. The portal's stylesheets see the class <c>tone-heading</c>.
 	/// </summary>
-	public static MarkupText InHeading(MarkupText heading)
+	public static MarkupText InHeading(MarkupText heading, ThemeColor? fallback)
 	{
 		if (heading.Runs.IsDefaultOrEmpty || !heading.Runs.Any(run => run.Markups.Any(IsStrong))) return heading;
 		return Rerun(heading, run => MarkupText.Wrap(
-			MarkupSet.Of(run.Markups.Select(markup => markup is HtmlMarkup span && IsStrong(span) ? AsHeading(span) : markup)),
+			MarkupSet.Of(run.Markups.Select(markup => markup is HtmlMarkup span && IsStrong(span) ? AsHeading(span, fallback) : markup)),
 			heading.Text.Substring(run.Start, run.Length)));
 	}
 
 	private static bool IsStrong(IMarkup markup) => markup is HtmlMarkup { TagName: "span" } span && ToneOf(span) is { Name: "strong" };
 
-	private static HtmlMarkup AsHeading(HtmlMarkup span) => Attribute(span, "color") is { } colour
+	private static HtmlMarkup AsHeading(HtmlMarkup span, ThemeColor? fallback) => (fallback is { } own ? Write(own) : Attribute(span, "color")) is { } colour
 		? HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}strong {HeadingClass}"), new HtmlAttribute("color", colour))
 		: HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}strong {HeadingClass}"));
 

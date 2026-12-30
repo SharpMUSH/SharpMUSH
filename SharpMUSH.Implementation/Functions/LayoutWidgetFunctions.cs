@@ -236,7 +236,8 @@ public partial class Functions
 	private CallState BuildDataTable(IMUSHCodeParser parser, TableSettings settings, Func<MString, (MString[] Headings, MString[][] Rows)> read)
 	{
 		var (headings, cells) = read(settings.Delimiter);
-		var columns = headings.Select(heading => Heading(ToneMarkup.InHeading(Inline(heading)))).ToArray();
+		var headingColour = HousePalette()?[ThemeRole.Heading];
+		var columns = headings.Select(heading => Heading(ToneMarkup.InHeading(Inline(heading), headingColour))).ToArray();
 		foreach (var (key, list) in settings.ColumnLists)
 		{
 			if (ApplyColumnList(columns, key, MushText.SplitList(settings.Delimiter, list)) is { } failure)
