@@ -20127,6 +20127,12 @@
         "aliases": []
       },
       {
+        "id": "subpages",
+        "lookup": "wiki subpages",
+        "heading": "Subpages",
+        "aliases": []
+      },
+      {
         "id": "sections",
         "lookup": "wiki sections",
         "heading": "Sections and heading links",

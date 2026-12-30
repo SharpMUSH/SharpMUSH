@@ -39,6 +39,8 @@ The optional second argument selects a field:
 * `section` - the heading named after a `#` in the page target, as the page writes it; empty without one
 * `locale` - the locale actually served (see below)
 * `categories` - the categories the page is in, as keys, space-separated. A translation has no categories of its own: every locale answers the same
+* `above` - the pages above a subpage, outermost first, space-separated (see [wiki subpages]). Empty for a page at the top
+* `subpages` - the pages directly below it, space-separated, by name
 * `namespace` - main, help, character, system, or category
 * `revision` - the current revision number in the served locale
 * `updated` - the last-edit time as a Unix timestamp (secs)
@@ -62,6 +64,8 @@ en
 ## Diet
 
 Sheep, mostly.
+> think wiki(help:house_rules, subpages)
+help:house_rules/pets
 > think wiki(dragons#diet, section)
 Diet
 ```
