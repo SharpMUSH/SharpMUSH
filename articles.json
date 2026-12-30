@@ -5892,7 +5892,7 @@
       }
     ],
     "file": "json-get-function.md",
-    "since": "unreleased"
+    "since": "1.4.0"
   },
   {
     "id": "json-graph-components-function",
@@ -6012,7 +6012,7 @@
       }
     ],
     "file": "json-merge-function.md",
-    "since": "unreleased"
+    "since": "1.4.0"
   },
   {
     "id": "json-mod-function",
@@ -10081,7 +10081,7 @@
         "lookup": "roles seeing",
         "heading": "Who sees which roles someone holds",
         "aliases": [],
-        "since": "unreleased"
+        "since": "1.4.0"
       },
       {
         "id": "roles-hidden",

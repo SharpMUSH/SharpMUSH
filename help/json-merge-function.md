@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "json-merge-function",
   "lookup": "json_merge()",
-  "since": "unreleased",
+  "since": "1.4.0",
   "aliases": [
     "json_merge"
   ],

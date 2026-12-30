@@ -3,7 +3,7 @@
   "corpus": "help",
   "id": "json-get-function",
   "lookup": "json_get()",
-  "since": "unreleased",
+  "since": "1.4.0",
   "aliases": [
     "json_get"
   ],
