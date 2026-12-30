@@ -14,4 +14,7 @@ recorded into. `+scene` lists the ids.
 
 Joining and going need the `scene.join` permission.
 
+Staff can let posing do it: with `+config scene/join-by-posing=yes`, whoever poses in the room of a
+running scene joins it and is told so. `+scene/deactivate` and `+scene/leave` still stop the recording.
+
 **See also:** `+help pot`

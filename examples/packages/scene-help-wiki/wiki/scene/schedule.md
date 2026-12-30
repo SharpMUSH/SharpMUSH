@@ -1,10 +1,11 @@
 A scene can be announced before it happens, so people can plan around it.
 
 - `+scene/schedule <when>/<title>=<pitch>` — announce one. `<when>` is a date and time, such as
-  `+scene/schedule tomorrow 7pm/Market day=An evening of trading and intrigue`, `next Tuesday 18:30`, `in 7 days at 18:30`, `first Saturday of next month at noon`, an ISO date such as `2026-12-31 20:00`, or an elapsed offset: `+3d`, `+12h` or `+1w`
+  `+scene/schedule tomorrow 7pm/Market day=An evening of trading and intrigue`, `next Tuesday 18:30`, `Jan 20 19:00 2027`, `in 7 days at 18:30`, `first Saturday of next month at noon`, an ISO date such as `2026-12-31 20:00`, or an elapsed offset: `+3d`, `+12h` or `+1w`
 - `+scene/schedule/private`, `+scene/schedule/invite-only` or `+scene/schedule/private/invite-only` — the same, and the scene is private, invite-only or both from the moment it exists. A private invite-only scene is seen only by its owner, its members and the players invited to it
 - `+scene/upcoming` (or `+scenes`, `+events`) — what is scheduled in the next 30 days (or as many
-  as `+config scene` sets), by day, and how many have RSVP'd
+  as `+config scene` sets), by day, and how many have RSVP'd. Paused scenes are listed too, but one
+  that has been quiet for longer than that is only counted
 - `+scene/upcoming <days>` (or `+scenes <days>`) — look further ahead; `all` for everything
 - `+scene/tag <id>` (or `+scene/rsvp <id>`) — RSVP; `+scene/untag <id>` (`+scene/unrsvp`) withdraws it
 - `+scene/reschedule <id>=<when>` · `+scene/unschedule <id>` (or `+scene/cancel <id>`)

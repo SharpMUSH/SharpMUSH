@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.34.3
+version: 1.35.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -169,7 +169,7 @@ objects:
       # RECALL-ROUNDS: see INC`RECALL. SCHEDULE-DAYS sits with +scene/upcoming.
       DATA`CONFIG:
         value: |-
-          What a new scene starts as, which details players may set, how much +scene/recall shows, and whether the room hears a scene start and end.
+          What a new scene starts as, who is recorded in it, which details players may set, how much +scene/recall shows, and whether the room hears a scene start and end.
         flags: [no_command]
       DATA`CONFIG`LABEL: |-
         Scenes
@@ -227,6 +227,18 @@ objects:
         Room announcements
       DATA`CONFIG`ANNOUNCE`EXAMPLE: |-
         no
+      DATA`CONFIG`JOIN-BY-POSING: |-
+        0
+      DATA`CONFIG`JOIN-BY-POSING`TYPE: |-
+        boolean
+      DATA`CONFIG`JOIN-BY-POSING`DEFAULT: |-
+        0
+      DATA`CONFIG`JOIN-BY-POSING`DESCRIPTION: |-
+        Whether a player who poses in the room of a running scene joins it. When off, only the poses of those who joined it themselves are recorded.
+      DATA`CONFIG`JOIN-BY-POSING`LABEL: |-
+        Join by posing
+      DATA`CONFIG`JOIN-BY-POSING`EXAMPLE: |-
+        yes
       DATA`CONFIG`NAME-MARKS: |-
         underline
       DATA`CONFIG`NAME-MARKS`TYPE: |-
@@ -483,7 +495,7 @@ objects:
       # %2 <verb %1> scene %0 and its title. A scene that started or resumed names the command that joins it, unless
       # only those invited may.
       FUN`ANNOUNCE`TEXT: |-
-        [name(%2)] %1 scene %0[if(strlen(setr(announce_title,scene(%0,title))),: %q<announce_title>)][if(cand(match(started resumed,%1),not(strmatch(scene(%0,joinpolicy),invite-only))),%b·%b+scene/join %0 to join)]
+        [name(%2)] %1 scene %0[if(strlen(setr(announce_title,scene(%0,title))),: %q<announce_title>)][if(cand(match(started resumed,%1),not(strmatch(scene(%0,joinpolicy),invite-only))),%b·%b[if(v(DATA`CONFIG`JOIN-BY-POSING),pose here to join,+scene/join %0 to join)])]
       # Triggered when %1 edits pose %0 (%2 empty), or undoes or redoes an edit to it (%2 `undid` or `redid`): those
       # who hear about its running scene (FUN`ANNOUNCE`HEARERS) are told, under the same setting as the
       # announcements above.
@@ -644,7 +656,7 @@ objects:
       # the detail does not allow, and writes several values the one way.
       CMD`SET:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/set +(?\:(\d+)/)?([^=]+)=(.*)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%1,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); think setq(detail_key,lcstr(trim(%2))); @assert cor(member(scenedetail(),%q<detail_key>),get(%!/DATA`CONFIG`OPEN-DETAILS))=@pemit %#=notice(SCENE,No scene detail called %q<detail_key>. +scene/details lists them.,warn); @assert not(strmatch(setr(detail_value,scenedetail(%q<detail_key>,value,%3)),#-1*))=@pemit %#=notice(SCENE,after(%q<detail_value>,#-1%b),warn); @scene/set %q<scene_id>/%q<detail_key>=%q<detail_value>; @pemit %#=notice(SCENE,if(strlen(%q<detail_value>),Scene %q<scene_id>: [u(%!/FUN`DETAIL`LABEL,%q<detail_key>)] is now [u(%!/FUN`DETAIL`SHOW,%q<scene_id>,%q<detail_key>)].,Scene %q<scene_id>: [u(%!/FUN`DETAIL`LABEL,%q<detail_key>)] cleared.),ok)
+          $(?is)^\+(?\:scene|event)s?/set +(?\:(\d+)/)?([^=]+)=(.*)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(setr(scene_id,firstof(%1,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); think setq(detail_key,lcstr(trim(%2))); @assert cor(member(scenedetail(),%q<detail_key>),get(%!/DATA`CONFIG`OPEN-DETAILS))=@pemit %#=notice(SCENE,No scene detail called %q<detail_key>. +scene/details lists them.,warn); @assert not(strmatch(setr(detail_value,scenedetail(%q<detail_key>,value,%3)),#-1*))=@pemit %#=notice(SCENE,after(%q<detail_value>,#-1%b),warn); @scene/set %q<scene_id>/%q<detail_key>=%q<detail_value>; @pemit %#=notice(SCENE,if(strlen(%q<detail_value>),Scene %q<scene_id>: [u(%!/FUN`DETAIL`LABEL,%q<detail_key>)] is now [setr(detail_shown,u(%!/FUN`DETAIL`SHOW,%q<scene_id>,%q<detail_key>))][if(not(member(. ! ?,right(%q<detail_shown>,1))),.)],Scene %q<scene_id>: [u(%!/FUN`DETAIL`LABEL,%q<detail_key>)] cleared.),ok)
         flags: [REGEXP]
 
       # ---- pose marks -------------------------------------------------------------
@@ -727,7 +739,28 @@ objects:
       # missing from the archive, and only from the scene, never from the room.
 
       INC`CAPTURE`DECIDE: |-
-        @assert not(u(%!/FUN`CAPTURE`AWAY,%#))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`AWAY,scenefocus(%#)),error); think setq(scene_id,scenewhere(setr(room_id,loc(%#)),%#))[setq(may_speak,cor(hasflag(%#,LOUD),elock(%q<room_id>/Speech,%#)))][setq(will_capture,cand(%q<may_speak>,not(strmatch(%q<scene_id>,#-1*)),strmatch(scenefocus(%#),%q<scene_id>),u(%!/FUN`MAY,%#,scene.pose)))][setq(poser_name,if(%q<will_capture>,u(%!/FUN`POSER,%q<scene_id>,%#),name(%#)))][setq(hearers,if(hastype(%q<room_id>,ROOM),,%q<room_id>) [lcon(%q<room_id>)])]; @if %q<will_capture>={@if words(setr(newer_scenes,u(%!/FUN`CAPTURE`NEWER,%q<scene_id>,%q<room_id>)))={@pemit %#=notice(SCENE,u(%!/FUN`CAPTURE`WARN,%q<scene_id>,%q<newer_scenes>),warn)}}
+        @assert not(u(%!/FUN`CAPTURE`AWAY,%#))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`AWAY,scenefocus(%#)),error); @include/nobreak %!/INC`CAPTURE`JOIN; think setq(scene_id,scenewhere(setr(room_id,loc(%#)),%#))[setq(may_speak,cor(hasflag(%#,LOUD),elock(%q<room_id>/Speech,%#)))][setq(will_capture,cand(%q<may_speak>,not(strmatch(%q<scene_id>,#-1*)),strmatch(scenefocus(%#),%q<scene_id>),u(%!/FUN`MAY,%#,scene.pose)))][setq(poser_name,if(%q<will_capture>,u(%!/FUN`POSER,%q<scene_id>,%#),name(%#)))][setq(hearers,if(hastype(%q<room_id>,ROOM),,%q<room_id>) [lcon(%q<room_id>)])]; @if %q<will_capture>={@if words(setr(newer_scenes,u(%!/FUN`CAPTURE`NEWER,%q<scene_id>,%q<room_id>)))={@pemit %#=notice(SCENE,u(%!/FUN`CAPTURE`WARN,%q<scene_id>,%q<newer_scenes>),warn)}}
+
+      # With JOIN-BY-POSING on, a player who is in no running scene joins the one in this room by posing. Someone already
+      # on its cast is left as they are, so +scene/deactivate and +scene/leave still stop the recording. A scene that
+      # refuses them (invite-only, or full) leaves the pose a plain one.
+      INC`CAPTURE`JOIN:
+        value: |-
+          @assert cand(v(DATA`CONFIG`JOIN-BY-POSING),cor(hasflag(%#,LOUD),elock(loc(%#)/Speech,%#)));
+          @assert cand(
+            not(strmatch(scene(scenefocus(%#),status),active)),
+            not(strmatch(setr(scene_id,scenewhere(loc(%#),%#)),#-1*)),
+            strmatch(scenemember(%q<scene_id>,%#),#-1*),
+            u(%!/FUN`MAY,%#,scene.join),
+            u(%!/FUN`MAY,%#,scene.pose));
+          @assert not(strmatch(scenejoin(%q<scene_id>,%#),#-1*));
+          @scene/focus %#=%q<scene_id>;
+          @context/push %#=scene_focus,[json(object,scene,%q<scene_id>)];
+          @pemit %#=notice(SCENE,u(%!/FUN`CAPTURE`JOINED,%q<scene_id>),info)
+        flags: [cmdsyntax]
+      # What a player hears when posing has put them in scene %0.
+      FUN`CAPTURE`JOINED: |-
+        You joined scene %0[if(strlen(setr(joined_title,scene(%0,title))),: %q<joined_title>)] by posing here, and your poses are recorded in it. +scene/deactivate stops that.
 
       # 1 when player %0 is focused on a running scene in another room than the one they stand in: a pose there
       # would land in the wrong place, so the hooks refuse it. +scene/pose <id>=<text> and the other web verbs
@@ -1538,14 +1571,48 @@ objects:
       # The window keeps every scene due before its end: one a little past its time is "late" but may
       # still start, and an untimed one has no time to be beyond it. In
       # FUN`SCHEDULE`TABLE, %q<table_prior_day> is the day of the row before, so a day is named only where it changes.
-      FUN`SCHEDULE`RENDER: |-
-        setq(schedule_all,scenelist(upcoming))[setq(schedule_limit,if(isint(%0),mul(add(secs(),mul(%0,86400)),1000)))][setq(schedule_list,if(strlen(%q<schedule_limit>),squish(iter(%q<schedule_all>,if(lt(firstof(scene(%i0,scheduledfor),0),%q<schedule_limit>),%i0))),%q<schedule_all>))][box(if(words(%q<schedule_list>),u(%!/FUN`SCHEDULE`TABLE,%q<schedule_list>,%1),Nothing is scheduled[if(isint(%0),%bin the next %0 days)].)%r[rule()]%r[u(%!/FUN`SCHEDULE`FOOTER,%0,words(%q<schedule_list>),sub(words(%q<schedule_all>),words(%q<schedule_list>)),%1)],Scheduled Scenes,,u(%!/FUN`FRAME))]
+      # A paused scene keeps its old time, so one that is past the window either way is left out too, and only counted.
+      FUN`SCHEDULE`RENDER:
+        value: |-
+          setqm(
+            schedule_all,scenelist(upcoming),
+            schedule_span,if(isint(%0),mul(%0,86400000)),
+            schedule_now,mul(secs(),1000),
+            schedule_waiting,squish(iter(%q<schedule_all>,if(u(%!/FUN`SCHEDULE`ISPAUSED,%i0,%q<schedule_now>),%i0))),
+            schedule_old,if(strlen(%q<schedule_span>),squish(iter(%q<schedule_waiting>,
+              if(lt(max(firstof(scene(%i0,scheduledfor),0),scene(%i0,lastactivityat)),sub(%q<schedule_now>,%q<schedule_span>)),%i0)))),
+            schedule_later,if(strlen(%q<schedule_span>),squish(iter(%q<schedule_all>,
+              if(gte(firstof(scene(%i0,scheduledfor),0),add(%q<schedule_now>,%q<schedule_span>)),%i0)))),
+            schedule_list,squish(iter(%q<schedule_all>,if(not(member(%q<schedule_old> %q<schedule_later>,%i0)),%i0))))[box(
+            if(words(%q<schedule_list>),
+              u(%!/FUN`SCHEDULE`TABLE,%q<schedule_list>,%1),
+              Nothing is scheduled[if(isint(%0),%bin the next %0 days)].)%r[rule()]%r[uargs(%!/FUN`SCHEDULE`FOOTER,
+              days,%0,
+              listed,words(%q<schedule_list>),
+              paused,sub(words(%q<schedule_waiting>),words(%q<schedule_old>)),
+              later,words(%q<schedule_later>),
+              old,words(%q<schedule_old>),
+              zone,%1)],
+            Scheduled Scenes,,u(%!/FUN`FRAME))]
+        flags: [funsyntax]
+      # 1 when scene %0 is paused with no time still to come. %1 is now, in milliseconds.
+      FUN`SCHEDULE`ISPAUSED: |-
+        cand(strmatch(scene(%0,status),paused),lt(firstof(scene(%0,scheduledfor),0),%1))
       # %0 a number of scheduled scenes: 50 is as many as scenelist() lists, so it reads 50+.
       FUN`SCHEDULE`COUNT: |-
         if(gte(%0,50),50+,%0)
-      # "2 in the next 30 days", how to see the rest when the window hides some, and whose times they are.
-      FUN`SCHEDULE`FOOTER: |-
-        if(isint(%0),%1 in the next %0 days[if(%2,[chr(44)] %2[if(gte(add(%1,%2),50),+)] later: +scenes <days>)],[u(%!/FUN`SCHEDULE`COUNT,%1)] scheduled) · [if(strlen(%3),times in %3,game time)]
+      # "2 in the next 30 days, 1 paused", how to see the rest when the window hides some, and whose times they are.
+      # %<days> a number or all, %<listed> how many are listed, %<paused> of those waiting to be resumed, %<later> and
+      # %<old> how many the window hides, %<zone> the reader's zone.
+      FUN`SCHEDULE`FOOTER:
+        value: |-
+          if(isint(%<days>),
+            [sub(%<listed>,%<paused>)] in the next %<days> days[
+              if(%<paused>,{, %<paused> paused})][
+              if(%<later>,{, %<later>[if(gte(add(%<listed>,%<later>,%<old>),50),+)] later: +scenes <days>})][
+              if(%<old>,{, %<old> paused longer ago: +scenes all})],
+            [u(%!/FUN`SCHEDULE`COUNT,%<listed>)] scheduled) · [if(strlen(%<zone>),times in %<zone>,game time)]
+        flags: [funsyntax]
       # +scene/upcoming [<days>|all]. +scenes and +events with no switch are this list too.
       CMD`UPCOMING:
         value: |-
@@ -1985,6 +2052,9 @@ objects:
           invite-only scene takes only its members, the players invited to it, and staff
 
         Joining and going need the `scene.join` permission.
+
+        Staff can let posing do it: with `+config scene/join-by-posing=yes`, whoever poses in the room of a
+        running scene joins it and is told so. `+scene/deactivate` and `+scene/leave` still stop the recording.
       HELP`SCENE`POSE: |-
         With a scene focused, ordinary `pose`, `say`, `semipose` and `@emit` in its room are captured
         as you write them — nothing extra to type.
@@ -2058,10 +2128,11 @@ objects:
         A scene can be announced before it happens, so people can plan around it.
 
         - `+scene/schedule <when>/<title>=<pitch>` — announce one. `<when>` is a date and time, such as
-          `+scene/schedule tomorrow 7pm/Market day=An evening of trading and intrigue`, `next Tuesday 18:30`, `in 7 days at 18:30`, `first Saturday of next month at noon`, an ISO date such as `2026-12-31 20:00`, or an elapsed offset: `+3d`, `+12h` or `+1w`
+          `+scene/schedule tomorrow 7pm/Market day=An evening of trading and intrigue`, `next Tuesday 18:30`, `Jan 20 19:00 2027`, `in 7 days at 18:30`, `first Saturday of next month at noon`, an ISO date such as `2026-12-31 20:00`, or an elapsed offset: `+3d`, `+12h` or `+1w`
         - `+scene/schedule/private`, `+scene/schedule/invite-only` or `+scene/schedule/private/invite-only` — the same, and the scene is private, invite-only or both from the moment it exists. A private invite-only scene is seen only by its owner, its members and the players invited to it
         - `+scene/upcoming` \(or `+scenes`, `+events`\) — what is scheduled in the next 30 days \(or as many
-          as `+config scene` sets\), by day, and how many have RSVP'd
+          as `+config scene` sets\), by day, and how many have RSVP'd. Paused scenes are listed too, but one
+          that has been quiet for longer than that is only counted
         - `+scene/upcoming <days>` \(or `+scenes <days>`\) — look further ahead; `all` for everything
         - `+scene/tag <id>` \(or `+scene/rsvp <id>`\) — RSVP; `+scene/untag <id>` \(`+scene/unrsvp`\) withdraws it
         - `+scene/reschedule <id>=<when>` · `+scene/unschedule <id>` \(or `+scene/cancel <id>`\)

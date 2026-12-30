@@ -55,6 +55,10 @@ public static class DateExpressionParser
 			text = suffix.Groups["body"].Value;
 			explicitParts |= DateExpressionComponents.Zone;
 		}
+		// "Jan 20 19:00 2027", the order time() prints a date in: the year comes last, after the clock.
+		var yearLast = Match(text, @"^(?<date>[a-z]+ [0-9]{1,2}) (?<clock>[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?) (?<year>[0-9]{4})$");
+		if (yearLast.Success)
+			text = $"{yearLast.Groups["date"].Value} {yearLast.Groups["year"].Value} {yearLast.Groups["clock"].Value}";
 		// Only explicit formats: DateTime.TryParse would accept partial/trailing text and host-dependent defaults.
 		var offset = Match(text, @"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,7})?)?(?:Z|[+-][0-9]{2}:[0-9]{2})$");
 		if (offset.Success && DateTimeOffset.TryParse(text, English, DateTimeStyles.AssumeUniversal, out var instant))

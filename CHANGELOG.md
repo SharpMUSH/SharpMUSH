@@ -9,14 +9,25 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- `+config scene/join-by-posing=yes`: a player who poses in the room of a running scene joins it, and is told so. It is
+  off by default. `+scene/deactivate` still stops the recording of one's own poses (`scene` 1.35.0).
+- `+bb <text>` adds a line to an open draft when it names no board, as in Myrddin's boards. `+bbedit body=<old>/<new>`
+  is the same as `text=`, and `+bbedit title=<title>` retitles the draft (`bboards` 1.19.0).
+- `dateparse()`, and so `+scene/schedule`, reads a date with the year last, such as `Jan 20 19:00 2027`.
+
 ### Changed
 
+- `+scene/upcoming` counts paused scenes apart from those to come, and only counts the ones that have been quiet for
+  longer than it looks ahead. `+scenes all` lists them.
 - The bundled packages' softcode puts text that has commas in `{ }`, where it had a `%,` or `\,` for each comma. Their
   commands print the same text. The softcode skill explains when braces work and when `%,` is still needed.
 - The check that protects C# plugins from breaking changes compares with 1.4.0.
 
 ### Fixed
 
+- `+scene/set` no longer ends its answer with two full stops when the text ends in one (`scene` 1.35.0).
 - When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.2). A
   ticket another package writes on names that package's object (`jobs` 1.26.3).
 - A RhostMUSH database with purged objects in it can be imported. The import stopped at each of their empty numbers.
