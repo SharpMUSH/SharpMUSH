@@ -254,6 +254,9 @@ Two version numbers matter:
   layout take the reader's theme colours. On a light theme the striped rows were too dark to read.
 - `@feed/rename` makes the new key lower case, as every other feed command does. A key with a capital letter left a feed that
   no command could reach.
+- `gradient()` on plain text uses the reader's theme when its colours are theme colours: `gradient(Welcome,primary|error)`
+  runs from the reader's primary colour to their error colour, on the portal, in a saved log and on telnet, as it already did on a
+  `box()`. Text saved before this version keeps the colours it was saved with (MarkupString 2.38.0).
 - `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
   whose middle level has no topic of its own.
 - The game takes input again by itself after its machine loses power or is stopped without a shutdown. NATS could come

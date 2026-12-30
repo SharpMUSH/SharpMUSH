@@ -1051,13 +1051,13 @@ public static class ThemeResolver
 		return surface;
 	}
 
-	/// <summary><paramref name="color"/> taken toward <paramref name="page"/> until <paramref name="text"/> reads on it at 4.5:1.</summary>
-	private static ThemeColor Behind(ThemeColor color, ThemeColor page, ThemeColor text)
+	/// <summary><paramref name="color"/> taken toward <paramref name="page"/> until each of <paramref name="texts"/> reads on it at 4.5:1.</summary>
+	private static ThemeColor Behind(ThemeColor color, ThemeColor page, params ThemeColor[] texts)
 	{
 		for (var share = 0.0; share < 1; share += 0.05)
 		{
 			var behind = color.Mix(page, share);
-			if (ThemeColor.Contrast(text, behind) >= ThemeTokens.TextContrast) return behind;
+			if (texts.All(text => ThemeColor.Contrast(text, behind) >= ThemeTokens.TextContrast)) return behind;
 		}
 		return page;
 	}
@@ -1183,8 +1183,8 @@ public static class ThemeResolver
 		tokens["ms-header-rule"] = tokens[ThemeTokens.Border];
 		tokens["ms-gauge"] = accent.Hex;
 		tokens["ms-gauge-empty"] = tokens[ThemeTokens.Border];
-		// Every second row of a striped table: the output's own background moved a little toward its text, or less where the text would stop being readable on it.
-		tokens["ms-stripe"] = Behind(surface3.Mix(text, 0.05), surface3, text).Hex;
+		// Every second row of a striped table: the output's own background moved a little toward its text, or less where the text or a dim label would stop being readable on it.
+		tokens["ms-stripe"] = Behind(surface3.Mix(text, 0.05), surface3, text, ThemeColor.Parse(tokens[ThemeTokens.TextDim])).Hex;
 		tokens["ms-muted"] = tokens[ThemeTokens.TextFaint];
 	}
 }

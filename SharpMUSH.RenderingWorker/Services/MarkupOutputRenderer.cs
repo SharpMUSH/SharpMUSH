@@ -159,6 +159,8 @@ public sealed class MarkupOutputRenderer(TerminalPictureStore? pictureStore, Con
 		var laid = Relayout(deserialized, connection.Capabilities, reader, cells, fold, clock);
 		// A moment in the text around the blocks; those inside them were written in the reader's zone as they were laid out.
 		if (clock is not null) laid = laid.WithTimesIn(clock.Zone, clock.Now);
+		// The same for gradient() text around the blocks, whose colours are blended from theme colours.
+		if (reader is not null) laid = laid.WithTones(reader.Tones);
 		var ms = ToneMarkup.ForTelnet(NoticeMarkup.ForTelnet(laid, connection.Capabilities.ReadsAloud), reader?.Palette,
 			tints: depth is AnsiColorDepth.Xterm256 or AnsiColorDepth.TrueColor);
 		// The blocks were folded as they were laid out; this is the text around them.

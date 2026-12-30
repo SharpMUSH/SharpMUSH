@@ -1529,7 +1529,7 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 }
 .badge-edge { display: none; }
 /* A gradient stop that is a tone() name (MarkupString writes var(--ms-tone-<role>, <colour>)): the same colours. */
-:is(.ms-shaded, .ms-gauge-bar) {
+:is(.ms-shaded, .ms-gauge-bar, .ms-toned) {
     --ms-tone-foreground: var(--text);
     --ms-tone-primary: var(--accent);
     --ms-tone-secondary: var(--special);

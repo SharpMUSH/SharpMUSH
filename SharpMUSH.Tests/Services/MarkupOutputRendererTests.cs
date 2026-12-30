@@ -789,6 +789,25 @@ public partial class MarkupOutputRendererTests
 		await Assert.That(unthemed).Contains("38;2;255;43;214m");
 	}
 
+	/// <summary>gradient() on text that is not a layout: its tone stops follow the reader's theme too.</summary>
+	[Test]
+	[Arguments("nord")]
+	[Arguments("terminal")]
+	public async Task AGradientsToneStops_OnPlainText_AreDrawnInTheReadersTheme(string theme)
+	{
+		IColorMarkup Rgb(byte r, byte g, byte b) => AnsiMarkup.Create(foreground: new AnsiColor.Rgb(r, g, b));
+		var gradient = new ColorGradient([Rgb(0xff, 0x2b, 0xd6), Rgb(0x05, 0xd9, 0xe8)]) { Roles = [ThemeRole.Primary, ThemeRole.Error] };
+		var text = gradient.Shade(MarkupText.Plain("The quick brown fox"));
+		if (!ThemePalette.TryParse(theme, out var palette, out _)) throw new InvalidOperationException($"{theme} does not read");
+		var (primary, error) = (palette![ThemeRole.Primary]!.Value.Resolved, palette[ThemeRole.Error]!.Value.Resolved);
+
+		var themed = Render(text, new ProtocolCapabilities(SupportsAnsi: true), AllColour with { Theme = theme });
+		var unthemed = Render(text, new ProtocolCapabilities(SupportsAnsi: true), AllColour);
+
+		await Assert.That(themed).Contains($"38;2;{primary.R};{primary.G};{primary.B}mT").And.Contains($"38;2;{error.R};{error.G};{error.B}mx");
+		await Assert.That(unthemed).Contains("38;2;255;43;214mT").And.Contains("38;2;5;217;232mx");
+	}
+
 	[Test]
 	[Arguments(OutputFormat.Ansi)]
 	[Arguments(OutputFormat.Pueblo)]

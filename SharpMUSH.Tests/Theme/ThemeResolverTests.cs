@@ -108,6 +108,8 @@ public class ThemeResolverTests
 			var theme = ThemeResolver.Resolve(builtIn);
 			await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("text")), ThemeColor.Parse(theme.Token("ms-stripe"))))
 				.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast).Because(builtIn.Name);
+			await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("ms-label")), ThemeColor.Parse(theme.Token("ms-stripe"))))
+				.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast).Because($"a label on {builtIn.Name}");
 			await Assert.That(theme.Token("ms-gauge")).IsEqualTo(theme.Token("accent")).Because(builtIn.Name);
 		}
 	}
@@ -120,6 +122,10 @@ public class ThemeResolverTests
 		var theme = ThemeResolver.Resolve(BuiltInThemes.Phosphor with { Tokens = tokens });
 
 		await Assert.That(theme.Token("surface-3")).IsEqualTo("#767676");
+
+		var dim = ThemeResolver.Resolve(BuiltInThemes.Phosphor with { Tokens = new Dictionary<string, string>(tokens) { ["surface-3"] = "#000000", [ThemeTokens.TextDim] = "#777777" } });
+		await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(dim.Token("ms-label")), ThemeColor.Parse(dim.Token("ms-stripe"))))
+			.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast);
 		await Assert.That(ThemeColor.Contrast(ThemeColor.Parse(theme.Token("text")), ThemeColor.Parse(theme.Token("ms-stripe"))))
 			.IsGreaterThanOrEqualTo(ThemeTokens.TextContrast);
 	}
