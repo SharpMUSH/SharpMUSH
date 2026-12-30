@@ -43,6 +43,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- A large package can be updated. The update of `bboards` was refused with "Review exceeds the size limit".
 - A name somebody coloured with `@ansiname` on RhostMUSH keeps its colours after an import. The codes were stored as an
   `ansi()` call, which `@moniker` shows as nothing. Groups draw their leaders and members in these colours (`groups`).
 - A new board post or comment is announced in parts, fifty readers at a time. With a few hundred players online it ran
