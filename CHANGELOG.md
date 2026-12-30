@@ -29,6 +29,8 @@ Two version numbers matter:
 
 - A scene's card counts each player's poses without their out-of-character talk and radio lines (`scene` 1.35.0).
   `sceneposes()` takes the pose types to list as its fourth argument.
+- A scene that has only out-of-character lines in it can be cancelled by its owner. `+scene/leave` takes a player who
+  only talked out of character off the cast (`scene` 1.35.0).
 - `+scene/set` no longer ends its answer with two full stops when the text ends in one (`scene` 1.35.0).
 - When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.2). A
   ticket another package writes on names that package's object (`jobs` 1.26.3).
