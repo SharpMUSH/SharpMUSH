@@ -17,6 +17,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- `dateparse()`, and with it `+scene/schedule`, knows time zones whose names have no slash, such as `EST5EDT`, `GMT` and `Singapore`.
+  Players with one of them, common after an import from RhostMUSH, could not schedule a scene.
 - A RhostMUSH database with purged objects in it can be imported. The import stopped at each of their empty numbers.
 - A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
   and `@pcreate` put it in `default_home`.

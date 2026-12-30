@@ -232,7 +232,8 @@ public static class DateExpressionParser
 			if (name[0] == '-') offset = -offset;
 			if (offset.Duration() <= TimeSpan.FromHours(14)) { zone = TimeZoneInfo.CreateCustomTimeZone(name, offset, name, name); return true; }
 		}
-		if (!name.Contains('/') && !name.Contains(' ')) { zone = TimeZoneInfo.Utc; return false; }
+		// Capital letters alone are an abbreviation, which can mean several zones. EST5EDT, GMT and Singapore name one.
+		if (name != "GMT" && name.All(char.IsAsciiLetterUpper)) { zone = TimeZoneInfo.Utc; return false; }
 		return TimeZones.TryFind(name, out zone);
 	}
 	private static DateExpressionResult ResolveLocal(DateTime local, TimeZoneInfo zone, DateExpressionComponents explicitParts)
