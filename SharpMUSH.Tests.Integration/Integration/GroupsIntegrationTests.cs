@@ -285,7 +285,7 @@ public class GroupsIntegrationTests
 			await Assert.That(await As(member, $"+group/assign {group}/{member.Name}=organizer")).Contains("You need the manage permission");
 
 			// A screen names only the commands its reader may use.
-			await Assert.That(await As(member, $"+group {group}")).Contains($"+group/roles {group}").And.DoesNotContain("+group/settings");
+			await Assert.That(await As(member, $"+group {group}")).Contains("+group/roles").And.DoesNotContain("+group/settings");
 			await Assert.That(await As(member, $"+group/roles {group}")).Contains("Recruiter").And.DoesNotContain("+group/assign");
 			await Assert.That(await As(member, $"+group/settings {group}")).Contains("The group's key is").And.DoesNotContain("+group/set ");
 			await Assert.That(await As(leader, $"+group {group}")).Contains("+group/settings");

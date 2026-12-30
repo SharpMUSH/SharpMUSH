@@ -505,6 +505,10 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(await As(mira, $"+bbpost {board}/Nope=No.")).DoesNotContain("Posted");
 		await As(admin, $"+bblock {board}/post=");
 		var post = await Post(mira, board, "Yes", "Allowed now.");
+		var player = (await Mediator.Send(new GetObjectNodeQuery(mira.DbRef))).Expect<AnySharpObject>();
+		var palette = await WebAppFactoryArg.Services.GetRequiredService<IPaletteService>().ResolveAsync(player);
+		await Assert.That(palette.Entries.Select(entry => entry.Label)).Contains("Post to a board")
+			.Because("mira may post on a board she reads");
 
 		await Assert.That(await As(mira, $"+bbpin {post}")).DoesNotContain("Pinned")
 			.Because("nobody moderates a board with no moderate lock");
