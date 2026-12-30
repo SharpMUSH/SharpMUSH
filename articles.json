@@ -3813,6 +3813,14 @@
         "aliases": []
       },
       {
+        "id": "feed-play",
+        "lookup": "@feed play",
+        "heading": "Showing a kind in Play",
+        "aliases": [
+          "@feed portal"
+        ]
+      },
+      {
         "id": "feed-taps",
         "lookup": "@feed taps",
         "heading": "Taps",

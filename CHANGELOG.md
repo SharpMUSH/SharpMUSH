@@ -11,6 +11,13 @@ Two version numbers matter:
 
 ### Added
 
+- A package can list its system's feeds on the Play page in a section of their own, used as channels are: unread counts,
+  history, who is listening, a box to talk in with the title or alterego you speak under above it, and a list to join,
+  leave and gag them from. Channel groups can hold them beside channels, and the switch that hides channel messages from
+  the main output hides theirs too. The `radio-play` package does
+  this for `+radio`. The bundled `comm-feed` package has a slot for it, `comm-feed/sources`; see `help @feed play`.
+- Event `` PLAYER`FEEDS ``: a connected player joined, left, gagged or ungagged a feed, or one they are on was renamed or
+  deleted.
 - `+help` can show wiki pages. Install the `plus-help-wiki` package, then the wiki package of each system whose topics you
   want on the wiki, such as `jobs-help-wiki`. Every bundled system with topics in `+help` has one. The pages are in the wiki
   category "+help files", where staff edit them and players read them. `+help/write` makes a page, and a
@@ -245,6 +252,12 @@ Two version numbers matter:
 
 ### Fixed
 
+- `notice()` and `badge()` take each reader's own theme colours, so a package's `[RADIO] Done:` is the same green as the
+  engine's `[CHAT] Done:`.
+- On the portal, `gauge()`, `chart()`, the striped rows of tables and field lists, and the lines between the parts of a
+  layout take the reader's theme colours. On a light theme the striped rows were too dark to read.
+- `@feed/rename` makes the new key lower case, as every other feed command does. A key with a capital letter left a feed that
+  no command could reach.
 - `gradient()` on plain text uses the reader's theme when its colours are theme colours: `gradient(Welcome,primary|error)`
   runs from the reader's primary colour to their error colour, on the portal, in a saved log and on telnet, as it already did on a
   `box()`. Text saved before this version keeps the colours it was saved with (MarkupString 2.38.0).
