@@ -13,6 +13,11 @@ Two version numbers matter:
 
 - The check that protects C# plugins from breaking changes compares with 1.4.0.
 
+### Fixed
+
+- A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
+  and `@pcreate` put it in `default_home`.
+
 ## [1.4.0] - 2026-12-30
 
 This release moves the world to format 6. The server upgrades the world by itself the first time it starts on 1.4.0,
@@ -303,8 +308,6 @@ part of the Scene System. Both are described below.
 
 ### Fixed
 
-- A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
-  and `@pcreate` put it in `default_home`.
 #### Playing
 
 - A layout with many colours in it, such as a palette in `grid()`, reaches the reader. It used to grow so large that it
