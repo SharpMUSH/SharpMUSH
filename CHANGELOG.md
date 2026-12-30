@@ -241,6 +241,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- For developers: the RhostMUSH export tests no longer fail now and then with "Text file busy".
 - `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
   whose middle level has no topic of its own.
 - The game takes input again by itself after its machine loses power or is stopped without a shutdown. NATS could come

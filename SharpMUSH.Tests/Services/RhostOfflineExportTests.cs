@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -117,12 +118,23 @@ public class RhostOfflineExportTests
 			File.WriteAllText(Checkpoint, "+V1031\n+S0\n+N256\n***END OF DUMP***\n");
 			foreach (var suffix in new[] { ".db", ".dir", ".pag" }) File.WriteAllText(Path.Combine(Source, "native" + suffix), "native");
 			var executable = Path.Combine(Root, "exporter");
-			File.WriteAllText(executable, "#!/bin/sh\n" + body + "\n");
-			File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+			WriteScript(executable, "#!/bin/sh\n" + body + "\n");
 			var profile = Path.Combine(Root, "profile.json");
 			File.WriteAllText(profile, JsonSerializer.Serialize(new { schema = 1, upstreamRevision = "bfd2894c7239d02b8bec15c36939706be371715c", backend = "legacy-qdbm", rid = "linux-x64", littleEndian = true, pointerSize = 8, intSize = 4, offTSize = 8, exporterSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(executable))) }));
 			Options = new() { SourceDirectory = Source, DatabaseBase = "native", Checkpoint = "checkpoint", ExporterPath = executable, ExporterProfilePath = profile, OutputDirectory = Path.Combine(Root, "output"), Backend = RhostBackend.LegacyQdbm, Timeout = TimeSpan.FromSeconds(30), MaxOutputBytes = 4096, MaxDiagnosticBytes = 4096 };
 		}
 		public void Dispose() => Directory.Delete(Root, true);
+
+		// A child process writes the script, so this process never holds it open for writing. A test that
+		// starts a process in that moment would pass the open file on, and Linux refuses to run a file that
+		// is open for writing ("Text file busy").
+		private static void WriteScript(string path, string text)
+		{
+			using var writer = Process.Start(new ProcessStartInfo("/bin/sh", ["-c", "cat > \"$1\" && chmod 700 \"$1\"", "sh", path]) { RedirectStandardInput = true })!;
+			writer.StandardInput.Write(text);
+			writer.StandardInput.Close();
+			writer.WaitForExit();
+			if (writer.ExitCode != 0) throw new IOException($"Could not write {path}.");
+		}
 	}
 }
