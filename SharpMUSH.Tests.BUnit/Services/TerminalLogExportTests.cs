@@ -135,6 +135,18 @@ public class TerminalLogExportTests : BunitContext
 	}
 
 	[Test]
+	public async Task Html_ColoursGradients_WhereThePortalDoes()
+	{
+		var shell = File.ReadAllText(Path.Join(ClientSource.CssRoot, "shell.css"));
+		var selector = shell.Split('\n').Single(line => line.StartsWith(":is(.ms-shaded", StringComparison.Ordinal));
+
+		var html = TerminalLogExport.Html([Server("hi", Noon)], "Ada", Noon.AddHours(-1), Noon, times: false, TerminalLogExport.Style.None);
+
+		await Assert.That(html).Contains(selector.Trim())
+			.Because("a saved log carries its own copy of the rule that gives gradients the reader's theme");
+	}
+
+	[Test]
 	public async Task Html_WithoutTimes_HasNoTimes()
 	{
 		var html = TerminalLogExport.Html([Server("hi", Noon)], "Ada", Noon.AddHours(-1), Noon, times: false, TerminalLogExport.Style.None);
