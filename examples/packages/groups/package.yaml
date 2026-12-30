@@ -1974,7 +1974,7 @@ objects:
           setqm(tree_groups,%1,
           tree_staff,permission(%2,softcode.groups.admin),
           tree_second,cand(v(DATA`CONFIG`SHOW-SECOND),gte(width(%2),60)),
-          tree_people,if(gte(width(%2),60),max(10,min(18,div(width(%2),6))),10))[u(%!/FUN`DISPLAY`TREEROW,tone(strong,%0),tone(muted,Leader),tone(muted,Second),tone(muted,Online))]%r[ltree(,iter(squish(iter(%1,if(not(member(%1,u(%!/FUN`GROUP`GET,%i0,PARENT))),%i0))),graph_fold(%!/FUN`DISPLAY`TREELINKS,%i0,%!/FUN`DISPLAY`TREENODE,,,,%*<^>,%2),,%*<^>),%*<^>)]
+          tree_people,if(gte(width(%2),60),max(10,min(18,div(mul(width(%2),21),100))),10))[u(%!/FUN`DISPLAY`TREEROW,tone(strong,%0),tone(muted,Leader),tone(muted,Second),tone(muted,Online))]%r[ltree(,iter(squish(iter(%1,if(not(member(%1,u(%!/FUN`GROUP`GET,%i0,PARENT))),%i0))),graph_fold(%!/FUN`DISPLAY`TREELINKS,%i0,%!/FUN`DISPLAY`TREENODE,,,,%*<^>,%2),,%*<^>),%*<^>)]
         flags: [funsyntax]
       # %0 a group: those of tree_groups directly in it.
       FUN`DISPLAY`TREELINKS:
