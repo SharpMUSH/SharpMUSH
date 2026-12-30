@@ -812,6 +812,30 @@ public class SceneVerbSurfaceIntegrationTests
 			.Because("a scene with no poses is still its owner's to cancel");
 	}
 
+	/// <summary>Out-of-character lines and deleted poses are not poses: neither keeps an owner from cancelling.</summary>
+	[Test]
+	public async Task Cancel_IsTheOwnersWhenTheSceneHasOnlyOutOfCharacterLines()
+	{
+		await PutLoggerInMasterRoomAsync();
+		var (owner, ownerHandle) = await CreatePlayerAsync($"Yara{Tag}");
+		await RunAs(ownerHandle, $"+scene/create Talk Only {Tag}");
+		var sceneId = await Eval($"scenefocus({Num(owner)})");
+		await RunAs(ownerHandle, "+scene/start");
+		await RunAs(ownerHandle, $"+scene/ooc {sceneId}=Nobody else could come {Tag}.");
+		await RunAs(ownerHandle, $"+scene/emit {sceneId}=Rain on the roof {Tag}.");
+		await RunAs(ownerHandle, $"+scene/pause {sceneId}");
+		var poses = (await Eval($"sceneposes({sceneId})")).Split(' ');
+		await Assert.That(poses.Length).IsEqualTo(2);
+
+		await RunAs(ownerHandle, $"+scene/cancel {sceneId}");
+		await Assert.That(await Eval($"scene({sceneId},status)")).IsEqualTo("paused")
+			.Because("the emit is a pose");
+
+		await RunAs(ownerHandle, $"+scene/delete {poses[1]}");
+		await RunAs(ownerHandle, $"+scene/cancel {sceneId}");
+		await Assert.That(await Eval($"scene({sceneId},status)")).IsEqualTo("cancelled");
+	}
+
 	/// <summary>
 	/// A time is the reader's own: what a player with a zone in <c>TZ</c> types is read in it, and the message,
 	/// the card and the schedule show it there with the zone named. A player with no zone, or one the server does

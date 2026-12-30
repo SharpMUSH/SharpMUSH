@@ -109,9 +109,9 @@ The id of the active scene in `<room>`, or `#-1 NOT FOUND` when there is none. `
 
 ## sceneposes()
 
-`sceneposes(<scene>[, <author>][, <count>])`
+`sceneposes(<scene>[, <author>][, <count>][, <types>])`
 
-The ids of a scene's poses in their order, separated by spaces, deleted poses included. `<author>` keeps only that player's poses, and `<count>` only the last that many. A count that is not a whole number above 0 is `#-1 BAD ARGUMENT FORMAT TO SCENEPOSES`.
+The ids of a scene's poses in their order, separated by spaces, deleted poses included. `<author>` keeps only that player's poses, `<types>` only those of these types, such as `ic narration`, and `<count>` only the last that many of what is left. A count that is not a whole number above 0 is `#-1 BAD ARGUMENT FORMAT TO SCENEPOSES`.
 
 ## scenepose()
 

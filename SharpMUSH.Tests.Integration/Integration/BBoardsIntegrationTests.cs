@@ -379,6 +379,27 @@ public partial class BBoardsIntegrationTests
 	}
 
 	[Test]
+	public async Task APlainBbLineGoesIntoTheOpenDraft()
+	{
+		var admin = await Player("BbAdm", "bboard-admin");
+		var mira = await Player("BbLine");
+		var board = await Board(admin, "BbLine");
+
+		await Assert.That(await As(mira, "+bb The first line, with a comma.")).DoesNotContain("your draft")
+			.Because("without a draft, +bb only reads");
+
+		await As(mira, $"+bbpost {board}/Working title");
+		await Assert.That(await As(mira, "+bb The first line, with a comma.")).Contains("Added a line to your draft.");
+		await Assert.That(await As(mira, $"+bb {board}")).DoesNotContain("your draft")
+			.Because("the name of a board still opens the board");
+		await Assert.That(await As(mira, $"+bb {board}/99")).DoesNotContain("your draft")
+			.Because("a post that is not there is a mistake in the number, not a line of text");
+		await Assert.That(await As(mira, "+bbedit body=first/second")).Contains("Draft edited.");
+		await Assert.That(await As(mira, "+bbedit title=Final title")).Contains("Your draft is called \"Final title\".");
+		await Assert.That(await As(mira, "+bbproof")).Contains("Final title").And.Contains("The second line, with a comma.");
+	}
+
+	[Test]
 	public async Task AModeratorsEditRunsAsTheModeratorAndSeesAnonymousAuthors()
 	{
 		var admin = await Player("BbAdm", "bboard-admin");

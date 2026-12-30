@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.18.2
+version: 1.19.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -1046,9 +1046,9 @@ objects:
         edit_new_text,after(%0,^^^)),setqm(edit_old_text,before(%0,/),
         edit_new_text,after(%0,/)))
       # +bbedit <post or comment>=<old>/<new> (or <old>^^^<new>); /title retitles a post; /all replaces the
-      # whole text. +bbedit text=<old>/<new> edits the draft.
+      # whole text. +bbedit text=<old>/<new> edits the draft, as body= does, and +bbedit title=<title> retitles it.
       INC`CMD`EDIT: |-
-        @assert cor(not(strmatch(%q<cmd_left_side>,text)),not(u({{bboards}}/FUN`DRAFT`EXISTS)))={@include {{bboards}}/INC`EDIT`DRAFT};@include {{bboards}}/INC`EDIT`FIND;@assert not(strmatch(%q<cmd_switch>,title))={@include {{bboards}}/INC`EDIT`TITLE};think u({{bboards}}/FUN`EDIT`CURRENT);@assert not(strmatch(%q<cmd_switch>,all))={@include {{bboards}}/INC`EDIT`REPLACE};@include {{bboards}}/INC`EDIT`SUBSTITUTE;@include {{bboards}}/INC`EDIT`REPLACE
+        @assert cor(not(member(text body title,lcstr(%q<cmd_left_side>))),not(u({{bboards}}/FUN`DRAFT`EXISTS)))={@include {{bboards}}/INC`EDIT`DRAFT[if(strmatch(%q<cmd_left_side>,title),TITLE)]};@include {{bboards}}/INC`EDIT`FIND;@assert not(strmatch(%q<cmd_switch>,title))={@include {{bboards}}/INC`EDIT`TITLE};think u({{bboards}}/FUN`EDIT`CURRENT);@assert not(strmatch(%q<cmd_switch>,all))={@include {{bboards}}/INC`EDIT`REPLACE};@include {{bboards}}/INC`EDIT`SUBSTITUTE;@include {{bboards}}/INC`EDIT`REPLACE
       # +bbedit needs =; its left side must name a post or comment the reader may change that was not
       # removed. Sets the path_ registers and %q<item_moderator_acting> (INC`NEED`ITEM).
       INC`EDIT`FIND: |-
@@ -1077,6 +1077,8 @@ objects:
         @assert strmatch(%q<path_kind>,post)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,Comments have no title.);@assert not(strlen(setr(edit_check_error,u({{bboards}}/FUN`CHECK`TITLE,%q<cmd_right_side>))))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<edit_check_error>);&TITLE %q<path_post>=%q<cmd_right_side>;&EDITED %q<path_post>=secs();&EDITED`BY %q<path_post>=%q<viewer_objid>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Retitled %q<path_label>.);@trigger/args %q<path_current>/ON`EDIT=0,%q<path_post>,1,%q<viewer_objid>,2,,post,%q<path_post>,actor,%q<viewer_objid>,comment,
       INC`EDIT`DRAFT: |-
         think u({{bboards}}/FUN`EDIT`SPLIT,%q<cmd_right_side>)[setq(draft_text,get(%q<reader_self>/BBOARD`DRAFT`TEXT))];[if(strmatch(get(%q<reader_self>/BBOARD`DRAFT`FORMAT),mush),setqm(edit_old_text,decompose(%q<edit_old_text>),edit_new_text,decompose(%q<edit_new_text>)))];@assert cand(strlen(%q<edit_old_text>),gt(pos(%q<edit_old_text>,%q<draft_text>),0))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,"%q<edit_old_text>" is not in your draft.);&BBOARD`DRAFT`TEXT %q<reader_self>=edit(%q<draft_text>,%q<edit_old_text>,%q<edit_new_text>);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Draft edited.)
+      INC`EDIT`DRAFTTITLE: |-
+        @assert not(strlen(setr(edit_check_error,u({{bboards}}/FUN`CHECK`TITLE,%q<cmd_right_side>))))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<edit_check_error>);&BBOARD`DRAFT`TITLE %q<reader_self>=%q<cmd_right_side>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Your draft is called "%q<cmd_right_side>".)
       # +bbremove <post or comment>: removes it. Numbers after it move up one, as in Myrddin. A post or
       # comment with replies under it keeps its place, marked removed.
       INC`CMD`REMOVE: |-
@@ -2799,9 +2801,14 @@ objects:
       # sequence number or empty.
       INC`DO`REMEMBERHERE: |-
         &BBOARD`HERE %q<reader_self>=%<place>;&BBOARD`HERE`C %q<reader_self>=%<comment>
-      # +bbread [<path>]: the index, a board, a thread or a conversation. /all lists every board.
+      # +bbread [<path>]: the index, a board, a thread or a conversation. /all lists every board. +bb <text> that names
+      # no board is a line for the reader's draft, when they have one.
       INC`CMD`READ: |-
-        @assert not(strmatch(%q<cmd_switch>,all))={@include {{bboards}}/INC`READ`ALL};think u({{bboards}}/FUN`PATH`SHORTFORM,%q<cmd_argument>);@assert not(strlen(%q<path_short_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_short_error>);think u({{bboards}}/FUN`PATH`RESOLVE,%q<path_short_result>,%q<viewer_objid>);@assert not(strlen(%q<path_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_error>);@include {{bboards}}/INC`READ`%q<path_kind>
+        @assert not(strmatch(%q<cmd_switch>,all))={@include {{bboards}}/INC`READ`ALL};think u({{bboards}}/FUN`PATH`SHORTFORM,%q<cmd_argument>);@assert not(strlen(%q<path_short_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_short_error>);think u({{bboards}}/FUN`PATH`RESOLVE,%q<path_short_result>,%q<viewer_objid>);@assert not(u({{bboards}}/FUN`IS`DRAFTLINE))={@include {{bboards}}/INC`CMD`WRITE;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Added a line to your draft. +bbproof shows it.)};@assert not(strlen(%q<path_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_error>);@include {{bboards}}/INC`READ`%q<path_kind>
+      # 1 when what follows a plain +bb is a line for the draft: it names no board or post, the reader has a draft, and
+      # it does not end in a post's number, as 5/12 and General/12 do.
+      FUN`IS`DRAFTLINE: |-
+        cand(not(strlen(%q<cmd_word>%q<cmd_switch_list>)),strlen(%q<path_error>),u(%!/FUN`DRAFT`EXISTS),not(isint(last(%q<cmd_argument>,/))))
       # The top has no number, so "here" becomes nothing: the reader's u, numbers and prompt start
       # from the top again.
       INC`READ`LEVEL: |-
@@ -3119,7 +3126,7 @@ objects:
         ## Posts
 
         - `+bbpost <board>/<title>=<text>`: post.
-        - `+bbpost <board>/<title>`: start a draft instead. `+bbwrite <text>` adds a line, `+bbproof` shows it, `+bbpost` alone posts it and `+bbtoss` drops it.
+        - `+bbpost <board>/<title>`: start a draft instead. `+bbwrite <text>` or `+bb <text>` adds a line, `+bbedit text=<old>/<new>` and `+bbedit title=<title>` change it, `+bbproof` shows it, `+bbpost` alone posts it and `+bbtoss` drops it.
         - `+bbedit <post>=<old>/<new>`: change your post. Use `^^^` in place of `/` when the text holds a slash. `+bbedit/all <post>=<text>` replaces the whole text and `+bbedit/title <post>=<title>` the title.
         - `+bbremove <post>`: remove your post. The posts after it move up one. A post with comments keeps its place, marked removed, so its comments can still be read.
 

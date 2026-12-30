@@ -137,6 +137,8 @@ public class SceneDetailIntegrationTests
 		await Assert.That(await As(other, $"+scene/list verse={verse}")).Contains("1 scene");
 		await Assert.That(await As(other, "+scene/list verse=NoSuchVerseAtAll")).Contains("No scenes.");
 
+		await Assert.That(await As(owner, "+scene/set verse=It ends here.")).Contains("Verse is now It ends here.")
+			.And.DoesNotContain("here..");
 		await Assert.That(await As(owner, "+scene/set verse=")).Contains("Verse cleared.");
 		await Assert.That(await Eval($"scene({scene},details)")).IsEqualTo("canon");
 	}

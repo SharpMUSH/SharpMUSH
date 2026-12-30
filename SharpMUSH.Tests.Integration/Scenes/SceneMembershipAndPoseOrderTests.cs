@@ -112,6 +112,22 @@ public class SceneMembershipAndPoseOrderTests
 	}
 
 	[Test]
+	public async Task PosesCanBeListedByType()
+	{
+		var sceneId = await CreateSceneAsync("Types");
+		var one = await PoseAsync(sceneId, "one");
+		var talk = await PoseAsync(sceneId, "brb");
+		var two = await PoseAsync(sceneId, "two");
+		await Eval($"scenesetpose({talk},type,ooc)");
+
+		await Assert.That(await Eval($"sceneposes({sceneId},,,ic)")).IsEqualTo($"{one} {two}");
+		await Assert.That(await Eval($"sceneposes({sceneId},,1,ic OOC)")).IsEqualTo(two);
+		await Assert.That(await Eval($"sceneposes({sceneId},,2,ic)")).IsEqualTo($"{one} {two}")
+			.Because("the count is of the poses that are left");
+		await Assert.That(await Eval($"sceneposes({sceneId},,,narration)")).IsEmpty();
+	}
+
+	[Test]
 	public async Task MovingAPose_ReordersTheScene()
 	{
 		var sceneId = await CreateSceneAsync("Move");

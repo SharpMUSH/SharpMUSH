@@ -316,13 +316,13 @@ public static class SceneFunctions
 	}
 
 	/// <summary>
-	/// sceneposes(&lt;id&gt;[, &lt;authorDbref&gt;][, &lt;count&gt;])
+	/// sceneposes(&lt;id&gt;[, &lt;authorDbref&gt;][, &lt;count&gt;][, &lt;types&gt;])
 	/// Returns a space-separated list of pose ids in pose order, optionally
-	/// filtered to one author and/or limited to the last &lt;count&gt;.
+	/// filtered to one author and to some pose types, and limited to the last &lt;count&gt; of those.
 	/// </summary>
-	[SharpFunction(Name = "sceneposes", MinArgs = 1, MaxArgs = 3,
+	[SharpFunction(Name = "sceneposes", MinArgs = 1, MaxArgs = 4,
 		Flags = FunctionFlags.Regular | FunctionFlags.StripAnsi,
-		ParameterNames = ["scene", "authorDbref", "count"])]
+		ParameterNames = ["scene", "authorDbref", "count", "types"])]
 	public static async ValueTask<CallState> ScenePoses(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var args = parser.CurrentState.ArgumentList;
@@ -363,12 +363,20 @@ public static class SceneFunctions
 			return new CallState(ScenePermission);
 		}
 
-		if (await service.GetPosesAsync(id, author, count) is not IReadOnlyList<ScenePose> poses)
+		var types = args.TryGetValue("3", out var typesArg)
+			? typesArg.Message.ToPlainText().Split(' ', StringSplitOptions.RemoveEmptyEntries)
+			: [];
+
+		// The count is of the poses that are left, so with types it is taken after them.
+		if (await service.GetPosesAsync(id, author, types.Length == 0 ? count : null) is not IReadOnlyList<ScenePose> poses)
 		{
 			return new CallState(SceneNotFound);
 		}
 
-		return new CallState(string.Join(" ", poses.Select(p => p.Id)));
+		var chosen = types.Length == 0
+			? poses
+			: poses.Where(pose => types.Contains(pose.Type, StringComparer.OrdinalIgnoreCase)).TakeLast(count ?? int.MaxValue);
+		return new CallState(string.Join(" ", chosen.Select(p => p.Id)));
 	}
 
 	/// <summary>
