@@ -58,16 +58,9 @@ public partial class Functions
 	private async ValueTask<Result<DBRef>> CreatedPlayerAsync(IMUSHCodeParser parser, AnySharpObject executor,
 		DBRef? requested)
 	{
-		var defaultHome = Configuration.CurrentValue.Database.DefaultHome;
-		var defaultHomeDbref = new DBRef((int)defaultHome);
 		var startingQuota = (int)Configuration.CurrentValue.Limit.StartingQuota;
 		var args = parser.CurrentState.ArgumentList;
-		var location = await Mediator.Send(new GetObjectNodeQuery(new DBRef
-		{
-			Number = Convert.ToInt32(Configuration.CurrentValue.Database.PlayerStart)
-		}));
-
-		var trueLocation = location.Object()?.Key ?? -1;
+		var playerStart = new DBRef((int)Configuration.CurrentValue.Database.PlayerStart);
 		var name = args["0"].Message.ToPlainText();
 		var password = args["1"].Message.ToPlainText();
 
@@ -90,8 +83,8 @@ public partial class Functions
 		return await Mediator.Send(new CreatePlayerCommand(
 			name,
 			password,
-			new DBRef(trueLocation == -1 ? 1 : trueLocation),
-			defaultHomeDbref,
+			playerStart,
+			playerStart,
 			startingQuota,
 			RequestedDbref: requested?.Number));
 	}
