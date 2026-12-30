@@ -717,6 +717,7 @@ public class RhostDatabaseTranslatorTests
 	[Arguments("%cr%chTilda%cn%cn", "\u001b[1;31mTilda")]
 	[Arguments("%c0xb2%chBramwell%cn%cn", "\u001b[1;38;5;178mBramwell")]
 	[Arguments("%cbTour%cn the %cgGreen%cn", "\u001b[34mTour")]
+	[Arguments("%ch%cy", "\u001b[1;33mTilda")]
 	[Arguments("Plain", "Plain")]
 	public async Task AColouredNameIsKeptAsItsColours(string stored, string startsWith)
 	{

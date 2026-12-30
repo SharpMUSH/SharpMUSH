@@ -895,7 +895,11 @@ public static partial class RhostDatabaseTranslator
 			name = attribute.Name.ToUpperInvariant();
 		}
 
-		var value = Rewritten(attribute.Value, source.DBRef, name, report,
+		// An @ansiname that is only codes colours the whole name.
+		var stored = name == "MONIKER" && ColourCode().Replace(attribute.Value, "").Length == 0
+			? attribute.Value + source.Name
+			: attribute.Value;
+		var value = Rewritten(stored, source.DBRef, name, report,
 			report.LocalFunctions.GetValueOrDefault(source.Owner) ?? Empty);
 		if (name == "MONIKER")
 		{
@@ -1017,6 +1021,9 @@ public static partial class RhostDatabaseTranslator
 
 	[GeneratedRegex(@"(?<open>\[)?ansi\((?<codes>[^,()\[\]]*),(?<text>[^()\[\]]*)\)(?(open)\])", RegexOptions.IgnoreCase)]
 	private static partial Regex AnsiCall();
+
+	[GeneratedRegex(@"%[cx](0x[0-9a-f]{6}|0x[0-9a-f]{2}|<[^>]*>|.)", RegexOptions.IgnoreCase)]
+	private static partial Regex ColourCode();
 
 	/// <summary>
 	/// A lock as SharpMUSH reads it. RhostMUSH's lock attributes write each object as <c>(#n)</c>, and its key
