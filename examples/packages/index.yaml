@@ -387,7 +387,7 @@ packages:
   - path: staff/
     name: Staff list
     package: staff
-    version: 1.2.0
+    version: 1.2.1
     description: +staff and +stafflist — the characters holding a staff role, the duties each one holds, set as a +config table, and who is on duty
   - path: staff-help/
     name: Staff list help
@@ -984,7 +984,7 @@ packages:
   - path: staff-help-wiki/
     name: "Staff list help on the wiki"
     package: staff-help-wiki
-    version: 1.1.1
+    version: 1.1.2
     description: The staff topics of +help as wiki pages (requires staff-help and plus-help-wiki)
   - path: status-help-wiki/
     name: "Roleplay status help on the wiki"

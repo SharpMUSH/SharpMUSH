@@ -133,7 +133,7 @@ public class StaffIntegrationTests
 			await Assert.That(RowOf(await As(mortal, "+staff"), "God")).Contains(open);
 
 			// Staff go on and off duty; anyone else is refused.
-			await Assert.That(RowOf(await As(mortal, "+staff"), royal.Name)).Contains("Off duty");
+			await Assert.That(RowOf(await As(mortal, "+staff"), royal.Name)).Contains("[Off duty]");
 			await Assert.That(await As(royal, "+staff/on")).Contains("[STAFF] Done: You are on duty.");
 			await Assert.That(RowOf(await As(mortal, "+staff"), royal.Name)).Contains("On duty");
 			await Assert.That(await As(builder, "+staff/on")).Contains("You are on duty.")
@@ -143,7 +143,7 @@ public class StaffIntegrationTests
 
 			// A hidden staff member is shown Offline, on duty or not.
 			await God($"@set #{royal.DbRef.Number}=DARK");
-			await Assert.That(RowOf(await As(mortal, "+staff"), royal.Name)).Contains("Offline").And.DoesNotContain("On duty");
+			await Assert.That(RowOf(await As(mortal, "+staff"), royal.Name)).Contains("[Offline]").And.DoesNotContain("On duty");
 			await Assert.That(await As(royal, "+staff/off")).Contains("You are off duty.");
 			await Assert.That(await As(mortal, "+help staff")).Contains("+stafflist is the same list");
 		}
@@ -172,7 +172,7 @@ public class StaffIntegrationTests
 			await As(wizard, "+status lfrp");
 			await Assert.That(RowOf(await As(mortal, "+staff"), wizard.Name)).Contains("[On duty] · LFRP");
 			await As(wizard, "+staff/off");
-			await Assert.That(RowOf(await As(mortal, "+staff"), wizard.Name)).Contains("Off duty · LFRP");
+			await Assert.That(RowOf(await As(mortal, "+staff"), wizard.Name)).Contains("[Off duty] · LFRP");
 		}
 		finally
 		{

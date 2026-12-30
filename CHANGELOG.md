@@ -38,6 +38,8 @@ Two version numbers matter:
 - Tables and grids take the whole width by default: `grid()`, `datatable()`, `ldatatable()`, `datacolumns()` and the
   server's own listings share the spare width between their columns.
 - `+staff` shows each person's duty text, and whether they are on or off duty beside the name (`staff` 1.2.0).
+- `+staff` shows Off duty and Offline as coloured badges, as On duty is: green on duty, yellow off duty, red offline
+  (`staff` 1.2.1).
 - A notice of a new board post starts with the `BBS` mark, and links to the board and the post (`bboards` 1.20.0).
 - `+scene/last` and `+scene/recall` name the scene once, above its poses, instead of on each line (`scene` 1.36.0).
 - `+scene/upcoming` counts paused scenes apart from those to come, and only counts the ones that have been quiet for
