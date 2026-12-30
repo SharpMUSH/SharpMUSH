@@ -1,4 +1,5 @@
 using Mediator;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 
 namespace SharpMUSH.Library.Commands.Database;
@@ -23,6 +24,9 @@ public record RenameFeedCommand(string Kind, string From, string To) : ICommand<
 
 /// <summary>Writes a membership. See <see cref="IFeedStore.SetFeedMemberAsync"/>.</summary>
 public record SetFeedMemberCommand(string Kind, string Key, SharpFeedMember Member) : ICommand;
+
+/// <summary>Moves a member's last-seen mark on, never back. See <see cref="IFeedStore.AdvanceFeedMemberAsync"/>.</summary>
+public record AdvanceFeedMemberCommand(string Kind, string Key, DBRef Member, long LastSeen) : ICommand<Found<SharpFeedMember>>;
 
 /// <summary>Ends a membership. See <see cref="IFeedStore.RemoveFeedMemberAsync"/>.</summary>
 public record RemoveFeedMemberCommand(string Kind, string Key, DBRef Member) : ICommand<bool>;

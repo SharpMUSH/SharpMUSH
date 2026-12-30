@@ -310,7 +310,7 @@ else
                               PictureSize="_pictureSize" PictureSizeChanged="OnPictureSizeChanged"
                               SignedIn="@AccountAuth.IsLoggedIn" EchoOn="EchoShown" EchoChanged="OnEchoChanged" CommsFiled="CommsFiled"
                               HidePagesOn="PagesHidden" HidePagesChanged="OnHidePagesChanged"
-                              HideChannelsOn="ChannelsHidden" HideChannelsChanged="OnHideChannelsChanged"
+                              FeedTitles="@FeedTitles" HideChannelsOn="ChannelsHidden" HideChannelsChanged="OnHideChannelsChanged"
                               ScreenReaderOn="@ScreenReader.On" ScreenReaderChanged="ScreenReader.SetAsync"
                               KeepLogsOn="@TerminalLog.On" PlayingCharacter="@(PlayTerminal.Identity is not null)" OnExportLog="ExportLogAsync" OnClear="ClearTerminal"
                               OnHighlights="@(AccountAuth.IsLoggedIn ? EventCallback.Factory.Create(this, OpenHighlightsAsync) : default)"

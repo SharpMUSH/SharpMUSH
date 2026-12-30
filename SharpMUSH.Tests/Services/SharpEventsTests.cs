@@ -21,5 +21,6 @@ public class SharpEventsTests
 		await Assert.That(SharpEvents.ChannelMessage).IsEqualTo("CHANNEL`MESSAGE");
 		await Assert.That(SharpEvents.PageMessage).IsEqualTo("PAGE`MESSAGE");
 		await Assert.That(SharpEvents.PlayerChannels).IsEqualTo("PLAYER`CHANNELS");
+		await Assert.That(SharpEvents.PlayerFeeds).IsEqualTo("PLAYER`FEEDS");
 	}
 }

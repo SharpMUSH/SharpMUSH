@@ -730,7 +730,7 @@ public sealed record ResolvedTheme(
 {
 	/// <summary>The tokens a character's own accent sets, laid again after a theme's stylesheet so it keeps them.</summary>
 	public static readonly IReadOnlyList<string> AccentTokens =
-		[ThemeTokens.Accent, "accent-dim", "accent-on", "glow", "rail-accent", "ms-border", "ms-title", "ms-heading", "ms-bullet"];
+		[ThemeTokens.Accent, "accent-dim", "accent-on", "glow", "rail-accent", "ms-border", "ms-title", "ms-heading", "ms-bullet", "ms-gauge"];
 
 	/// <summary>
 	/// A <c>:root</c> rule that sets every token, then the theme's stylesheet. Unlayered, so it wins over
@@ -1051,13 +1051,13 @@ public static class ThemeResolver
 		return surface;
 	}
 
-	/// <summary><paramref name="color"/> taken toward <paramref name="page"/> until <paramref name="text"/> reads on it at 4.5:1.</summary>
-	private static ThemeColor Behind(ThemeColor color, ThemeColor page, ThemeColor text)
+	/// <summary><paramref name="color"/> taken toward <paramref name="page"/> until each of <paramref name="texts"/> reads on it at 4.5:1.</summary>
+	private static ThemeColor Behind(ThemeColor color, ThemeColor page, params ThemeColor[] texts)
 	{
 		for (var share = 0.0; share < 1; share += 0.05)
 		{
 			var behind = color.Mix(page, share);
-			if (ThemeColor.Contrast(text, behind) >= ThemeTokens.TextContrast) return behind;
+			if (texts.All(text => ThemeColor.Contrast(text, behind) >= ThemeTokens.TextContrast)) return behind;
 		}
 		return page;
 	}
@@ -1172,14 +1172,19 @@ public static class ThemeResolver
 			tokens[name] = ReadableAgainst(ThemeColor.Parse(hex), dark, ThemeTokens.TextContrast, codeBg, surface).Hex;
 		}
 
-		// MarkupString's layout HTML reads these (border = primary, title and label = secondary, guide = muted,
-		// bullet = tertiary), so a layout drawn in the portal follows the theme with no markup of its own.
+		// MarkupString's layout HTML reads these for a layout's borders, titles, bars and stripes, so a layout drawn in the portal follows the theme with no markup of its own.
 		tokens["ms-border"] = tokens["accent-dim"];
 		tokens["ms-title"] = accent.Hex;
 		tokens["ms-heading"] = accent.Hex;
 		tokens["ms-label"] = tokens[ThemeTokens.TextDim];
 		tokens["ms-bullet"] = accent.Hex;
 		tokens["ms-guide"] = tokens[ThemeTokens.Border];
+		tokens["ms-separator"] = tokens[ThemeTokens.Border];
+		tokens["ms-header-rule"] = tokens[ThemeTokens.Border];
+		tokens["ms-gauge"] = accent.Hex;
+		tokens["ms-gauge-empty"] = tokens[ThemeTokens.Border];
+		// Every second row of a striped table: the output's own background moved a little toward its text, or less where the text or a dim label would stop being readable on it.
+		tokens["ms-stripe"] = Behind(surface3.Mix(text, 0.05), surface3, text, ThemeColor.Parse(tokens[ThemeTokens.TextDim])).Hex;
 		tokens["ms-muted"] = tokens[ThemeTokens.TextFaint];
 	}
 }

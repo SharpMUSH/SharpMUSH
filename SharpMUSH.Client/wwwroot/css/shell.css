@@ -1389,6 +1389,14 @@ pre.ms-preformatted:has(> [style*="background-color"]) {
 /* Portal-only: LayoutCss.Fixed leaves its title gap in a rule or divider with no title, which splits the line in two.
    With no title it also has no height, so its line sat at the top of its row instead of across the middle. */
 .ms-rule:empty, .ms-divider:empty { gap: 0; min-height: 1lh; }
+/* A gauge()'s bar in the theme's accent, or the colour of the layout theme the call names. A browser's <meter> takes no
+   accent-color, so its parts are coloured one by one: Chrome and Safari first, then Firefox. */
+.ms-gauge > meter::-webkit-meter-bar { background: var(--ms-gauge-empty, var(--ms-gauge-empty-default)); border: 0; }
+.ms-gauge > meter::-webkit-meter-optimum-value { background: var(--ms-gauge, var(--ms-gauge-default)); }
+@supports selector(::-moz-meter-bar) {
+    .ms-gauge > meter { background: var(--ms-gauge-empty, var(--ms-gauge-empty-default)); }
+    .ms-gauge > meter::-moz-meter-bar { background: var(--ms-gauge, var(--ms-gauge-default)); }
+}
 /* A title on a double box's edge or divider covers the lines under it with --ms-canvas, the surface it is drawn on. */
 :root { --ms-canvas: var(--surface); }
 .sharp-terminal-container { --ms-canvas: var(--surface-3); }

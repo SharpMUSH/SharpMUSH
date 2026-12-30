@@ -8,7 +8,33 @@ namespace SharpMUSH.Client.Services;
 /// <param name="Members">Everyone on it, connected or not, when the game said.</param>
 /// <param name="Description">Its <c>@channel/describe</c> text, empty when it has none or the game did not say.</param>
 public sealed record CommChannel(string Name, int Unread, bool Joined = true, bool Gagged = false, int? Members = null,
-	string Description = "");
+	string Description = "")
+{
+	/// <summary>The package that lists it, or null for a channel of the game's own.</summary>
+	public CommSource? Source { get; init; }
+
+	/// <summary>What a package calls it. Its <see cref="Name"/> is then a <see cref="SharpMUSH.Library.API.CommFeedKey"/>.</summary>
+	public string? Label { get; init; }
+
+	/// <summary>How the game's commands name it.</summary>
+	public string Argument
+	{
+		get => field ?? Label ?? Name;
+		init;
+	}
+
+	/// <summary>
+	/// The name the viewer's own lines go out under there, when the package says it is not simply theirs: a title or an
+	/// alterego (<c>Sgt Nightowl</c>).
+	/// </summary>
+	public string? SpeakAs { get; init; }
+
+	/// <summary>Its name on screen: <c>#Public</c>, or a package's own name for it as it stands.</summary>
+	public string DisplayName => Source is null ? $"#{Name}" : Label ?? Name;
+
+	/// <summary>Whether the portal can send a line to it.</summary>
+	public bool TakesLines => Source is null or { Commands.Send: not null };
+}
 
 /// <summary>One channel line or page, as the viewer received it.</summary>
 /// <param name="Id">The line's id where it has one: a channel line or a page, pulled from the server or
@@ -43,7 +69,7 @@ public sealed record CommConversation(string Key, IReadOnlyList<string> With, IR
 
 /// <summary>
 /// Channels and pages for the Play sidebar and the channel view (README §5.1, §7.3). Keys are a
-/// channel's name, or a conversation's <see cref="CommConversation.Key"/>.
+/// channel's name, a listed feed's <c>feed kind/key</c>, or a conversation's <see cref="CommConversation.Key"/>.
 /// </summary>
 public interface ICommFeed
 {

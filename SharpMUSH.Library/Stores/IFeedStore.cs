@@ -65,6 +65,22 @@ public interface IFeedStore
 	ValueTask SetFeedMemberAsync(string kind, string key, SharpFeedMember member,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>
+	/// Moves a member's last-seen mark on to <paramref name="lastSeen"/>, never back, and changes nothing else about
+	/// the membership. Returns the membership as it then stands; not found when <paramref name="member"/> (an objid)
+	/// has none, which is never created. A store reads and writes the mark in one write.
+	/// </summary>
+	async ValueTask<Found<SharpFeedMember>> AdvanceFeedMemberAsync(string kind, string key, DBRef member, long lastSeen,
+		CancellationToken cancellationToken = default)
+	{
+		if (await GetFeedMemberAsync(kind, key, member, cancellationToken) is not SharpFeedMember held) return new NotFound();
+		if (lastSeen <= held.LastSeen) return held;
+
+		var moved = held with { LastSeen = lastSeen };
+		await SetFeedMemberAsync(kind, key, moved, cancellationToken);
+		return moved;
+	}
+
 	/// <summary>Ends a membership. False when there was none.</summary>
 	ValueTask<bool> RemoveFeedMemberAsync(string kind, string key, DBRef member,
 		CancellationToken cancellationToken = default);

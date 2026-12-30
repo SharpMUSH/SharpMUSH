@@ -97,6 +97,14 @@ public static class SharpEvents
 	public const string PlayerChannels = "PLAYER`CHANNELS";
 
 	/// <summary>
+	/// Fired (player-scoped) when a connected player's place on a feed (<c>help @feed</c>) changes, so a handler can
+	/// send that player's client the lists built from it. Args: (player objid, cause, feed). Cause is <c>join</c>,
+	/// <c>leave</c>, <c>status</c> (gagged or ungagged), <c>rename</c> (the feed is the new one) or <c>delete</c>.
+	/// Moving a last-seen mark raises nothing.
+	/// </summary>
+	public const string PlayerFeeds = "PLAYER`FEEDS";
+
+	/// <summary>
 	/// Fired when a connected player's context stack changes, so a handler can send the commands the stack now puts
 	/// first (<c>context()</c>) to that player's client. Args: (player objid, cause, context names). Cause is
 	/// <c>push</c> or <c>drop</c> (<c>@context</c>), or <c>use</c> (a typed line ran a <c>$</c>-command, or an

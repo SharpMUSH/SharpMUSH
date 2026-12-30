@@ -139,6 +139,11 @@ part of the Scene System. Both are described below.
 - `+jobs`, `+job` and `+buckets` can be clicked in clients that draw links. A job's number reads it, a bucket's name
   lists its jobs, and a job's title has a menu: staff find Claim, Watch, Put on hold, Reopen and the like there,
   whichever the job can take at that moment. Staff tick a checklist step by clicking its box.
+- A package can list its system's feeds on the Play page in a section of their own, used as channels are: unread counts,
+  history, who is listening, a box to talk in with the title or alterego you speak under above it, and a list to join,
+  leave and gag them from. Channel groups can hold them beside channels, and the switch that hides channel messages from
+  the main output hides theirs too. The `radio-play` package does this for `+radio`. The bundled `comm-feed` package has
+  a slot for it, `comm-feed/sources`; see `help @feed play`.
 
 #### Wiki and help
 
@@ -196,6 +201,8 @@ part of the Scene System. Both are described below.
   manifest (package format 1.36).
 - Packages can add their own ways to arrange the Characters page through the `character-views` slot of
   `profile-handler`, which its README describes.
+- Event `` PLAYER`FEEDS ``: a connected player joined, left, gagged or ungagged a feed, or one they are on was renamed
+  or deleted.
 
 ### Changed
 
@@ -229,6 +236,10 @@ part of the Scene System. Both are described below.
   heading of their own.
 - The bulletin boards, jobs, descriptions, relationships and notifications packages keep the fixed JSON of their portal
   pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
+- On the Play page, a room with more than six exits lists them one to a line, each with a small picture, its name and
+  where it leads. The phone's list of exits keeps its size.
+- Moving the pointer quickly over the exits on the Play page shows one preview at a time. A preview closes as soon as
+  another opens, and 0.1 seconds after the pointer leaves the exit and its preview.
 - The portal's character list works on games with 10,000 characters. Above 500 characters it is built in parts, so
   players' commands run in between, and the last finished list is shown until the next one is ready. Once its rows are
   kept, a list of 2,000 characters answers in about 205 ms, from about 490 ms.
@@ -313,10 +324,16 @@ part of the Scene System. Both are described below.
   address. It went out as `[address](address)`, which Discord shows with the brackets.
 - On a game with many jobs, the Jobs package goes on checking for overdue jobs and removing old closed ones after a
   restart. The first check could run out of processor time, and then no other followed.
+- `notice()` and `badge()` take each reader's own theme colours, so a package's `[RADIO] Done:` is the same green as the
+  engine's `[CHAT] Done:`.
+- On the portal, `gauge()`, `chart()`, the striped rows of tables and field lists, and the lines between the parts of a
+  layout take the reader's theme colours. On a light theme the striped rows were too dark to read.
 - `gradient()` on plain text uses the reader's theme when its colours are theme colours:
   `gradient(Welcome,primary|error)` runs from the reader's primary colour to their error colour, on the portal, in a
   saved log and on telnet, as it already did on a `box()`. Text saved before this version keeps the colours it was saved
   with (MarkupString 2.38.0).
+- `@feed/rename` makes the new key lower case, as every other feed command does. A key with a capital letter left a feed
+  that no command could reach.
 
 #### Servers
 
