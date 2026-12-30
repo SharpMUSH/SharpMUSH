@@ -12,7 +12,7 @@ With the `manage` permission:
 
 For staff:
 
-- `abbreviation`: up to 3 letters that stand for the group's name in commands.
+- `abbreviation`: up to 6 letters that stand for the group's name in commands and lists. Their colours and capitals are kept, as in `[ansi(green,ASCAP)]`.
 - `category`: the heading the group is listed under in `+group`. Its subgroups are listed with it. If `+config groups/categories` names the categories, it must be one of them.
 - `hidden`: `yes` shows the group and its subgroups only to their members, the players they invite, and staff.
 - `private`: `yes` shows who is in the group only to its members and staff.

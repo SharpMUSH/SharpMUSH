@@ -810,6 +810,33 @@ public class GroupsIntegrationTests
 	}
 
 	[Test]
+	public async Task AnAbbreviationKeepsItsCapitalsAndIsShownAfterTheName()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpALead");
+			var staff = await Player("GrpAStaff", "groups-admin");
+			var navy = await Group(leader);
+			var family = await Group(leader);
+			groups.Add(navy);
+			groups.Add(family);
+
+			await Assert.That(await As(staff, $"+group/set {navy}/abbreviation=[ansi(green,GrpAbb)]")).Contains("GrpAbb");
+			await Assert.That(await As(leader, "+group")).Contains("(GrpAbb)");
+			await Assert.That(await As(leader, "+group grpabb")).Contains(navy);
+			await Assert.That(await As(staff, $"+group/set {family}/abbreviation=GRPABB")).Contains("Another group has that abbreviation.");
+			await Assert.That(await As(staff, $"+group/set {family}/abbreviation=GrpAbbr")).Contains("An abbreviation is 1 to 6 letters.");
+		}
+		finally
+		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+	}
+
+	[Test]
 	public async Task GroupStaffSetRanksInEveryGroupAndMayLeaveOneWithoutALeader()
 	{
 		var groups = new List<string>();
