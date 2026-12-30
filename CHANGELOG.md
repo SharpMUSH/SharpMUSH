@@ -17,6 +17,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- A RhostMUSH database with purged objects in it can be imported. The import stopped at each of their empty numbers.
 - A new character starts in the room `player_start` names, and has its home there, as in PennMUSH. The login screen, the portal
   and `@pcreate` put it in `default_home`.
 - For developers: the RhostMUSH export tests no longer fail now and then with "Text file busy".
