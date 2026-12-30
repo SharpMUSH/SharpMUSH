@@ -73,6 +73,29 @@ public static class ToneMarkup
 		? HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}{tone.Name}"), new HtmlAttribute("color", Write(colour)))
 		: HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}{tone.Name}"));
 
+	/// <summary>The class that marks a <c>strong</c> tone in a table's heading (<see cref="InHeading"/>).</summary>
+	private const string HeadingClass = "tone-heading";
+
+	/// <summary>
+	/// <paramref name="heading"/>, a table's heading, with each <c>strong</c> tone in it marked as a heading's: a theme
+	/// that gives headings a colour of their own (<see cref="ThemeRole.Heading"/>) paints it in that, any other as it
+	/// paints <c>strong</c>. A reader without a theme is sent <paramref name="fallback"/>, the game's own heading colour,
+	/// or the tone's where there is none. The portal's stylesheets see the class <c>tone-heading</c>.
+	/// </summary>
+	public static MarkupText InHeading(MarkupText heading, ThemeColor? fallback)
+	{
+		if (heading.Runs.IsDefaultOrEmpty || !heading.Runs.Any(run => run.Markups.Any(IsStrong))) return heading;
+		return Rerun(heading, run => MarkupText.Wrap(
+			MarkupSet.Of(run.Markups.Select(markup => markup is HtmlMarkup span && IsStrong(span) ? AsHeading(span, fallback) : markup)),
+			heading.Text.Substring(run.Start, run.Length)));
+	}
+
+	private static bool IsStrong(IMarkup markup) => markup is HtmlMarkup { TagName: "span" } span && ToneOf(span) is { Name: "strong" };
+
+	private static HtmlMarkup AsHeading(HtmlMarkup span, ThemeColor? fallback) => (fallback is { } own ? Write(own) : Attribute(span, "color")) is { } colour
+		? HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}strong {HeadingClass}"), new HtmlAttribute("color", colour))
+		: HtmlMarkup.Tag("span", new HtmlAttribute("class", $"tone {Prefix}strong {HeadingClass}"));
+
 	/// <summary>The class that marks a tone painted as a soft tint behind a whole block (<see cref="Tint"/>).</summary>
 	private const string TintClass = "tone-tint";
 
@@ -116,12 +139,18 @@ public static class ToneMarkup
 	{
 		if (text.Runs.IsDefaultOrEmpty || !text.Runs.Any(run => run.Markups.Any(IsTone))) return text;
 
+		return Rerun(text, run => Rewrap(run.Markups, text.Text.Substring(run.Start, run.Length), palette, tints));
+	}
+
+	/// <summary><paramref name="text"/> with each of its runs drawn anew by <paramref name="draw"/>, and the plain text between them as it was.</summary>
+	private static MarkupText Rerun(MarkupText text, Func<Run, MarkupText> draw)
+	{
 		var parts = new List<MarkupText>();
 		var position = 0;
 		foreach (var run in text.Runs)
 		{
 			if (run.Start > position) parts.Add(MarkupText.Plain(text.Text[position..run.Start]));
-			parts.Add(Rewrap(run.Markups, text.Text.Substring(run.Start, run.Length), palette, tints));
+			parts.Add(draw(run));
 			position = run.End;
 		}
 		if (position < text.Length) parts.Add(MarkupText.Plain(text.Text[position..]));
@@ -134,8 +163,10 @@ public static class ToneMarkup
 	public static string? NameOf(IMarkup? markup) => markup is HtmlMarkup { TagName: "span" } span ? ToneOf(span)?.Name : null;
 
 	/// <summary>Whether <paramref name="span"/> is a <see cref="Tint"/>.</summary>
-	private static bool IsTint(HtmlMarkup span) =>
-		Attribute(span, "class") is { } classes && classes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(TintClass);
+	private static bool IsTint(HtmlMarkup span) => HasClass(span, TintClass);
+
+	private static bool HasClass(HtmlMarkup span, string name) =>
+		Attribute(span, "class") is { } classes && classes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(name);
 
 	/// <summary>The tone a tone span names, or null for any other span.</summary>
 	private static Tone? ToneOf(HtmlMarkup span) =>
@@ -160,7 +191,7 @@ public static class ToneMarkup
 		{
 			if (markup is HtmlMarkup { TagName: "span" } span && ToneOf(span) is { } tone)
 			{
-				var colour = palette?[tone.Role] ?? Read(Attribute(span, "color"));
+				var colour = (HasClass(span, HeadingClass) ? palette?[ThemeRole.Heading] : null) ?? palette?[tone.Role] ?? Read(Attribute(span, "color"));
 				if (IsTint(span))
 				{
 					if (tints && colour is { } tint) kept.Add(AnsiTheme.Paint(Tinted(tint, palette?.BackgroundColor), ThemePaint.Background));

@@ -732,6 +732,26 @@ public class LayoutFunctionTests
 			.Because("with no colour to send, strong is still bold");
 	}
 
+	/// <summary>A theme's own heading colour paints table headings, also those a package wrote in the strong tone.</summary>
+	[Test]
+	public async Task StrongTableHeadings_TakeAThemesHeadingColour()
+	{
+		ThemePalette.TryParse("""{"colors":{"primary":5,"foreground":7,"heading":2}}""", out var own, out _);
+		ThemePalette.TryParse("""{"colors":{"primary":5,"foreground":7}}""", out var none, out _);
+		string Painted(int slot, string word) => MarkupText.Wrap(AnsiTheme.Paint(ThemeColor.Standard(slot), ThemePaint.Bold), word).Render(MarkupFormat.Ansi)[..^4];
+		var table = await Eval("datacolumns(,[tone(strong,Name)]|[tone(strong,Wren)])");
+
+		var green = ToneMarkup.ForTelnet(table, own).Render(MarkupFormat.Ansi);
+		await Assert.That(green).Contains(Painted(2, "Name"));
+		await Assert.That(green).Contains(Painted(7, "Wren")).Because("a cell is not a heading");
+		await Assert.That(ToneMarkup.ForTelnet(table, none).Render(MarkupFormat.Ansi)).Contains(Painted(7, "Name"));
+		await Assert.That(table.Render(MarkupFormat.Html)).Contains("class=\"tone tone-strong tone-heading\"");
+
+		var game = ToneMarkup.InHeading(ToneMarkup.Build(ToneMarkup.Tones["strong"], MarkupText.Plain("Name"), ThemeColor.Standard(7)), ThemeColor.Standard(2));
+		await Assert.That(ToneMarkup.ForTelnet(game, null).Render(MarkupFormat.Ansi)).Contains(Painted(2, "Name"))
+			.Because("a reader without a theme sees the game's heading colour");
+	}
+
 	/// <summary>
 	/// The options are one JSON object, written inside a second pair of braces or built with
 	/// <c>json()</c>; a string keeps its colour and an escaped quote is a quote.
