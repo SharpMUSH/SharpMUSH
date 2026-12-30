@@ -151,6 +151,7 @@ The colours, which `"colors"` sets by name:
 - `primary` - borders, rules, gauge bars and table headings
 - `secondary` - titles and field labels
 - `tertiary` - list bullets
+- `heading` - table headings; unset, they are in `primary`, or in `foreground` where a package wrote them with [TONE()]'s `strong`
 - `muted` - tree guides, separators, the line under table headings, a gauge's empty part
 - `success`, `warning`, `error`, `info` - [BADGE()] and [NOTICE()] use these
 - `subtle` - text quieter than `muted`, such as timestamps
@@ -160,7 +161,7 @@ The colours, which `"colors"` sets by name:
 - `surface` - the background behind every second row of a striped table or field list (`"stripe":true`)
 - `background`, `foreground` - what the others are measured against; neither is painted
 
-[TONE()] takes all of these but `background` and `surface` by name.
+[TONE()] takes all of these but `background`, `surface` and `heading` by name.
 
 A colour is `"#rrggbb"`, a standard colour from 0 to 15, or both as `{"rgb":"#88c0d0","slot":6}`. `null` leaves one out. When `"colors"` leaves out `subtle`, `link`, `highlight` or a hue, it is worked out from the rest: `subtle` from `muted`, `link` from `primary`, `highlight` from the background, and each hue so it stands out 4.5 to 1.
 
@@ -168,6 +169,7 @@ A colour is `"#rrggbb"`, a standard colour from 0 to 15, or both as `{"rgb":"#88
 
 `"look"` sets a theme's shapes:
 - `"border"` - a border style from [LAYOUT BORDERS]
+- `"side"` - the character down the left and right of a box, or `""` for boxes without sides: a line above, a line below and dividers across the whole width
 - `"title"` - the pieces either side of a title, joining it to the line: `["< ", " >"]`
 - `"guide"` - a tree guide style, see [TREE()]
 - `"bullet"` - the mark before each item of [BULLETS()]
