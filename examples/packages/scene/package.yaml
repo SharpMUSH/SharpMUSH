@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.36.0
+version: 1.36.1
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -1717,10 +1717,13 @@ objects:
       # so the URL row is in one call or the other rather than blanked. The zone is named once: after Scheduled, or after
       # Created when nothing is scheduled.
       FUN`INFO`FIELDS: |-
-        setq(info_when,scene(%0,scheduledfor))[setq(info_url,u(%!/FUN`URL,%0))][lfields(,Status%*<|>Owner%*<|>Where%*<|>Created%*<|>Scheduled%*<|>Watchers[if(strlen(%q<info_url>),%*<|>URL)],scene(%0,status)%*<|>[unmark(scene(%0,ownername))]%*<|>[unmark(u(%!/FUN`SCENE`FIELD,%0,roomname,No room yet))]%*<|>[u(%!/FUN`WHEN,scene(%0,startedat),%1)][if(not(strlen(%q<info_when>)),%b[chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)])]%*<|>[if(strlen(%q<info_when>),[u(%!/FUN`WHEN,%q<info_when>,%1)] [chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)],-)]%*<|>[if(scene(%0,public),Anyone,if(strmatch(scene(%0,joinpolicy),invite-only),Members and invited players,Members only))][if(strlen(%q<info_url>),%*<|>%q<info_url>)],%*<|>)]
+        setq(info_when,scene(%0,scheduledfor))[setq(info_url,u(%!/FUN`URL,%0))][lfields(,Status%*<|>Owner%*<|>Where%*<|>Created%*<|>Scheduled%*<|>Watchers[if(strlen(%q<info_url>),%*<|>URL)],scene(%0,status)%*<|>[unmark(scene(%0,ownername))]%*<|>[unmark(u(%!/FUN`SCENE`FIELD,%0,roomname,if(match(finished cancelled,scene(%0,status)),-,No room yet)))]%*<|>[u(%!/FUN`WHEN,scene(%0,startedat),%1)][if(not(strlen(%q<info_when>)),%b[chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)])]%*<|>[if(strlen(%q<info_when>),[u(%!/FUN`WHEN,%q<info_when>,%1)] [chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)],-)]%*<|>[if(scene(%0,public),Anyone,if(strmatch(scene(%0,joinpolicy),invite-only),Members and invited players,Members only))][if(strlen(%q<info_url>),%*<|>%q<info_url>)],%*<|>)]
+      # FUN`INFO`PITCH(<scene>, <viewer>): what the scene is about. Without a pitch, whoever may write one is told how.
+      FUN`INFO`PITCH: |-
+        u(%!/FUN`SCENE`FIELD,%0,summary,if(u(%!/FUN`OWNS,%1,%0),{No pitch yet. To add one, say in a line or two what the scene is about, for example:%r%b%b+scene/pitch %0=A storm is close and the harbor needs every hand.},No pitch yet.))
       # The card's body goes through the CARD filters before it is boxed.
       INC`DISPLAY`INFO: |-
-        @pemit %#=box(u(%!/FUN`FILTER,CARD,u(%!/FUN`INFO`FIELDS,%<scene>,u(%!/FUN`ZONE,%#))%r[u(%!/FUN`PARTICIPATION`TAGS,%<scene>)]%r[rule(Pitch)]%r[u(%!/FUN`SCENE`FIELD,%<scene>,summary,-)]%r[if(words(setr(info_details,scene(%<scene>,details))),rule(Details)%r[u(%!/FUN`DETAIL`TABLE,%<scene>,%q<info_details>)]%r)][rule(Players)]%r[u(%!/FUN`CAST`TABLE,%<scene>,scenemembers(%<scene>))][if(words(setr(info_invited,scene(%<scene>,invited))),%r[rule(Invited)]%r[itemize(iter(%q<info_invited>,name(%i0),,|),|)])],%<scene>),Scene %<scene>: [u(%!/FUN`LIST`TITLE,%<scene>)],,u(%!/FUN`FRAME))
+        @pemit %#=box(u(%!/FUN`FILTER,CARD,u(%!/FUN`INFO`FIELDS,%<scene>,u(%!/FUN`ZONE,%#))%r[u(%!/FUN`PARTICIPATION`TAGS,%<scene>)]%r[rule(Pitch)]%r[u(%!/FUN`INFO`PITCH,%<scene>,%#)]%r[if(words(setr(info_details,scene(%<scene>,details))),rule(Details)%r[u(%!/FUN`DETAIL`TABLE,%<scene>,%q<info_details>)]%r)][rule(Players)]%r[u(%!/FUN`CAST`TABLE,%<scene>,scenemembers(%<scene>))][if(words(setr(info_invited,scene(%<scene>,invited))),%r[rule(Invited)]%r[itemize(iter(%q<info_invited>,name(%i0),,|),|)])],%<scene>),Scene %<scene>: [u(%!/FUN`LIST`TITLE,%<scene>)],,u(%!/FUN`FRAME))
       # +scene/title [<id>=]<text> and +scene/pitch [<id>=]<text>: the focused scene, or the one named.
       # The id is digits, so a title or pitch that merely has an = in it is not taken for one.
       CMD`TITLE:
@@ -2139,6 +2142,7 @@ objects:
         `+scene/pitch <text>` sets the summary shown on a scene's card and its page on the website. It is
         how someone browsing decides whether to come. `+scene/pitch <id>=<text>` sets it on a scene you
         own without focusing it, and `+scene/title \[<id>=\]<text>` renames one the same way.
+        `+scene <id>` shows you how while your scene has no pitch.
 
         Only the scene's owner \(or staff\) can set it.
       HELP`SCENE`PRIVACY: |-

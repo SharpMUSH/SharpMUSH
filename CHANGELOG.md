@@ -29,6 +29,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `+scene <id>` tells the scene's owner and staff how to add a pitch while it has none, and others that there is no pitch
+  yet, instead of `-` (`scene` 1.36.1).
 - `+group <group>` lists the members in a table with their rank, title and idle time (`groups` 1.6.1).
 - Tables and grids take the whole width by default: `grid()`, `datatable()`, `ldatatable()`, `datacolumns()` and the
   server's own listings share the spare width between their columns.
