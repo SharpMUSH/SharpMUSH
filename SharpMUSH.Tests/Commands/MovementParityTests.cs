@@ -1883,6 +1883,31 @@ public class MovementParityTests
 		await Assert.That(await LocationOf(builder.DbRef.ToString())).IsEqualTo(room);
 	}
 
+	/// <summary><c>/quiet</c> leaves out what was built, on <c>@dig</c> and <c>@open</c>, and still says why nothing was.</summary>
+	[Test]
+	public async ValueTask QuietBuildingSaysOnlyWhatWentWrong()
+	{
+		var builder = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(
+			WebAppFactoryArg.Services, Mediator, ConnectionService, "QuietBuilder");
+		var home = BareDbref((await GodParser.CommandParse(builder.Handle, ConnectionService,
+			MarkupText.Plain($"@dig/teleport {TestIsolationHelpers.GenerateUniqueName("QuietHome")}"))).Message.ToPlainText().Trim());
+		var heard = WebAppFactoryArg.Notifications.CountFor(builder.DbRef);
+
+		var room = BareDbref((await GodParser.CommandParse(builder.Handle, ConnectionService,
+			MarkupText.Plain($"@dig/quiet {TestIsolationHelpers.GenerateUniqueName("QuietRoom")}=Up;u,Down;d"))).Message.ToPlainText().Trim());
+		var exit = (await GodParser.CommandParse(builder.Handle, ConnectionService,
+			MarkupText.Plain($"@open/quiet Side;s={room},Back;b"))).Message.ToPlainText().Trim();
+
+		await Assert.That(room).StartsWith("#");
+		await Assert.That(exit).StartsWith("#");
+		var exits = await GodParser.FunctionParse(MarkupText.Plain($"[words(lexits({home}))] [words(lexits({room}))]"));
+		await Assert.That(exits!.Message!.ToPlainText()).IsEqualTo("2 2");
+		await Assert.That(WebAppFactoryArg.Notifications.For(builder.DbRef).Skip(heard)).IsEmpty();
+
+		await GodParser.CommandParse(builder.Handle, ConnectionService, MarkupText.Plain("@open/quiet Nowhere=#-5"));
+		await Assert.That(WebAppFactoryArg.Notifications.For(builder.DbRef).Skip(heard)).HasSingleItem();
+	}
+
 	/// <summary>
 	/// Penn digs first and teleports through the full <c>@teleport</c> (<c>create.c:518-520</c>: "we need
 	/// NO_TEL and Z_TEL checking"), so a NO_TEL room the builder does not control keeps them where

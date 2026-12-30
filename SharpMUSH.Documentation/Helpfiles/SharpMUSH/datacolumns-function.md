@@ -40,10 +40,10 @@ It takes [datatable() options], splits as [datatable() delimiters] describes, an
 
 ```sharp
 > think datacolumns({{"width":30,"nowrap":"2"}},Name|Mannaz|Raya,>Idle|0s|5m,Doing|Hooooo?)
-Name    Idle  Doing
----------------------
-Mannaz    0s  Hooooo?
-Raya      5m
+Name          Idle  Doing
+------------------------------
+Mannaz          0s  Hooooo?
+Raya            5m
 ```
 
 A room's contents and exits side by side in a box, each column growing to share the width. The cells are split by `%r`, so the lists inside the options are too:
@@ -62,19 +62,19 @@ A room's contents and exits side by side in a box, each column growing to share 
 A list another function made is a column once its heading is put in front, joined with the delimiter. Functions such as [LWHO()] and [ITER()] use a space, so set `delim` to one:
 
 ```sharp
-> think datacolumns({{"delim":" "}},Name Mannaz Raya,>Score 10 7)
-Name    Score
--------------
-Mannaz     10
-Raya        7
+> think datacolumns({{"width":20,"delim":" "}},Name Mannaz Raya,>Score 10 7)
+Name           Score
+--------------------
+Mannaz            10
+Raya               7
 ```
 
 A cell holding a space then needs another delimiter. Make [ITER()] join its results with `%r`, and set `delim` to `%r`:
 
 ```sharp
-> think datacolumns({{"delim":"%r"}},Name%r[iter(Mannaz Raya,##,,%r)],Motto%r[iter(Mannaz Raya,Hooooo? said ##,,%r)])
-Name    Motto
----------------------------
-Mannaz  Hooooo? said Mannaz
-Raya    Hooooo? said Raya
+> think datacolumns({{"width":30,"delim":"%r"}},Name%r[iter(Mannaz Raya,##,,%r)],Motto%r[iter(Mannaz Raya,Hooooo? said ##,,%r)])
+Name      Motto
+------------------------------
+Mannaz    Hooooo? said Mannaz
+Raya      Hooooo? said Raya
 ```

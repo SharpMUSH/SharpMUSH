@@ -1,0 +1,62 @@
+format: "1.28"
+package: groups-who
+title: "Groups: column in +who"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Adds a column to +who with the abbreviation of each player's group."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [groups, who, factions, bridge]
+category: Community
+bridge: true
+requires_server: ">=0.1"
+
+# A bridge: it joins two packages that do not know about each other. groups knows who is in which group, and who-where
+# draws +who, with a slot for columns. +config who-where/who-columns places the column or leaves it out, and
+# +config groups/who-heading names it.
+depends:
+  - package: groups
+    version: ">=1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/groups/
+      branch: main
+  - package: who-where
+    version: ">=1.13"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/who-where/
+      branch: main
+
+contributes:
+  - slot: who-where/columns
+    object: column
+    attribute: COLUMN`GROUP
+
+objects:
+  # It needs staff reach to read what the groups package keeps. The column is PUBLIC and VISUAL because the object that
+  # draws +who calls it.
+  - ref: column
+    type: thing
+    name: Groups in +who
+    location: "{{groups/groups}}"
+    privilege: admin
+    attributes:
+      COLUMN:
+        value: |-
+          Columns for +who.
+        flags: [public, visual]
+      # %0 a player: the abbreviation of the group they selected with +group/select, or of the first group they are in that
+      # has one. A group whose members the reader may not see is passed over.
+      COLUMN`GROUP:
+        value: |-
+          setq(column_group,first(squish(iter([u({{groups/groups}}/FUN`MEMBER`SELECTED,%0)] [u({{groups/groups}}/FUN`MEMBER`GROUPS,%0)],if(cand(strlen(u({{groups/groups}}/FUN`GROUP`GET,%i0,ABBREVIATION)),u({{groups/groups}}/FUN`GROUP`VISIBLE,%i0,%#),u({{groups/groups}}/FUN`GROUP`SHOWSMEMBERS,%i0,%#)),%i0)))))[if(strlen(%q<column_group>),u({{groups/groups}}/FUN`GROUP`GET,%q<column_group>,ABBREVIATION))]
+        flags: [public, visual, funsyntax]
+      COLUMN`GROUP`HEADING:
+        value: |-
+          firstof(get({{groups/groups}}/DATA`CONFIG`WHO-HEADING),Group)
+        flags: [public, visual, funsyntax]
+      COLUMN`GROUP`PRIORITY:
+        value: |-
+          3
+        flags: [visual]

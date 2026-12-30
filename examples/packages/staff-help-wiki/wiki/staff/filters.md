@@ -1,4 +1,4 @@
-A package can change the Status column of `+staff` without editing the staff package. It fills
+A package can change the status after each name in `+staff` without editing the staff package. It fills
 the slot `staff/status` under `contributes:` in its manifest. For each row, `+staff` runs every
 contribution in the order `@package/slot staff/status` lists. Each gets the status so far as `%0`,
 On duty, Off duty or Offline to begin with, the character as `%1`, and `1` as `%2` when they are

@@ -11,15 +11,22 @@ Colours are names such as `green`, drawn in the shades of the reader's own theme
 
 - `+color` shows your colours; `+color/list` shows every colour there is.
 - `+color <person>=<colour>` colours one person's name.
-- `+color/me <colour>`, `/speaker <colour>`, `/others <colour>` and `/quotes <colour>` colour your own name, whoever
-  is speaking, everybody else in the room, and words in double quotes. The portal's Game preferences page has these too.
+- `+color/me <colour>`, `/speaker <colour>`, `/others <colour>`, `/quotes <colour>` and `/ooc <colour>` colour your own
+  name, whoever is speaking, everybody else in the room, words in double quotes, and the `<OOC>` before an
+  out-of-character line. The portal's Game preferences page has these too.
   `+color/set quotes=<colour>` does the same as `+color/quotes <colour>`, and likewise for the others.
 - `+color/aliases <name>|<name>` lists other names people call your character, which are coloured with it.
-- `none` in place of a colour takes it away; `+color/clear yes` takes all of them away.
+- `none` in place of a colour takes it away, and `default` goes back to the game's; `+color/clear yes` takes away
+  every colour you chose.
 
 ![Every colour on a line of your own, with `+color/list <text>`](shots/colours.webp)
 
 A person's own colour comes first, then `/me`, `/speaker` and `/others`.
+
+## Staff: the game's own colours
+
+A player who has chosen no colour sees the game's. Staff set those with `+config colors/me=red`, and `speaker`, `others`,
+`quotes` and `ooc` the same way. They start at `none`.
 
 ## How it works
 
@@ -33,10 +40,11 @@ argument. Each player who looks sees their own colours.
 ## What it stores
 
 On the player's account, or on the character when it is on no account: ``PREF`COLORS`NAMES`<GROUP>`` for `ME`,
-`SPEAKER`, `OTHERS` and `QUOTES`, and ``COLORS`PERSON`<key>`` for one person, where the key is their objid written
+`SPEAKER`, `OTHERS`, `QUOTES` and `OOC`, and ``COLORS`PERSON`<key>`` for one person, where the key is their objid written
 `12_1790888816538`. Each holds a colour's name. A character's other names are in ``COLORS`NAMES`` on the character,
 separated by `|`.
 
 ## Add-ons
 
 - `colors-help`
+- `colors-config`

@@ -1,7 +1,7 @@
 format: "1.28"
 package: who-where
 title: "+who and +where"
-version: 1.12.1
+version: 1.13.0
 authors: [SharpMUSH]
 description: "+who and +where commands drawn with layout functions. +who lists name, alias, idle, connected, gender and location, by name or by idle, or matching a name; +where groups players under a line per location, or lists them by location or by name."
 license: MIT
@@ -18,6 +18,12 @@ slots:
     object: ww_functions
     attribute: SLOT`WHO`STATUS
     description: "A player's status in +who. %0 the status so far, %1 the player; returns the status."
+  - name: columns
+    kind: list
+    since: 1.13.0
+    object: ww_functions
+    attribute: SLOT`WHO`COLUMNS
+    description: "Columns +who has beside its own. The contribution is an attribute named COLUMN`<NAME> that gives a player's cell, %0 being the player, with `HEADING beneath it for the column's heading."
 
 objects:
   - ref: ww_global
@@ -59,11 +65,11 @@ objects:
       # @pemit runs the screen's FUN`<SCREEN> with the players: it sends nothing, or a heading, and
       # sets screen_view, the screen, and screen_parts, its runs of players or locations split by |.
       # @dolist then sends FUN`PART`DRAW for each run, and for - after the last. Each queued run has its
-      # own function_invocation_limit, so the cost of one never adds to another's. Runs are a few hundred
-      # players or a hundred locations (DATA`PART`PLAYERS and DATA`PART`ROOMS), so a screen takes few of
+      # own function_invocation_limit, so the cost of one never adds to another's. Runs are about a hundred
+      # players or locations (DATA`PART`PLAYERS and DATA`PART`ROOMS), so a screen takes few of
       # the player_queue_limit (100) commands an owner may have queued: two for most games.
       DATA`PART`PLAYERS: |-
-        250
+        120
       DATA`PART`ROOMS: |-
         100
       # %0 a screen (WHO, WHERE, WHERE`ROOM or WHERE`NAME): starts it, setting screen_view, and screen_key
@@ -91,9 +97,9 @@ objects:
         rows_chunk,,
         rows_room,u(%!/FUN`ROWS`ROOM))[null(iter(%0,if(cand(strlen(%q<rows_chunk>),gt(add(strlen(%q<rows_chunk>),strlen(%i0),1),%q<rows_room>)),[u(%!/FUN`ROWS`WRITE)][setq(rows_chunk,%i0)],setq(rows_chunk,if(strlen(%q<rows_chunk>),%q<rows_chunk>%q<screen_row_separator>)%i0)),%q<screen_row_separator>))][u(%!/FUN`ROWS`WRITE)]
       # How many characters of rows go in one attribute: a quarter of the byte limit, since a character
-      # takes at most four bytes.
+      # takes at most four bytes, and coloured text about four times its length.
       FUN`ROWS`ROOM: |-
-        max(1,div(config(max_attribute_value_length),4))
+        max(1,div(config(max_attribute_value_length),16))
       # Writes rows_chunk, the rows gathered so far, as the next DATA`ROWS`<screen_key>_<n>.
       FUN`ROWS`WRITE: |-
         if(strlen(%q<rows_chunk>),attrib_set(%!/DATA`ROWS`%q<screen_key>_[rjust(setr(rows_next,inc(%q<rows_next>)),4,0)],%q<rows_chunk>))
@@ -104,7 +110,7 @@ objects:
         {"delim":"","nowrap":"","priority":"","grow":"","min":""}
       # Short columns are nowrap and the Location and Status columns grow into the spare width, so a
       # table fills the box. On a narrow screen the columns of least priority go first (Gender, then
-      # Alias, then Connected); in the portal, a phone shows only the priority-1 columns. A Status column
+      # Alias and other packages' columns, then Connected); in the portal, a phone shows only the priority-1 columns. A Status column
       # is priority 1: another package put it there to be seen.
       # %0 the nowrap columns, %1 the priorities, %2 each column's share of spare width, %3 each column's
       # least width, each split by %r.
@@ -150,6 +156,20 @@ objects:
         Bare +who order
       DATA`CONFIG`WHO-ORDER`EXAMPLE: |-
         idle
+      DATA`CONFIG`WHO-COLUMNS: |-
+        name alias * idle conn gender location
+      DATA`CONFIG`WHO-COLUMNS`TYPE: |-
+        list
+      DATA`CONFIG`WHO-COLUMNS`PATTERN: |-
+        ^([A-Za-z0-9_-]+|[*])$
+      DATA`CONFIG`WHO-COLUMNS`DEFAULT: |-
+        name alias * idle conn gender location
+      DATA`CONFIG`WHO-COLUMNS`DESCRIPTION: |-
+        The columns of +who, from left to right: name, alias, idle, conn, gender, location, or one that another package adds. A * stands for every column other packages add.
+      DATA`CONFIG`WHO-COLUMNS`LABEL: |-
+        Columns of +who
+      DATA`CONFIG`WHO-COLUMNS`EXAMPLE: |-
+        name idle location
       DATA`CONFIG`WHERE-VIEW: |-
         grouped
       DATA`CONFIG`WHERE-VIEW`TYPE: |-
@@ -164,10 +184,13 @@ objects:
         Bare +where view
       DATA`CONFIG`WHERE-VIEW`EXAMPLE: |-
         room
-      # %0 a player, %1 their idle seconds: their name, muted when they have been idle the idle-after
+      # %0 a player, %1 their idle seconds: their name in its own colours, or muted when they have been idle the idle-after
       # setting or longer (screen_idle_after, read once by FUN`SCREEN`START).
       FUN`DISPLAY`NAME: |-
-        if(gte(%1,%q<screen_idle_after>),tone(muted,name(%0)),name(%0))
+        if(gte(%1,%q<screen_idle_after>),tone(muted,name(%0)),moniker(%0))
+      # %0 seconds idle: green for less than ten minutes, then yellow, and muted from the idle-after setting on.
+      FUN`DISPLAY`IDLE: |-
+        tone(cond(gte(%0,%q<screen_idle_after>),muted,lt(%0,600),success,1,warning),etime(%0,3))
       # %0 a point: what runs there, in order. The packages that fill its slot (SLOT`<point>, which the package
       # manager keeps), then each TRANSFORM`<point>`<NAME> set on this object by hand, in name order, that is not one
       # of theirs.
@@ -175,13 +198,14 @@ objects:
         setunion(v(SLOT`%0),iter(lattr(%!/TRANSFORM`%0`*),%!/%i0),,keep)
       # ---- +who ---------------------------------------------------------------------
       # +who: %0 the players, %1 the order (name when empty, or idle), %2 the start of a name, to show only
-      # the players whose name or alias starts with it: name, alias, idle, connected, gender and location.
+      # the players whose name or alias starts with it. The who-columns setting names the columns.
       # A Status column joins the table when some player has a status. Another package fills it without
       # editing this one: it fills the slot who-where/status, and chain() runs each contribution in order,
       # each getting the status so far as %0 and the player as %1.
       FUN`WHO: |-
         u(%!/FUN`SCREEN`START,WHO)[setqm(who_prefix,%2,
         who_filters,u(%!/FUN`TRANSFORMS,WHO`STATUS),
+        who_columns,u(%!/FUN`WHO`COLUMNS),
         screen_parts,u(%!/FUN`PART`SPLIT,u(%!/FUN`ORDER`[firstof(%1,name)],%0),v(DATA`PART`PLAYERS)))]
       # %0 a run of players, or -: their rows, or the screen.
       FUN`WHO`PART: |-
@@ -189,16 +213,84 @@ objects:
       # %0 players: those to show.
       FUN`WHO`KEEP: |-
         if(strlen(%q<who_prefix>),u(%!/FUN`MATCH`PLAYERS,%0,%q<who_prefix>),%0)
-      # %0 a player: their row.
+      # The columns of +who, from left to right, each the <object>/<attribute> that gives a player's cell. The
+      # setting's * is every column other packages add that it does not name itself.
+      FUN`WHO`COLUMNS: |-
+        squish(iter(v(DATA`CONFIG`WHO-COLUMNS),if(comp(%i0,*),if(hasattr(%!,COLUMN`%i0),%!/COLUMN`[ucstr(%i0)],u(%!/FUN`WHO`COLUMN,%i0)),u(%!/FUN`WHO`OTHERS))))
+      # %0 a column's name: the one another package adds under it, or nothing.
+      FUN`WHO`COLUMN: |-
+        first(squish(iter(v(SLOT`WHO`COLUMNS),if(strmatch(last(%i0,`),%0),%i0))))
+      # The columns other packages add that the setting does not name.
+      FUN`WHO`OTHERS: |-
+        squish(iter(v(SLOT`WHO`COLUMNS),if(not(member(lcstr(v(DATA`CONFIG`WHO-COLUMNS)),lcstr(last(%i0,`)))),%i0)))
+      # Each column of +who's own: a player's cell, %0 being the player and row_idle how long they have been idle.
+      # HEADING is its heading, and a > before it sets the column at the right. PRIORITY is 1 for a column every
+      # screen shows, and higher for those a narrow one drops first (4 when a column does not say). A column with
+      # GROW takes the spare width and wraps.
+      COLUMN`NAME: |-
+        u({{ww_functions}}/FUN`DISPLAY`NAME,%0,%q<row_idle>)
+      COLUMN`NAME`HEADING: |-
+        Name
+      COLUMN`NAME`PRIORITY: |-
+        1
+      COLUMN`ALIAS: |-
+        first(get(%0/ALIAS),;)
+      COLUMN`ALIAS`HEADING: |-
+        Alias
+      COLUMN`ALIAS`PRIORITY: |-
+        3
+      COLUMN`IDLE: |-
+        u({{ww_functions}}/FUN`DISPLAY`IDLE,%q<row_idle>)
+      COLUMN`IDLE`HEADING: |-
+        >Idle
+      COLUMN`IDLE`PRIORITY: |-
+        1
+      COLUMN`CONN: |-
+        tone(info,etime(conn(%0),3))
+      COLUMN`CONN`HEADING: |-
+        >Conn
+      COLUMN`CONN`PRIORITY: |-
+        2
+      COLUMN`GENDER: |-
+        firstof(ucstr(left(get(%0/SEX),1)),?)
+      COLUMN`GENDER`HEADING: |-
+        G
+      COLUMN`GENDER`PRIORITY: |-
+        5
+      COLUMN`LOCATION: |-
+        u({{ww_functions}}/FUN`ROOM`NAME,u({{ww_functions}}/FUN`ROOM`OF,%0))
+      COLUMN`LOCATION`HEADING: |-
+        Location
+      COLUMN`LOCATION`PRIORITY: |-
+        1
+      COLUMN`LOCATION`GROW: |-
+        1
+      # %0 a player: their row, a cell for each column and then their status.
       FUN`WHO`ROW: |-
-        unmark(u(%!/FUN`DISPLAY`NAME,%0,setr(row_idle,idle(%0)))%r[first(get(%0/ALIAS),;)]%r[etime(%q<row_idle>,3)]%r[etime(conn(%0),3)]%r[firstof(ucstr(left(get(%0/SEX),1)),?)]%r[u(%!/FUN`ROOM`NAME,u(%!/FUN`ROOM`OF,%0))]%r[chain(%q<who_filters>,,%0)])
+        setqm(row_idle,idle(%0),
+        row_player,%0)[iter(%q<who_columns>,u(%i0,%q<row_player>),,%r)]%r[chain(%q<who_filters>,,%0)]
       # %0 the rows: the box, or a warning when +who <name> matched nobody.
       FUN`WHO`SCREEN: |-
         if(strlen(%0),box(u(%!/FUN`WHO`TABLE,%0)[u(%!/FUN`DISPLAY`FOOTER,u(%!/FUN`WHO`COUNT,words(%0,%q<screen_row_separator>)))],Who's Online),notice(WHO,Nobody connected has a name starting with %q<who_prefix>.,warn))
       # %0 the rows: the table, with a Status column when any status is set. Without one, every row ends
       # in an empty cell, which is taken off.
       FUN`WHO`TABLE: |-
-        setq(who_bare_rows,edit(%0%q<screen_row_separator>,%r%q<screen_row_separator>,%q<screen_row_separator>))[if(eq(sub(strlen(%0%q<screen_row_separator>),strlen(%q<who_bare_rows>)),mul(words(%0,%q<screen_row_separator>),strlen(%r))),ldatatable(u(%!/FUN`DISPLAY`OPTIONS,1%r2%r3%r4%r5,1%r3%r1%r2%r4%r1,%r%r%r%r%r1,%r%r%r%r%r12),tone(strong,Name)%r[tone(strong,Alias)]%r>[tone(strong,Idle)]%r>[tone(strong,Conn)]%r[tone(strong,G)]%r[tone(strong,Location)],left(%q<who_bare_rows>,dec(strlen(%q<who_bare_rows>))),%q<screen_row_separator>),ldatatable(u(%!/FUN`DISPLAY`OPTIONS,1%r2%r3%r4%r5,1%r3%r1%r2%r4%r1%r1,%r%r%r%r%r1%r1,%r%r%r%r%r12%r12),tone(strong,Name)%r[tone(strong,Alias)]%r>[tone(strong,Idle)]%r>[tone(strong,Conn)]%r[tone(strong,G)]%r[tone(strong,Location)]%r[tone(strong,Status)],%0,%q<screen_row_separator>))]
+        setq(who_bare_rows,edit(%0%q<screen_row_separator>,%r%q<screen_row_separator>,%q<screen_row_separator>))[if(eq(sub(strlen(%0%q<screen_row_separator>),strlen(%q<who_bare_rows>)),mul(words(%0,%q<screen_row_separator>),strlen(%r))),u(%!/FUN`WHO`DRAW,left(%q<who_bare_rows>,dec(strlen(%q<who_bare_rows>))),%q<who_columns>),u(%!/FUN`WHO`DRAW,%0,%q<who_columns> %!/COLUMN`STATUS))]
+      # The Status column's heading; its cells are what the slot who-where/status makes of each player.
+      COLUMN`STATUS: |-
+        chain(%q<who_filters>,,%0)
+      COLUMN`STATUS`HEADING: |-
+        Status
+      COLUMN`STATUS`PRIORITY: |-
+        1
+      COLUMN`STATUS`GROW: |-
+        1
+      # %0 the rows, %1 their columns: the table.
+      FUN`WHO`DRAW: |-
+        ldatatable(u(%!/FUN`DISPLAY`OPTIONS,squish(iter(%1,if(not(strlen(default(%i0`GROW,))),inum(0)),,%r),%r),iter(%1,default(%i0`PRIORITY,4),,%r),iter(%1,default(%i0`GROW,),,%r),iter(%1,if(strlen(default(%i0`GROW,)),12),,%r)),iter(%1,u(%!/FUN`WHO`HEADING,u(%i0`HEADING)),,%r),%0,%q<screen_row_separator>)
+      # %0 a column's heading, with a > before it when the column is set at the right.
+      FUN`WHO`HEADING: |-
+        if(strmatch(%0,>*),>[tone(strong,after(%0,>))],tone(strong,%0))
       # %0 players: by name.
       FUN`ORDER`NAME: |-
         sort(%0,namei)
@@ -292,7 +384,7 @@ objects:
         case(%0,-,u(%!/FUN`WHERE`SCREEN,u(%!/FUN`ROWS`TAKE)),null(u(%!/FUN`ROWS`ADD,iter(%0,u(%!/FUN`WHERE`ROW,%i0,u(%!/FUN`ROOM`NAME,u(%!/FUN`ROOM`OF,%i0))),,%q<screen_row_separator>))))
       # %0 a player, %1 where they are: their row, with how long they have been idle.
       FUN`WHERE`ROW: |-
-        unmark(u(%!/FUN`DISPLAY`NAME,%0,setr(row_idle,idle(%0)))%r%1%r[etime(%q<row_idle>,3)])
+        u(%!/FUN`DISPLAY`NAME,%0,setr(row_idle,idle(%0)))%r%1%r[u(%!/FUN`DISPLAY`IDLE,%q<row_idle>)]
       # %0 the rows: the box with the table and the count.
       FUN`WHERE`SCREEN: |-
         box(ldatatable(u(%!/FUN`DISPLAY`OPTIONS,1%r3,1%r1%r2,%r1,%r12),tone(strong,Name)%r[tone(strong,Location)]%r>[tone(strong,Idle)],%0,%q<screen_row_separator>)[u(%!/FUN`DISPLAY`FOOTER,words(%0,%q<screen_row_separator>) connected)],%q<where_title>)
@@ -321,7 +413,8 @@ objects:
           `+who/conn` the longest connected first.
         - `+who <name>` lists only the players whose name or alias starts with `<name>`.
 
-        A name is drawn muted once its player has been idle an hour, or as long as the game sets. A player who is unfindable, or
+        A name is drawn in the player's own colours, and muted once they have been idle an hour, or as long as the game sets.
+        The idle time is green for the first ten minutes and yellow after that. A player who is unfindable, or
         is in an unfindable room, is at `-`. The footer counts who is shown.
 
         Example:
@@ -341,7 +434,7 @@ objects:
 
         It shows what a mortal may see, so anyone hiding from the who list is absent from yours as
         well as from theirs. A Status column appears when another package gives some player a status,
-        such as `+status lfrp`.
+        such as `+status lfrp`, and other packages can add columns of their own.
       LOCK`WHO`FILTERS: |-
         perm^packages.admin
       HELP`WHO`FILTERS: |-
@@ -353,7 +446,14 @@ objects:
         when any player's status is not empty. To mark staff, a contribution could be
         `` if\(hasrole\(%%1,wizard\),Staff,%%0\) ``.
 
-        A contribution runs as the object it is on, with `%%#` the player reading. A game does the same
+        A package can also add a column. It fills the slot `who-where/columns` with an attribute named
+        `` COLUMN`<NAME> `` that gives a player's cell, `%%0` being the player. Beneath it,
+        `` COLUMN`<NAME>`HEADING `` is the column's heading, with a `>` before it to set the column at the
+        right. `` `PRIORITY `` is 1 for a column every screen shows, and higher for one a narrow screen
+        drops sooner. With `` `GROW `` set to 1 the column takes spare width. The column stands where the
+        `who-columns` setting has a `*`, or its own name.
+
+        A contribution runs as the object it is on, with `%%#` the player reading. A game adds a status
         without a package with `` TRANSFORM`WHO`STATUS`<name> `` on the Who-Where Function Object, which
         runs after the packages', in name order.
       HELP`WHERE: |-
@@ -394,7 +494,9 @@ objects:
         Staff change what `+who` and `+where` show with `+config who-where`:
 
         - `idle-after`: how long a player is idle before their name is drawn muted. An hour by default.
-        - `who-order`: the order a bare `+who` uses, `name` or `idle`.
+        - `who-order`: the order a bare `+who` uses, `name`, `idle` or `conn`.
+        - `who-columns`: the columns of `+who`, from left to right. They are `name`, `alias`, `idle`, `conn`,
+          `gender`, `location`, and any that other packages add. A `*` stands for all of those packages add.
         - `where-view`: the view a bare `+where` shows, `grouped`, `room` or `name`.
 
         Example:

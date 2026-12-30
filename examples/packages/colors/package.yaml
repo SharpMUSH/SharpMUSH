@@ -1,7 +1,7 @@
 format: "1.28"
 package: colors
 title: "Name colours"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "+color: choose how names and quoted words look on your own screen in poses, says and emits, one colour for each person or one for everybody. Colours follow each reader's theme."
 license: MIT
@@ -18,7 +18,8 @@ requires_server: ">=1.3.1"
 # @hearformat replaces it, and may call namecolors() itself.
 #
 # Kept on the player's account, so every character on it shares them; on the character when it is on no account:
-#   PREF`COLORS`NAMES`ME, SPEAKER, OTHERS, QUOTES   a tone name each (also on the portal's Game preferences page)
+#   PREF`COLORS`NAMES`ME, SPEAKER, OTHERS, QUOTES, OOC   a tone name each, or none (also on the portal's Game
+#                                                  preferences page). Without one the game's colour applies: DATA`CONFIG`<GROUP>
 #   COLORS`PERSON`<key>                            a tone name for one person; the key is their objid, 12_1790888816538
 # Kept on the character:
 #   COLORS`NAMES                                   other names people call them, separated by |
@@ -47,28 +48,33 @@ preferences:
   names:
     scope: account
     label: Name colours
-    description: How names and quoted words look on your own screen in poses, says and emits. To colour one person's name, type +color <person>=<colour> in the game.
+    description: How names and quoted words look on your own screen in poses, says and emits. The default is the colour staff chose for the game, if any. To colour one person's name, type +color <person>=<colour> in the game.
     keys:
       me:
         type: choice
-        values: &tones [none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, strong, muted]
-        default: none
+        values: &tones [default, none, red, orange, yellow, green, cyan, blue, purple, pink, primary, secondary, tertiary, strong, muted]
+        default: default
         label: Your own name
       speaker:
         type: choice
         values: *tones
-        default: none
+        default: default
         label: Whoever is speaking
       others:
         type: choice
         values: *tones
-        default: none
+        default: default
         label: Everybody else in the room
       quotes:
         type: choice
         values: *tones
-        default: none
+        default: default
         label: Words in double quotes
+      ooc:
+        type: choice
+        values: *tones
+        default: default
+        label: The <OOC> before an out-of-character line
 
 slots:
   - name: hints
@@ -98,6 +104,81 @@ objects:
     attributes:
       DATA: |-
         The colours, and what each switch does.
+      # The game's own colours, which staff set with +config colors. A player's choice comes first.
+      DATA`CONFIG: |-
+        The colours of names and quoted words for players who have not chosen their own.
+      DATA`CONFIG`LABEL: |-
+        Name colours
+      DATA`CONFIG`ME: |-
+        none
+      DATA`CONFIG`ME`TYPE: |-
+        choice
+      DATA`CONFIG`ME`CHOICES: |-
+        none red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
+      DATA`CONFIG`ME`DEFAULT: |-
+        none
+      DATA`CONFIG`ME`DESCRIPTION: |-
+        The colour of a player's own name, for each player who has not chosen their own with +color.
+      DATA`CONFIG`ME`LABEL: |-
+        Your own name
+      DATA`CONFIG`ME`EXAMPLE: |-
+        green
+      DATA`CONFIG`SPEAKER: |-
+        none
+      DATA`CONFIG`SPEAKER`TYPE: |-
+        choice
+      DATA`CONFIG`SPEAKER`CHOICES: |-
+        none red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
+      DATA`CONFIG`SPEAKER`DEFAULT: |-
+        none
+      DATA`CONFIG`SPEAKER`DESCRIPTION: |-
+        The colour of the name of whoever is speaking, for each player who has not chosen their own with +color.
+      DATA`CONFIG`SPEAKER`LABEL: |-
+        Whoever is speaking
+      DATA`CONFIG`SPEAKER`EXAMPLE: |-
+        green
+      DATA`CONFIG`OTHERS: |-
+        none
+      DATA`CONFIG`OTHERS`TYPE: |-
+        choice
+      DATA`CONFIG`OTHERS`CHOICES: |-
+        none red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
+      DATA`CONFIG`OTHERS`DEFAULT: |-
+        none
+      DATA`CONFIG`OTHERS`DESCRIPTION: |-
+        The colour of the names of everybody else in the room, for each player who has not chosen their own with +color.
+      DATA`CONFIG`OTHERS`LABEL: |-
+        Everybody else
+      DATA`CONFIG`OTHERS`EXAMPLE: |-
+        green
+      DATA`CONFIG`QUOTES: |-
+        none
+      DATA`CONFIG`QUOTES`TYPE: |-
+        choice
+      DATA`CONFIG`QUOTES`CHOICES: |-
+        none red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
+      DATA`CONFIG`QUOTES`DEFAULT: |-
+        none
+      DATA`CONFIG`QUOTES`DESCRIPTION: |-
+        The colour of words in double quotes, for each player who has not chosen their own with +color.
+      DATA`CONFIG`QUOTES`LABEL: |-
+        Words in quotes
+      DATA`CONFIG`QUOTES`EXAMPLE: |-
+        green
+      DATA`CONFIG`OOC: |-
+        none
+      DATA`CONFIG`OOC`TYPE: |-
+        choice
+      DATA`CONFIG`OOC`CHOICES: |-
+        none red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
+      DATA`CONFIG`OOC`DEFAULT: |-
+        none
+      DATA`CONFIG`OOC`DESCRIPTION: |-
+        The colour of the <OOC> before an out-of-character line, for each player who has not chosen their own with +color.
+      DATA`CONFIG`OOC`LABEL: |-
+        The <OOC> mark
+      DATA`CONFIG`OOC`EXAMPLE: |-
+        green
       # The colours on offer, in the order +color/list shows them. Each is a tone() name.
       DATA`TONES: |-
         red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
@@ -157,6 +238,8 @@ objects:
         GROUP quotes
       DATA`SWITCH`COLOR`SPEECH: |-
         GROUP quotes
+      DATA`SWITCH`COLOR`OOC: |-
+        GROUP ooc
       DATA`SWITCH`COLOR`LIST: |-
         LIST
       DATA`SWITCH`COLOR`TEST: |-
@@ -169,9 +252,9 @@ objects:
         CLEAR
       # The switches named when one is not known, and what each general colour covers.
       DATA`SHOWN: |-
-        /me /speaker /others /quotes /list /aliases /clear
+        /me /speaker /others /quotes /ooc /list /aliases /clear
       DATA`GROUPS: |-
-        me speaker others quotes
+        me speaker others quotes ooc
       DATA`GROUPS`ME: |-
         Your name
       DATA`GROUPS`SPEAKER: |-
@@ -180,6 +263,8 @@ objects:
         Everybody else
       DATA`GROUPS`QUOTES: |-
         Words in quotes
+      DATA`GROUPS`OOC: |-
+        The <OOC> mark
 
       # ---- the command ------------------------------------------------------------
       # %1 the switches and %2 what follows, exactly as typed.
@@ -244,22 +329,23 @@ objects:
         value: |-
           iter(lattr(%0/COLORS`PERSON`*),last(%i0,`))
         flags: [funsyntax]
-      # %0 where colours are kept, %1 a group (me, speaker, others or quotes): its colour, or nothing. A player can
-      # change their own account's preferences by hand, so a value that is no colour counts as none.
+      # %0 where colours are kept, %1 a group (me, speaker, others, quotes or ooc): its colour, or nothing. The game's
+      # when the player chose none. A player can change their own account's preferences by hand, so a value that is no
+      # colour counts as none.
       FUN`GROUP`TONE:
         value: |-
-          u(%!/FUN`TONE`VALID,get(%0/PREF`COLORS`NAMES`%1))
+          setq(group_own,get(%0/PREF`COLORS`NAMES`%1))[u(%!/FUN`TONE`VALID,if(cor(not(strlen(%q<group_own>)),strmatch(%q<group_own>,default)),v(DATA`CONFIG`%1),%q<group_own>))]
         flags: [funsyntax]
       # %0 a stored colour: itself when it is one on offer, else nothing.
       FUN`TONE`VALID:
         value: |-
           if(member(v(DATA`TONES),%0),%0)
         flags: [funsyntax]
-      # %0 a colour as typed: none, a colour's name, or nothing when it is neither. It may be shortened as long as
+      # %0 a colour as typed: none, default, a colour's name, or nothing when it is none of these. It may be shortened as long as
       # one colour fits.
       FUN`TONE`FIND:
         value: |-
-          setq(tone_typed,lcstr(trim(%0)))[case(1,not(regmatch(%q<tone_typed>,^\[a-z\]+$)),,t(member(none n off clear normal,%q<tone_typed>)),none,t(member(v(DATA`TONES),%q<tone_typed>)),%q<tone_typed>,hasattr(%!,DATA`SAME`%q<tone_typed>),v(DATA`SAME`%q<tone_typed>),eq(words(graball(v(DATA`TONES),%q<tone_typed>*)),1),graball(v(DATA`TONES),%q<tone_typed>*))]
+          setq(tone_typed,lcstr(trim(%0)))[case(1,not(regmatch(%q<tone_typed>,^\[a-z\]+$)),,t(member(none n off clear normal,%q<tone_typed>)),none,strmatch(%q<tone_typed>,default),default,t(member(v(DATA`TONES),%q<tone_typed>)),%q<tone_typed>,hasattr(%!,DATA`SAME`%q<tone_typed>),v(DATA`SAME`%q<tone_typed>),eq(words(graball(v(DATA`TONES),%q<tone_typed>*)),1),graball(v(DATA`TONES),%q<tone_typed>*))]
         flags: [funsyntax]
       # %0 a colour or nothing, %1 text: the text in that colour.
       FUN`PAINT:
@@ -289,7 +375,14 @@ objects:
           tone_speaker,u(%!/FUN`GROUP`TONE,%q<home>,SPEAKER),
           tone_others,u(%!/FUN`GROUP`TONE,%q<home>,OTHERS),
           tone_quotes,u(%!/FUN`GROUP`TONE,%q<home>,QUOTES),
-          people,u(%!/FUN`PEOPLE,%q<home>))][if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%0,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%0))]
+          tone_ooc,u(%!/FUN`GROUP`TONE,%q<home>,OOC),
+          line,u(%!/FUN`HEAR`OOC,%0,%q<tone_ooc>),
+          people,u(%!/FUN`PEOPLE,%q<home>))][if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%q<line>,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%q<line>))]
+        flags: [funsyntax]
+      # %0 a line, %1 a colour or nothing: the line with the <OOC> it starts with in the colour.
+      FUN`HEAR`OOC:
+        value: |-
+          if(cand(strlen(%1),strmatch(%0,<OOC*>*)),[tone(%1,left(%0,pos(>,%0)))][mid(%0,pos(>,%0),strlen(%0))],%0)
         flags: [funsyntax]
       # %0 a player: 1 when the reader can see them. The name of somebody DARK, or in a reality the
       # reader cannot perceive, is not coloured, since that would say they are there.
@@ -331,7 +424,7 @@ objects:
         value: |-
           @pemit %#=u(%!/FUN`SCREEN,u(%!/FUN`SHOW`GROUPS)%r[rule(People)]%r[u(%!/FUN`SHOW`PEOPLE,u(%!/FUN`PEOPLE,%q<home>))][if(u(%!/FUN`NAMES`OF,%#),%r[rule(Your other names)]%r[u(%!/FUN`SHOW`NAMES,%#)])]%r[rule()]%r[tone(muted,+color <person>=<colour> · +color/speaker <colour> · +color/list)],Name colours)
         flags: [cmdsyntax]
-      # The four general colours, each drawn in itself, with what it covers.
+      # The general colours, each drawn in itself, with what it covers.
       FUN`SHOW`GROUPS:
         value: |-
           lfields(,iter(v(DATA`GROUPS),v(DATA`GROUPS`%i0),,%*<|>),iter(v(DATA`GROUPS),u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%i0),%i0),,%*<|>),%*<|>)
@@ -376,12 +469,12 @@ objects:
       # %<group>: +color/me <colour> and the others like it. With no colour, says what it is now.
       INC`GROUP:
         value: |-
-          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%<group>),%<group>)],info); @include/args %!/INC`NEED`TONE=typed,%q<cmd_argument>; @include/args %!/INC`WRITE=name,PREF`COLORS`NAMES`[ucstr(%<group>)],tone,%q<tone>; @pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [if(strmatch(%q<tone>,none),no colour now.,now [tone(%q<tone>,%q<tone>)] on your screen.)],ok)
+          @assert strlen(%q<cmd_argument>)=@pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [u(%!/FUN`SHOW`TONE,u(%!/FUN`GROUP`TONE,%q<home>,%<group>),%<group>)],info); @include/args %!/INC`NEED`TONE=typed,%q<cmd_argument>; @include/args %!/INC`WRITE=name,PREF`COLORS`NAMES`[ucstr(%<group>)],tone,%q<tone>; @pemit %#=notice(COLOR,[v(DATA`GROUPS`%<group>)]: [switch(%q<tone>,none,no colour now.,default,the game's own colour again.,now [tone(%q<tone>,%q<tone>)] on your screen.)],ok)
         flags: [cmdsyntax]
       # +color <person>=<colour>, also +color/person and +color/name. With no =, says what that person's colour is.
       INC`PERSON:
         value: |-
-          @assert strlen(%q<cmd_argument>)={@include %!/INC`SHOW}; think setq(person_typed,trim(before(%q<cmd_argument>,=)),person_colour,trim(after(%q<cmd_argument>,=))); think setq(person,if(strmatch(%q<person_typed>,me),%#,pmatch(%q<person_typed>))); @assert isdbref(%q<person>)=@pemit %#=notice(COLOR,if(u(%!/FUN`TONE`FIND,%q<person_typed>),{Say whose name to colour: +color <person>=%q<person_typed>, or +color/others %q<person_typed> for everybody.},There is no player called '%q<person_typed>'.),warn); @break strmatch(%q<person>,%#)={think setq(cmd_argument,%q<person_colour>); @include/args %!/INC`GROUP=group,me}; @assert strlen(%q<person_colour>)=@pemit %#=notice(COLOR,[name(%q<person>)]: [if(hasattr(%q<home>,setr(person_attr,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)])),u(%!/FUN`SHOW`PERSON,%q<person>),no colour of their own)]. +color [name(%q<person>)]=<colour> sets one.,info); @include/args %!/INC`NEED`TONE=typed,%q<person_colour>; @assert cor(strmatch(%q<tone>,none),lt(nattr(%q<home>/**),dec(config(max_attrs_per_obj))))=@pemit %#=notice(COLOR,There is no room to keep another colour.,warn); @include/args %!/INC`WRITE=name,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,none),[name(%q<person>)] has no colour of their own now.,[tone(%q<tone>,name(%q<person>))] is %q<tone> on your screen now.),ok)
+          @assert strlen(%q<cmd_argument>)={@include %!/INC`SHOW}; think setq(person_typed,trim(before(%q<cmd_argument>,=)),person_colour,trim(after(%q<cmd_argument>,=))); think setq(person,if(strmatch(%q<person_typed>,me),%#,pmatch(%q<person_typed>))); @assert isdbref(%q<person>)=@pemit %#=notice(COLOR,if(u(%!/FUN`TONE`FIND,%q<person_typed>),{Say whose name to colour: +color <person>=%q<person_typed>, or +color/others %q<person_typed> for everybody.},There is no player called '%q<person_typed>'.),warn); @break strmatch(%q<person>,%#)={think setq(cmd_argument,%q<person_colour>); @include/args %!/INC`GROUP=group,me}; @assert strlen(%q<person_colour>)=@pemit %#=notice(COLOR,[name(%q<person>)]: [if(hasattr(%q<home>,setr(person_attr,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)])),u(%!/FUN`SHOW`PERSON,%q<person>),no colour of their own)]. +color [name(%q<person>)]=<colour> sets one.,info); @include/args %!/INC`NEED`TONE=typed,%q<person_colour>; think setq(tone,if(strmatch(%q<tone>,none),default,%q<tone>)); @assert cor(strmatch(%q<tone>,default),lt(nattr(%q<home>/**),dec(config(max_attrs_per_obj))))=@pemit %#=notice(COLOR,There is no room to keep another colour.,warn); @include/args %!/INC`WRITE=name,COLORS`PERSON`[u(%!/FUN`PERSON`KEY,%q<person>)],tone,%q<tone>; @pemit %#=notice(COLOR,if(strmatch(%q<tone>,default),[name(%q<person>)] has no colour of their own now.,[tone(%q<tone>,name(%q<person>))] is %q<tone> on your screen now.),ok)
         flags: [cmdsyntax]
       # +color/set <what>=<colour>: +color/me, /speaker, /others or /quotes when <what> is one of those words in full,
       # and otherwise +color <person>=<colour>.
@@ -394,11 +487,11 @@ objects:
         value: |-
           if(regmatchi(%0,^\[a-z\]+$),if(strmatch(v(DATA`SWITCH`COLOR`%0),GROUP *),rest(v(DATA`SWITCH`COLOR`%0))))
         flags: [funsyntax]
-      # %<name> an attribute and %<tone> a colour, or none to clear it, on %q<home>. Stops the command when the write
+      # %<name> an attribute and %<tone> a colour, or default to clear it, on %q<home>. Stops the command when the write
       # did not take.
       INC`WRITE:
         value: |-
-          @if strmatch(%<tone>,none)={&%<name> %q<home>},{&%<name> %q<home>=%<tone>}; @assert strmatch(get(%q<home>/%<name>),if(strmatch(%<tone>,none),,%<tone>))=@pemit %#=notice(COLOR,Your colours could not be saved. Ask staff for help.,error)
+          @if strmatch(%<tone>,default)={&%<name> %q<home>},{&%<name> %q<home>=%<tone>}; @assert strmatch(get(%q<home>/%<name>),if(strmatch(%<tone>,default),,%<tone>))=@pemit %#=notice(COLOR,Your colours could not be saved. Ask staff for help.,error)
         flags: [cmdsyntax]
 
       # +color/aliases <name>|<name>: other names people call this character. With no names, lists them.
@@ -443,10 +536,11 @@ objects:
         - `+color/speaker <colour>` colours the name of whoever is speaking.
         - `+color/others <colour>` colours the name of everybody else in the room.
         - `+color/quotes <colour>` colours words in double quotes.
-        - `+color/set <what>=<colour>` does the same as those four: `+color/set quotes=cyan`. `<what>` is `me`, `speaker`, `others`, `quotes` or a person's name.
+        - `+color/ooc <colour>` colours the `<OOC>` before an out-of-character line.
+        - `+color/set <what>=<colour>` does the same as those five: `+color/set quotes=cyan`. `<what>` is `me`, `speaker`, `others`, `quotes`, `ooc` or a person's name.
         - `+color/list` shows every colour. `+color/list <text>` shows them on your own text.
 
-        `none` in place of a colour takes it away: `+color Wren=none`. `+color/clear yes` takes all of them away.
+        `none` in place of a colour takes it away: `+color Wren=none`. The game may have colours of its own, which you see until you choose. `default` goes back to them: `+color/me default`. `+color/clear yes` takes away every colour you chose.
 
         A person's own colour comes first. After that come `/me`, `/speaker` and `/others`, in that order.
 

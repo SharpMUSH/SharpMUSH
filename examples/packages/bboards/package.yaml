@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.19.0
+version: 1.20.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -590,16 +590,16 @@ objects:
       # command they ran said: it went to %q<message_target>, the bboards object itself, and nobody saw it.
       FUN`MESSAGE`OK: |-
         setqm(said,%0,
-        said_how,ok)[notice(BBOARDS,%0,ok)]
+        said_how,ok)[notice(BBS,%0,ok)]
       FUN`MESSAGE`WARNING: |-
         setqm(said,%0,
-        said_how,warn)[notice(BBOARDS,%0,warn)]
+        said_how,warn)[notice(BBS,%0,warn)]
       FUN`MESSAGE`ERROR: |-
         setqm(said,%0,
-        said_how,error)[notice(BBOARDS,%0,error)]
+        said_how,error)[notice(BBS,%0,error)]
       FUN`MESSAGE`INFO: |-
         setqm(said,%0,
-        said_how,info)[notice(BBOARDS,%0)]
+        said_how,info)[notice(BBS,%0)]
       # Defines the package's id sets, which are this object's, and starts the cleanup pass, on every boot.
       STARTUP: |-
         @include {{bboards}}/INC`SETS`DEFINE;&DATA`TICK`ID {{bboards}}=secs()[rand(100000)];@trigger {{bboards}}/INC`TICK`PASS=get({{bboards}}/DATA`TICK`ID)
@@ -2898,7 +2898,10 @@ objects:
       # Tells the poster it worked, tells the board's listeners, and runs the board's ON`POST hook. Sets
       # %q<post_label>.
       INC`DO`POST`ANNOUNCE: |-
-        think setq(post_label,u({{bboards}}/FUN`PATH`OFPOST,%q<post_object>));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{Posted %q<post_label>, "%<title>".});@dolist/inline u({{bboards}}/FUN`NOTIFY`POSTLISTENERS,%<board>,%q<viewer_objid>)={@pemit ##=([u({{bboards}}/FUN`DISPLAY`LINK,New BB message %(%q<post_label>%),+bbread %q<post_label>)] posted to '[name(%<board>)]' by [u({{bboards}}/FUN`DISPLAY`AUTHOR,%q<post_object>,,##)]: %<title>)};@trigger/args %<board>/ON`POST=0,%q<post_object>,1,%q<viewer_objid>,2,%q<post_label>,3,%<title>,post,%q<post_object>,actor,%q<viewer_objid>,path,%q<post_label>,title,%<title>
+        think setq(post_label,u({{bboards}}/FUN`PATH`OFPOST,%q<post_object>));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{Posted %q<post_label>, "%<title>".});@dolist/inline u({{bboards}}/FUN`NOTIFY`POSTLISTENERS,%<board>,%q<viewer_objid>)={@pemit ##=u({{bboards}}/FUN`NOTIFY`LINE,{New post in [u({{bboards}}/FUN`DISPLAY`LINK,name(%<board>),+bbread [u({{bboards}}/FUN`PATH`OFBOARD,%<board>)])] by [u({{bboards}}/FUN`DISPLAY`AUTHOR,%q<post_object>,,##)]: [u({{bboards}}/FUN`DISPLAY`LINK,%<title>,+bbread %q<post_label>)] %([u({{bboards}}/FUN`DISPLAY`LINK,%q<post_label>,+bbread %q<post_label>)]%)})};@trigger/args %<board>/ON`POST=0,%q<post_object>,1,%q<viewer_objid>,2,%q<post_label>,3,%<title>,post,%q<post_object>,actor,%q<viewer_objid>,path,%q<post_label>,title,%<title>
+      # %0 what is new: the line readers get, with the board's name, the title and the number as links.
+      FUN`NOTIFY`LINE: |-
+        notice(BBS,%0)
       # Who hears about a new post on board %0 by %1: connected readers who follow it and want notices.
       FUN`NOTIFY`POSTLISTENERS: |-
         squish(iter(lwho(),if(cand(not(strmatch(objid(%i0),%1)),u(%!/FUN`PERMISSION`CANREAD,%0,%i0),not(u(%!/FUN`READING`HASLEFT,%0,%i0)),not(strmatch(get(u(%!/FUN`READING`HOLDER,%i0)/BBOARD`NOTIFY),off)),not(strmatch(get(u(%!/FUN`READING`HOLDER,%i0)/BBOARD`B[get(%0/KEY)]`NOTIFY),off))),%i0)))
@@ -3001,7 +3004,7 @@ objects:
       # Tells whoever follows post %<post> or was answered (%q<comment_reply_author>) about comment
       # %q<comment_number>, with a link to it at %q<comment_post_label>.
       INC`DO`COMMENT`NOTIFY: |-
-        @dolist/inline setunion(u({{bboards}}/FUN`NOTIFY`COMMENTLISTENERS,%<post>,%q<viewer_objid>,%q<comment_reply_author>),u({{bboards}}/FUN`NOTIFY`POSTLISTENERS,%<board>,%q<viewer_objid>))={@pemit ##=([u({{bboards}}/FUN`DISPLAY`LINK,New BB comment %(%q<comment_post_label>/%q<comment_number>%),+bbread %q<comment_post_label>/%q<comment_number>)] posted to '[name(%<board>)]' by [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%q<comment_key>,##)]: [get(%<post>/TITLE)][switch(objid(##),%q<comment_reply_author>,{, answering you},get(%<post>/BY),{, on your post},)])}
+        @dolist/inline setunion(u({{bboards}}/FUN`NOTIFY`COMMENTLISTENERS,%<post>,%q<viewer_objid>,%q<comment_reply_author>),u({{bboards}}/FUN`NOTIFY`POSTLISTENERS,%<board>,%q<viewer_objid>))={@pemit ##=u({{bboards}}/FUN`NOTIFY`LINE,{New comment in [u({{bboards}}/FUN`DISPLAY`LINK,name(%<board>),+bbread [u({{bboards}}/FUN`PATH`OFBOARD,%<board>)])] by [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%q<comment_key>,##)]: [u({{bboards}}/FUN`DISPLAY`LINK,get(%<post>/TITLE),+bbread %q<comment_post_label>/%q<comment_number>)] %([u({{bboards}}/FUN`DISPLAY`LINK,%q<comment_post_label>/%q<comment_number>,+bbread %q<comment_post_label>/%q<comment_number>)]%)[switch(objid(##),%q<comment_reply_author>,%, answering you,get(%<post>/BY),%, on your post,)]})}
       # HOT list %0 with post %1 moved to its end, keeping the newest FUN`HOT`SIZE.
       FUN`HOT`ADD: |-
         setq(hot_new_list,squish(remove(%0,%1) %1))[if(gt(words(%q<hot_new_list>),u(%!/FUN`HOT`SIZE)),extract(%q<hot_new_list>,sub(words(%q<hot_new_list>),dec(u(%!/FUN`HOT`SIZE))),u(%!/FUN`HOT`SIZE)),%q<hot_new_list>)]

@@ -48,7 +48,7 @@ public partial class Commands
 		{
 			0 => new TextBlock(MarkupText.Plain(empty)),
 			_ when detailed => ServerLayout.Listing(FunctionColumns, sorted.Select(fn => FunctionRow(fn, lookup))),
-			_ => new Grid([.. sorted.Select(fn => MarkupText.Plain(fn.Name))]) { Gap = 2 },
+			_ => new Grid([.. sorted.Select(fn => MarkupText.Plain(fn.Name))]) { Gap = 2, Fill = true },
 		};
 		var footer = new TextBlock(ToneMarkup.Build(ThemeRole.Muted, MarkupText.Plain(summary), ToneMarkup.Standard(ThemeRole.Muted)));
 		return ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain(title), body, new Rule(), footer), 78, HouseLook.Look);

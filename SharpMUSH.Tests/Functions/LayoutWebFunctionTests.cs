@@ -94,7 +94,7 @@ public class LayoutWebFunctionTests
 	public async Task DataTable_SetsPutRowsSideBySide()
 	{
 		var lines = (await Eval("datatable({{\"width\":40,\"sets\":2}},Skill|Bonus,Arcana|+5,History|+3,Insight|+1,Stealth|+6)")).ToPlainText().Split('\n');
-		await Assert.That(lines[0].TrimEnd()).IsEqualTo("Skill    Bonus    Skill    Bonus");
+		await Assert.That(lines[0].TrimEnd()).IsEqualTo("Skill      Bonus      Skill      Bonus");
 		await Assert.That(lines.Length).IsEqualTo(4);
 		await Assert.That((await Eval("datatable({{\"sets\":9}},A,b)")).ToPlainText()).StartsWith("#-1");
 	}

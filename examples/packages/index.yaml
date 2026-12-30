@@ -19,7 +19,7 @@ packages:
   - path: who-where/
     name: Who/Where
     package: who-where
-    version: 1.12.1
+    version: 1.13.0
     description: +who by name or idle, or matching a name; +where grouped under a line per location, or sorted by location or name; other packages add a Status column to +who with filters
   - path: who-where-help/
     name: +who and +where help
@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.35.0
+    version: 1.36.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.19.0
+    version: 1.20.0
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -232,13 +232,18 @@ packages:
   - path: colors/
     name: Name colours
     package: colors
-    version: 1.0.1
+    version: 1.1.0
     description: +color — each player picks how names and quoted words look on their own screen, in their theme's colours
   - path: colors-help/
     name: Name colours help
     package: colors-help
     version: 1.0.0
     description: Registers the name colour topics with +help (requires colors and plus-help)
+  - path: colors-config/
+    name: Name colours settings
+    package: colors-config
+    version: 1.0.0
+    description: Lets staff set the game's own name colours with +config colors (requires colors and plus-config)
   - path: status/
     name: Status
     package: status
@@ -382,7 +387,7 @@ packages:
   - path: staff/
     name: Staff list
     package: staff
-    version: 1.1.3
+    version: 1.2.0
     description: +staff and +stafflist — the characters holding a staff role, the duties each one holds, set as a +config table, and who is on duty
   - path: staff-help/
     name: Staff list help
@@ -577,7 +582,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.4.0
+    version: 1.5.0
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -604,6 +609,11 @@ packages:
     package: groups-profile
     version: 1.1.0
     description: Shows the portal's Characters page by group, once staff turn it on (requires groups and profile-handler)
+  - path: groups-who/
+    name: "Groups: column in +who"
+    package: groups-who
+    version: 1.0.0
+    description: Adds a column to +who with the abbreviation of each player's group (requires groups and who-where)
   - path: roster/
     name: Roster
     package: roster
@@ -824,7 +834,7 @@ packages:
   - path: scene-help-wiki/
     name: Scene help on the wiki
     package: scene-help-wiki
-    version: 1.1.1
+    version: 1.1.2
     description: The scene topics of +help as wiki pages (requires scene-help and plus-help-wiki)
   - path: achievements-help-wiki/
     name: "Achievements help on the wiki"
@@ -874,7 +884,7 @@ packages:
   - path: colors-help-wiki/
     name: "Name colours help on the wiki"
     package: colors-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The colors topics of +help as wiki pages (requires colors-help and plus-help-wiki)
   - path: discord-channels-help-wiki/
     name: "Discord channel bridge help on the wiki"
@@ -974,7 +984,7 @@ packages:
   - path: staff-help-wiki/
     name: "Staff list help on the wiki"
     package: staff-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The staff topics of +help as wiki pages (requires staff-help and plus-help-wiki)
   - path: status-help-wiki/
     name: "Roleplay status help on the wiki"
@@ -1004,7 +1014,7 @@ packages:
   - path: who-where-help-wiki/
     name: "+who and +where help on the wiki"
     package: who-where-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The who-where topics of +help as wiki pages (requires who-where-help and plus-help-wiki)
   - path: wiki-reader-help-wiki/
     name: "In-game wiki reader help on the wiki"

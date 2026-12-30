@@ -141,6 +141,28 @@ public class ColorsIntegrationTests
 	});
 
 	[Test]
+	public Task AGamesOwnColoursAreSeenUntilAPlayerChooses() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		var colors = (await Get<IPackageRegistryService>().GetPackageObjectsAsync("colors")).First(o => o.Ref == "colors").Objid;
+		foreach (var (group, tone) in (ReadOnlySpan<(string, string)>)[("ME", "red"), ("SPEAKER", "green"), ("QUOTES", "cyan"), ("OOC", "pink")])
+			await God($"&DATA`CONFIG`{group} {colors}={tone}");
+		var line = $"<OOC> {bo.Name} says to {ann.Name}, \"Hello.\"";
+
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"{{pink:&lt;OOC&gt;}} {{green:{bo.Name}}} says to {{red:{ann.Name}}}, {{cyan:\"Hello.\"}}");
+		await As(ann, "+color/speaker blue");
+		await Assert.That(await As(ann, "+color/quotes none")).Contains("Words in quotes: no colour now.");
+		await As(ann, "+color/ooc none");
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"&lt;OOC&gt; {{blue:{bo.Name}}} says to {{red:{ann.Name}}}, \"Hello.\"");
+		await Assert.That(await As(ann, "+color/quotes default")).Contains("Words in quotes: the game's own colour again.");
+		await Assert.That(await Sees(ann, line, bo)).EndsWith("{cyan:\"Hello.\"}");
+	});
+
+	[Test]
 	public Task QuotedWordsAreColoured_AndANameInsideKeepsItsOwn() => Installed(async () =>
 	{
 		var room = await Room();

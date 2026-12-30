@@ -33,7 +33,7 @@
 
 `datatable(<options>, <headings>[, <row1>, ... , <rowN>])`
 
-Rows under headings. The headings and each row's cells are split by `|`, or by the text the `delim` option names. Each column is as wide as its widest cell. Begin a heading with `<`, `-` or `>`, as in [ALIGN()], to place its column's text left, centred or right.
+Rows under headings. The headings and each row's cells are split by `|`, or by the text the `delim` option names. The table takes the whole width: each column gets the width of its widest cell and a share of what is left. Begin a heading with `<`, `-` or `>`, as in [ALIGN()], to place its column's text left, centred or right.
 
 - [datatable() narrow screens]: how a table too wide gives way
 - [datatable() options]: priority, widths, wrapping, growth, separators and stripes
@@ -57,13 +57,14 @@ When the table is too wide, the columns that wrap give way first, widest first, 
 ## Options
 
 Options (the first argument, which may be empty). The lists are split by `delim`, like the cells, and a list may stop short or leave a column's place empty:
-- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. They set every box and rule inside that names none.
+- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. For every box and rule inside.
 - `"theme":"<theme>"` - colours for the layout and everything inside it; see [LAYOUT THEMES].
 - `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"priority":"<list>"` - how important each column is, 1 the most (the default); among equals the rightmost goes first.
 - `"min":"<list>"` and `"max":"<list>"` - each column's least and greatest width; a wider cell wraps.
 - `"nowrap":"<list>"` - the numbers of the columns that never wrap.
-- `"grow":"<list>"` - each column's share of the width left once all fit, up to its greatest; it fills the width.
+- `"grow":"<list>"` - each column's share of the width left once all fit, up to its greatest. Equal by default.
+- `"fill":false` - columns no wider than their widest cells.
 - `"gap":<n>` - spaces between the columns. Two by default.
 - `"sep":"<text>"` - drawn between the columns instead of spaces; it splits nothing.
 - `"rule":"<text>"` - the line under the headings. `-` by default; `"rule":""` for none.
@@ -71,17 +72,17 @@ Options (the first argument, which may be empty). The lists are split by `delim`
 - `"delim":"<text>"` - what splits headings, cells and lists; `|` by default. See [datatable() delimiters].
 - `"sort":true`, `"filter":true` - portal sort buttons, filter box; `"sort":"2-"`: by column 2, down.
 - `"sets":<n>` - up to *<n>* sets of rows side by side, as many as fit; 4 at most.
-- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
+- `"class":"<names>"` and `"id":"<name>"` - see [LAYOUT NAMES].
 
 ## Delimiters
 
 The `delim` option names what splits the headings, the cells and the lists in the other options. Change it when a cell can hold a `|`:
 
 ```sharp
-> think datatable({{"delim":";"}},Name;Motto,Raya;a|b)
-Name  Motto
------------
-Raya  a|b
+> think datatable({{"width":30,"delim":";"}},Name;Motto,Raya;a|b)
+Name            Motto
+------------------------------
+Raya            a|b
 ```
 
 - A space, for lists other functions made: `{{"delim":" "}}`. A run of spaces splits once, so no cell can be empty.
@@ -98,10 +99,10 @@ Mannaz    0s  Hooooo?
 Raya      5m  Writing a scene
               in the garden
 > think datatable({{"width":18,"nowrap":"2","min":"6||8"}},Name|>Idle|Doing,Mannaz|0s|Hooooo?,Raya|5m|Writing a scene in the garden)
-Name    Idle
-------------
-Mannaz    0s
-Raya      5m
+Name          Idle
+------------------
+Mannaz          0s
+Raya            5m
 > think datatable({{"width":18,"priority":"1|3|2","nowrap":"2","min":"6||8"}},Name|>Idle|Doing,Mannaz|0s|Hooooo?,Raya|5m|Writing a scene in the garden)
 Name    Doing
 ------------------

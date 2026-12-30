@@ -92,11 +92,11 @@ The mark is kept when the text is stored by a function, such as `attrib_set()` o
 So do the layout functions that take a list: `lfields()`, `ldatatable()`, `lflex()`, `ltree()` and `lnode()`. A table's cells split on its `delim` option, which keeps the mark when the options are written out. `json()` builds plain text, so a delimiter passed through it loses the mark.
 
 ```sharp
-> think ldatatable({{"border":"ascii","delim":"%*<^>"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)
-Name    Motto
--------------
-Raya    a^b
-Mannaz  c
+> think ldatatable({{"width":30,"delim":"%*<^>"}},Name%*<^>Motto,Raya%*<^>a^b%*<|>Mannaz%*<^>c,%*<|>)
+Name             Motto
+------------------------------
+Raya             a^b
+Mannaz           c
 ```
 
 ## Lists inside lists

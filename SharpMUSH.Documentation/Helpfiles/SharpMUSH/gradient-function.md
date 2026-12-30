@@ -167,11 +167,11 @@ Output: cyan at the top-left corner to magenta at the bottom-right, the border a
 Output: each line in one colour, blue at the top to pink at the bottom.
 
 ```sharp
-> think gradient(datatable(,Name|Race,Mannaz|Human,Raya|Elf),#ffd040|#40c0ff,{{"flow":"across"}})
-Name    Race
--------------
-Mannaz  Human
-Raya    Elf
+> think gradient(datatable({{"width":30}},Name|Race,Mannaz|Human,Raya|Elf),#ffd040|#40c0ff,{{"flow":"across"}})
+Name             Race
+------------------------------
+Mannaz           Human
+Raya             Elf
 ```
 
 Output: gold at the left edge to blue at the right, the same on every line, so each column keeps its colour.

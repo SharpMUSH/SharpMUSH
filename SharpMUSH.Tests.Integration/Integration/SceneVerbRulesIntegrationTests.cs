@@ -383,8 +383,8 @@ public class SceneVerbRulesIntegrationTests
 
 		var recalled = await RunAs(readerHandle, $"+scene/recall {id}=5");
 		await Assert.That(recalled).Contains($"The lantern gutters {Tag}.");
-		await Assert.That(recalled).Contains($"<OOC · {id}> Lowner{Tag}: brb {Tag}")
-			.Because("an out-of-character line keeps its marker, with the scene it belongs to");
+		await Assert.That(recalled).Contains($"<OOC> Lowner{Tag}: brb {Tag}")
+			.Because("an out-of-character line keeps its marker, and the rule over the list names the scene");
 		await Assert.That(recalled.Split('\n').Count(line => line.Contains("· pose ", StringComparison.Ordinal))).IsEqualTo(1)
 			.Because("the emit is drawn under a rule; the out-of-character line is one tagged line without one");
 

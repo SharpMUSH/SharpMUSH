@@ -137,7 +137,7 @@ public class HighlightsIntegrationTests
 			await Assert.That(await As(reader, $"+scene/fav {pose}")).Contains($"Pose {pose} is already one of your favourites.");
 
 			await Assert.That(await As(reader, "+scene/favs")).Contains("Your favourites").And.Contains(pose);
-			await Assert.That(await As(reader, $"+scene/recall {scene}=1")).Contains("· favourite")
+			await Assert.That(await As(reader, $"+scene/recall {scene}=1")).Contains("┤ favourite ├")
 				.Because("a pose the reader favourited says so on its rule");
 			await Assert.That(await As(writer, $"+scene/recall {scene}=1")).DoesNotContain("favourite")
 				.Because("the mark is the reader's own, not a count");

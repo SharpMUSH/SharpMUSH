@@ -195,26 +195,27 @@ Mail
 
 `grid(<list>[, <delimiter>[, <options>]])`
 
-Short items, such as names, in as many columns as fit the width. *<delimiter>* splits *<list>*; a space when none is given. Each column is as wide as its longest item. The items run down each column, the way `ls` lists files, or across each row with `across`. In the web portal the columns follow the width of the page.
+Short items, such as names, in as many columns as fit the width. *<delimiter>* splits *<list>*; a space when none is given. The columns share the whole width. The items run down each column, or across each row with `across`. In the web portal the columns follow the width of the page.
 
 Options (the last argument, which may be empty):
-- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. They set the border of every box and rule inside that names none.
+- `"border":"<style>"` and the border pieces - see [LAYOUT BORDERS]. For every box and rule inside.
 - `"theme":"<theme>"` - colours for the layout and everything inside it; see [LAYOUT THEMES].
 - `"width":<n>` - see [LAYOUT FUNCTIONS].
 - `"gap":<n>` - spaces between the columns. Two by default.
 - `"across":true` - fill each row before the next.
-- `"template":"<rows>"` - regions to fill instead of columns, as [AREAS()] takes them: the items fill the regions in the order their names first appear. An item with no region left is `#-1 NO SUCH AREA`.
-- `"class":"<names>"` and `"id":"<name>"` - names the portal's stylesheet can find it by; see [LAYOUT NAMES].
+- `"fill":false` - columns no wider than their longest items.
+- `"template":"<rows>"` - regions to fill instead of columns, as [AREAS()] takes them, in the order their names first appear. An item with no region left is `#-1 NO SUCH AREA`.
+- `"class":"<names>"` and `"id":"<name>"` - see [LAYOUT NAMES].
 
 ### Examples
 ```sharp
 > think grid(Mannaz Raya Tomas Ilse Quill Ottoline Bram,,{{"width":32}})
-Mannaz    Ilse      Bram
-Raya      Quill
-Tomas     Ottoline
+Mannaz     Ilse       Bram
+Raya       Quill
+Tomas      Ottoline
 > think grid(Mannaz Raya Tomas Ilse Quill Ottoline Bram,,{{"width":32,"across":true}})
-Mannaz    Raya      Tomas
-Ilse      Quill     Ottoline
+Mannaz     Raya       Tomas
+Ilse       Quill      Ottoline
 Bram
 ```
 
@@ -238,20 +239,20 @@ It takes [datatable() options] and gives way on a narrow screen the same way. An
 ### Examples
 ```sharp
 > think ldatatable({{"width":30}},Name|>Score,iter(Ann:10 Bob:7,[before(##,:)]|[after(##,:)]))
-Name  Score
------------
-Ann      10
-Bob       7
+Name                     Score
+------------------------------
+Ann                         10
+Bob                          7
 ```
 
 Cells that hold spaces need another delimiter between the rows:
 
 ```sharp
 > think ldatatable({{"width":30}},Name|Doing,Mannaz|Hooooo?%rRaya|Writing a scene,%r)
-Name    Doing
------------------------
-Mannaz  Hooooo?
-Raya    Writing a scene
+Name        Doing
+------------------------------
+Mannaz      Hooooo?
+Raya        Writing a scene
 ```
 
 ::: seealso

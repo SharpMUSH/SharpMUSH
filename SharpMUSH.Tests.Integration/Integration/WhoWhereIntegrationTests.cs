@@ -69,7 +69,9 @@ public class WhoWhereIntegrationTests
 
 	/// <summary>The line of <paramref name="screen"/> that holds <paramref name="text"/>.</summary>
 	private static string LineWith(string screen, string text)
-		=> screen.Split('\n').Single(line => line.Contains(text, StringComparison.Ordinal));
+		=> screen.Split('\n').Where(line => line.Contains(text, StringComparison.Ordinal)).ToArray() is [var only]
+			? only
+			: throw new InvalidOperationException($"Not exactly one line with '{text}' in:\n{screen}");
 
 	/// <summary>Whether each of <paramref name="texts"/> first appears in <paramref name="screen"/> after the one before.</summary>
 	private static bool Order(string screen, params string[] texts)
@@ -79,6 +81,13 @@ public class WhoWhereIntegrationTests
 	}
 
 	private async Task InstallAsync()
+	{
+		await ApplyAsync("who-where");
+		Functions = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("who-where"))
+			.First(o => o.Ref == "ww_functions").Objid;
+	}
+
+	private async Task ApplyAsync(string package)
 	{
 		var controller = new PackagesController(
 			WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>(),
@@ -93,11 +102,9 @@ public class WhoWhereIntegrationTests
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Models.Packages.EngineVersion>(),
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Services.Interfaces.IBundledPackageBootstrap>());
 		var applied = await controller.Apply(
-			new ApplyRequest(BundledPackages.RemoteName, "who-where", null, null, null), CancellationToken.None);
-		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because("who-where must install from the catalogue");
+			new ApplyRequest(BundledPackages.RemoteName, package, null, null, null), CancellationToken.None);
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue");
 		await WebAppFactoryArg.QueueBarrierAsync();
-		Functions = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("who-where"))
-			.First(o => o.Ref == "ww_functions").Objid;
 	}
 
 	private Task UninstallAsync() => WebAppFactoryArg.Services.UninstallWithBridgesAsync("who-where");
@@ -237,6 +244,47 @@ public class WhoWhereIntegrationTests
 		}
 		finally
 		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
+	public async Task WhoShowsTheColumnsTheSettingNamesAndThoseOtherPackagesAdd()
+	{
+		var fleet = $"f{Guid.NewGuid().ToString("N")[..10]}";
+		var abbreviation = string.Concat(Guid.NewGuid().ToString("N").Where(char.IsAsciiLetterLower).Append('x').Append('q').Take(5));
+		var services = WebAppFactoryArg.Services;
+		try
+		{
+			await InstallAsync();
+			await ApplyAsync("groups");
+			await ApplyAsync("groups-who");
+			var (den, _) = await Room("WcDen");
+			var member = await Player("WcMember", den);
+			var other = await Player("WcOther", den);
+			await God($"+group/create {fleet}={member.Name}");
+			await God($"+group/set {fleet}/abbreviation={abbreviation}");
+
+			var who = await As(other, $"+who {member.Name}");
+			await Assert.That(Order(LineWith(who, "Alias"), "Name", "Alias", "Group", "Idle", "Conn", " G ", "Location")).IsTrue().Because(who);
+			await Assert.That(LineWith(who, member.Name)).Contains(abbreviation);
+			await Assert.That(LineWith(await As(other, $"+who {other.Name}"), other.Name)).DoesNotContain(abbreviation);
+
+			// A group its reader can't see is not named.
+			await God($"+group/set {fleet}/hidden=yes");
+			await Assert.That(await As(other, $"+who {member.Name}")).DoesNotContain(abbreviation);
+			await Assert.That(await As(member, $"+who {member.Name}")).Contains(abbreviation);
+
+			await God($"&DATA`CONFIG`WHO-COLUMNS {Functions}=name group nosuchcolumn location");
+			who = await As(member, $"+who {member.Name}");
+			await Assert.That(Order(who, "Name", "Group", "Location")).IsTrue();
+			await Assert.That(who).DoesNotContain("Alias").And.DoesNotContain("Idle").And.Contains(abbreviation);
+		}
+		finally
+		{
+			await God($"+group/delete {fleet}=yes");
+			await services.UninstallWithBridgesAsync("groups-who");
+			await services.UninstallWithBridgesAsync("groups");
 			await UninstallAsync();
 		}
 	}

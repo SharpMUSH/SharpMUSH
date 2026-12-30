@@ -6,10 +6,11 @@
 - `+color/speaker <colour>` colours the name of whoever is speaking.
 - `+color/others <colour>` colours the name of everybody else in the room.
 - `+color/quotes <colour>` colours words in double quotes.
-- `+color/set <what>=<colour>` does the same as those four: `+color/set quotes=cyan`. `<what>` is `me`, `speaker`, `others`, `quotes` or a person's name.
+- `+color/ooc <colour>` colours the `<OOC>` before an out-of-character line.
+- `+color/set <what>=<colour>` does the same as those five: `+color/set quotes=cyan`. `<what>` is `me`, `speaker`, `others`, `quotes`, `ooc` or a person's name.
 - `+color/list` shows every colour. `+color/list <text>` shows them on your own text.
 
-`none` in place of a colour takes it away: `+color Wren=none`. `+color/clear yes` takes all of them away.
+`none` in place of a colour takes it away: `+color Wren=none`. The game may have colours of its own, which you see until you choose. `default` goes back to them: `+color/me default`. `+color/clear yes` takes away every colour you chose.
 
 A person's own colour comes first. After that come `/me`, `/speaker` and `/others`, in that order.
 

@@ -168,6 +168,7 @@ public static class BundledPackages
 		// Ancestor Player.
 		new("colors", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("colors-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("colors-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +status is a name a game may already use for its own code. A status shows in
 		// who-where's +who.
 		new("status", BundledPackageHandler.None, InstallAtFirstBoot: false),
@@ -281,6 +282,8 @@ public static class BundledPackages
 		new("groups-discord", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: joins groups and profile-handler, so the Characters page can show characters by group.
 		new("groups-profile", BundledPackageHandler.Http, InstallAtFirstBoot: false),
+		// Available, not installed: a column in +who with each player's group.
+		new("groups-who", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: a roster is for games with characters to hand out, and +roster is a name a
 		// game may already use. roster-jobs adds applying through the job queue, for a game that wants that.
 		new("roster", BundledPackageHandler.Event, InstallAtFirstBoot: false),
