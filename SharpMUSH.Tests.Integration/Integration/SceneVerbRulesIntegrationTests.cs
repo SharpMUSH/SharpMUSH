@@ -686,6 +686,12 @@ public class SceneVerbRulesIntegrationTests
 			await RunAs(poserHandle, $"pose steps out {Tag}.");
 			await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo("2").Because("+scene/deactivate stops the recording");
 
+			var (guest, guestHandle) = await CreatePlayerAsync($"PosingGuest{Tag}");
+			await RunAs(guestHandle, $"+scene/rsvp {id}");
+			await Assert.That(await Eval($"scenemember({id},{Num(guest)},role)")).IsEqualTo("attending");
+			await Assert.That(await RunAs(guestHandle, $"pose arrives {Tag}.")).Contains("by posing here");
+			await Assert.That(await Eval($"words(sceneposes({id}))")).IsEqualTo("3").Because("someone who said they would come joins too");
+
 			var (late, lateHandle) = await CreatePlayerAsync($"PosingLate{Tag}");
 			await RunAs(ownerHandle, $"+scene/policy {id}=invite-only");
 			await Assert.That(await RunAs(lateHandle, $"pose looks in {Tag}.")).Contains($"looks in {Tag}.");

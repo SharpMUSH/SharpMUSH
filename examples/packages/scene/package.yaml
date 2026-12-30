@@ -741,16 +741,17 @@ objects:
       INC`CAPTURE`DECIDE: |-
         @assert not(u(%!/FUN`CAPTURE`AWAY,%#))=@pemit %#=notice(SCENE,u(%!/FUN`DENY`AWAY,scenefocus(%#)),error); @include/nobreak %!/INC`CAPTURE`JOIN; think setq(scene_id,scenewhere(setr(room_id,loc(%#)),%#))[setq(may_speak,cor(hasflag(%#,LOUD),elock(%q<room_id>/Speech,%#)))][setq(will_capture,cand(%q<may_speak>,not(strmatch(%q<scene_id>,#-1*)),strmatch(scenefocus(%#),%q<scene_id>),u(%!/FUN`MAY,%#,scene.pose)))][setq(poser_name,if(%q<will_capture>,u(%!/FUN`POSER,%q<scene_id>,%#),name(%#)))][setq(hearers,if(hastype(%q<room_id>,ROOM),,%q<room_id>) [lcon(%q<room_id>)])]; @if %q<will_capture>={@if words(setr(newer_scenes,u(%!/FUN`CAPTURE`NEWER,%q<scene_id>,%q<room_id>)))={@pemit %#=notice(SCENE,u(%!/FUN`CAPTURE`WARN,%q<scene_id>,%q<newer_scenes>),warn)}}
 
-      # With JOIN-BY-POSING on, a player who is in no running scene joins the one in this room by posing. Someone already
-      # on its cast is left as they are, so +scene/deactivate and +scene/leave still stop the recording. A scene that
-      # refuses them (invite-only, or full) leaves the pose a plain one.
+      # With JOIN-BY-POSING on, a player who is in no running scene joins the one in this room by posing, also when they
+      # were invited or said they would come. Someone already on its cast is left as they are, so +scene/deactivate and
+      # +scene/leave still stop the recording. A scene that refuses them (invite-only, or full) leaves the pose a plain
+      # one.
       INC`CAPTURE`JOIN:
         value: |-
           @assert cand(v(DATA`CONFIG`JOIN-BY-POSING),cor(hasflag(%#,LOUD),elock(loc(%#)/Speech,%#)));
           @assert cand(
             not(strmatch(scene(scenefocus(%#),status),active)),
             not(strmatch(setr(scene_id,scenewhere(loc(%#),%#)),#-1*)),
-            strmatch(scenemember(%q<scene_id>,%#),#-1*),
+            member(#-1 attending invited,first(scenemember(%q<scene_id>,%#,role))),
             u(%!/FUN`MAY,%#,scene.join),
             u(%!/FUN`MAY,%#,scene.pose));
           @assert not(strmatch(scenejoin(%q<scene_id>,%#),#-1*));
