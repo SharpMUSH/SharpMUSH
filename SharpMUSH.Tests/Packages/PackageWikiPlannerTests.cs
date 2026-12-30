@@ -123,6 +123,8 @@ public class PackageWikiPlannerTests
 		var unknown = Single(Inputs([page]));
 		await Assert.That(unknown.Change.Action).IsEqualTo(PackageWikiAction.Blocked);
 		await Assert.That(unknown.Change.Detail).Contains("coast.gm");
+		await Assert.That(unknown.Change.MissingPermissions!).IsEquivalentTo(["coast.gm"]);
+		await Assert.That(unknown.Change.OncePermitted!.Action).IsEqualTo(PackageWikiAction.Create);
 
 		var declared = Single(Inputs([page], custom: new HashSet<string> { "coast.gm" }));
 		await Assert.That(declared.Change.Action).IsEqualTo(PackageWikiAction.Create);
