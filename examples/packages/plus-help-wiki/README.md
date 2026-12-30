@@ -12,8 +12,9 @@ A topic with no page is shown from the game, as it is without this package.
 
 ## Pages
 
-A system's topic is the page `Help:<system>.<topic>`, with `_` for a space: `+help jobs format` is
-`Help:jobs.jobs_format`. A topic the game's staff wrote is `Help:<topic>`. Each page is in the category
+A system's topic is the page `Help:<system>.<topic>`, with `_` for a space, and a subtopic is a subpage:
+`+help jobs/format` is `Help:jobs.jobs/format`. A topic the game's staff wrote is `Help:<topic>`, so
+`+help house rules/pets` is `Help:house_rules/pets`. Each page is in the category
 `plus_help`, and a system's pages are also in a category of their own, such as `plus_help_jobs`.
 
 Only pages in `plus_help` are `+help` topics. Adding a page to it needs `wiki.admin`, which the package sets
@@ -75,7 +76,7 @@ depends:
   - package: weather-help
     version: ">=1.0"
   - package: plus-help-wiki
-    version: ">=1.0"
+    version: ">=1.2"
 
 wiki_collection: plus-help-wiki
 locale: en
@@ -89,12 +90,12 @@ wiki:
     title: "Weather"
     categories: [plus_help, plus_help_weather]
     file: wiki/weather.md
-  - page: "help:weather.weather_staff"
-    title: "Weather staff"
+  - page: "help:weather.weather/staff"
+    title: "Weather/Staff"
     categories: [plus_help, plus_help_weather]
     requires:
       view: ["role^storyteller|flag^wizard"]
-    file: wiki/weather_staff.md
+    file: wiki/weather/staff.md
 ```
 
 Every page needs `plus_help`. The word before the dot is the name of the `+help` source, the last part of

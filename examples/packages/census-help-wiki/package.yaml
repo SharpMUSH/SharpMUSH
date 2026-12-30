@@ -1,7 +1,7 @@
 format: "1.36"
 package: census-help-wiki
 title: "Census: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Census topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/census-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,29 +46,29 @@ wiki:
     title: "Census"
     categories: [plus_help_census, plus_help]
     file: wiki/census.md
-  - page: "help:census.census_dimensions"
-    title: "Census dimensions"
+  - page: "help:census.census/dimensions"
+    title: "Census/Dimensions"
     categories: [plus_help_census, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/census_dimensions.md
-  - page: "help:census.census_kinds"
-    title: "Census kinds"
+    file: wiki/census/dimensions.md
+  - page: "help:census.census/kinds"
+    title: "Census/Kinds"
     categories: [plus_help_census, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/census_kinds.md
-  - page: "help:census.census_listed"
-    title: "Census listed"
+    file: wiki/census/kinds.md
+  - page: "help:census.census/listed"
+    title: "Census/Listed"
     categories: [plus_help_census, plus_help]
-    file: wiki/census_listed.md
-  - page: "help:census.census_queries"
-    title: "Census queries"
+    file: wiki/census/listed.md
+  - page: "help:census.census/queries"
+    title: "Census/Queries"
     categories: [plus_help_census, plus_help]
-    file: wiki/census_queries.md
-  - page: "help:census.census_scope"
-    title: "Census scope"
+    file: wiki/census/queries.md
+  - page: "help:census.census/scope"
+    title: "Census/Scope"
     categories: [plus_help_census, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/census_scope.md
+    file: wiki/census/scope.md

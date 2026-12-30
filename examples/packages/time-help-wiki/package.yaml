@@ -1,7 +1,7 @@
 format: "1.36"
 package: time-help-wiki
 title: "Time and time zones: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Time and time zones topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/time-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -50,27 +50,27 @@ wiki:
     title: "Timezone"
     categories: [plus_help_time, plus_help]
     file: wiki/timezone.md
-  - page: "help:time.timezone_client"
-    title: "Timezone client"
+  - page: "help:time.timezone/client"
+    title: "Timezone/Client"
     categories: [plus_help_time, plus_help]
-    file: wiki/timezone_client.md
-  - page: "help:time.time_code"
-    title: "Time code"
+    file: wiki/timezone/client.md
+  - page: "help:time.time/code"
+    title: "Time/Code"
     categories: [plus_help_time, plus_help]
-    file: wiki/time_code.md
-  - page: "help:time.time_ic"
-    title: "Time ic"
-    categories: [plus_help_time, plus_help]
-    requires:
-      view: [config.admin]
-    file: wiki/time_ic.md
-  - page: "help:time.time_room"
-    title: "Time room"
-    categories: [plus_help_time, plus_help]
-    file: wiki/time_room.md
-  - page: "help:time.time_settings"
-    title: "Time settings"
+    file: wiki/time/code.md
+  - page: "help:time.time/ic"
+    title: "Time/Ic"
     categories: [plus_help_time, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/time_settings.md
+    file: wiki/time/ic.md
+  - page: "help:time.time/room"
+    title: "Time/Room"
+    categories: [plus_help_time, plus_help]
+    file: wiki/time/room.md
+  - page: "help:time.time/settings"
+    title: "Time/Settings"
+    categories: [plus_help_time, plus_help]
+    requires:
+      view: [config.admin]
+    file: wiki/time/settings.md

@@ -42,7 +42,7 @@ public sealed class OnboardingPresentationService(IOptionsWrapper<SharpMUSHOptio
 	{
 		if (reader is null || !TryPage(target, out var ns, out var slug)) return null;
 		if (await wiki.GetBySlugAsync(slug, ns) is not WikiPage page || !await access.CanSeeAsync(reader, page)) return null;
-		return new(page.Title, $"/wiki/{WikiHelpers.NamespaceName(ns)}/{Uri.EscapeDataString(page.Slug)}");
+		return new(page.Title, WikiRoutes.EscapedWikiPathFor(page.Namespace, page.Slug));
 	}
 
 	internal static bool TryPage(string? target, out WikiNamespace ns, out string slug)

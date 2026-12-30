@@ -1,7 +1,7 @@
 format: "1.28"
 package: jobs
 title: "Jobs"
-version: 1.26.0
+version: 1.26.1
 authors: [SharpMUSH]
 description: "Jobs: requests from players to staff, worked in buckets, with the +job/+request commands players of AnomalyJobs and Volund's job system know, and the routes the jobs-app portal application reads."
 license: MIT
@@ -1512,7 +1512,7 @@ objects:
       # see it, a see_all holder, or a bucket's own hook.
       FUN`CALLER`OK: |-
         cor(u({{jobs}}/FUN`CAN`SEE,%0,%1),permission(%1,game.see_all),strmatch(objid(loc(%1)),{{buckets}}))
-      # job(<#>, <field>): see +help jobs api.
+      # job(<#>, <field>): see +help jobs/api.
       FUN`API`JOB: |-
         setq(api_job,u({{jobs}}/FUN`JOB`FIND,%0))[if(not(cand(strlen(%q<api_job>),u({{jobs}}/FUN`CALLER`OK,%q<api_job>,%@))),#-1 NO SUCH JOB,switch(lcstr(%1),number,get(%q<api_job>/JOB`NUM),bucket,name(get(%q<api_job>/JOB`BUCKET)),title,get(%q<api_job>/JOB`TITLE),state,get(%q<api_job>/JOB`STATE),outcome,get(%q<api_job>/JOB`OUTCOME),priority,get(%q<api_job>/JOB`PRIORITY),filer,if(u({{jobs}}/FUN`FILER`SHOWN,%q<api_job>,%@),get(%q<api_job>/JOB`FILED`BY)),filed,get(%q<api_job>/JOB`FILED`AT),due,get(%q<api_job>/JOB`DUE),updated,get(%q<api_job>/JOB`UPDATED`AT),overdue,u({{jobs}}/FUN`IS`OVERDUE,%q<api_job>),handlers,u({{jobs}}/FUN`HANDLER`LIST,%q<api_job>,HANDLER),watchers,u({{jobs}}/FUN`HANDLER`LIST,%q<api_job>,WATCHER),helpers,u({{jobs}}/FUN`HANDLER`LIST,%q<api_job>,HELPER),entries,get(%q<api_job>/JOB`ENTRIES),update,get(%q<api_job>/JOB`STATUS),steps,words(u({{jobs}}/FUN`STEP`LIST,%q<api_job>)),done,words(u({{jobs}}/FUN`STEP`DONE,%q<api_job>)),scenes,get(%q<api_job>/JOB`SCENES),audit,get(%q<api_job>/JOB`AUDIT`STATE),answered,get(%q<api_job>/JOB`ANSWERED`AT),turned,get(%q<api_job>/JOB`TURN`AT),#-1 NO SUCH FIELD))]
       # jobs([<bucket>[, open|all|<state>]]): job numbers, newest first.
@@ -2612,7 +2612,7 @@ objects:
         - `+jobs/catchup`: mark everything read.
         - `+job/options mail=off`: stop the @mail copies of staff replies.
 
-        Messages are markdown. Add `/softcode` to show yours exactly as typed: see \[jobs format\].
+        Messages are markdown. Add `/softcode` to show yours exactly as typed: see \[jobs/format\].
       LOCK`JOBS`STAFF: |-
         @{{jobs}}/staff
       HELP`JOBS`STAFF: |-
@@ -2640,10 +2640,10 @@ objects:
         - `+job/approve`, `/deny`, `/complete`, `/cancel <#>\[=<text>\]`; `+job/reopen <#>`.
         - `+job/due <#>=3d`, `+job/priority <#>=high`, `+job/trans <#>=<bucket>`.
         - `+job/status <#>=<text>`: the **Update** line the player reads on the job. Empty clears it.
-        - `+job/check <#>=<step>` and `/uncheck`: tick a checklist step, or untick it. See \[jobs checklist\].
-        - `+jobs/audit`, `+job/audit <#>`, `+job/revert <#>=<why>`: approvals made at once. See \[jobs audit\].
+        - `+job/check <#>=<step>` and `/uncheck`: tick a checklist step, or untick it. See \[jobs/checklist\].
+        - `+jobs/audit`, `+job/audit <#>`, `+job/revert <#>=<why>`: approvals made at once. See \[jobs/audit\].
 
-        Every switch is in \[jobs commands\].
+        Every switch is in \[jobs/commands\].
       LOCK`JOBS`COMMANDS: |-
         @{{jobs}}/staff
       HELP`JOBS`COMMANDS: |-
@@ -2744,8 +2744,8 @@ objects:
         - `priority`: what new jobs start at
         - `keep`: days a closed job stays; empty keeps them
         - `acknowledge`: the first reply every new job gets at once, followed by how soon the bucket usually answers. Empty sends none.
-        - `checklist`: the steps every new job here gets, separated by `|`. Start a step with `scene:` to ask for a scene log. See \[jobs checklist\].
-        - `audit`: `yes` approves a job as soon as it is filed and checks it later. See \[jobs audit\].
+        - `checklist`: the steps every new job here gets, separated by `|`. Start a step with `scene:` to ask for a scene log. See \[jobs/checklist\].
+        - `audit`: `yes` approves a job as soon as it is filed and checks it later. See \[jobs/audit\].
 
         ## How soon
 
@@ -2826,11 +2826,11 @@ objects:
         - `` ON`CHECK ``: Runs after a checklist step is ticked or unticked, by staff or by attaching a scene log. %%\\<job> \(%%0\): job number. %%\\<actor> \(%%1\): objid of whoever did it. %%\\<step> \(%%2\): the step's number. %%\\<done> \(%%3\): 1 when ticked, 0 when unticked.
         - `` ON`REVERT ``: Runs after staff revert a job this bucket approved at once. %%\\<job> \(%%0\): job number. %%\\<actor> \(%%1\): objid of whoever reverted it. %%\\<filer> \(%%2\): objid of whoever filed it. %%\\<entry> \(%%3\): number of the entry holding the reason.
 
-        `job\(%%<job>, <field>\)` reads the job from inside a hook: see \[jobs api\].
+        `job\(%%<job>, <field>\)` reads the job from inside a hook: see \[jobs/api\].
 
         ## Examples
 
-        Grant the approved role when an application is approved. The bucket must hold `roles.admin` through a role ranked above `approved`, since nobody can manage a role at or above their own highest; \[jobs audit\] shows how:
+        Grant the approved role when an application is approved. The bucket must hold `roles.admin` through a role ranked above `approved`, since nobody can manage a role at or above their own highest; \[jobs/audit\] shows how:
 
         ```
         &ON`APPROVE Applications=@role/assign %%<filer>=approved; @pemit %%<filer>=Your application, job %%<job>, was approved.

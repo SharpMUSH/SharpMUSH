@@ -98,7 +98,7 @@ object:
 | Package | Adds |
 |---|---|
 | [`onboarding-help`](../onboarding-help/) | `+help welcome`, and a step: Read this game's help (`+help`), order 20 |
-| [`onboarding-config`](../onboarding-config/) | `+config onboarding`, and `+help welcome staff` |
+| [`onboarding-config`](../onboarding-config/) | `+config onboarding`, and `+help welcome/staff` |
 | [`onboarding-chargen`](../onboarding-chargen/) | The approval step says where the player's `+app` application stands |
 
 ## Objects

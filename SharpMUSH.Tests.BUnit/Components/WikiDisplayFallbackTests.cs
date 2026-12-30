@@ -81,6 +81,35 @@ public class WikiDisplayFallbackTests : TrackingBunitContext
 		await Assert.That(cut.Markup).Contains("WikiFallbackNotice");
 	}
 
+	/// <summary>A subpage links back up, each page to its subpages, and only who may write pages is offered a new one.</summary>
+	[Test]
+	public async Task ASubpage_LinksUpAndDown()
+	{
+		var article = new WikiArticle("House/Rules", "body", null, "<p>body</p>")
+		{
+			Id = "1",
+			Slug = "house/rules",
+			Locale = "fr",
+			RequestedLocale = "fr",
+			Above = [new("House", "house", "main")],
+			Subpages = [new("Pets", "house/rules/pets", "main"), new("Rooms/Attic", "house/rules/rooms/attic", "main")],
+			SubpageTotal = 3,
+			Categories = ["rules", "staff"],
+		};
+
+		var reader = RenderDisplay(article, "house/rules");
+		await Assert.That(reader.Find(".wiki-above a").GetAttribute("href")).StartsWith("/wiki/main/house").And.DoesNotContain("rules");
+		await Assert.That(reader.Find(".wiki-above [aria-current]").TextContent).IsEqualTo("Rules");
+		await Assert.That(string.Join(" ", reader.FindAll(".wiki-subpages-list a").Select(link => link.GetAttribute("href")!.Split('?')[0])))
+			.IsEqualTo("/wiki/main/house/rules/pets /wiki/main/house/rules/rooms/attic");
+		await Assert.That(reader.Markup).Contains("WikiSubpagesMore");
+		await Assert.That(reader.FindAll(".wiki-subpages-new")).IsEmpty();
+
+		Auth.SetAuthorized("writer").SetPolicies("wiki.create");
+		var writer = RenderDisplay(article, "house/rules");
+		await Assert.That(writer.Find(".wiki-subpages-new").GetAttribute("href")).StartsWith("/wiki/main/house/rules/new-page/edit?title=House%2FRules%2F&category=rules&category=staff");
+	}
+
 	[Test]
 	public async Task Notice_isAbsentWhenTheRequestedLanguageWasServed()
 	{

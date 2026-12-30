@@ -544,7 +544,7 @@ public class SceneAvailabilityIntegrationTests
 			await Assert.That(await As(ann, $"+avail/scene {scene}=1h")).Contains($"Free times for scene {scene}");
 			// Ann and Cleo are free now (Ann's entries start in 2098), so the bridge offers to book the first time.
 			await Assert.That(await As(ann, $"+avail/find {cleoName}=1h")).Contains("Book the first: +scene/schedule ");
-			await Assert.That(await As(ann, "+help avail scene")).Contains("+avail/scene <id>");
+			await Assert.That(await As(ann, "+help avail/scene")).Contains("+avail/scene <id>");
 
 			var staff = await Player("AvSceneCfg");
 			await God($"@role/assign #{staff.DbRef.Number}=wizard");

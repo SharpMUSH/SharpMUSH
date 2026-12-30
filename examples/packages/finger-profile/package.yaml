@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger-profile
 title: "Finger profiles: portal profile"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Makes a character's +finger their portal profile: the in-character fields, read as +finger shows them to whoever is looking, in place of the Identity section."
 license: MIT
@@ -133,7 +133,7 @@ objects:
       DATA`CONFIG`PORTALHIDE`EXAMPLE: |-
         OCCUPATION
 
-  # The topic, beside finger's: +help finger portal once finger-help is installed too.
+  # The topic, beside finger's: +help finger/portal once finger-help is installed too.
   - ref: finger_profile_help
     type: thing
     name: "Finger Profile help"

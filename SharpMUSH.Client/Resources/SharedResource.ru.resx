@@ -13070,4 +13070,16 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Скрыто</value>
   </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Страницы выше этой</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Подстраницы</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>и ещё {0}</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Новая подстраница</value>
+  </data>
 </root>

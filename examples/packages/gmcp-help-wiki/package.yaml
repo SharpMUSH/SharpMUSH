@@ -1,7 +1,7 @@
 format: "1.36"
 package: gmcp-help-wiki
 title: "GMCP: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The GMCP topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/gmcp-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,23 +46,23 @@ wiki:
     title: "Gmcp"
     categories: [plus_help_gmcp, plus_help]
     file: wiki/gmcp.md
-  - page: "help:gmcp.gmcp_char"
-    title: "Gmcp char"
+  - page: "help:gmcp.gmcp/char"
+    title: "Gmcp/Char"
     categories: [plus_help_gmcp, plus_help]
-    file: wiki/gmcp_char.md
-  - page: "help:gmcp.gmcp_comm"
-    title: "Gmcp comm"
+    file: wiki/gmcp/char.md
+  - page: "help:gmcp.gmcp/comm"
+    title: "Gmcp/Comm"
     categories: [plus_help_gmcp, plus_help]
-    file: wiki/gmcp_comm.md
-  - page: "help:gmcp.gmcp_commands"
-    title: "Gmcp commands"
+    file: wiki/gmcp/comm.md
+  - page: "help:gmcp.gmcp/commands"
+    title: "Gmcp/Commands"
     categories: [plus_help_gmcp, plus_help]
-    file: wiki/gmcp_commands.md
-  - page: "help:gmcp.gmcp_items"
-    title: "Gmcp items"
+    file: wiki/gmcp/commands.md
+  - page: "help:gmcp.gmcp/items"
+    title: "Gmcp/Items"
     categories: [plus_help_gmcp, plus_help]
-    file: wiki/gmcp_items.md
-  - page: "help:gmcp.gmcp_room"
-    title: "Gmcp room"
+    file: wiki/gmcp/items.md
+  - page: "help:gmcp.gmcp/room"
+    title: "Gmcp/Room"
     categories: [plus_help_gmcp, plus_help]
-    file: wiki/gmcp_room.md
+    file: wiki/gmcp/room.md

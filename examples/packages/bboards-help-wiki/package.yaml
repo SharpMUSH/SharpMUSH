@@ -1,7 +1,7 @@
 format: "1.36"
 package: bboards-help-wiki
 title: "Bulletin boards: +help topics on the wiki"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Bulletin boards topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/bboards-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,33 +46,33 @@ wiki:
     title: "Bboards"
     categories: [plus_help_bboards, plus_help]
     file: wiki/bboards.md
-  - page: "help:bboards.bboards_admin"
-    title: "Bboards admin"
+  - page: "help:bboards.bboards/admin"
+    title: "Bboards/Admin"
     categories: [plus_help_bboards, plus_help]
     requires:
       view: [softcode.bboards.admin]
-    file: wiki/bboards_admin.md
-  - page: "help:bboards.bboards_format"
-    title: "Bboards format"
+    file: wiki/bboards/admin.md
+  - page: "help:bboards.bboards/format"
+    title: "Bboards/Format"
     categories: [plus_help_bboards, plus_help]
-    file: wiki/bboards_format.md
-  - page: "help:bboards.bboards_moderate"
-    title: "Bboards moderate"
+    file: wiki/bboards/format.md
+  - page: "help:bboards.bboards/moderate"
+    title: "Bboards/Moderate"
     categories: [plus_help_bboards, plus_help]
-    file: wiki/bboards_moderate.md
-  - page: "help:bboards.bboards_new"
-    title: "Bboards new"
+    file: wiki/bboards/moderate.md
+  - page: "help:bboards.bboards/new"
+    title: "Bboards/New"
     categories: [plus_help_bboards, plus_help]
-    file: wiki/bboards_new.md
-  - page: "help:bboards.bboards_posting"
-    title: "Bboards posting"
+    file: wiki/bboards/new.md
+  - page: "help:bboards.bboards/posting"
+    title: "Bboards/Posting"
     categories: [plus_help_bboards, plus_help]
-    file: wiki/bboards_posting.md
-  - page: "help:bboards.bboards_reader"
-    title: "Bboards reader"
+    file: wiki/bboards/posting.md
+  - page: "help:bboards.bboards/reader"
+    title: "Bboards/Reader"
     categories: [plus_help_bboards, plus_help]
-    file: wiki/bboards_reader.md
-  - page: "help:bboards.bboards_search"
-    title: "Bboards search"
+    file: wiki/bboards/reader.md
+  - page: "help:bboards.bboards/search"
+    title: "Bboards/Search"
     categories: [plus_help_bboards, plus_help]
-    file: wiki/bboards_search.md
+    file: wiki/bboards/search.md

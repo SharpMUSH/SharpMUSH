@@ -13070,4 +13070,16 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privat</value>
   </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Sider over denne</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Undersider</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>og {0} mere</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Ny underside</value>
+  </data>
 </root>

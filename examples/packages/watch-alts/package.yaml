@@ -1,7 +1,7 @@
 format: "1.28"
 package: watch-alts
 title: "Watch list: public alts"
-version: 1.0.0
+version: 1.0.1
 authors: [SharpMUSH]
 description: "Adds +watch/alts <name>, which watches someone and the alts on their public +alts list. A private list or a hidden alt is never followed."
 license: MIT
@@ -56,7 +56,7 @@ objects:
       HINT`WATCH-ALTS`ADD: |-
         if(gt(words(u({{alts/alts}}/API`TOGETHER,%0)),1),+watch/alts [name(%0)] watches their public alts too.)
 
-  # The topic, beside the watch topics: +help watch alts, wherever watch's own are in +help.
+  # The topic, beside the watch topics: +help watch/alts, wherever watch's own are in +help.
   - ref: watch_alts_help
     target: "{{watch/watch_help}}"
     attributes:

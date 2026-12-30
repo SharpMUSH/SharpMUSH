@@ -108,8 +108,8 @@ else
     /// <summary>The title a page that does not exist yet starts from; null or blank means its slug.</summary>
     [Parameter] public string? NewTitle { get; init; }
 
-    /// <summary>A category a page that does not exist yet starts in.</summary>
-    [Parameter] public string? NewCategory { get; init; }
+    /// <summary>The categories a page that does not exist yet starts in.</summary>
+    [Parameter] public string[]? NewCategories { get; init; }
 
     /// <summary>
     /// True when this renders inside another page (a layout widget) rather than as the <c>/wiki</c>
@@ -208,7 +208,8 @@ else
             // A new page shows the categories its namespace will put it in, as the saved page will have them.
             Categories = [.. WikiHelpers.NamespaceCategories(Namespace)],
         };
-        WikiCategories.Add(draft.Categories, NewCategory);
+        foreach (var category in NewCategories ?? [])
+            WikiCategories.Add(draft.Categories, category);
         return draft;
     }
 
@@ -304,6 +305,11 @@ else
 
         switch (result)
         {
+            case WikiArticle updated when !Embedded && updated.Slug != WikiHelpers.Slugify(Slug):
+                // A new page takes its name from the title it was given, not from the address its editor opened at.
+                _editDraft = null;
+                Nav.NavigateTo(WikiLocaleLinks.WithLocale(WikiRoutes.PathFor(Namespace, updated.Slug), Locale), replace: true);
+                return;
             case WikiArticle updated:
                 _article = updated;
                 _editDraft = null;

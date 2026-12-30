@@ -43,6 +43,23 @@ public class WikiFunctionUnitTests
 		await Assert.That(await Eval("wiki(help:Markdown Guide, namespace)")).IsEqualTo("help");
 	}
 
+	/// <summary>A page's place comes from its name: the nearest pages below it, and those above it that exist.</summary>
+	[Test]
+	public async Task Wiki_AboveAndSubpages_ListThePagesAroundOne()
+	{
+		var top = $"fn_house_{Guid.NewGuid():N}";
+		foreach (var title in new[] { top, $"{top}/rules", $"{top}/rules/pets", $"{top}/rooms/attic" })
+		{
+			(await WikiService.CreateAsync(title, "text", "#1", WikiNamespace.Help)).Expect<WikiPage>();
+		}
+
+		await Assert.That(await Eval($"wiki(help:{top}, subpages)")).IsEqualTo($"help:{top}/rooms/attic help:{top}/rules");
+		await Assert.That(await Eval($"wiki(help:{top}/rules/pets, above)")).IsEqualTo($"help:{top} help:{top}/rules");
+		await Assert.That(await Eval($"wiki(help:{top}/rooms/attic, above)")).IsEqualTo($"help:{top}");
+		await Assert.That(await Eval($"wiki(help:{top}, above)")).IsEmpty();
+		await Assert.That(await Eval($"wiki(help:{top}/rules/pets, subpages)")).IsEmpty();
+	}
+
 	[Test]
 	public async Task Wiki_UnknownPage_ReturnsError()
 	{

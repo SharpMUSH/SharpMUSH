@@ -13070,4 +13070,16 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privát</value>
   </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Felettes oldalak</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Aloldalak</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>és még {0}</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Új aloldal</value>
+  </data>
 </root>

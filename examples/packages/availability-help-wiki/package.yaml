@@ -1,7 +1,7 @@
 format: "1.36"
 package: availability-help-wiki
 title: "Availability: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Availability topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/availability-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,23 +46,23 @@ wiki:
     title: "Avail"
     categories: [plus_help_avail, plus_help]
     file: wiki/avail.md
-  - page: "help:avail.avail_code"
-    title: "Avail code"
+  - page: "help:avail.avail/code"
+    title: "Avail/Code"
     categories: [plus_help_avail, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/avail_code.md
-  - page: "help:avail.avail_find"
-    title: "Avail find"
+    file: wiki/avail/code.md
+  - page: "help:avail.avail/find"
+    title: "Avail/Find"
     categories: [plus_help_avail, plus_help]
-    file: wiki/avail_find.md
-  - page: "help:avail.avail_settings"
-    title: "Avail settings"
+    file: wiki/avail/find.md
+  - page: "help:avail.avail/settings"
+    title: "Avail/Settings"
     categories: [plus_help_avail, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/avail_settings.md
-  - page: "help:avail.avail_when"
-    title: "Avail when"
+    file: wiki/avail/settings.md
+  - page: "help:avail.avail/when"
+    title: "Avail/When"
     categories: [plus_help_avail, plus_help]
-    file: wiki/avail_when.md
+    file: wiki/avail/when.md

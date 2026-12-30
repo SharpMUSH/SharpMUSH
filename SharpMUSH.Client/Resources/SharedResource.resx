@@ -18822,4 +18822,16 @@
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Private</value>
   </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Pages above this one</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Subpages</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>New subpage</value>
+  </data>
 </root>

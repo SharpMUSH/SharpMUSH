@@ -1,7 +1,7 @@
 format: "1.36"
 package: who-where-help-wiki
 title: "+who and +where: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The +who and +where topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/who-where-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -50,15 +50,15 @@ wiki:
     title: "Who"
     categories: [plus_help_who_where, plus_help]
     file: wiki/who.md
-  - page: "help:who-where.who_filters"
-    title: "Who filters"
+  - page: "help:who-where.who/filters"
+    title: "Who/Filters"
     categories: [plus_help_who_where, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/who_filters.md
-  - page: "help:who-where.who_settings"
-    title: "Who settings"
+    file: wiki/who/filters.md
+  - page: "help:who-where.who/settings"
+    title: "Who/Settings"
     categories: [plus_help_who_where, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/who_settings.md
+    file: wiki/who/settings.md

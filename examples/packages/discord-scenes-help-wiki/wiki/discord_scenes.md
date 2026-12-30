@@ -23,4 +23,4 @@ Only scenes anyone may watch are published. A scene that is made members-only is
 
 The bot needs the Create Events permission in the server. The package's Discord Scenes object publishes the events, and holds the Discord Admin role to do it. `@discord/event` lists what the game has published (`help @discord events`).
 
-**See also:** [[scene schedule|help:scene.scene_schedule]] · [[discord channels|help:discord-channels.discord_channels]]
+**See also:** [[discord channels|help:discord-channels.discord_channels]]

@@ -219,6 +219,10 @@ public static class ViewWiki
 		var members = !showRaw && spoiler is null && section is null && page.Namespace == WikiHelpers.NamespaceName(WikiNamespace.Category)
 			? await ListWiki.CategoryListingAsync(parser, executor, wikiService, localization, page.Slug, locale, forceSource)
 			: null;
+		var place = spoiler is null && section is null
+			? await PlaceAsync(parser.HouseLook(), wikiService, localization, await WikiCommandHelper.VisibilityAsync(parser, executor),
+				page, forceSource ? null : locale, forceSource, maySeeDrafts)
+			: null;
 		var output = MarkupText.Join(MarkupText.NewLine, [
 			line,
 			// A section's heading follows the title after a › (a > for a client without UTF-8).
@@ -230,6 +234,7 @@ public static class ViewWiki
 			MarkupText.Plain($"Categories: {categories}   Rev {revision}{localeMarker} — {page.UpdatedAt:yyyy-MM-dd HH:mm}"),
 			line,
 			rendered,
+			.. place is null ? [] : new[] { place },
 			.. facts is null ? [] : new[] { facts },
 			.. members is null ? [] : new[] { members },
 			line,
@@ -273,6 +278,41 @@ public static class ViewWiki
 					.. n.More ? [ServerLayout.CommandLink("more", QueryCommand(n.Property, WikiCommandHelper.DisplayReference(page)))] : Array.Empty<MString>(),
 				])))));
 		return ServerLayout.Build(new Stack([.. parts]), RenderWidth, look);
+	}
+
+	/// <summary>The most subpages <c>@wiki</c> lists; past it, the list says how many more there are.</summary>
+	public const int MaxSubpages = 200;
+
+	/// <summary>
+	/// Where the page sits, as the portal shows it: the pages above it, outermost first, and the subpages directly below
+	/// it, each a link to <c>@wiki</c> of that page. Only pages the reader may read. Null when there is neither.
+	/// </summary>
+	private static async Task<MString?> PlaceAsync(LayoutTheme look, IWikiService wikiService, IWikiLocalizationService localization,
+		WikiVisibility visibility, WikiPage page, string? locale, bool forceSource, bool includeDrafts)
+	{
+		var ns = WikiHelpers.ParseNamespace(page.Namespace) ?? WikiNamespace.Main;
+		var above = await wikiService.GetPagesAboveAsync(ns, page.Slug, visibility);
+		var below = await wikiService.GetSubpagesAsync(ns, page.Slug, MaxSubpages, visibility);
+		if (above.Count == 0 && below.Total == 0) return null;
+
+		var titles = forceSource
+			? []
+			: (await localization.LocalizeAllAsync([.. above, .. below.Pages], locale, includeDrafts))
+				.ToDictionary(row => row.Page.Id, row => row.Title, StringComparer.Ordinal);
+		List<(MString Label, MString Value)> rows = [];
+		if (above.Count > 0)
+			rows.Add((MarkupText.Plain("Above"), MarkupText.Join(
+				MarkupText.Concat([MarkupText.Plain(" "), MarkupText.StandIn(MarkupText.Plain("›"), ">"), MarkupText.Plain(" ")]),
+				above.Select((row, index) => Link(row, index == 0 ? null : above[index - 1].Slug)))));
+		if (below.Total > 0)
+			rows.Add((MarkupText.Plain("Subpages"), MarkupText.Join(MarkupText.Plain(" · "), [
+				.. below.Pages.Select(row => Link(row, page.Slug)),
+				.. below.Total > below.Pages.Count ? [MarkupText.Plain($"and {below.Total - below.Pages.Count} more")] : Array.Empty<MString>(),
+			])));
+		return ServerLayout.Build(new Stack([new Rule(), ServerLayout.KeyValues(rows)]), RenderWidth, look);
+
+		MString Link(WikiPage row, string? parent) => ServerLayout.CommandLink(
+			WikiSubpages.Label(titles.GetValueOrDefault(row.Id, row.Title), row.Slug, parent), $"@wiki {WikiCommandHelper.DisplayReference(row)}");
 	}
 
 	/// <summary>The command listing the pages that state <paramref name="value"/> for <paramref name="property"/>, unevaluated.</summary>

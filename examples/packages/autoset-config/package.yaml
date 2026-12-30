@@ -1,7 +1,7 @@
 format: "1.28"
 package: autoset-config
 title: "Autoset: +config rules"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Puts autoset's rules into +config: registers the Autoset object with the +config registry, so wizards add, change and remove rules with +config autoset."
 license: MIT
@@ -44,7 +44,7 @@ objects:
       SYSTEM`AUTOSET: |-
         {{autoset/autoset}}
 
-  # +help autoset config, beside the autoset package's own topics. Bodies are evaluated, so brackets, parentheses and
+  # +help autoset/config, beside the autoset package's own topics. Bodies are evaluated, so brackets, parentheses and
   # percent signs are escaped.
   - ref: config_help
     type: thing
