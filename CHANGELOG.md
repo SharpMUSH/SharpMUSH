@@ -95,6 +95,9 @@ Two version numbers matter:
   `+bbdelete`, `+bbrename`, `+bbexamine` and `+bbunlock`, and `PostLock` and `AdminLock` for a board's or a bucket's locks
   (`ReadLock` for a board's). `+job/unassign` takes one person off a job, `+bucket/grant` and `+bucket/revoke` give and take a bucket's role,
   `+bucket/describe` sets its description, `+bucket/unlock` clears a lock, and `+job/due` reads `8d 5h`.
+- `+jobs`, `+job` and `+buckets` can be clicked in clients that draw links. A job's number reads it, a bucket's name lists
+  its jobs, and a job's title has a menu: staff find Claim, Watch, Put on hold, Reopen and the like there, whichever the
+  job can take at that moment. Staff tick a checklist step by clicking its box.
 - `+who/conn` lists the longest connected first, and `+config who-where/who-order` takes `conn`. `+help/rename` changes the
   name of one of a game's own help topics, and `+help/add` is another name for `+help/write`.
 - Players can be told who reads their `+finger` or `+oocfinger`. Staff allow it with `+config finger/notify=yes`, and each
@@ -159,6 +162,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `+job/create <bucket>/<title>=<text>` files a job for anyone who may file in that bucket, as `+request` does. Before, only
+  staff who work the bucket could. `+job/new` with a bucket, title and text does the same (`jobs` 1.25.0).
 - Pictures and other files attached to Discord messages keep opening in the game for as long as they are on Discord. The
   line holds an address on the game's website (`mud_url`), which forwards to a new Discord link each time. Discord's own
   links, which lines held before, stop working after a day; lines already in recall keep those.
