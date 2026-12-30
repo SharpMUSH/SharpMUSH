@@ -1,7 +1,7 @@
 format: "1.36"
 package: health-help-wiki
 title: "Game health: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Game health topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/health-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -48,34 +48,34 @@ wiki:
     requires:
       view: [players.view]
     file: wiki/health.md
-  - page: "help:health.health_code"
-    title: "Health code"
+  - page: "help:health.health/code"
+    title: "Health/Code"
     categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
-    file: wiki/health_code.md
-  - page: "help:health.health_drifting"
-    title: "Health drifting"
+    file: wiki/health/code.md
+  - page: "help:health.health/drifting"
+    title: "Health/Drifting"
     categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
-    file: wiki/health_drifting.md
-  - page: "help:health.health_rooms"
-    title: "Health rooms"
+    file: wiki/health/drifting.md
+  - page: "help:health.health/rooms"
+    title: "Health/Rooms"
     categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
-    file: wiki/health_rooms.md
-  - page: "help:health.health_settings"
-    title: "Health settings"
+    file: wiki/health/rooms.md
+  - page: "help:health.health/settings"
+    title: "Health/Settings"
     categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
-    file: wiki/health_settings.md
-  - page: "help:health.health_when"
-    title: "Health when"
+    file: wiki/health/settings.md
+  - page: "help:health.health/when"
+    title: "Health/When"
     categories: [plus_help_health, plus_help]
     requires:
       view: [players.view]
-    file: wiki/health_when.md
-  # Built in only: health cohorts. Its text runs softcode.
+    file: wiki/health/when.md
+  # Built in only: health/cohorts. Its text runs softcode.

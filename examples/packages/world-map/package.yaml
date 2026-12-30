@@ -1,7 +1,7 @@
 format: "1.28"
 package: world-map
 title: "World map"
-version: 1.7.4
+version: 1.7.5
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
@@ -284,9 +284,9 @@ objects:
 
         On a map of places, such as the wilds, `+map` draws a character for each place instead.
 
-        On the World map, the arrows beside a level's name step up and down; you start on your own level. Choosing a room shows the way there from where you stand. See `+help map routes`.
+        On the World map, the arrows beside a level's name step up and down; you start on your own level. Choosing a room shows the way there from where you stand. See `+help map/routes`.
 
-        The World map also shows who is where and what rooms offer. See `+help map people`.
+        The World map also shows who is where and what rooms offer. See `+help map/people`.
       HELP`MAP`MAKING: |-
         A map is an object, usually a thing, whose ``MAP`KIND`` attribute says how it is drawn. A room is on the map that is its zone.
 
@@ -326,17 +326,17 @@ objects:
 
         A game may have as many maps as it likes, each of its own kind. An exit from a room on one map to a room on another is drawn as a door; choosing it opens the other map.
 
-        A map zoned to another map is a region inside it. See `+help map regions`.
+        A map zoned to another map is a region inside it. See `+help map/regions`.
 
-        A grid shows one level at a time. See `+help map levels`.
+        A grid shows one level at a time. See `+help map/levels`.
 
-        Rooms can be coloured by the kind of place they are. See `+help map legend`.
+        Rooms can be coloured by the kind of place they are. See `+help map/legend`.
 
-        A graph map can be drawn on a picture. See `+help map pictures`.
+        A graph map can be drawn on a picture. See `+help map/pictures`.
 
-        A room can have a sign that says what it offers. See `+help map signs`.
+        A room can have a sign that says what it offers. See `+help map/signs`.
 
-        Someone who controls a map can change it in the portal. See `+help map building`.
+        Someone who controls a map can change it in the portal. See `+help map/building`.
       # Making and changing maps is for builders and staff; the rest is for everyone.
       LOCK`MAP`MAKING: |-
         power^builder|flag^wizard|flag^royalty

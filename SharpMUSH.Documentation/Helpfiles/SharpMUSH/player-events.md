@@ -31,6 +31,9 @@
 - **player\`channels** (*objid*, *cause*, *channel*)
 - Triggered for a connected player when their channel list may have changed. *<cause>* is one of connect, resume, join, leave, status (a change to their own channel flags, such as a gag or a title), rename or delete; *<channel>* is the channel concerned (its new name after a rename), and empty on connect and resume. resume is a web connection that came back to its session, still logged in (a page reload, or a dropped connection), and is sent the list again. Not triggered for a player who is not connected: they are sent their whole list when they connect.
 
+- **player\`feeds** (*objid*, *cause*, *feed*)
+- Triggered for a connected player when their place on a feed (see [@feed]) changes. *<cause>* is join, leave, status (they gagged or ungagged it), rename or delete, and *<feed>* is the feed, `<kind>/<key>`, with its new key after a rename. Moving a last-seen mark with @feed/seen triggers nothing. %# is #1.
+
 - **player\`link** (*objid*, *account*)
 - Triggered when a character is linked to an account, however it happened: @account/link, @account/claim or claim at the connect screen, the web portal, or a package. *<account>* is the account's `#acct:<key>`, as account() returns it. A character moved from one account to another triggers player\`unlink for the old account, then player\`link for the new one. %# is #1.
 

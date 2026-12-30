@@ -27,6 +27,7 @@ public class SemanticMutationCoverageTests : LightningDatabaseFixture
 		["GetPagesByCategoryAsync"] = Impact.Read,
 		["GetPageIdsByCategoryAsync"] = Impact.Read,
 		["FindPagesByTitleAsync"] = Impact.Read,
+		["GetSubpagesAsync"] = Impact.Read,
 		["GetPagesByCategoryWindowAsync"] = Impact.Read,
 		["GetPagesWindowAsync"] = Impact.Read,
 		["FindPagesByTitleAsync"] = Impact.Read,

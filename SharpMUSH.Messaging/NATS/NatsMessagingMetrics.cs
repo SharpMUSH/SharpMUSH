@@ -17,6 +17,7 @@ public sealed class NatsMessagingMetrics : IDisposable
 	private readonly Counter<long> _terminal;
 	private readonly Counter<long> _duplicates;
 	private readonly Counter<long> _dropped;
+	private readonly Counter<long> _rewinds;
 	private volatile NatsBrokerSnapshot _snapshot = NatsBrokerSnapshot.Empty;
 
 	public NatsMessagingMetrics()
@@ -32,6 +33,8 @@ public sealed class NatsMessagingMetrics : IDisposable
 			description: "Redeliveries of a message this process had already handled, acknowledged without running again");
 		_dropped = Meter.CreateCounter<long>("sharpmush.messaging.subscription.dropped",
 			description: "Core NATS messages a subscription dropped because its pending buffer was full, by subscribed subject");
+		_rewinds = Meter.CreateCounter<long>("sharpmush.messaging.stream.rewinds",
+			description: "Streams found numbered behind their own consumers, as after a power loss, and moved forward again");
 		Meter.CreateObservableGauge("sharpmush.messaging.stream.bytes",
 			() => _snapshot.Streams.Select(stream => new Measurement<long>(stream.Bytes, Tag("stream", stream.Name))),
 			unit: "By", description: "Bytes held by a JetStream stream");
@@ -76,6 +79,8 @@ public sealed class NatsMessagingMetrics : IDisposable
 
 	public void RecordDropped(string subscription) => _dropped.Add(1, Tag("subscription", subscription));
 
+	public void RecordRewind(string stream) => _rewinds.Add(1, Tag("stream", stream));
+
 	/// <summary>
 	/// Counts every message <paramref name="nats"/> drops because a subscription's pending buffer is full.
 	/// A core subscription drops the newest message rather than block the connection, so without this a
@@ -97,9 +102,17 @@ public sealed class NatsMessagingMetrics : IDisposable
 	public void Dispose() => Meter.Dispose();
 }
 
-public sealed record NatsStreamReading(string Name, long Bytes, long Messages, long MaxBytes);
+public sealed record NatsStreamReading(string Name, long Bytes, long Messages, long MaxBytes)
+{
+	/// <summary>The sequence of the newest message the stream has ever numbered.</summary>
+	public ulong LastSequence { get; init; }
+}
 
-public sealed record NatsConsumerReading(string Stream, string Durable, long Pending, long AckPending, long Redelivered);
+public sealed record NatsConsumerReading(string Stream, string Durable, long Pending, long AckPending, long Redelivered)
+{
+	/// <summary>The stream sequence the consumer has reached; it waits for the ones after it.</summary>
+	public ulong Delivered { get; init; }
+}
 
 public readonly record struct NatsStorageReading(long Used, long Limit);
 

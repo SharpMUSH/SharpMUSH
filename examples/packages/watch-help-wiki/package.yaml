@@ -1,7 +1,7 @@
 format: "1.36"
 package: watch-help-wiki
 title: "Watch list: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Watch list topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/watch-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -42,10 +42,10 @@ wiki:
     title: "Watch list"
     categories: [plus_help]
     file: wiki/plus_help_watch.md
-  - page: "help:watch.watch_staff"
-    title: "Watch staff"
+  - page: "help:watch.watch/staff"
+    title: "Watch/Staff"
     categories: [plus_help_watch, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/watch_staff.md
+    file: wiki/watch/staff.md
   # Built in only: watch. Its text runs softcode.

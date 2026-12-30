@@ -1,7 +1,7 @@
 format: "1.36"
 package: groups-help-wiki
 title: "Groups: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Groups topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/groups-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,57 +46,57 @@ wiki:
     title: "Groups"
     categories: [plus_help_groups, plus_help]
     file: wiki/groups.md
-  - page: "help:groups.groups_channels"
-    title: "Groups channels"
+  - page: "help:groups.groups/channels"
+    title: "Groups/Channels"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_channels.md
-  - page: "help:groups.groups_code"
-    title: "Groups code"
+    file: wiki/groups/channels.md
+  - page: "help:groups.groups/code"
+    title: "Groups/Code"
     categories: [plus_help_groups, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/groups_code.md
-  - page: "help:groups.groups_config"
-    title: "Groups config"
+    file: wiki/groups/code.md
+  - page: "help:groups.groups/config"
+    title: "Groups/Config"
     categories: [plus_help_groups, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/groups_config.md
-  - page: "help:groups.groups_joining"
-    title: "Groups joining"
+    file: wiki/groups/config.md
+  - page: "help:groups.groups/joining"
+    title: "Groups/Joining"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_joining.md
-  - page: "help:groups.groups_leading"
-    title: "Groups leading"
+    file: wiki/groups/joining.md
+  - page: "help:groups.groups/leading"
+    title: "Groups/Leading"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_leading.md
-  - page: "help:groups.groups_locks"
-    title: "Groups locks"
+    file: wiki/groups/leading.md
+  - page: "help:groups.groups/locks"
+    title: "Groups/Locks"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_locks.md
-  - page: "help:groups.groups_permissions"
-    title: "Groups permissions"
+    file: wiki/groups/locks.md
+  - page: "help:groups.groups/permissions"
+    title: "Groups/Permissions"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_permissions.md
-  - page: "help:groups.groups_ranks"
-    title: "Groups ranks"
+    file: wiki/groups/permissions.md
+  - page: "help:groups.groups/ranks"
+    title: "Groups/Ranks"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_ranks.md
-  - page: "help:groups.groups_roles"
-    title: "Groups roles"
+    file: wiki/groups/ranks.md
+  - page: "help:groups.groups/roles"
+    title: "Groups/Roles"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_roles.md
-  - page: "help:groups.groups_settings"
-    title: "Groups settings"
+    file: wiki/groups/roles.md
+  - page: "help:groups.groups/settings"
+    title: "Groups/Settings"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_settings.md
-  - page: "help:groups.groups_staff"
-    title: "Groups staff"
+    file: wiki/groups/settings.md
+  - page: "help:groups.groups/staff"
+    title: "Groups/Staff"
     categories: [plus_help_groups, plus_help]
     requires:
       view: [softcode.groups.admin]
-    file: wiki/groups_staff.md
-  - page: "help:groups.groups_subgroups"
-    title: "Groups subgroups"
+    file: wiki/groups/staff.md
+  - page: "help:groups.groups/subgroups"
+    title: "Groups/Subgroups"
     categories: [plus_help_groups, plus_help]
-    file: wiki/groups_subgroups.md
+    file: wiki/groups/subgroups.md

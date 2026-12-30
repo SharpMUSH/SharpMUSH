@@ -152,6 +152,7 @@ internal static class EngineRegistration
 		services.AddSingleton<HubConnectionRegistry>();
 		services.AddSingleton<IVisibleWorldProjection, VisibleWorldProjection>();
 		services.AddSingleton<CommTextComposer>();
+		services.AddSingleton<FeedPortalReader>();
 		services.AddSingleton<IRoomEventDispatcher, RoomEventDispatcher>();
 		services.AddSingleton<IAccountSessionStore, DatabaseAccountSessionStore>();
 		services.AddSingleton<IAccountService, AccountService>();

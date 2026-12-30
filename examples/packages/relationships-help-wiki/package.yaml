@@ -1,7 +1,7 @@
 format: "1.36"
 package: relationships-help-wiki
 title: "Relationships: +help topics on the wiki"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Relationships topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/relationships-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,25 +46,25 @@ wiki:
     title: "Rel"
     categories: [plus_help_relationships, plus_help]
     file: wiki/rel.md
-  - page: "help:relationships.rel_card"
-    title: "Rel card"
+  - page: "help:relationships.rel/card"
+    title: "Rel/Card"
     categories: [plus_help_relationships, plus_help]
-    file: wiki/rel_card.md
-  - page: "help:relationships.rel_settings"
-    title: "Rel settings"
+    file: wiki/rel/card.md
+  - page: "help:relationships.rel/settings"
+    title: "Rel/Settings"
     categories: [plus_help_relationships, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/rel_settings.md
-  - page: "help:relationships.rel_staff"
-    title: "Rel staff"
+    file: wiki/rel/settings.md
+  - page: "help:relationships.rel/staff"
+    title: "Rel/Staff"
     categories: [plus_help_relationships, plus_help]
     requires:
       view: [softcode.relationships.see]
-    file: wiki/rel_staff.md
-  - page: "help:relationships.rel_types"
-    title: "Rel types"
+    file: wiki/rel/staff.md
+  - page: "help:relationships.rel/types"
+    title: "Rel/Types"
     categories: [plus_help_relationships, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/rel_types.md
+    file: wiki/rel/types.md

@@ -59,6 +59,7 @@ public static class PortalControllers
 			factory.Services.GetRequiredService<INotifyService>(),
 			factory.Services.GetRequiredService<IVisibleWorldProjection>(),
 			factory.Services.GetRequiredService<CommTextComposer>(),
+			factory.Services.GetRequiredService<FeedPortalReader>(),
 			ids ?? factory.Services.GetRequiredService<IChannelMessageIdSource>(),
 			factory.Services.GetRequiredService<IConnectionService>(),
 			factory.Services.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>())
@@ -66,6 +67,18 @@ public static class PortalControllers
 			ControllerContext = new ControllerContext
 			{
 				HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+			}
+		};
+
+	public static async Task<CommFeedsController> CommFeedsControllerAs(ServerWebAppFactory factory, DBRef character) =>
+		new(
+			factory.Services.GetRequiredService<IMediator>(),
+			factory.Services.GetRequiredService<IVisibleWorldProjection>(),
+			factory.Services.GetRequiredService<FeedPortalReader>())
+		{
+			ControllerContext = new ControllerContext
+			{
+				HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(await IdentityFor(factory, character)) }
 			}
 		};
 }

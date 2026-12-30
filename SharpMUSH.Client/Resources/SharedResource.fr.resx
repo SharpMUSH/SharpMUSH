@@ -4587,7 +4587,7 @@
     <value>Déplier {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Couleur de #{0}</value>
+    <value>Couleur de {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatique</value>
@@ -4690,6 +4690,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Le jeu n'a pas effectué ce changement.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Parcourir {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Terminer le parcours de {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Vous n'en avez encore rejoint aucun.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Rejoindre {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Mettre {0} en sourdine</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>En sourdine : vous restez présent mais n'entendez rien. Sélectionnez pour entendre à nouveau.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Mettre en sourdine : rester présent sans rien entendre.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Vous parlez ici en tant que {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Masquer les messages des canaux et de {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Afficher les messages des canaux et de {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Aucun message privé pour l'instant. Tapez `page &lt;nom&gt;=&lt;message&gt;` pour écrire à quelqu'un en privé.</value>
@@ -12353,5 +12383,17 @@
   </data>
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privé</value>
+  </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Pages parentes</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Sous-pages</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>et {0} de plus</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Nouvelle sous-page</value>
   </data>
 </root>

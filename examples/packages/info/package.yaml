@@ -1,7 +1,7 @@
 format: "1.28"
 package: info
 title: "Info files and journals"
-version: 1.10.1
+version: 1.10.2
 authors: [SharpMUSH]
 description: "+info and +pinfo files, and a journal per character whose entries can be shared."
 license: MIT
@@ -1153,7 +1153,7 @@ objects:
         ## Writing a file
 
         - `+info <file>=<text>` saves a file, or replaces the text of one you have: `+info Background=Raised on the docks.`
-        - `+info/write <file>` writes a long one a line at a time. See `+help info write`.
+        - `+info/write <file>` writes a long one a line at a time. See `+help info/write`.
         - `+info/get <file>` shows the command that saves the file again, to copy, change and paste back. Brackets, percent signs and the like in it have a backslash before them, so pasting it back stores the text as it is.
         - `+info/rename <file>=<new name>` renames one.
         - `+info/delete <file>` deletes one, and `+info/delete <file>|<file>` several.
@@ -1251,7 +1251,7 @@ objects:
         - `+journal` lists your entries, newest first.
         - `+journal <number>` reads one.
         - `+journal <title>=<text>` writes a new one: `+journal The night market=Wren went down to the docks.`
-        - `+journal/write <title>` writes one a line at a time. See `+help info write`.
+        - `+journal/write <title>` writes one a line at a time. See `+help info/write`.
 
         ## Changing an entry
 

@@ -299,7 +299,7 @@ public partial class Functions
 	{
 		var args = parser.CurrentState.ArgumentsOrdered;
 		if (BadgeKindOf(Arg(args, 1)) is not { } kind) return ValueTask.FromResult(new CallState("#-1 UNKNOWN BADGE KIND"));
-		return ValueTask.FromResult(new CallState(NoticeMarkup.BuildBadge(Inline(Arg(args, 0)), BadgeColour(kind))));
+		return ValueTask.FromResult(new CallState(Emphasised(kind, NoticeMarkup.BuildBadge(Inline(Arg(args, 0)), BadgeColour(kind)))));
 	}
 
 	/// <summary>
@@ -314,7 +314,7 @@ public partial class Functions
 		var args = parser.CurrentState.ArgumentsOrdered;
 		if (BadgeKindOf(Arg(args, 2)) is not { } kind) return ValueTask.FromResult(new CallState("#-1 UNKNOWN BADGE KIND"));
 
-		var lead = NoticeMarkup.Build(Inline(Arg(args, 0)), kind.Word, BadgeColour(kind));
+		var lead = Emphasised(kind, NoticeMarkup.Build(Inline(Arg(args, 0)), kind.Word, BadgeColour(kind)));
 		var text = Arg(args, 1);
 		return ValueTask.FromResult(new CallState(lead.Length == 0 ? text : MarkupText.Concat([lead, MarkupText.Space, text])));
 	}
@@ -370,25 +370,30 @@ public partial class Functions
 		return ValueTask.FromResult(new CallState(ToneMarkup.Build(tone, Arg(args, 1), HousePalette()?[tone.Role] ?? ToneMarkup.Standard(tone.Role))));
 	}
 
-	/// <summary>A badge's kind: the classic colour codes, the theme colour that replaces them, and the word that says it.</summary>
-	private readonly record struct BadgeKind(string Codes, ThemeRole Role, string? Word);
+	/// <summary>A badge's kind: its theme colour and the word that says it.</summary>
+	private readonly record struct BadgeKind(ThemeRole Role, string? Word);
 
 	/// <summary>The kind <paramref name="kind"/> names, <c>info</c> when empty; null for one that is not a kind.</summary>
 	private static BadgeKind? BadgeKindOf(MString kind) => kind.ToPlainText().Trim().ToLowerInvariant() switch
 	{
-		"" or "info" => new BadgeKind("hc", ThemeRole.Info, null),
-		"ok" => new BadgeKind("hg", ThemeRole.Success, "Done"),
-		"warn" => new BadgeKind("hy", ThemeRole.Warning, "Warning"),
-		"error" => new BadgeKind("hr", ThemeRole.Error, "Error"),
-		"muted" => new BadgeKind("hx", ThemeRole.Muted, null),
+		"" or "info" => new BadgeKind(ThemeRole.Info, null),
+		"ok" => new BadgeKind(ThemeRole.Success, "Done"),
+		"warn" => new BadgeKind(ThemeRole.Warning, "Warning"),
+		"error" => new BadgeKind(ThemeRole.Error, "Error"),
+		"muted" => new BadgeKind(ThemeRole.Muted, null),
 		_ => null,
 	};
 
-	/// <summary>layout_theme's colour for the kind when it has one; the classic codes otherwise.</summary>
+	/// <summary>
+	/// The kind's theme colour, as the engine's own notices take it (<see cref="NoticeMarkup.Heading"/>): each reader's
+	/// theme, else <c>layout_theme</c>'s colour, else a standard one.
+	/// </summary>
 	private IMarkup BadgeColour(BadgeKind kind) =>
-		HousePalette()?[kind.Role] is { } themed
-			? AnsiTheme.Paint(themed, kind.Role == ThemeRole.Muted ? ThemePaint.Text : ThemePaint.Bold)
-			: AnsiCodeParser.Parse(kind.Codes);
+		ToneMarkup.Colour(ToneMarkup.Of(kind.Role), HousePalette()?[kind.Role] ?? ToneMarkup.Standard(kind.Role));
+
+	/// <summary>Every kind but <c>muted</c> is bold.</summary>
+	private static MString Emphasised(BadgeKind kind, MString text) =>
+		kind.Role == ThemeRole.Muted || text.Length == 0 ? text : MarkupText.Wrap(AnsiMarkup.Create(bold: true), text);
 
 	/// <summary>
 	/// <c>gradient(&lt;text&gt;, &lt;colors&gt;[, &lt;options&gt;])</c> — the text in colours blended one into the

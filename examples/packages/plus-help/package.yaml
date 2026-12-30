@@ -1,7 +1,7 @@
 format: "1.28"
 package: plus-help
 title: "+help"
-version: 1.13.1
+version: 1.14.1
 authors: [SharpMUSH]
 description: "+help — the game's own help. Aggregates the topics installed packages carry and keeps the ones the game writes itself."
 license: MIT
@@ -22,8 +22,8 @@ requires_server: ">=0.1"
 # code path, and it is why a source must be UNFLAGGED — u() on a privileged object's attribute is
 # refused unless the evaluator is privileged too.
 #
-# A topic's name is its attribute path below the root with backticks read as spaces, so
-# HELP`SCENE`JOIN is "scene join". Bodies are run through u(), not get(), which is what lets one
+# A topic's name is its attribute path below the root, with a slash for each backtick and a space for
+# each _, so HELP`SCENE`JOIN is "scene/join" and HELP`HOUSE_RULES`PETS "house rules/pets". Bodies are run through u(), not get(), which is what lets one
 # carry colour or the reader's own name; what should be shown is escaped, as in any attribute.
 # +help/write is gated on staff. A game topic then runs as Game Help, which shares its owner with
 # every package object and so would control them all; it is MISTRUST, so it controls only itself and
@@ -128,8 +128,8 @@ objects:
       # ** is the wildcard that crosses a backtick; * stops at one. The root itself is not matched,
       # which is what we want: it holds the source's description, not a topic.
       #
-      # An attribute with an empty body is skipped. Writing a multi-word topic creates the branch
-      # above it -- +help/write "house rules" sets HELP`HOUSE`RULES, and the engine materializes an
+      # An attribute with an empty body is skipped. Writing a subtopic creates the branch
+      # above it -- +help/write "house/rules" sets HELP`HOUSE`RULES, and the engine materializes an
       # empty HELP`HOUSE -- which would otherwise list as a topic named "house" with nothing in it.
       # Missing objects must not turn lattr() error words into phantom topic records.
       #
@@ -172,28 +172,46 @@ objects:
         value: |-
           trim(squish(iter(u(%!/FUN`GET`SOURCES,%0),u(%!/FUN`SOURCE`RECORDS,%i0,%0),%b,%b)))
         flags: [funsyntax]
-      # A name with no wildcard that can only be one attribute path: words of letters, digits and
-      # _.- one space apart, optionally after <source>/. Written without a group, which the parser
-      # would read as a call. Such a name is looked up by its attribute
+      # %0 a topic name — its attribute path below HELP: "house rules/pets" is HOUSE_RULES`PETS
+      FUN`TOPIC`PATH:
+        value: |-
+          ucstr(edit(%0,%b,_,/,`))
+        flags: [funsyntax]
+      # %0 an attribute path below HELP — the topic name it is
+      FUN`PATH`TOPIC:
+        value: |-
+          lcstr(edit(%0,_,%b,`,/))
+        flags: [funsyntax]
+      # A name with no wildcard that can only be one attribute path: levels with a / between them, each of
+      # words of letters, digits and _.- one space apart, optionally after <source>/. Written without a group,
+      # which the parser would read as a call. Such a name is looked up by its attribute
       # (FUN`GET`NAMED) instead of by walking every record, which is most of what +help <topic> costs.
       # %0 a topic name, lower case — whether it is one
       FUN`IS`PLAINNAME:
         value: |-
-          cand(cor(regmatch(%0,^\[a-z0-9_.-\]\[a-z0-9_. -\]*$),regmatch(%0,^\[a-z0-9_.-\]+/\[a-z0-9_.-\]\[a-z0-9_. -\]*$)),not(strmatch(%0,*%b)),not(strmatch(%0,*%b%b*)))
+          cand(regmatch(%0,^\[a-z0-9_.-\]\[a-z0-9_. /-\]*$),not(strmatch(%0,*%b)),not(strmatch(%0,*%b%b*)),not(strmatch(%0,*/)),not(strmatch(%0,*//*)),not(strmatch(%0,*%b/*)),not(strmatch(%0,*/%b*)))
         flags: [funsyntax]
       # The same records FUN`GET`FOUND would find for a plain name among every record, without building
-      # them: "house rules" is HELP`HOUSE`RULES on each source's objects, checked under the same locks.
-      # Every registered source is asked, readable or not: a record only ever comes from an object the
-      # reader may read, which is what makes its source readable. The objects are kept for the command.
+      # them. What comes before the first / may be a source: "jobs/buckets" is Jobs' topic "buckets" when it
+      # has one, and otherwise the subtopic "buckets" of a topic "jobs" from any source.
       # %0 a plain name (FUN`IS`PLAINNAME), bare or qualified · %1 "all" for every topic, optional — its records
       FUN`GET`NAMED:
         value: |-
-          setqm(named_source,if(strmatch(%0,*/*),before(%0,/)),
-          named_path,HELP`[ucstr(edit(last(%0,/),%b,`))],
+          if(cand(strmatch(%0,*/*),words(setr(named_records,u(%!/FUN`GET`NAMEDIN,after(%0,/),before(%0,/),%1)))),%q<named_records>,u(%!/FUN`GET`NAMEDIN,%0,,%1))
+        flags: [funsyntax]
+      # "house rules/pets" is HELP`HOUSE_RULES`PETS on each source's objects, checked under the same locks.
+      # Every registered source is asked, readable or not: a record only ever comes from an object the
+      # reader may read, which is what makes its source readable. The objects are kept for the command.
+      # %0 a topic's name without a source · %1 the one source to ask, or nothing for every source · %2 "all"
+      # for every topic, optional — its records
+      FUN`GET`NAMEDIN:
+        value: |-
+          setqm(named_source,%1,
+          named_path,HELP`[u(%!/FUN`TOPIC`PATH,%0)],
           named_pages,u(%!/FUN`PAGES,list,u(%!/FUN`GET`SOURCES,all),%q<named_path>),
           named_pages,if(strlen(%q<named_source>),u(%!/FUN`GET`OF,%q<named_pages>,%q<named_source>),%q<named_pages>),
           named_page_sources,iter(%q<named_pages>,before(%i0,:)),
-          named_objects,strfirstof(%q<named_objects>,u(%!/FUN`GET`SOURCEOBJECTS)))[trim(squish([u(%!/FUN`GET`READABLEPAGES,%q<named_pages>,%1)] [iter(%q<named_objects>,if(cand(not(member(%q<named_page_sources>,before(%i0,:))),cor(not(strlen(%q<named_source>)),strmatch(before(%i0,:),%q<named_source>)),t(hasattrval(after(%i0,:)/%q<named_path>)),cor(strmatch(%1,all),cand(u(%!/FUN`IS`OBJECTREADABLE,after(%i0,:)),not(u(%!/FUN`IS`UNDERPATHS,rest(%q<named_path>,`),u(%!/FUN`GET`FAILEDPATHS,after(%i0,:))))))),%i0:%q<named_path>),%b,%b)]))]
+          named_objects,strfirstof(%q<named_objects>,u(%!/FUN`GET`SOURCEOBJECTS)))[trim(squish([u(%!/FUN`GET`READABLEPAGES,%q<named_pages>,%2)] [iter(%q<named_objects>,if(cand(not(member(%q<named_page_sources>,before(%i0,:))),cor(not(strlen(%q<named_source>)),strmatch(before(%i0,:),%q<named_source>)),t(hasattrval(after(%i0,:)/%q<named_path>)),cor(strmatch(%2,all),cand(u(%!/FUN`IS`OBJECTREADABLE,after(%i0,:)),not(u(%!/FUN`IS`UNDERPATHS,rest(%q<named_path>,`),u(%!/FUN`GET`FAILEDPATHS,after(%i0,:))))))),%i0:%q<named_path>),%b,%b)]))]
         flags: [funsyntax]
       # no arguments — every registered source's objects that exist, as <source>:<dbref>, in source order
       FUN`GET`SOURCEOBJECTS:
@@ -257,10 +275,10 @@ objects:
         value: |-
           extract(%0,1,1,:)
         flags: [funsyntax]
-      # %0 a record — its bare topic name, backticks read as spaces
+      # %0 a record — its bare topic name
       FUN`RECORD`TOPIC:
         value: |-
-          lcstr(edit(rest(extract(%0,3,1,:),`),`,%b))
+          u(%!/FUN`PATH`TOPIC,rest(extract(%0,3,1,:),`))
         flags: [funsyntax]
       # %0 a record — its qualified name, <source>/<topic>
       FUN`RECORD`NAME:
@@ -290,21 +308,35 @@ objects:
 
       # ── Navigation ──────────────────────────────────────────────────────────
       # SUBTOPICS are derived, never declared: HELP`SCENE`JOIN is already a child of HELP`SCENE, so
-      # the tree knows the relationship and it cannot drift. A child is a record in the same source
-      # whose path is the parent's plus ONE segment — what is left after stripping "<parent>`" is
-      # non-empty and holds no further backtick. Written with after() rather than by counting
-      # segments, because words() does not split on a backtick: words(HELP`SCENE`JOIN,`) is 1.
-      # %0 records · %1 a record — its direct subtopics, in order
+      # the tree knows the relationship and it cannot drift. A child is a record below the parent's path
+      # with no other topic between the two, so "pond/fish/koi" is listed under "pond" when nobody has
+      # written "pond/fish". It comes from the parent's source or from the game's own topics: staff who
+      # write "scene/afterparty" find it under the Scene package's "scene". A game topic of the same
+      # name as the source's own takes its place, as it does when its name is typed.
+      # %0 records · %1 a record — its direct subtopics, by name
       FUN`GET`CHILDREN:
         value: |-
-          trim(squish(iter(%0,if(cand(strmatch(extract(%i0,1,1,:),extract(%1,1,1,:)),cand(strlen(setr(child_rest,after(extract(%i0,3,1,:),extract(%1,3,1,:)`))),not(strmatch(%q<child_rest>,*`*)))),%i0),%b,%b)))
+          setqm(child_below,trim(squish(iter(%0,if(cand(member(game [before(%1,:)],before(%i0,:)),strmatch(extract(%i0,3,1,:),extract(%1,3,1,:)`*)),%i0),%b,%b))),
+          child_paths,iter(%q<child_below>,extract(%i0,3,1,:)),
+          child_game_paths,iter(u(%!/FUN`GET`OF,%q<child_below>,game),extract(%i0,3,1,:)))[sortkey(%!/FUN`RECORD`TOPIC,trim(squish(iter(%q<child_below>,if(cand(not(u(%!/FUN`IS`BELOWPATHS,extract(%i0,3,1,:),%q<child_paths>)),cor(strmatch(before(%i0,:),game),not(member(%q<child_game_paths>,extract(%i0,3,1,:))))),%i0),%b,%b))))]
         flags: [funsyntax]
-      # A topic's own last segment, which is what a subtopic is called under its parent: the child
-      # of "scene" called "scene join" lists as "join".
-      # %0 a record — its name relative to its parent
+      # %0 a topic path · %1 paths — whether it is below one of them
+      FUN`IS`BELOWPATHS:
+        value: |-
+          t(words(iter(%1,if(strmatch(%0,%i0`*),x),%b,%b)))
+        flags: [funsyntax]
+      # The records FUN`GET`CHILDREN needs to list the subtopics of a topic.
+      # %0 a record — its source's topics and the game's own, as records
+      FUN`GET`NEIGHBOURS:
+        value: |-
+          trim(squish(iter(setunion(before(%0,:),game,,keep),u(%!/FUN`SOURCE`RECORDS,%i0),%b,%b)))
+        flags: [funsyntax]
+      # What a subtopic is called under its parent: "scene/join" is "join" under "scene", and "pond/fish/koi"
+      # is "fish/koi" under "pond".
+      # %0 a record · %1 the record of the topic it is listed under — the rest of its name
       FUN`GET`LEAFNAME:
         value: |-
-          lcstr(edit(last(extract(%0,3,1,:),`),`,%b))
+          u(%!/FUN`PATH`TOPIC,after(extract(%0,3,1,:),extract(%1,3,1,:)`))
         flags: [funsyntax]
 
       # SEE ALSO is declared, because a pointer at ANOTHER source cannot be derived from the tree.
@@ -330,15 +362,10 @@ objects:
         value: |-
           trim(squish(iter(%0,if(strmatch(extract(%i0,1,1,:),%1),%i0),%b,%b)))
         flags: [funsyntax]
-      # %0 records · %1 the name attribute to match on · %2 the query
+      # %0 records · %1 the query — the ones it names, one with a / as <source>/<topic> too
       FUN`GET`MATCHES:
         value: |-
-          trim(squish(iter(%0,if(strmatch(u(%!/%1,%i0),%2),%i0),%b,%b)))
-        flags: [funsyntax]
-      # %0 a query — qualified queries match the qualified name, bare ones the bare name
-      FUN`GET`NAMEATTRIBUTE:
-        value: |-
-          if(strmatch(%0,*/*),FUN`RECORD`NAME,FUN`RECORD`TOPIC)
+          trim(squish(iter(%0,if(cor(strmatch(u(%!/FUN`RECORD`TOPIC,%i0),%1),cand(strmatch(%1,*/*),strmatch(u(%!/FUN`RECORD`NAME,%i0),%1))),%i0),%b,%b)))
         flags: [funsyntax]
       # One game-authored topic outranks any number of package ones — the game's own word wins.
       # %0 the matches — narrowed to the game's own topic when it claims the same name
@@ -349,7 +376,7 @@ objects:
       # %0 records · %1 a query — the records it resolves to
       FUN`GET`FOUND:
         value: |-
-          u(%!/FUN`GET`RESOLVED,u(%!/FUN`GET`MATCHES,%0,u(%!/FUN`GET`NAMEATTRIBUTE,%1),%1))
+          u(%!/FUN`GET`RESOLVED,u(%!/FUN`GET`MATCHES,%0,%1))
         flags: [funsyntax]
       # A source with no topics is not listed: the game's own is empty until someone writes a topic,
       # and an empty row is worse than no row.
@@ -366,12 +393,18 @@ objects:
           setqm(source_pages,u(%!/FUN`GET`PAGESOF,%0),
           page_paths,iter(%q<source_pages>,extract(%i0,3,1,:)))[cor(t(words(u(%!/FUN`GET`READABLEPAGES,%q<source_pages>))),t(words(iter(u(%!/FUN`SOURCE`OBJECTS,%0),if(cand(isdbref(%i0),u(%!/FUN`IS`OBJECTREADABLE,%i0)),[setq(failed_paths,u(%!/FUN`GET`FAILEDPATHS,%i0))][iter(lattr(%i0/HELP`**),if(cand(strlen(get(%i1/%i0)),not(member(%q<page_paths>,%i0)),not(u(%!/FUN`IS`UNDERPATHS,rest(%i0,`),%q<failed_paths>))),x[ibreak(2)]),%b,%b)]),%b,%b))))]
         flags: [funsyntax]
-      # What a reader typed, as a topic name: lower case, and a command typed as one ("+scene" or
-      # "+scene/join") read as the topic it names, its switch a word of the topic ("scene join").
+      # A _ in a name is a space, since a space is kept as one.
+      # %0 a name as typed — it in lower case, with one space between words and none beside a /
+      FUN`GET`TOPICNAME:
+        value: |-
+          lcstr(trim(edit(squish(edit(%0,_,%b)),%b/,/,/%b,/)))
+        flags: [funsyntax]
+      # What a reader typed, as a topic name: a command typed as one, "+scene" or "+scene/join", is the
+      # topic it names, "scene" or "scene/join".
       # %0 the query as typed — the topic name it asks for
       FUN`GET`QUERY:
         value: |-
-          setq(query_text,lcstr(trim(squish(%0))))[if(strmatch(%q<query_text>,+*),trim(edit(after(%q<query_text>,+),/,%b)),%q<query_text>)]
+          u(%!/FUN`GET`TOPICNAME,if(strmatch(trim(%0),+*),after(%0,+),%0))
         flags: [funsyntax]
       # The command a bare word would be: "bug" asks about +bug, "+scene" about itself.
       # %0 the query as typed — the +command it names
@@ -387,20 +420,26 @@ objects:
         value: |-
           trim(squish(iter(%0,if(cor(strmatch(setr(record_body,u(%!/FUN`RECORD`BODY,%i0)),*`%1`*),strmatch(%q<record_body>,*`%1 *),strmatch(%q<record_body>,*`%1/*),strmatch(%q<record_body>,*`%1=*)),%i0),%b,%b)))
         flags: [funsyntax]
+      # A reader may type a space for the /, as "scene join" for "scene/join".
+      # %0 records · %1 a topic name — the records with that name once each / is a space
+      FUN`GET`SPACED:
+        value: |-
+          trim(squish(iter(%0,if(strmatch(edit(u(%!/FUN`RECORD`TOPIC,%i0),/,%b),edit(%1,/,%b)),%i0),%b,%b)))
+        flags: [funsyntax]
       # A word that is no topic's whole name: the topics whose name begins with it, then those holding it.
       # %0 records · %1 a word — the records whose bare name starts with it, then those containing it
       FUN`GET`NEAR:
         value: |-
-          setq(near_starts,trim(squish(iter(%0,if(strmatch(u(%!/FUN`RECORD`TOPIC,%i0),%1*),%i0),%b,%b))))[trim(squish(%q<near_starts> [iter(%0,if(cand(strmatch(u(%!/FUN`RECORD`TOPIC,%i0),*%1*),not(member(%q<near_starts>,%i0))),%i0),%b,%b)]))]
+          setq(near_text,edit(%1,/,%b))[setq(near_starts,trim(squish(iter(%0,if(strmatch(edit(u(%!/FUN`RECORD`TOPIC,%i0),/,%b),%q<near_text>*),%i0),%b,%b))))][trim(squish(%q<near_starts> [iter(%0,if(cand(strmatch(edit(u(%!/FUN`RECORD`TOPIC,%i0),/,%b),*%q<near_text>*),not(member(%q<near_starts>,%i0))),%i0),%b,%b)]))]
         flags: [funsyntax]
       # Every way a name finds topics, in order, stopping at the first that finds any: the name itself
-      # (wildcards included), the command it is, then names that start with or contain it. A wildcard
-      # or a source/topic name is only ever the first.
+      # (wildcards included), the name with a space typed for a /, the command it is, then names that start with
+      # or contain it. A wildcard is only ever the first.
       # %0 records · %1 the query as typed — the records it finds, with %q<help_query> the query read as a topic name and %q<help_lookup_kind> set to name, command or near
       FUN`GET`LOOKUP:
         value: |-
           setqm(help_query,u(%!/FUN`GET`QUERY,%1),
-          help_lookup_kind,name)[if(words(setr(help_matches,u(%!/FUN`GET`FOUND,%0,%q<help_query>))),%q<help_matches>,if(regmatch(%q<help_query>,\[*?/\]),,if(words(setr(help_matches,u(%!/FUN`GET`DOCUMENTING,%0,u(%!/FUN`GET`COMMAND,%1)))),[setq(help_lookup_kind,command)]%q<help_matches>,[setq(help_lookup_kind,near)][u(%!/FUN`GET`NEAR,%0,%q<help_query>)])))]
+          help_lookup_kind,name)[if(words(setr(help_matches,u(%!/FUN`GET`FOUND,%0,%q<help_query>))),%q<help_matches>,if(regmatch(%q<help_query>,\[*?\]),,if(words(setr(help_matches,u(%!/FUN`GET`RESOLVED,u(%!/FUN`GET`SPACED,%0,%q<help_query>)))),%q<help_matches>,if(words(setr(help_matches,u(%!/FUN`GET`DOCUMENTING,%0,u(%!/FUN`GET`COMMAND,%1)))),[setq(help_lookup_kind,command)]%q<help_matches>,[setq(help_lookup_kind,near)][u(%!/FUN`GET`NEAR,%0,%q<help_query>)]))))]
         flags: [funsyntax]
       # A page number is a whole number from 1; /0 is a mistake, not page 1.
       # %0 a page number as typed
@@ -500,10 +539,10 @@ objects:
           setq(listing_slice,u(%!/FUN`PAGE`SLICE,%<list>,%<page>))[box(datacolumns(json_fill(v(DATA`TEMPLATE`DISPLAY`SOURCETABLE),/delim,%r,/min,%r20,/grow,%r1),[tone(strong,Topic)]%r[iter(%q<listing_slice>,u(%!/FUN`DISPLAY`REF,%i0),%b,%r)],[tone(strong,Summary)]%r[iter(%q<listing_slice>,u(%!/FUN`DISPLAY`SUMMARY,%i0),%b,%r)]),%<title>,,u(%!/FUN`GET`FRAME))]%r[words(%<list>)] [if(eq(words(%<list>),1),topic,topics)]%b-%bpage %<page> of %<pages>[if(lt(%<page>,%<pages>),%b-%b%<head>/[add(%<page>,1)][if(strlen(%<tail>),%b%<tail>)])]
         flags: [funsyntax]
       # One subtopic, named as it is known under its parent, running the full +help for it.
-      # %0 a child record — its short name, clickable
+      # %0 a child record · %1 its parent's — its short name, clickable
       FUN`DISPLAY`CHILD:
         value: |-
-          cmdlink(u(%!/FUN`GET`LEAFNAME,%0),+help [u(%!/FUN`RECORD`NAME,%0)])
+          cmdlink(u(%!/FUN`GET`LEAFNAME,%0,%1),+help [u(%!/FUN`RECORD`NAME,%0)])
         flags: [funsyntax]
       # One see-also entry. The name is as the author wrote it — bare or qualified — and is shown
       # that way; a name nothing resolves to is still listed, because saying so is more use to a
@@ -516,11 +555,11 @@ objects:
       # %0 records · %1 a record — the subtopic and see-also lines after a blank line, each omitted when empty
       FUN`DISPLAY`NAV:
         value: |-
-          if(words(setr(nav_children,u(%!/FUN`GET`CHILDREN,%0,%1))),%r%r[tone(strong,Subtopics:)] [iter(%q<nav_children>,u(%!/FUN`DISPLAY`CHILD,%i0),%b,tone(muted,%b·%b))])[if(strlen(setr(nav_see_also,u(%!/FUN`GET`SEEALSO,%0,%1))),%r[if(words(%q<nav_children>),,%r)][tone(strong,See also:)] [iter(%q<nav_see_also>,u(%!/FUN`DISPLAY`SEEONE,%i0),|,tone(muted,%b·%b))])]
+          if(words(setr(nav_children,u(%!/FUN`GET`CHILDREN,%0,%1))),%r%r[tone(strong,Subtopics:)] [iter(%q<nav_children>,u(%!/FUN`DISPLAY`CHILD,%i0,%1),%b,tone(muted,%b·%b))])[if(strlen(setr(nav_see_also,u(%!/FUN`GET`SEEALSO,%0,%1))),%r[if(words(%q<nav_children>),,%r)][tone(strong,See also:)] [iter(%q<nav_see_also>,u(%!/FUN`DISPLAY`SEEONE,%i0),|,tone(muted,%b·%b))])]
         flags: [funsyntax]
       # The body is markdown, rendered against this object's own RENDERMARKUP templates so a topic's
       # [cross-reference] becomes a live +help — see RENDERMARKUP`LINK.
-      # %0 records, its own source's at least · %1 a record — the whole topic, titled with its name
+      # %0 records, those of FUN`GET`NEIGHBOURS at least · %1 a record — the whole topic, titled with its name
       FUN`DISPLAY`TOPIC:
         value: |-
           box(rendermarkdowncustom(u(%!/FUN`RECORD`TEXT,%1),%!,u(%!/FUN`GET`BODYWIDTH))[u(%!/FUN`DISPLAY`NAV,%0,%1)][u(%!/FUN`DISPLAY`LOCKS,%1)],u(%!/FUN`RECORD`NAME,%1),,u(%!/FUN`GET`FRAME))%r+help/list [u(%!/FUN`RECORD`SOURCE,%1)][if(u(%!/FUN`IS`PAGERECORD,%1),%b·%b[u(%!/FUN`DISPLAY`PAGE,%1)])]
@@ -631,11 +670,11 @@ objects:
         value: |-
           if(cand(u(%!/FUN`IS`PLAINNAME,lcstr(%1)),words(u(%!/FUN`GET`NAMED,lcstr(%1)))),cmdlink(%0,+help %1),%0)
         flags: [funsyntax]
-      # A page's slug starts with its source and a dot, jobs.jobs_staff; one that names no source is the game's own.
+      # A page's slug starts with its source and a dot, jobs.jobs/staff; one that names no source is the game's own.
       # %0 a slug in the help namespace — the topic it is, <source>/<topic>
       FUN`GET`PAGETOPIC:
         value: |-
-          if(cand(strmatch(%0,?*.?*),strlen(u(%!/FUN`SOURCE`ITEM,before(%0,.)))),before(%0,.)/[edit(after(%0,.),_,%b)],game/[edit(%0,_,%b)])
+          edit(if(cand(strmatch(%0,?*.?*),strlen(u(%!/FUN`SOURCE`ITEM,before(%0,.)))),before(%0,.)/[after(%0,.)],game/%0),_,%b)
         flags: [funsyntax]
       AINSTALL: |-
         @trigger %!/STARTUP
@@ -684,21 +723,21 @@ objects:
         value: |-
           @assert orflags(%#,Wr)=@include %!/INC`DISPLAY`DENIED=Staff only.
         flags: [cmdsyntax]
-      # Two checks, in the order the name is transformed. First what +help reserves — "/" separates
-      # source from topic, "*" and "?" are its wildcards — then whether the derived PATH can be
+      # Two checks, in the order the name is transformed. First what +help reserves — "*" and "?" are its
+      # wildcards, and "/" goes between two levels — then whether the derived PATH can be
       # stored, asked of valid(attrname) rather than restated in a character class here.
       #
       # regmatch() is an unanchored search (help REGMATCH), so the reserved test anchors itself to
       # say what the whole name may be made OF — without ^...$ it would match any run of safe
-      # characters and pass "BAD/NAME" on the strength of "BAD". CMD`SOURCE anchors the same way.
+      # characters and pass "BAD*NAME" on the strength of "BAD". CMD`SOURCE anchors the same way.
       # Its brackets are escaped or "[" opens an evaluation bracket instead.
       #
-      # topic is the caller's trimmed, upper-cased name, passed by name; this leaves %q<topic_object> and
-      # %q<topic_attribute> set.
-      # named: topic — validates the staged, trimmed, upper-cased name.
+      # A name is shown as game/<topic>, so one typed that way is the same topic. Passing the name as typed by
+      # name, this leaves %q<topic_name>, %q<topic_object> and %q<topic_attribute> set.
+      # named: topic — the name as typed.
       INC`IS`TOPICNAME:
         value: |-
-          @assert strlen(%<topic>)=@include %!/INC`DISPLAY`WARN=Which topic?; @assert regmatch(%<topic>,^\[^*?/\]+$)=@include %!/INC`DISPLAY`WARN=A topic name cannot contain * ? or / — +help reads those as wildcards and the source separator.; think setq(topic_attribute,HELP`[edit(trim(squish(%<topic>)),%b,`)]); @assert valid(attrname,%q<topic_attribute>)=@include %!/INC`DISPLAY`WARN=A topic name has to be storable as an attribute name.; think setq(topic_object,u(%!/SRC`GAME))
+          think setq(topic_name,u(%!/FUN`GET`TOPICNAME,%<topic>))[setq(topic_name,if(strmatch(%q<topic_name>,game/*),after(%q<topic_name>,/),%q<topic_name>))]; @assert strlen(%q<topic_name>)=@include %!/INC`DISPLAY`WARN=Which topic?; @assert regmatch(%q<topic_name>,^\[^*?\]+$)=@include %!/INC`DISPLAY`WARN={A topic name cannot contain * or ?, which +help reads as wildcards.}; @assert not(strmatch(/%q<topic_name>/,*//*))=@include %!/INC`DISPLAY`WARN=A topic name needs a word on each side of a /.; think setq(topic_attribute,HELP`[u(%!/FUN`TOPIC`PATH,%q<topic_name>)]); @assert valid(attrname,%q<topic_attribute>)=@include %!/INC`DISPLAY`WARN=A topic name has to be storable as an attribute name.; think setq(topic_object,u(%!/SRC`GAME))
         flags: [cmdsyntax]
       # Takes its arguments by name (@include/args), so a title carrying what the reader typed, commas
       # and all, arrives whole and nothing is left behind in a register.
@@ -710,12 +749,12 @@ objects:
       # A topic match wins; a source with readable records lists through the same renderer as
       # +help/list. Empty, unavailable and inaccessible sources keep the ordinary topic miss.
       # A plain name is looked up by its attribute first (FUN`GET`NAMED); only a miss, a wildcard or a
-      # command-style query builds every record. A topic shown then needs only its own source's records,
-      # for its subtopics.
+      # command-style query builds every record. A topic shown then needs only its own source's records
+      # and the game's, for its subtopics.
       # named: query as typed · page, for several matches.
       INC`DO`SHOW:
         value: |-
-          @assert strlen(trim(%<query>))=@include %!/INC`DISPLAY`WARN=Which topic? Try +help for the index.; think setq(help_query,u(%!/FUN`GET`QUERY,%<query>))[setq(help_lookup_kind,name)][setq(help_matches,if(u(%!/FUN`IS`PLAINNAME,%q<help_query>),u(%!/FUN`GET`RESOLVED,u(%!/FUN`GET`NAMED,%q<help_query>))))][if(words(%q<help_matches>),setq(help_records,u(%!/FUN`SOURCE`RECORDS,u(%!/FUN`RECORD`SOURCE,first(%q<help_matches>)))),setq(help_records,u(%!/FUN`GET`RECORDS))[setq(help_matches,u(%!/FUN`GET`LOOKUP,%q<help_records>,%<query>))])]; @break cand(not(words(%q<help_matches>)),words(setr(source_matches,u(%!/FUN`GET`OF,%q<help_records>,lcstr(trim(%<query>))))))={@include/args %!/INC`DO`LISTING=list,%q<source_matches>,title,Topics: [lcstr(trim(%<query>))],head,+help/list,tail,lcstr(trim(%<query>)),page,%<page>}; @assert words(%q<help_matches>)=@include %!/INC`DISPLAY`MISS; @break gt(words(%q<help_matches>),1)={@include/args %!/INC`DO`LISTING=list,%q<help_matches>,title,switch(%q<help_lookup_kind>,command,Topics about [u(%!/FUN`GET`COMMAND,%<query>)],near,Topics with '%q<help_query>' in their names,Topics matching '%q<help_query>'),head,+help,tail,trim(%<query>),page,%<page>}; @assert lte(%<page>,1)=@include %!/INC`DISPLAY`WARN=There is one page — you asked for page %<page>.; @pemit %#=u(%!/FUN`DISPLAY`TOPIC,%q<help_records>,%q<help_matches>)
+          @assert strlen(trim(%<query>))=@include %!/INC`DISPLAY`WARN=Which topic? Try +help for the index.; think setq(help_query,u(%!/FUN`GET`QUERY,%<query>))[setq(help_lookup_kind,name)][setq(help_matches,if(u(%!/FUN`IS`PLAINNAME,%q<help_query>),u(%!/FUN`GET`RESOLVED,u(%!/FUN`GET`NAMED,%q<help_query>))))][if(words(%q<help_matches>),setq(help_records,u(%!/FUN`GET`NEIGHBOURS,first(%q<help_matches>))),setq(help_records,u(%!/FUN`GET`RECORDS))[setq(help_matches,u(%!/FUN`GET`LOOKUP,%q<help_records>,%<query>))])]; @break cand(not(words(%q<help_matches>)),words(setr(source_matches,u(%!/FUN`GET`OF,%q<help_records>,lcstr(trim(%<query>))))))={@include/args %!/INC`DO`LISTING=list,%q<source_matches>,title,Topics: [lcstr(trim(%<query>))],head,+help/list,tail,lcstr(trim(%<query>)),page,%<page>}; @assert words(%q<help_matches>)=@include %!/INC`DISPLAY`MISS; @break gt(words(%q<help_matches>),1)={@include/args %!/INC`DO`LISTING=list,%q<help_matches>,title,switch(%q<help_lookup_kind>,command,Topics about [u(%!/FUN`GET`COMMAND,%<query>)],near,Topics with '%q<help_query>' in their names,Topics matching '%q<help_query>'),head,+help,tail,trim(%<query>),page,%<page>}; @assert lte(%<page>,1)=@include %!/INC`DISPLAY`WARN=There is one page — you asked for page %<page>.; @pemit %#=u(%!/FUN`DISPLAY`TOPIC,%q<help_records>,%q<help_matches>)
         flags: [cmdsyntax]
 
       # ── Commands ────────────────────────────────────────────────────────────
@@ -803,7 +842,7 @@ objects:
       # %q<cmd_rest> — <topic>=<text>.
       INC`SWITCH`WRITE:
         value: |-
-          @include %!/INC`IS`STAFF; @assert cand(strmatch(%q<cmd_rest>,*=*),strlen(trim(before(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; think setq(topic,ucstr(trim(before(%q<cmd_rest>,=)))); @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(setr(topic_body,after(%q<cmd_rest>,=)))=@include %!/INC`DISPLAY`WARN=A topic needs a body. Use +help/delete to remove one.; think attrib_set(%q<topic_object>/%q<topic_attribute>,%q<topic_body>); @pemit %#=notice(HELP,Wrote game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
+          @include %!/INC`IS`STAFF; @assert cand(strmatch(%q<cmd_rest>,*=*),strlen(trim(before(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; think setq(topic,ucstr(trim(before(%q<cmd_rest>,=)))); @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(setr(topic_body,after(%q<cmd_rest>,=)))=@include %!/INC`DISPLAY`WARN=A topic needs a body. Use +help/delete to remove one.; think attrib_set(%q<topic_object>/%q<topic_attribute>,%q<topic_body>); @pemit %#=notice(HELP,Wrote game/%q<topic_name>.,ok)
         flags: [cmdsyntax]
       # +help/add is +help/write.
       INC`SWITCH`ADD:
@@ -815,12 +854,12 @@ objects:
       # %q<cmd_rest> — <topic>=<new name>.
       INC`SWITCH`RENAME:
         value: |-
-          @include %!/INC`IS`STAFF; @assert cand(strlen(trim(before(%q<cmd_rest>,=))),strlen(trim(after(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(before(%q<cmd_rest>,=))); think setq(rename_from,after(%q<topic_attribute>,`)); @assert strlen(get(%q<topic_object>/HELP`%q<rename_from>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(after(%q<cmd_rest>,=))); think setq(rename_to,after(%q<topic_attribute>,`)); @assert not(strlen(get(%q<topic_object>/HELP`%q<rename_to>)))=@include %!/INC`DISPLAY`WARN=There is a game topic by that name already.; @assert not(cand(strlen(get(%q<topic_object>/LOCK`%q<rename_to>)),words(lattr(%q<topic_object>/HELP`%q<rename_to>`**))))=@include %!/INC`DISPLAY`WARN=That name has a lock that its subtopics use. +help/unrestrict takes the lock off.; @dolist/inline HELP SEE LOCK={think if(strlen(get(%q<topic_object>/##`%q<rename_from>)),attrib_set(%q<topic_object>/##`%q<rename_to>,get(%q<topic_object>/##`%q<rename_from>)),if(hasattr(%q<topic_object>/##`%q<rename_to>),attrib_set(%q<topic_object>/##`%q<rename_to>)))[if(cand(hasattr(%q<topic_object>/##`%q<rename_from>),not(cand(strmatch(##,LOCK),words(lattr(%q<topic_object>/HELP`%q<rename_from>`**))))),attrib_set(%q<topic_object>/##`%q<rename_from>))]}; @pemit %#=notice(HELP,game/[lcstr(edit(%q<rename_from>,`,%b))] is now game/[lcstr(edit(%q<rename_to>,`,%b))].,ok)
+          @include %!/INC`IS`STAFF; @assert cand(strlen(trim(before(%q<cmd_rest>,=))),strlen(trim(after(%q<cmd_rest>,=))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(before(%q<cmd_rest>,=))); think setq(rename_from,after(%q<topic_attribute>,`)); @assert strlen(get(%q<topic_object>/HELP`%q<rename_from>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; @include/args %!/INC`IS`TOPICNAME=topic,ucstr(trim(after(%q<cmd_rest>,=))); think setq(rename_to,after(%q<topic_attribute>,`)); @assert not(strlen(get(%q<topic_object>/HELP`%q<rename_to>)))=@include %!/INC`DISPLAY`WARN=There is a game topic by that name already.; @assert not(cand(strlen(get(%q<topic_object>/LOCK`%q<rename_to>)),words(lattr(%q<topic_object>/HELP`%q<rename_to>`**))))=@include %!/INC`DISPLAY`WARN=That name has a lock that its subtopics use. +help/unrestrict takes the lock off.; @dolist/inline HELP SEE LOCK={think if(strlen(get(%q<topic_object>/##`%q<rename_from>)),attrib_set(%q<topic_object>/##`%q<rename_to>,get(%q<topic_object>/##`%q<rename_from>)),if(hasattr(%q<topic_object>/##`%q<rename_to>),attrib_set(%q<topic_object>/##`%q<rename_to>)))[if(cand(hasattr(%q<topic_object>/##`%q<rename_from>),not(cand(strmatch(##,LOCK),words(lattr(%q<topic_object>/HELP`%q<rename_from>`**))))),attrib_set(%q<topic_object>/##`%q<rename_from>))]}; @pemit %#=notice(HELP,game/[u(%!/FUN`PATH`TOPIC,%q<rename_from>)] is now game/[u(%!/FUN`PATH`TOPIC,%q<rename_to>)].,ok)
         flags: [cmdsyntax]
       # %q<cmd_rest> — <topic>, or <topic>=<topic> to be sure: two different names delete nothing.
       INC`SWITCH`DELETE:
         value: |-
-          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN={The two names differ, so nothing was deleted.}; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/[lcstr(edit(squish(%q<topic>),%b,%b))].,ok)
+          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(before(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; @assert cor(not(strmatch(%q<cmd_rest>,*=*)),not(comp(%q<topic>,ucstr(trim(after(%q<cmd_rest>,=))))))=@include %!/INC`DISPLAY`WARN={The two names differ, so nothing was deleted.}; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert strlen(get(%q<topic_object>/%q<topic_attribute>))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; think attrib_set(%q<topic_object>/%q<topic_attribute>); @pemit %#=notice(HELP,Deleted game/%q<topic_name>.,ok)
         flags: [cmdsyntax]
       # A game topic's lock is a LOCK leaf on Game Help at the topic's path, as a package declares
       # one. The key is tried on the writer first, so one that does not parse is refused rather than
@@ -828,12 +867,12 @@ objects:
       # %q<cmd_rest> — <topic>=<lock>.
       INC`SWITCH`RESTRICT:
         value: |-
-          @include %!/INC`IS`STAFF; @assert cand(strmatch(%q<cmd_rest>,*=*),strlen(trim(before(%q<cmd_rest>,=))),strlen(setr(topic_lock,trim(after(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; think setq(topic,ucstr(trim(before(%q<cmd_rest>,=)))); @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert words(lattr(%q<topic_object>/%q<topic_attribute>*))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; @assert not(strmatch(testlock(%q<topic_lock>,%#),#-1*))=@include %!/INC`DISPLAY`WARN=That is not a lock: %q<topic_lock>; think attrib_set(%q<topic_object>/LOCK`[after(%q<topic_attribute>,`)],%q<topic_lock>); @pemit %#=notice(HELP,game/[lcstr(edit(squish(%q<topic>),%b,%b))] is now shown only to: %q<topic_lock>,ok)
+          @include %!/INC`IS`STAFF; @assert cand(strmatch(%q<cmd_rest>,*=*),strlen(trim(before(%q<cmd_rest>,=))),strlen(setr(topic_lock,trim(after(%q<cmd_rest>,=)))))=@include %!/INC`DISPLAY`USAGE; think setq(topic,ucstr(trim(before(%q<cmd_rest>,=)))); @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; @assert words(lattr(%q<topic_object>/%q<topic_attribute>*))=@include %!/INC`DISPLAY`WARN=No game topic by that name.; @assert not(strmatch(testlock(%q<topic_lock>,%#),#-1*))=@include %!/INC`DISPLAY`WARN=That is not a lock: %q<topic_lock>; think attrib_set(%q<topic_object>/LOCK`[after(%q<topic_attribute>,`)],%q<topic_lock>); @pemit %#=notice(HELP,game/%q<topic_name> is now shown only to: %q<topic_lock>,ok)
         flags: [cmdsyntax]
       # %q<cmd_rest> — <topic>.
       INC`SWITCH`UNRESTRICT:
         value: |-
-          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(%q<cmd_rest>))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; think setq(topic_lock_attribute,LOCK`[after(%q<topic_attribute>,`)]); @assert strlen(get(%q<topic_object>/%q<topic_lock_attribute>))=@include %!/INC`DISPLAY`WARN=That game topic has no lock.; think attrib_set(%q<topic_object>/%q<topic_lock_attribute>); @pemit %#=notice(HELP,game/[lcstr(edit(squish(%q<topic>),%b,%b))] has no lock of its own now.,ok)
+          @include %!/INC`IS`STAFF; @assert strlen(setr(topic,ucstr(trim(%q<cmd_rest>))))=@include %!/INC`DISPLAY`USAGE; @include/args %!/INC`IS`TOPICNAME=topic,%q<topic>; think setq(topic_lock_attribute,LOCK`[after(%q<topic_attribute>,`)]); @assert strlen(get(%q<topic_object>/%q<topic_lock_attribute>))=@include %!/INC`DISPLAY`WARN=That game topic has no lock.; think attrib_set(%q<topic_object>/%q<topic_lock_attribute>); @pemit %#=notice(HELP,game/%q<topic_name> has no lock of its own now.,ok)
         flags: [cmdsyntax]
       # The escape hatch for a system no package installed. A package that ships a manifest should
       # attach its SRC leaf instead, so that uninstalling it takes the registration with it.
@@ -869,7 +908,7 @@ objects:
           `help`.
 
           Everything below is what this game actually has installed. Read a topic by name:
-          `+help scene`, or `+help scene join` for a topic several words long.
+          `+help scene`, or `+help scene/join` for a subtopic of it.
 
           [if(orflags(%#,Wr),Staff: this page is itself a topic. Replace it with `+help/write index=<text>`\, and add
           your own with `+help/write <topic>=<text>` — see \[write\].)]
@@ -888,7 +927,10 @@ objects:
           - `+help/search <text>` — topic names and bodies containing the text
           - `+help/sources` — source descriptions, registry objects and topic counts
 
-          A topic name can be several words: `+help scene join`. A command finds the topic that
+          A topic can have subtopics, named after a `/`: `+help scene/join` is the subtopic `join` of
+          `scene`. A name can be several words, as in `+help house rules/pets`.
+
+          A command finds the topic that
           shows it, so `+help +scene/join`, `+help event` and `+help +events` all work. A word that
           is no topic's name finds the topics whose names start with it or hold it: `+help join`.
           When several match, they are listed, and `+help/2 <topic>` shows the next page.
@@ -941,8 +983,9 @@ objects:
           - `+help/restrict <topic>=<lock>` — show it, and its subtopics, only to those passing the lock
           - `+help/unrestrict <topic>` — take its own lock off; a lock above it still applies
 
-          A topic name is words of letters, digits, and `_ . -`. Several words make a multi-word
-          topic: `+help/write house rules=...` is then read by `+help house rules`.
+          A topic name is words of letters, digits, `.` and `-`, with spaces between them:
+          `+help/write house rules=...` is read by `+help house rules`. A `/` makes a subtopic:
+          `+help/write house rules/pets=...` is listed under `house rules`. A `_` is read as a space.
 
           `<text>` is markdown, and it is **evaluated when it is read**, so a topic can carry
           colour or the reader's own name: `\[tone(info,...)\]` and `\[name(%%#)\]` both work. Because it
@@ -988,7 +1031,8 @@ objects:
           A source declares its locks in a `LOCK` tree on the same object as its `HELP` tree:
 
           - `LOCK` locks every topic the object carries, which hides the whole source.
-          - `` LOCK`<path> `` locks the topic at `` HELP`<path> `` and every subtopic below it.
+          - `` LOCK`<path> `` locks the topic at `` HELP`<path> `` and every subtopic below it. In a path,
+            `/` is a backtick and a space is `_`: `house rules/pets` is `` HOUSE_RULES`PETS ``.
 
           The value is a lock key, as `@lock` takes: `perm^config.admin`, `role^wizard|role^royalty`
           or `flag^builder`. It is evaluated on its object first, so a package can name one of its

@@ -39,7 +39,7 @@ shows as online only when the reader could already see it connected in `WHO`.
 - ``API`TOGETHER`` on Alts, called with `u()` and a player, gives other packages the characters anyone may know are
   that player's. `watch-alts` and `availability-alts` use it.
 - ``PLAYER`UNLINK`ALTS`` on the event handler forgets a character's group and whether it was hidden when it leaves its account.
-- **Alts Help** carries the topics. The `alts-help` bridge registers them with `+help` (`+help alts`, `+help alts staff`).
+- **Alts Help** carries the topics. The `alts-help` bridge registers them with `+help` (`+help alts`, `+help alts/staff`).
 
 Requires a configured event handler, and the `account()`/`accountchars()` functions and the
 ``PLAYER`UNLINK`` event.

@@ -3,7 +3,7 @@
 # comm-feed
 
 The ``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``PLAYER`CHANNELS``,
-``CHANNEL`WHO`` and ``MAIL`RECEIVED`` event handlers, delivered as an attach-mode package (decision
+``PLAYER`FEEDS``, ``CHANNEL`WHO`` and ``MAIL`RECEIVED`` event handlers, delivered as an attach-mode package (decision
 20.3). They are what fills the web portal's Play sidebar **Channels** and
 **Pages** groups and its channel view and member list, as `room-contents` fills *Here* and *Exits*,
 and what tells the portal that new @mail has arrived.
@@ -14,6 +14,8 @@ and what tells the portal that new @mail has arrived.
   on connect, on resume (a reloaded page keeps its session), and whenever
   their list changes (join, leave, their own channel flags, a rename or
   deletion). The Play drawer lists the joined ones and browses the rest.
+  With another package in the `sources` slot it also has `"sources"`: that
+  package's feeds, listed in a section of their own.
 - **`comm.message`** — `{"v": 2, "kind": "channel" | "page", …}`, one channel
   line or page, sent only to the players who received it: the engine names
   them, after every channel lock, gag, mute, `@chatformat`, page lock, HAVEN
@@ -47,6 +49,23 @@ other softcode untouched.
 
 The payload shapes, the event arguments and the tests are in
 [`docs/softcode/comm-feed-handler.md`](../../../docs/softcode/comm-feed-handler.md).
+
+## Listing another system's feeds
+
+A package can put the feeds of its system (`help @feed`) in the Play sidebar,
+beside the channels, with unread counts, history, a member list and a box to
+talk in. `radio-play` does this for `+radio`. Such a package:
+
+1. fills the `comm-feed/sources` slot with an attribute named ``SOURCE`<KIND>``,
+   which returns the section for one player as JSON;
+2. taps the feed kind, and sends each new line with ``FUN`API`COMM`LINE``;
+3. sets ``FEED`<KIND>`MESSAGE`` and ``FEED`<KIND>`WHO`` on the kind's owner, for
+   history and the member list (`help @feed play`).
+
+The list is sent again whenever the player joins, leaves, gags or ungags one of
+those feeds. For any other change, call ``FUN`API`COMM`REFRESH`` with the objids
+of the players whose list changed. The JSON, the arguments and an example are
+under *Sources* in the handler document linked above.
 
 ## Customising
 

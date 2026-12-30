@@ -1,7 +1,7 @@
 format: "1.25"
 package: discord-scenes
 title: "Discord scheduled scenes"
-version: 1.2.7
+version: 1.2.8
 authors: [SharpMUSH]
 description: "Scheduled scenes in the Discord server's Events tab: a scene with a time still to come is published as a Discord event, moved when it is rescheduled, shown as happening when it starts, and ended when it finishes or is cancelled."
 license: MIT
@@ -161,9 +161,9 @@ objects:
         Scheduled scenes as Discord events.
       SEE: |-
         Cross-references. One leaf per topic.
-      SEE`DISCORD`SCENES: |-
+      SEE`DISCORD_SCENES: |-
         scene schedule|discord channels
-      HELP`DISCORD`SCENES: |-
+      HELP`DISCORD_SCENES: |-
         A scene scheduled with `+scene/schedule` shows in the Discord server's Events tab, where members can mark themselves interested. The game keeps the event in step:
 
         - `+scene/reschedule` moves it, and `+scene/title` renames it.

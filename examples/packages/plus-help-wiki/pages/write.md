@@ -6,7 +6,7 @@ Staff with `wiki.admin` write the game's own topics. Each one is a page in the w
 - `+help/restrict <topic>=<lock>` shows the topic, and its subtopics, only to those who pass the lock
 - `+help/unrestrict <topic>` takes its own lock off. The lock of a topic above it still applies
 
-A topic name is words of letters, digits, and `_ . -`. `+help/write house rules=<text>` is read with `+help house rules`, and is a subtopic of `house`. A space and `_` are the same here: `house rules` and `house_rules` are one topic.
+A topic name is words of letters, digits, `.` and `-`, with spaces between them: `+help/write house rules=<text>` is read with `+help house rules`. A `/` makes a subtopic: `+help/write house rules/pets=<text>` is listed under `house rules`, and its page is a subpage, `help:house_rules/pets`. A space and `_` are the same here.
 
 `<text>` is Markdown. It is shown as written: softcode in it does not run for the reader.
 

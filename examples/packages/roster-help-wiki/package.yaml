@@ -1,7 +1,7 @@
 format: "1.36"
 package: roster-help-wiki
 title: "Roster: +help topics on the wiki"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Roster topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/roster-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,27 +46,27 @@ wiki:
     title: "Roster"
     categories: [plus_help_roster, plus_help]
     file: wiki/roster.md
-  - page: "help:roster.roster_code"
-    title: "Roster code"
+  - page: "help:roster.roster/code"
+    title: "Roster/Code"
     categories: [plus_help_roster, plus_help]
     requires:
       view: [packages.admin]
-    file: wiki/roster_code.md
-  - page: "help:roster.roster_how"
-    title: "Roster how"
+    file: wiki/roster/code.md
+  - page: "help:roster.roster/how"
+    title: "Roster/How"
     categories: [plus_help_roster, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/roster_how.md
-  - page: "help:roster.roster_settings"
-    title: "Roster settings"
+    file: wiki/roster/how.md
+  - page: "help:roster.roster/settings"
+    title: "Roster/Settings"
     categories: [plus_help_roster, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/roster_settings.md
-  - page: "help:roster.roster_staff"
-    title: "Roster staff"
+    file: wiki/roster/settings.md
+  - page: "help:roster.roster/staff"
+    title: "Roster/Staff"
     categories: [plus_help_roster, plus_help]
     requires:
       view: [softcode.roster.manage]
-    file: wiki/roster_staff.md
+    file: wiki/roster/staff.md

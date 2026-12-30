@@ -1,7 +1,7 @@
 format: "1.28"
 package: finger-picture
 title: "Finger: character picture"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Shows a character's picture in the top right of their +finger and +oocfinger, to readers whose client draws pictures there."
 license: MIT
@@ -54,7 +54,7 @@ objects:
       # Columns and rows the picture covers: about a sixth of a card's width.
       DATA`PICTURE`SIZE: "14 6"
 
-  # The topic, beside the finger topics: +help finger picture once finger-help is installed too.
+  # The topic, beside the finger topics: +help finger/picture once finger-help is installed too.
   - ref: finger_picture_help
     type: thing
     name: "Finger Picture help"

@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.3.1
+version: 1.3.2
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -2248,7 +2248,7 @@ objects:
       HELP`GROUPS`RANKS: |-
         A new group has four ranks: 1 Leader, 2 Second, 3 Officer and 4 Member. `+group/ranks \[<group>\]` shows a group's ranks and how many members have each.
 
-        A rank gives a member no permissions, except rank 1, which has them all. A leader gives permissions to members by name, or with an OOC role: see \[groups permissions\] and \[groups roles\].
+        A rank gives a member no permissions, except rank 1, which has them all. A leader gives permissions to members by name, or with an OOC role: see \[groups/permissions\] and \[groups/roles\].
 
         With the `manage` permission:
 
@@ -2300,7 +2300,7 @@ objects:
 
         Output: Wren may moderate the Navy's channels and change titles, and the Navy has the OOC role Quartermaster, which brings its own permission `vault`.
       HELP`GROUPS`PERMISSIONS: |-
-        A permission lets a member do something for the group. Rank 1 always has every permission. No other rank has any: permissions are given to members by name or with an OOC role (see \[groups roles\]), whatever their rank, and a member keeps them when their rank changes.
+        A permission lets a member do something for the group. Rank 1 always has every permission. No other rank has any: permissions are given to members by name or with an OOC role (see \[groups/roles\]), whatever their rank, and a member keeps them when their rank changes.
 
         The end of `+group <group>` shows who has each permission. Members with the `moderate` or `manage` permission see it, and so do rank 1, the group's heads and group staff.
 
@@ -2319,7 +2319,7 @@ objects:
         For rank 1 and group staff:
 
         - `+group/grant \[<group>/\]members=<permissions>` gives permissions to every member, and `/revoke` takes them away.
-        - `+group/addpermission \[<group>/\]<name>=<what it lets a member do>` makes a permission of the group's own, for the game's locks to ask for: see \[groups locks\].
+        - `+group/addpermission \[<group>/\]<name>=<what it lets a member do>` makes a permission of the group's own, for the game's locks to ask for: see \[groups/locks\].
         - `+group/delpermission \[<group>/\]<name>` deletes one.
 
         ## Example
@@ -2350,7 +2350,7 @@ objects:
         - `hidden`: `yes` shows the group and its subgroups only to their members, the players they invite, and staff.
         - `private`: `yes` shows who is in the group only to its members and staff.
         - `leave`: `no` keeps members from leaving without staff.
-        - `parent`: the group this one is a subgroup of, or `none`. Its members become members of that group too, and that group's heads run it: see \[groups subgroups\].
+        - `parent`: the group this one is a subgroup of, or `none`. Its members become members of that group too, and that group's heads run it: see \[groups/subgroups\].
         - `independent`: `yes` keeps the heads of the groups above out of it.
 
         A group is also a role: `group-` and a short form of its name. `@role` lists every role in the game, so players can still find the name of a hidden group there. They can't find out who is in it, because a character's roles are shown only to themselves, whoever controls them, and staff.
@@ -2476,7 +2476,7 @@ objects:
       LOCK`GROUPS`CODE: |-
         perm^packages.admin
       HELP`GROUPS`CODE: |-
-        To ask whether someone is in a group or has a permission, use the roles and permissions in \[groups locks\]: ``hasrole\(<player>,group-navy\)`` and ``permission\(<player>,group.navy.moderate\)``.
+        To ask whether someone is in a group or has a permission, use the roles and permissions in \[groups/locks\]: ``hasrole\(<player>,group-navy\)`` and ``permission\(<player>,group.navy.moderate\)``.
 
         The Groups object answers the rest. `<group>` is a name, key or abbreviation:
 

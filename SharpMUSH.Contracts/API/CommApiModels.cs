@@ -127,3 +127,25 @@ public sealed record PageConversationSummary(
 /// <param name="Logging">Whether the game keeps a page log (<c>page_log</c>); when it does not, the list is
 /// empty.</param>
 public sealed record PageConversations(string Character, bool Logging, IReadOnlyList<PageConversationSummary> Conversations);
+
+/// <summary>
+/// How the portal names a feed (<c>help @feed</c>) that a package lists beside the channels: <c>feed radio/3</c>. No
+/// channel's name holds a space, so it is never one.
+/// </summary>
+public static class CommFeedKey
+{
+	private const string Prefix = "feed ";
+
+	/// <summary>The key of <paramref name="feed"/>, a feed's <c>kind/key</c>.</summary>
+	public static string For(string feed) => Prefix + feed;
+
+	/// <summary>The feed <paramref name="key"/> names, its kind and key, or null when it names a channel or a conversation.</summary>
+	public static (string Kind, string Key)? Read(string? key) =>
+		key is not null && key.StartsWith(Prefix, StringComparison.Ordinal)
+		&& key[Prefix.Length..].Split('/') is [{ Length: > 0 } kind, { Length: > 0 } feed]
+			? (kind, feed)
+			: null;
+}
+
+/// <summary>Where the acting character stands on a feed: whether they are on it, and whether they gagged it.</summary>
+public sealed record FeedStanding(bool Joined, bool Gagged);

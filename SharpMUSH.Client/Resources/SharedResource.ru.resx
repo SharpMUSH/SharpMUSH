@@ -5273,7 +5273,7 @@
     <value>Развернуть {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Цвет #{0}</value>
+    <value>Цвет {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Автоматически</value>
@@ -5376,6 +5376,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Игра не внесла это изменение.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Обзор: {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Закончить обзор: {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Вы ещё ни к чему здесь не присоединились.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Вступить в {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Заглушить {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Заглушено: вы остаётесь участником, но ничего не слышите. Выберите, чтобы снова слышать.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Заглушить: остаться участником, ничего не слыша.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Здесь вы говорите как {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Скрывать сообщения каналов и {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Показывать сообщения каналов и {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Личных сообщений пока нет. Введите `page &lt;имя&gt;=&lt;сообщение&gt;`, чтобы написать кому-то лично.</value>
@@ -13039,5 +13069,17 @@
   </data>
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Скрыто</value>
+  </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Страницы выше этой</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Подстраницы</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>и ещё {0}</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Новая подстраница</value>
   </data>
 </root>

@@ -5,7 +5,8 @@ namespace SharpMUSH.Client.Services;
 
 /// <summary>
 /// Who is on a channel now, for the channel view's member list: <c>@channel/who</c>'s list for the session's
-/// character, kept current while the view is open.
+/// character, kept current while the view is open. A listed feed (<see cref="CommFeedKey"/>) has no
+/// <c>comm.who</c>, so its list is read again every <see cref="ChannelWhoFeed.FeedInterval"/>.
 /// </summary>
 public interface IChannelWho
 {
@@ -37,7 +38,12 @@ public interface IChannelWho
 public sealed class ChannelWhoFeed : IChannelWho, IDisposable
 {
 	private readonly IOobChannelStore _store;
+	/// <summary>How often a watched feed's list is read again.</summary>
+	public static readonly TimeSpan FeedInterval = TimeSpan.FromSeconds(30);
+
 	private readonly ICommHistory? _server;
+	private readonly TimeProvider _time;
+	private ITimer? _again;
 
 	private string? _watching;
 	private List<CommParticipant>? _members;
@@ -48,10 +54,11 @@ public sealed class ChannelWhoFeed : IChannelWho, IDisposable
 	/// <summary>Moves on with every read and every clear, so a read answered after either is dropped.</summary>
 	private int _generation;
 
-	public ChannelWhoFeed(IOobChannelStore store, ICommHistory? server = null)
+	public ChannelWhoFeed(IOobChannelStore store, ICommHistory? server = null, TimeProvider? time = null)
 	{
 		_store = store;
 		_server = server;
+		_time = time ?? TimeProvider.System;
 		_store.ChannelUpdated += OnChannelUpdated;
 	}
 
@@ -66,6 +73,10 @@ public sealed class ChannelWhoFeed : IChannelWho, IDisposable
 		{
 			_watching = channel;
 			_members = null;
+			_again?.Dispose();
+			_again = CommFeedKey.Read(channel) is null
+				? null
+				: _time.CreateTimer(_ => _ = ReadAsync(), null, FeedInterval, FeedInterval);
 			Changed?.Invoke();
 		}
 
@@ -77,12 +88,18 @@ public sealed class ChannelWhoFeed : IChannelWho, IDisposable
 		if (!IsWatched(channel)) return;
 
 		_generation++;
+		_again?.Dispose();
+		_again = null;
 		_watching = null;
 		_members = null;
 		_pending = null;
 	}
 
-	public void Dispose() => _store.ChannelUpdated -= OnChannelUpdated;
+	public void Dispose()
+	{
+		_again?.Dispose();
+		_store.ChannelUpdated -= OnChannelUpdated;
+	}
 
 	private bool IsWatched(string channel) =>
 		_watching is not null && string.Equals(_watching, channel, StringComparison.OrdinalIgnoreCase);

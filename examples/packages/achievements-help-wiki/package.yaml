@@ -1,7 +1,7 @@
 format: "1.36"
 package: achievements-help-wiki
 title: "Achievements: +help topics on the wiki"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Achievements topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/achievements-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,9 +46,9 @@ wiki:
     title: "Achievements"
     categories: [plus_help_achievements, plus_help]
     file: wiki/achievements.md
-  - page: "help:achievements.achievements_staff"
-    title: "Achievements staff"
+  - page: "help:achievements.achievements/staff"
+    title: "Achievements/Staff"
     categories: [plus_help_achievements, plus_help]
     requires:
       view: [softcode.achievements.admin]
-    file: wiki/achievements_staff.md
+    file: wiki/achievements/staff.md

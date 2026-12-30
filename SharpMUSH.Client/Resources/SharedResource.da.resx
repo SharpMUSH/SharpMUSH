@@ -5273,7 +5273,7 @@
     <value>Fold {0} ud</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Farve for #{0}</value>
+    <value>Farve for {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatisk</value>
@@ -5376,6 +5376,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Spillet foretog ikke den ændring.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Gennemse {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Færdig med at gennemse {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Du er ikke med i nogen af dem endnu.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Deltag i {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Slå lyden fra for {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Lyd slået fra: du er stadig med, men hører intet. Vælg for at høre den igen.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Slå lyden fra: bliv med, men hør intet.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Du taler her som {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Skjul beskeder fra kanaler og {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Vis beskeder fra kanaler og {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Ingen beskeder endnu. Skriv `page &lt;navn&gt;=&lt;besked&gt;` for at sende en privat besked.</value>
@@ -13039,5 +13069,17 @@
   </data>
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privat</value>
+  </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Sider over denne</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Undersider</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>og {0} mere</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Ny underside</value>
   </data>
 </root>

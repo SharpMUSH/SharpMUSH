@@ -5273,7 +5273,7 @@
     <value>Extinde {0}</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Culoarea #{0}</value>
+    <value>Culoarea {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automat</value>
@@ -5376,6 +5376,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Jocul nu a făcut această schimbare.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>Răsfoiește {0}</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Termină de răsfoit {0}</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Nu v-ați alăturat încă niciunuia.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>Alătură-te {0}</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>Amuțește {0}</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Amuțit: rămâneți înăuntru, dar nu auziți nimic. Selectați ca să auziți din nou.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Amuțire: rămâneți înăuntru, dar nu auziți nimic.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Aici vorbiți ca {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Ascunde mesajele de pe canale și {0}</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Afișează mesajele de pe canale și {0}</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Încă nu aveți mesaje private. Scrieți `page &lt;nume&gt;=&lt;mesaj&gt;` ca să-i scrieți cuiva în privat.</value>
@@ -13039,5 +13069,17 @@
   </data>
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privat</value>
+  </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Pagini superioare</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Subpagini</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>și încă {0}</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Subpagină nouă</value>
   </data>
 </root>

@@ -1,0 +1,39 @@
+.wiki-subpages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+.wiki-subpages-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+}
+.wiki-subpages-label {
+    color: var(--text-faint);
+    font-size: var(--text-sm);
+}
+.wiki-subpages-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--space-2) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+}
+.wiki-subpages-list li { overflow-wrap: anywhere; }
+.wiki-subpages-list a,
+.wiki-subpages-new {
+    color: var(--accent);
+    text-decoration: none;
+}
+.wiki-subpages-new {
+    align-self: flex-start;
+    font-size: var(--text-sm);
+}
+.wiki-subpages-list a:hover,
+.wiki-subpages-list a:focus-visible,
+.wiki-subpages-new:hover,
+.wiki-subpages-new:focus-visible { text-decoration: underline; }

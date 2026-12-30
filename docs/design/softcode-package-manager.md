@@ -226,6 +226,9 @@ content pack. The reference is `examples/packages/README.md`. The decisions:
   (`WikiRequirementEntry`). A lock names each object by `{{ref}}`; the plan refuses one that names an object
   any other way, and the apply refuses one whose ref names nothing. The page is given its requirements before
   its body.
+- **Subpages (format 1.36).** A slug may hold `/`: `help:house/rules` is a subpage of `help:house`
+  (`WikiSubpages`). The page above need not be the package's, or exist. A slug `CreateAsync` would refuse
+  is an error in the manifest.
 - **Links are full.** `PackageWikiLinks` walks each body with the wiki's own Markdig pipeline
   (`WikiLinkInline.Target`) and requires every `[[Target]]` / `[[Display|Target]]` to be
   `Namespace:slug`: a bare or title-cased target is an error naming the file and the link. A
@@ -284,7 +287,7 @@ wiki:
     markdown: Start here.
 ```
 
-The value is one nonempty, single-line scalar, with surrounding whitespace trimmed and nothing else normalized. It uses the same canonical authored `namespace:slug` parser as `wiki[].page`: lowercase `main`, `help` or `category`, and an unchanged slug of at most 200 UTF-8 bytes, with no whitespace, controls, slash, backslash, colon, URL query or fragment. A null, list, mapping, undeclared key or duplicate/ambiguous target is invalid. Softcode and application packages may declare it; plugin and UI packages may not. Formats at or below 1.13 warn and ignore the field before inspecting its value, including malformed nodes. A newer minor format still produces its independent format warning.
+The value is one nonempty, single-line scalar, with surrounding whitespace trimmed and nothing else normalized. It uses the same canonical authored `namespace:slug` parser as `wiki[].page`: lowercase `main`, `help` or `category`, and an unchanged slug of at most 200 UTF-8 bytes, with no whitespace, controls, backslash, colon, URL query or fragment. A null, list, mapping, undeclared key or duplicate/ambiguous target is invalid. Softcode and application packages may declare it; plugin and UI packages may not. Formats at or below 1.13 warn and ignore the field before inspecting its value, including malformed nodes. A newer minor format still produces its independent format warning.
 
 Omitting the key means no authored entrance. Removing it on an upgrade clears the entrance; changing it explicitly requests a new binding to the newly named declared page. An installed entrance must bind the actual owned page identity rather than following a later page recreated at the same slug. Installed binding, rollback and read authorization belong to the installer and collection reader; the manifest stores only the authored target. Neither a title, category pin nor `wiki_collection_name` selects an entrance. `homepage` remains the external project/documentation URL and is never used as this target.
 

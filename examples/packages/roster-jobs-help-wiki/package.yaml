@@ -1,7 +1,7 @@
 format: "1.36"
 package: roster-jobs-help-wiki
 title: "Roster applications through jobs: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Roster applications through jobs topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/roster-jobs-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -42,13 +42,13 @@ wiki:
     title: "Roster applications through jobs"
     categories: [plus_help]
     file: wiki/plus_help_roster_jobs.md
-  - page: "help:roster-jobs.roster_apply"
-    title: "Roster apply"
+  - page: "help:roster-jobs.roster/apply"
+    title: "Roster/Apply"
     categories: [plus_help_roster_jobs, plus_help]
-    file: wiki/roster_apply.md
-  - page: "help:roster-jobs.roster_apply_staff"
-    title: "Roster apply staff"
+    file: wiki/roster/apply.md
+  - page: "help:roster-jobs.roster/apply/staff"
+    title: "Roster/Apply/Staff"
     categories: [plus_help_roster_jobs, plus_help]
     requires:
       view: ["perm^softcode.jobs.roster|perm^softcode.jobs.admin"]
-    file: wiki/roster_apply_staff.md
+    file: wiki/roster/apply/staff.md

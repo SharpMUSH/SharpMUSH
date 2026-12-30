@@ -1,7 +1,7 @@
 format: "1.36"
 package: chargen-help-wiki
 title: "Character applications: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Character applications topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/chargen-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -52,31 +52,31 @@ wiki:
     requires:
       view: [softcode.chargen.review]
     file: wiki/approve.md
-  - page: "help:chargen.app_chapters"
-    title: "App chapters"
+  - page: "help:chargen.app/chapters"
+    title: "App/Chapters"
     categories: [plus_help_chargen, plus_help]
-    file: wiki/app_chapters.md
-  - page: "help:chargen.app_fields"
-    title: "App fields"
-    categories: [plus_help_chargen, plus_help]
-    requires:
-      view: [config.admin]
-    file: wiki/app_fields.md
-  - page: "help:chargen.app_form"
-    title: "App form"
+    file: wiki/app/chapters.md
+  - page: "help:chargen.app/fields"
+    title: "App/Fields"
     categories: [plus_help_chargen, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/app_form.md
-  - page: "help:chargen.app_review"
-    title: "App review"
+    file: wiki/app/fields.md
+  - page: "help:chargen.app/form"
+    title: "App/Form"
+    categories: [plus_help_chargen, plus_help]
+    requires:
+      view: [config.admin]
+    file: wiki/app/form.md
+  - page: "help:chargen.app/review"
+    title: "App/Review"
     categories: [plus_help_chargen, plus_help]
     requires:
       view: [softcode.chargen.review]
-    file: wiki/app_review.md
-  - page: "help:chargen.app_settings"
-    title: "App settings"
+    file: wiki/app/review.md
+  - page: "help:chargen.app/settings"
+    title: "App/Settings"
     categories: [plus_help_chargen, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/app_settings.md
+    file: wiki/app/settings.md

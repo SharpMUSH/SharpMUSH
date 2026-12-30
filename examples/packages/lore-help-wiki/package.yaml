@@ -1,7 +1,7 @@
 format: "1.36"
 package: lore-help-wiki
 title: "Lore and knowledge: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Lore and knowledge topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/lore-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,15 +46,15 @@ wiki:
     title: "Lore"
     categories: [plus_help_lore, plus_help]
     file: wiki/lore.md
-  - page: "help:lore.lore_admins"
-    title: "Lore admins"
+  - page: "help:lore.lore/admins"
+    title: "Lore/Admins"
     categories: [plus_help_lore, plus_help]
-    file: wiki/lore_admins.md
-  - page: "help:lore.lore_sharing"
-    title: "Lore sharing"
+    file: wiki/lore/admins.md
+  - page: "help:lore.lore/sharing"
+    title: "Lore/Sharing"
     categories: [plus_help_lore, plus_help]
-    file: wiki/lore_sharing.md
-  - page: "help:lore.lore_staff"
-    title: "Lore staff"
+    file: wiki/lore/sharing.md
+  - page: "help:lore.lore/staff"
+    title: "Lore/Staff"
     categories: [plus_help_lore, plus_help]
-    file: wiki/lore_staff.md
+    file: wiki/lore/staff.md

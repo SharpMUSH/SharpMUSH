@@ -5273,7 +5273,7 @@
     <value>{0} ausklappen</value>
   </data>
   <data name="NavPlayGroupColor" xml:space="preserve">
-    <value>Farbe von #{0}</value>
+    <value>Farbe von {0}</value>
   </data>
   <data name="NavPlayGroupColorAuto" xml:space="preserve">
     <value>Automatisch</value>
@@ -5376,6 +5376,36 @@
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Das Spiel hat diese Änderung nicht vorgenommen.</value>
+  </data>
+  <data name="NavPlaySourceBrowse" xml:space="preserve">
+    <value>{0} durchsuchen</value>
+  </data>
+  <data name="NavPlaySourceBrowseClose" xml:space="preserve">
+    <value>Suche in {0} beenden</value>
+  </data>
+  <data name="NavPlaySourceEmpty" xml:space="preserve">
+    <value>Sie sind hier noch nirgends beigetreten.</value>
+  </data>
+  <data name="NavPlaySourceJoin" xml:space="preserve">
+    <value>{0} beitreten</value>
+  </data>
+  <data name="NavPlaySourceGag" xml:space="preserve">
+    <value>{0} stummschalten</value>
+  </data>
+  <data name="NavPlaySourceGagged" xml:space="preserve">
+    <value>Stummgeschaltet: Sie bleiben dabei, hören aber nichts. Auswählen, um wieder zuzuhören.</value>
+  </data>
+  <data name="NavPlaySourceGagHint" xml:space="preserve">
+    <value>Stummschalten: dabeibleiben, aber nichts hören.</value>
+  </data>
+  <data name="NavPlaySourceSpeakAs" xml:space="preserve">
+    <value>Sie sprechen hier als {0}.</value>
+  </data>
+  <data name="NavHideChannelsAnd" xml:space="preserve">
+    <value>Nachrichten aus Kanälen und {0} ausblenden</value>
+  </data>
+  <data name="NavShowChannelsAnd" xml:space="preserve">
+    <value>Nachrichten aus Kanälen und {0} anzeigen</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
     <value>Noch keine Pages. Geben Sie `page &lt;Name&gt;=&lt;Nachricht&gt;` ein, um jemandem privat zu schreiben.</value>
@@ -13039,5 +13069,17 @@
   </data>
   <data name="NavCharPrivate" xml:space="preserve">
     <value>Privat</value>
+  </data>
+  <data name="WikiPagesAbove" xml:space="preserve">
+    <value>Übergeordnete Seiten</value>
+  </data>
+  <data name="WikiSubpages" xml:space="preserve">
+    <value>Unterseiten</value>
+  </data>
+  <data name="WikiSubpagesMore" xml:space="preserve">
+    <value>und {0} weitere</value>
+  </data>
+  <data name="WikiNewSubpage" xml:space="preserve">
+    <value>Neue Unterseite</value>
   </data>
 </root>

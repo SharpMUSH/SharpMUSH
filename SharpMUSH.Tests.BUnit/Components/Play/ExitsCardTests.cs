@@ -259,6 +259,35 @@ public class ExitsCardTests : BunitContext
 		await Assert.That(Tile(cut, "Out").QuerySelector(".exit-sub")!.TextContent).IsEqualTo("Harbour Ward");
 	}
 
+	private static RoomExit[] Many(int count) => Enumerable.Range(1, count)
+		.Select(i => Row with { Dbref = $"#{1300 + i}", Name = $"Row {i}", Cmd = $"goto #{1300 + i}", Aliases = [] }).ToArray();
+
+	[Test]
+	[Arguments(6, false)]
+	[Arguments(7, true)]
+	public async Task MoreThanSixExits_AreOneLineEach(int count, bool compact)
+	{
+		await Assert.That(RenderExits(Many(count)).FindAll(".exits--compact").Count).IsEqualTo(compact ? 1 : 0);
+		await Assert.That(RenderExits(Many(count), rows: true).FindAll(".exits--compact").Count).IsEqualTo(0)
+			.Because("the phone's rows keep the size a finger needs");
+	}
+
+	[Test]
+	public async Task ACompactExit_KeepsItsPicture_Destination_State_Hint_AndPreview()
+	{
+		var cut = RenderExits([Row, Customs, Out, .. Many(5)]);
+
+		var row = Tile(cut, "Harbour Row");
+		await Assert.That(row.QuerySelector(".exit-media img")).IsNotNull();
+		await Assert.That(row.QuerySelectorAll(".exit-pill").Length).IsEqualTo(1);
+		await Assert.That(row.QuerySelector(".exit-row .exit-pill")!.TextContent.Trim()).IsEqualTo("2 there");
+		await Assert.That(row.QuerySelector(".exit-preview")).IsNotNull();
+		await Assert.That(Tile(cut, "Out").QuerySelector(".exit-row .exit-dest-name")!.TextContent).IsEqualTo("Salt Market");
+		await Assert.That(Tile(cut, "Customs House").QuerySelector(".exit-pill")!.TextContent.Trim()).IsEqualTo("Locked")
+			.Because("the word is there for a screen reader beside the padlock");
+		await Assert.That(Tile(cut, "Customs House").QuerySelector(".exit-sub")!.TextContent).IsEqualTo("Closed after dusk");
+	}
+
 	[Test]
 	public async Task NoExits_SaysSo()
 	{

@@ -1,5 +1,6 @@
 @using SharpMUSH.Client.Models
 @using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
 @inherits SharpMUSH.Client.Components.Play.PlaySessionComponent
 @inject CommGroups Groups
 @inject IStringLocalizer<SharedResource> Loc
@@ -30,7 +31,10 @@
    and the view goes back to the game. Opened from Archived, the same button lists it in Pages again.
    The reader may hide the times (ShowTimes), or read the lines as the terminal shows them (Classic): one line
    each, no portraits or headers, the name part of the line (Name says, "text"; a pose already carries it). Both are
-   icons in the header, lit while on. *@
+   icons in the header, lit while on.
+   A feed that a package lists beside the channels (comm-feed/sources; a radio's frequency) is shown the same way
+   under the package's own name for it. What is typed runs the package's command through api/commands, as a page
+   does, so a refusal shows in the view. *@
 <section class="comm @(_membersToggled ? "comm--members-toggled" : null) @(Classic ? "comm--classic" : null)" aria-labelledby="comm-title">
     <header class="comm-head">
         @Lead
@@ -208,15 +212,19 @@
         }
     </div>
     <div class="comm-compose">
+        @if (SpeakAs is { } speakAs)
+        {
+            <p class="comm-speak-as">@Loc["NavPlaySourceSpeakAs", speakAs]</p>
+        }
         <BottomBar>
             <div class="comm-compose-row">
-                @if (Group is not null && SendChannels.Count > 0)
+                @if (Group is not null && SendTo is not null)
                 {
                     <select name="channel" class="comm-send-to" aria-label="@Loc["NavPlayGroupSendTo"]" value="@SendTo"
                             @onchange="e => _sendTo = e.Value?.ToString()">
-                        @foreach (var channel in SendChannels)
+                        @foreach (var channel in SendChannels.Where(TakesLines))
                         {
-                            <option value="@channel">#@channel</option>
+                            <option value="@channel">@Feed.DisplayName(channel)</option>
                         }
                     </select>
                 }
@@ -225,7 +233,7 @@
                 <textarea name="message" @ref="_input" class="comm-input" rows="1" data-primary-input="end" enterkeyhint="send"
                           style="--comm-input-lines:@InputLines" placeholder="@(ShowInputExamples ? Loc["NavPlayMessageTo", Target].Value : null)" aria-label="@Loc["NavPlayMessageTo", Target]"
                           value="@_text" @oninput="e => _text = e.Value?.ToString() ?? string.Empty"></textarea>
-                <button type="button" class="comm-send" disabled="@(string.IsNullOrWhiteSpace(_text) || Group is not null && SendTo is null)" @onclick="SendFromButtonAsync">@Loc["Send"]</button>
+                <button type="button" class="comm-send" disabled="@(string.IsNullOrWhiteSpace(_text) || !CanSend)" @onclick="SendFromButtonAsync">@Loc["Send"]</button>
             </div>
         </BottomBar>
     </div>
@@ -345,8 +353,14 @@
     /// <summary>The channel picked to send to in a group; the first the character is on until one is picked.</summary>
     private string? _sendTo;
 
-    private string? SendTo => SendChannels.FirstOrDefault(c => string.Equals(c, _sendTo, StringComparison.OrdinalIgnoreCase))
-        ?? SendChannels.FirstOrDefault();
+    private string? SendTo => SendChannels.Where(TakesLines).FirstOrDefault(c => string.Equals(c, _sendTo, StringComparison.OrdinalIgnoreCase))
+        ?? SendChannels.FirstOrDefault(TakesLines);
+
+    /// <summary>Whether there is somewhere for a line to go.</summary>
+    private bool CanSend => Group is not null ? SendTo is not null : TakesLines(Key);
+
+    /// <summary>Whether <paramref name="channel"/> can be spoken on. A feed its package no longer lists can't: nothing says which command would send the line.</summary>
+    private bool TakesLines(string channel) => Feed.Channel(channel) is { } listed ? listed.TakesLines : CommFeedKey.Read(channel) is null;
 
     private CommConversation? Conversation => Feed.Conversations.FirstOrDefault(c => c.Key == Key);
 
@@ -459,21 +473,24 @@
     private string Title => Conversation is { } c ? string.Join(", ", c.With)
         : Group is { } group ? group.Name
         : CommGroup.IsGroupKey(Key) ? Key[CommGroup.KeyPrefix.Length..]
-        : $"# {Key}";
+        : CommFeedKey.Read(Key) is null ? $"# {Key}" : Feed.DisplayName(Key);
 
     /// <summary>What the composer says it writes to: "#Public", or the people; a group, the channel picked.</summary>
     private string Target => Conversation is { } c ? string.Join(", ", c.With)
-        : Group is not null ? SendTo is { } channel ? $"#{channel}" : Title
-        : $"#{Key}";
+        : Group is not null ? SendTo is { } channel ? Feed.DisplayName(channel) : Title
+        : Feed.DisplayName(Key);
+
+    /// <summary>The name the character speaks under where the composer writes to, when it is a title or an alterego.</summary>
+    private string? SpeakAs => IsConversation ? null : Feed.Channel(Group is null ? Key : SendTo)?.SpeakAs;
 
     /// <summary>Under the title: what kind of view it is; a group's channels, and those the character is not on.</summary>
     private string SubTitle => IsConversation ? Loc["NavPlayPagesSub"]
         : Group is { } group ? MissingChannels is { Count: > 0 } missing
             ? Loc["NavPlayGroupSubMissing", ChannelList(group.Channels), ChannelList(missing)]
             : Loc["NavPlayGroupSub", ChannelList(group.Channels)]
-        : Loc["NavPlayChannelSub"];
+        : Feed.Channel(Key)?.Source?.Title ?? Loc["NavPlayChannelSub"];
 
-    private static string ChannelList(IEnumerable<string> channels) => string.Join(", ", channels.Select(c => $"#{c}"));
+    private string ChannelList(IEnumerable<string> channels) => string.Join(", ", channels.Select(Feed.DisplayName));
 
     /// <summary>The theme hue of <paramref name="channel"/> in the open group, or null outside a group.</summary>
     private string? HueOf(string? channel) =>
@@ -489,7 +506,7 @@
     {
         if (Group is not null && line.Channel is { } channel)
         {
-            <span class="comm-channel">#@channel</span>
+            <span class="comm-channel">@Feed.DisplayName(channel)</span>
         }
     };
 
@@ -716,7 +733,7 @@
         foreach (var line in now.Where(l => l.Timestamp >= newest && !held.Contains(l)))
         {
             _announcer.Announce(Group is not null && line.Channel is { } channel
-                ? Loc["NavPlayGroupLineSaid", channel, line.From, line.Text]
+                ? Loc["NavPlayGroupLineSaid", Feed.Channel(channel)?.Label ?? channel, line.From, line.Text]
                 : Loc["NavPlayLineSaid", line.From, line.Text]);
         }
     }
@@ -841,10 +858,10 @@
         if (string.IsNullOrWhiteSpace(_text)) return;
         var lines = TerminalInput.Lines(_text);
         // A group with none of its channels joined has nowhere to send: the draft stays.
-        if (Group is not null && SendTo is null) return;
+        if (!CanSend) return;
         // Where the draft was written for, read once: the view can change to another channel or person while a
         // page is still being answered, and the rest of the lines still go where they were typed.
-        var to = new Destination(Key, Group is not null ? SendTo : null, Conversation);
+        var to = new Destination(Key, Group is not null ? SendTo : null, Conversation, Feed.Channel(Group is not null ? SendTo : Key));
         _text = string.Empty;
         for (var i = 0; i < lines.Count; i++)
         {
@@ -855,7 +872,8 @@
     }
 
     /// <summary>The view a draft was sent from: its key, the group channel picked, or the conversation.</summary>
-    private readonly record struct Destination(string Key, string? GroupChannel, CommConversation? Conversation);
+    /// <param name="Listed">The channel, as it was listed when the draft was sent; null for a conversation.</param>
+    private readonly record struct Destination(string Key, string? GroupChannel, CommConversation? Conversation, CommChannel? Listed);
 
     /// <summary>
     /// One line to the draft's channel or conversation; false when it was refused, with <paramref name="unsent"/>
@@ -863,6 +881,9 @@
     /// </summary>
     private async Task<bool> SendHereAsync(Destination to, string line, string unsent)
     {
+        if (to.Listed is { Source.Commands.Send: { } send } listed)
+            return await AskAsync(to.Key, CommSourceCommands.Fill(send, listed, line), unsent);
+
         var text = MushComposeEncoder.Encode(line);
         if (to.GroupChannel is { } channel)
         {
@@ -876,22 +897,29 @@
         }
 
         // The page itself comes back through the comm feed; the answer is what else the game told the pager.
-        var key = to.Key;
-        var page = $"page {PageTargets(c)}={text}";
-        switch (await Commands.RunAsync(page, character: PlayCharacter))
+        return await AskAsync(to.Key, $"page {PageTargets(c)}={text}", unsent);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="command"/>, showing what the game answers as a notice in the view it was sent from; false
+    /// when it was refused, with <paramref name="unsent"/> given back.
+    /// </summary>
+    private async Task<bool> AskAsync(string key, string command, string unsent)
+    {
+        switch (await Commands.RunAsync(command, character: PlayCharacter))
         {
             case PortalCommandResponse { Output.Count: > 0 } answered:
                 AddNotice(key, answered.Output);
                 break;
             case ApiFailure { Kind: ApiFailureKind.Unauthenticated }:
-                // No account session (a guest playing from the login screen): the page goes through the terminal,
+                // No account session (a guest playing from the login screen): the line goes through the terminal,
                 // where its answer shows.
-                await OnSend.InvokeAsync(page);
+                await OnSend.InvokeAsync(command);
                 break;
             case ApiFailure failure:
                 AddNotice(key, [failure.Message]);
                 // Refused, so it never ran: the words are given back, unless something new was typed meanwhile. A
-                // lost or unreadable answer may follow a page that went out, so those words stay sent.
+                // lost or unreadable answer may follow a line that went out, so those words stay sent.
                 if (failure.Kind is ApiFailureKind.NotFound or ApiFailureKind.Forbidden
                     && string.IsNullOrEmpty(_text) && string.Equals(Key, key, StringComparison.Ordinal))
                 {

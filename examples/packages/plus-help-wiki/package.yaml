@@ -1,7 +1,7 @@
 format: "1.36"
 package: plus-help-wiki
 title: "+help files on the wiki"
-version: 1.1.1
+version: 1.2.1
 authors: [SharpMUSH]
 description: "Lets +help show wiki pages. The game's own topics become pages staff edit on the wiki, and each system's topics do once its own -help-wiki package is installed."
 license: MIT
@@ -10,7 +10,8 @@ keywords: [help, wiki, docs]
 category: Essentials
 requires_server: ">=1.3.1"
 
-# A topic is a page help:<source>.<topic>, or help:<topic> for the game's own, filed in the plus_help category. Being in the
+# A topic is a page help:<source>.<topic>, or help:<topic> for the game's own, filed in the plus_help category. A subtopic is
+# a subpage, and a space is a _: "house rules/pets" is help:house_rules/pets. Being in the
 # category is what makes a page a +help topic. Filing a page there needs wiki.admin (AINSTALL), since most approved
 # players may edit the wiki and +help is what a game says about itself.
 #
@@ -19,7 +20,7 @@ requires_server: ">=1.3.1"
 # through a global function, helppages(), which answers nobody else.
 depends:
   - package: plus-help
-    version: ">=1.12"
+    version: ">=1.14"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help/
@@ -116,13 +117,13 @@ objects:
       FUN`ASK`LIST:
         value: |-
           setqm(ask_sources,%0,
-          ask_on,trim(squish(iter(%0,if(u(%!/FUN`ASK`ON,%i0),%i0)))))[if(words(%q<ask_on>),trim(squish(iter(if(strlen(%1),iter(%q<ask_on>,u(%!/FUN`PAGE`NAME,%i0,%1)),wikicategory(plus_help)),if(cand(strmatch(%i0,help:*),cor(not(strlen(%1)),u(%!/FUN`PAGE`ISTOPIC,%i0))),u(%!/FUN`PAGE`RECORD,%i0))))))]
+          ask_on,trim(squish(iter(%0,if(u(%!/FUN`ASK`ON,%i0),%i0)))))[if(words(%q<ask_on>),trim(squish(iter(if(strlen(%1),iter(%q<ask_on>,if(u(%!/FUN`PAGE`ISTOPIC,setr(ask_page,u(%!/FUN`PAGE`NAME,%i0,%1))),%q<ask_page>)),wikicategory(plus_help)),if(strmatch(%i0,help:*),u(%!/FUN`PAGE`RECORD,%i0))))))]
         flags: [funsyntax]
       # %0 a record — its page's Markdown, in the reader's language when there is a translation; nothing when the
       # reader may not read it
       FUN`ASK`TEXT:
         value: |-
-          if(cand(u(%!/FUN`PAGE`ISTOPIC,setr(ask_page,u(%!/FUN`ASK`PAGE,%0))),wikiaccess(%q<ask_page>,read,%#)),regedit(wiki(%q<ask_page>,markdown,get(%#/LOCALE)),v(DATA`REGEX`SUBTOPICS),))
+          if(cand(u(%!/FUN`PAGE`ISTOPIC,setr(ask_page,u(%!/FUN`ASK`PAGE,%0))),wikiaccess(%q<ask_page>,read,%#)),wiki(%q<ask_page>,markdown,get(%#/LOCALE)))
         flags: [funsyntax]
       # %0 a record — what its page itself requires of a reader, as a lock key, or nothing
       FUN`ASK`LOCK:
@@ -135,35 +136,64 @@ objects:
           u(%!/FUN`PAGE`NAME,before(%0,:),extract(%0,3,1,:))
         flags: [funsyntax]
 
+      # %0 a game topic's name as typed, with game/ before it or without — the topic's name
+      FUN`TYPED`TOPIC:
+        value: |-
+          setq(typed_topic,u({{plus-help/librarian}}/FUN`GET`TOPICNAME,%0))[if(strmatch(%q<typed_topic>,game/*),after(%q<typed_topic>,/),%q<typed_topic>)]
+        flags: [funsyntax]
+      # %0 a topic's name — whether a topic can have it
+      FUN`IS`TOPIC:
+        value: |-
+          cand(regmatch(%0,^\[^*?#:\]+$),not(strmatch(/%0/,*//*)),valid(attrname,HELP`[u(%!/FUN`TOPIC`PATH,%0)]))
+        flags: [funsyntax]
+      # %0 a topic's name — its attribute path below HELP
+      FUN`TOPIC`PATH:
+        value: |-
+          u({{plus-help/librarian}}/FUN`TOPIC`PATH,%0)
+        flags: [funsyntax]
+      # %0 a game topic's name — the page it is on, or would be
+      FUN`TOPIC`PAGE:
+        value: |-
+          u(%!/FUN`PAGE`NAME,game,HELP`[u(%!/FUN`TOPIC`PATH,%0)])
+        flags: [funsyntax]
       # ---- Pages and topics ----------------------------------------------------
       # %0 a page — whether it is published and filed as a +help file
       FUN`PAGE`ISTOPIC:
         value: |-
           member(wiki(%0,categories),plus_help)
         flags: [funsyntax]
-      # %0 a source · %1 a topic's path, HELP`<PATH> — the page it is kept on
+      # %0 a source · %1 a topic's path, HELP`<PATH> — the page it is on, or would be
       FUN`PAGE`NAME:
         value: |-
-          help:[if(strmatch(%0,game),,%0.)][lcstr(edit(rest(%1,`),`,_))]
+          help:[if(strmatch(%0,game),,%0.)][lcstr(edit(rest(%1,`),`,/))]
+        flags: [funsyntax]
+      # %0 a page of the game's own — the title it is created with, a capital on each level: House rules/Pets
+      FUN`PAGE`TITLE:
+        value: |-
+          iter(after(%0,:),capstr(edit(%i0,_,%b)),/,/)
         flags: [funsyntax]
       # A slug starting with a source's name and a dot is that source's topic; any other is the game's own.
       # %0 a page, with %q<ask_sources> and %q<ask_on> set — its record, or nothing when its source is not on the wiki
       FUN`PAGE`RECORD:
         value: |-
           setqm(page_slug,after(%0,:),
-          page_source,if(cand(strmatch(%q<page_slug>,?*.?*),member(remove(%q<ask_sources>,game),before(%q<page_slug>,.))),before(%q<page_slug>,.),game),
-          page_topic,if(strmatch(%q<page_source>,game),%q<page_slug>,after(%q<page_slug>,.)))[if(member(%q<ask_on>,%q<page_source>),%q<page_source>:[if(wikiaccess(%0,read,%#),wiki,locked)]:HELP`[ucstr(edit(%q<page_topic>,_,`))])]
+          page_source,if(cand(strmatch(%q<page_slug>,?*.?*),member(remove(%q<ask_sources>,game),before(%q<page_slug>,.))),before(%q<page_slug>,.),game))[if(member(%q<ask_on>,%q<page_source>),%q<page_source>:[if(wikiaccess(%0,read,%#),wiki,locked)]:HELP`[ucstr(edit(if(strmatch(%q<page_source>,game),%q<page_slug>,after(%q<page_slug>,.)),/,`))])]
         flags: [funsyntax]
 
       # %0 a page of the game's own — its topic's path below HELP
       FUN`PAGE`PATH:
         value: |-
-          ucstr(edit(after(%0,:),_,`))
+          ucstr(edit(after(%0,:),/,`))
+        flags: [funsyntax]
+      # %0 a page of the game's own — the attribute holding the lock +help/restrict last gave it
+      FUN`PAGE`LOCKNAME:
+        value: |-
+          DATA`LOCK`[u(%!/FUN`PAGE`PATH,%0)]
         flags: [funsyntax]
       # %0 a page — it, when it is a topic, and the pages of the topics below it
       FUN`PAGE`WITHBELOW:
         value: |-
-          trim(squish(iter(wikicategory(plus_help),if(cor(strmatch(%i0,%0),strmatch(%i0,%0_*)),%i0))))
+          trim(squish(iter(wikicategory(plus_help),if(cand(strmatch(%i0,help:*),cor(strmatch(u(%!/FUN`PAGE`PATH,%i0),u(%!/FUN`PAGE`PATH,%0)),strmatch(u(%!/FUN`PAGE`PATH,%i0),u(%!/FUN`PAGE`PATH,%0)`*))),%i0))))
         flags: [funsyntax]
       # %0 a page of the game's own — the locks at and above its topic on the Game Help object, as one lock key
       FUN`LOCK`KEY:
@@ -190,9 +220,6 @@ objects:
         flags: [no_command]
       DATA`REGEX`LINK: |-
         (?s)(?<!`)`\+help (?<command>[^`<>*?|\[\]]+)`(?!`)|(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|(?<![\[\]\\!])\[(?<name>[^\[\]\r\n]+)\](?![\[(\]:])
-      # The list of subtopics at the end of a page from a package. +help leaves it out, because it shows its own.
-      DATA`REGEX`SUBTOPICS: |-
-        (?m)^\*\*Subtopics:\*\* [^\r\n]*[\r\n]*
       # %0 a topic's text as it was typed — the text to save
       FUN`TEXT`LINKS:
         value: |-
@@ -226,7 +253,7 @@ objects:
       # and %q<help_page>, which is empty when something was wrong and the player has been told.
       INC`READ`TOPIC:
         value: |-
-          think setqm(help_page,,help_pair,cor(member(write add rename restrict,%q<cmd_switch>),cand(strmatch(%q<cmd_switch>,delete),strmatch(%q<cmd_rest>,*=*))),help_topic,lcstr(trim(squish(if(%q<help_pair>,before(%q<cmd_rest>,=),%q<cmd_rest>)))),help_value,if(%q<help_pair>,after(%q<cmd_rest>,=))); @assert cand(strlen(%q<help_topic>),cor(not(%q<help_pair>),strlen(trim(%q<help_value>))))=@include %!/INC`DISPLAY`USAGE; @assert cand(regmatch(%q<help_topic>,^\[^*?/#:\]+$),valid(attrname,HELP`[ucstr(edit(%q<help_topic>,%b,`))]))=@include %!/INC`DISPLAY`SAY={A topic name is words of letters, digits and _ . -},warn; think setq(help_page,help:[edit(%q<help_topic>,%b,_)])
+          think setqm(help_page,,help_pair,cor(member(write add rename restrict,%q<cmd_switch>),cand(strmatch(%q<cmd_switch>,delete),strmatch(%q<cmd_rest>,*=*))),help_topic,u(%!/FUN`TYPED`TOPIC,if(%q<help_pair>,before(%q<cmd_rest>,=),%q<cmd_rest>)),help_value,if(%q<help_pair>,after(%q<cmd_rest>,=)),help_new,if(strmatch(%q<cmd_switch>,rename),u(%!/FUN`TYPED`TOPIC,%q<help_value>),%q<help_topic>)); @assert cand(strlen(%q<help_topic>),cor(not(%q<help_pair>),strlen(trim(%q<help_value>))))=@include %!/INC`DISPLAY`USAGE; @assert cand(u(%!/FUN`IS`TOPIC,%q<help_topic>),u(%!/FUN`IS`TOPIC,%q<help_new>))=@include %!/INC`DISPLAY`SAY={A topic name is words of letters, digits, . and -, with / before a subtopic.},warn; @assert cor(not(member(write add,%q<cmd_switch>)),not(regmatch(%q<help_topic>,/\(edit|history|diff|revision/\[0-9\]+\)$)))=@include %!/INC`DISPLAY`SAY={A wiki page's name cannot end in /edit, /history, /diff or /revision/<number>. Choose another name.},warn; think setq(help_page,u(%!/FUN`TOPIC`PAGE,%q<help_topic>))
         flags: [cmdsyntax]
       # %<command> a wiki command, already escaped, run as the player. God, who can't be forced, has it run here.
       INC`RUN:
@@ -235,7 +262,7 @@ objects:
         flags: [cmdsyntax]
       INC`SWITCH`WRITE:
         value: |-
-          think setq(page_before,wiki(%q<help_page>,revision))[setq(help_value,u(%!/FUN`TEXT`LINKS,%q<help_value>))]; @assert cor(strmatch(%q<page_before>,#-*),u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY={The wiki has a page %q<help_page> that is not a +help file. Choose another name, or file that page in the category plus_help.},warn; @include/nobreak/args %!/INC`RUN=command,if(strmatch(%q<page_before>,#-*),@wiki/create/quiet Help:[escape(capstr(%q<help_topic>))],@wiki/edit/quiet %q<help_page>)=[escape(%q<help_value>)]; @if cand(strmatch(%q<page_before>,#-*),not(strmatch(wiki(%q<help_page>,revision),#-*)))={@include/nobreak/args %!/INC`RUN=command,@wiki/category/quiet %q<help_page>=plus_help; think setq(help_pages,%q<help_page>); @include %!/INC`DO`LOCKPAGES}; @assert cand(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),cor(not(strmatch(wiki(%q<help_page>,revision),%q<page_before>)),not(comp(trim(wiki(%q<help_page>,markdown,-),r),trim(%q<help_value>,r)))))=@include %!/INC`DISPLAY`SAY=The wiki did not save %q<help_page>.,error; @include %!/INC`DISPLAY`SAY=Wrote game/%q<help_topic> on the wiki page %q<help_page>.,ok
+          think setq(page_before,wiki(%q<help_page>,revision))[setq(help_value,u(%!/FUN`TEXT`LINKS,%q<help_value>))]; @assert cor(strmatch(%q<page_before>,#-*),u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY={The wiki has a page %q<help_page> that is not a +help file. Choose another name, or file that page in the category plus_help.},warn; @include/nobreak/args %!/INC`RUN=command,if(strmatch(%q<page_before>,#-*),@wiki/create/quiet Help:[escape(u(%!/FUN`PAGE`TITLE,%q<help_page>))],@wiki/edit/quiet %q<help_page>)=[escape(%q<help_value>)]; @if cand(strmatch(%q<page_before>,#-*),not(strmatch(wiki(%q<help_page>,revision),#-*)))={@include/nobreak/args %!/INC`RUN=command,@wiki/category/quiet %q<help_page>=plus_help; think setq(help_pages,%q<help_page>); @include %!/INC`DO`LOCKPAGES}; @assert cand(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),cor(not(strmatch(wiki(%q<help_page>,revision),%q<page_before>)),not(comp(trim(wiki(%q<help_page>,markdown,-),r),trim(%q<help_value>,r)))))=@include %!/INC`DISPLAY`SAY=The wiki did not save %q<help_page>.,error; @include %!/INC`DISPLAY`SAY=Wrote game/%q<help_topic> on the wiki page %q<help_page>.,ok
         flags: [cmdsyntax]
       INC`SWITCH`ADD:
         value: |-
@@ -245,13 +272,13 @@ objects:
       # what to do. The librarian renames a topic that has no page.
       INC`SWITCH`RENAME:
         value: |-
-          @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY={A wiki page keeps its name. Write the topic again with +help/write <new name>=<text>, then use +help/delete %q<help_topic>.},warn; @assert strmatch(wiki(help:[edit(lcstr(trim(squish(%q<help_value>))),%b,_)],revision),#-*)=@include %!/INC`DISPLAY`SAY=There is a game topic by that name already.,warn; @trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`RENAME
+          @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY={A wiki page keeps its name. Write the topic again with +help/write <new name>=<text>, then use +help/delete %q<help_topic>.},warn; @assert strmatch(wiki(u(%!/FUN`TOPIC`PAGE,%q<help_new>),revision),#-*)=@include %!/INC`DISPLAY`SAY=There is a game topic by that name already.,warn; @trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`RENAME
         flags: [cmdsyntax]
       # A topic written before the wiki was used is on the Game Help object, and would show again without its page, so
       # it goes with it. <topic>=<topic> deletes it too, and two different names delete nothing.
       INC`SWITCH`DELETE:
         value: |-
-          @assert cor(not(%q<help_pair>),not(comp(%q<help_topic>,lcstr(trim(squish(%q<help_value>))))))=@include %!/INC`DISPLAY`SAY={The two names differ, so nothing was deleted.},warn; think setq(help_leaf,{{plus-help/game_help}}/HELP`[ucstr(edit(%q<help_topic>,%b,`))]); @assert cor(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),strlen(get(%q<help_leaf>)))=@include %!/INC`DISPLAY`SAY=No game topic by that name.,warn; @if u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@include/nobreak/args %!/INC`RUN=command,@wiki/delete/quiet %q<help_page>}; @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki did not delete %q<help_page>.,error; think if(hasattr(%!/DATA`LOCK`[ucstr(after(%q<help_page>,:))]),attrib_set(%!/DATA`LOCK`[ucstr(after(%q<help_page>,:))])); think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DISPLAY`SAY=Deleted game/%q<help_topic>.,ok
+          @assert cor(not(%q<help_pair>),not(comp(%q<help_topic>,u(%!/FUN`TYPED`TOPIC,%q<help_value>))))=@include %!/INC`DISPLAY`SAY={The two names differ, so nothing was deleted.},warn; think setq(help_leaf,{{plus-help/game_help}}/HELP`[u(%!/FUN`TOPIC`PATH,%q<help_topic>)]); @assert cor(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>),strlen(get(%q<help_leaf>)))=@include %!/INC`DISPLAY`SAY=No game topic by that name.,warn; @if u(%!/FUN`PAGE`ISTOPIC,%q<help_page>)={@include/nobreak/args %!/INC`RUN=command,@wiki/delete/quiet %q<help_page>}; @assert not(u(%!/FUN`PAGE`ISTOPIC,%q<help_page>))=@include %!/INC`DISPLAY`SAY=The wiki did not delete %q<help_page>.,error; think if(hasattr(%!/[u(%!/FUN`PAGE`LOCKNAME,%q<help_page>)]),attrib_set(%!/[u(%!/FUN`PAGE`LOCKNAME,%q<help_page>)])); think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DISPLAY`SAY=Deleted game/%q<help_topic>.,ok
         flags: [cmdsyntax]
       # A topic's own lock is a LOCK leaf on the Game Help object, as it is without the wiki, and locks the topics below
       # it too. The wiki tests what a page itself requires, so every page is given the locks at and above its topic.
@@ -262,14 +289,14 @@ objects:
         flags: [cmdsyntax]
       INC`SWITCH`UNRESTRICT:
         value: |-
-          think setqm(help_pages,u(%!/FUN`PAGE`WITHBELOW,%q<help_page>),help_leaf,{{plus-help/game_help}}/LOCK`[u(%!/FUN`PAGE`PATH,%q<help_page>)]); @assert words(%q<help_pages>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`UNRESTRICT}; @assert cor(strlen(get(%q<help_leaf>)),comp(wiki(%q<help_page>,lock),v(DATA`LOCK`[ucstr(after(%q<help_page>,:))])))=@include %!/INC`DISPLAY`SAY=That game topic has no lock of its own.,warn; think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DO`LOCKPAGES; think setq(help_lock,u(%!/FUN`LOCK`KEY,%q<help_page>)); @include %!/INC`DISPLAY`SAY=game/%q<help_topic> has no lock of its own now.[if(strlen(%q<help_lock>),%bA topic above it is still shown only to: %q<help_lock>)][u(%!/FUN`DISPLAY`KEPT)],ok
+          think setqm(help_pages,u(%!/FUN`PAGE`WITHBELOW,%q<help_page>),help_leaf,{{plus-help/game_help}}/LOCK`[u(%!/FUN`PAGE`PATH,%q<help_page>)]); @assert words(%q<help_pages>)={@trigger/inplace/spoof {{plus-help/librarian}}/INC`SWITCH`UNRESTRICT}; @assert cor(strlen(get(%q<help_leaf>)),comp(wiki(%q<help_page>,lock),v(u(%!/FUN`PAGE`LOCKNAME,%q<help_page>))))=@include %!/INC`DISPLAY`SAY=That game topic has no lock of its own.,warn; think if(strlen(get(%q<help_leaf>)),attrib_set(%q<help_leaf>)); @include %!/INC`DO`LOCKPAGES; think setq(help_lock,u(%!/FUN`LOCK`KEY,%q<help_page>)); @include %!/INC`DISPLAY`SAY=game/%q<help_topic> has no lock of its own now.[if(strlen(%q<help_lock>),%bA topic above it is still shown only to: %q<help_lock>)][u(%!/FUN`DISPLAY`KEPT)],ok
         flags: [cmdsyntax]
       # Gives each page of %q<help_pages> the locks at and above its topic. A page below %q<help_page> whose lock was
       # changed on the wiki since keeps it, and is named in %q<help_kept>. This object sets them, so a lock is read as
       # testlock() read it above.
       INC`DO`LOCKPAGES:
         value: |-
-          think setq(help_kept,); @dolist/inline %q<help_pages>={@if cand(not(strmatch(##,%q<help_page>)),comp(wiki(##,lock),v(DATA`LOCK`[ucstr(after(##,:))])))={think setq(help_kept,%q<help_kept> ##)},{@wiki/require/quiet ##=read [u(%!/FUN`LOCK`KEY,##)]; think attrib_set(%!/DATA`LOCK`[ucstr(after(##,:))],wiki(##,lock))}}
+          think setq(help_kept,); @dolist/inline %q<help_pages>={@if cand(not(strmatch(##,%q<help_page>)),comp(wiki(##,lock),v(u(%!/FUN`PAGE`LOCKNAME,##))))={think setq(help_kept,%q<help_kept> ##)},{@wiki/require/quiet ##=read [u(%!/FUN`LOCK`KEY,##)]; think attrib_set(%!/[u(%!/FUN`PAGE`LOCKNAME,##)],wiki(##,lock))}}
         flags: [cmdsyntax]
 
       STARTUP: |-

@@ -1,7 +1,7 @@
 format: "1.36"
 package: chargen-jobs-help-wiki
 title: "Applications in the job queue: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The topics of +help about character applications in the job queue as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/chargen-jobs-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -42,7 +42,7 @@ wiki:
     title: "Character applications in the job queue"
     categories: [plus_help]
     file: wiki/plus_help_chargen_jobs.md
-  - page: "help:chargen-jobs.app_jobs"
-    title: "App jobs"
+  - page: "help:chargen-jobs.app/jobs"
+    title: "App/Jobs"
     categories: [plus_help_chargen_jobs, plus_help]
-    file: wiki/app_jobs.md
+    file: wiki/app/jobs.md

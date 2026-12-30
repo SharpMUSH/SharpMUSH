@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.34.2
+version: 1.34.3
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -1865,7 +1865,7 @@ objects:
       HELP`SCENE: |-
         A **scene** is a shared, logged piece of roleplay. Characters in the room can be in one; the log
         is readable afterwards, in-game and in the portal. What you may do depends on the scene
-        permissions you hold; see `+help scene permissions`.
+        permissions you hold; see `+help scene/permissions`.
 
         `+event` is the same command as `+scene`, with the same switches: `+event/join` does what
         `+scene/join` does. Both words can be plural, and so can a switch that names a thing, such as
@@ -1902,7 +1902,7 @@ objects:
         - `+scene/title \[<id>=\]<text>` — rename it
         - `+scene/pitch \[<id>=\]<text>` — say what it is about, so people can decide to come
         - `+scene/set \[<id>/\]<detail>=<value>` — a detail, such as its verse or a content warning;
-          see `+help scene details`
+          see `+help scene/details`
         - `+scene/pause` — stop it for now; it leaves the live list for the schedule
         - `+scene/start` — resume a paused scene
         - `+scene/relocate \[<id>\]` — move a paused scene to the room you stand in, log, cast and settings
@@ -1927,7 +1927,7 @@ objects:
         Who may join a scene is its **joining policy**, which its owner sets:
 
         - `+scene/policy \[<id>=\]open` — anyone holding `scene.join` may join. This is the default
-        - `+scene/policy \[<id>=\]invite-only` — only the players invited to it may join; see `+help scene invite`
+        - `+scene/policy \[<id>=\]invite-only` — only the players invited to it may join; see `+help scene/invite`
         - `+scene/policy \[<id>=\]limited` — anyone may join until the scene is full. Set a limit first
 
         `+scene/limit \[<id>=\]<number>` sets how many players the scene holds, up to 10000, under any policy.
@@ -1941,7 +1941,7 @@ objects:
         A scene's card shows its policy and its limit. In a list, a scene that has not ended shows
         `\[invite\]` or its limit, such as `\[cap 5\]`, beside its title. A scene anyone may join shows neither.
       HELP`SCENE`LIMIT: |-
-        See `+help scene policy` for joining policy and player limits.
+        See `+help scene/policy` for joining policy and player limits.
       HELP`SCENE`INVITE: |-
         The owner of a scene, or staff, invites players to it:
 
@@ -1968,7 +1968,7 @@ objects:
 
         A scene that is both invite-only and **private** is hidden from the start: only its owner, its members,
         the players invited to it and staff see it in lists, on its card, in its room and in its log. See
-        `+help scene privacy`.
+        `+help scene/privacy`.
       HELP`SCENE`JOIN: |-
         `+scene/join <id>` puts you in a scene and makes it your **focus** — the scene your poses are
         recorded into. `+scene` lists the ids.
@@ -2027,7 +2027,7 @@ objects:
         Each pose is introduced by a rule naming who posed it and its number, which is the `<pose>` the
         commands above take, and closed by a rule naming its scene and marks. Each line is drawn as its type draws it, so an out-of-character line starts with
         `<OOC>`. Out-of-character lines are left out of the log until you show them, and kept in the recall.
-        `+scene/hide <type>` and `+scene/show <type>` change that; see `+help scene types`.
+        `+scene/hide <type>` and `+scene/show <type>` change that; see `+help scene/types`.
 
         The names of the scene's members are underlined in its poses, every time one is written: a name, an
         alias, or the first word of a name with a space in it. Staff choose bold or no marks with
@@ -2047,7 +2047,7 @@ objects:
 
         A private scene that is also **invite-only** is hidden from the start, and stays hidden: only its owner,
         its members, the players invited to it and staff see it, wherever scenes are listed or shown. See
-        `+help scene invite`.
+        `+help scene/invite`.
 
         - `+scene/private \[<id>\]` — make the focused scene, or the one named, private
         - `+scene/public \[<id>\]` — put it back
@@ -2171,7 +2171,7 @@ objects:
 
         A game can list the details it uses, with a name and a hint for each, and some only take certain
         values; `+scene/details` says which. The `scene-safety` package lists a content warning; see
-        `+help scene warning` when it is installed.
+        `+help scene/warning` when it is installed.
 
         ## Finding scenes by detail
 

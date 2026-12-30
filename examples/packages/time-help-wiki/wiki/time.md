@@ -16,8 +16,6 @@ Output: a box titled `20:30 on Wed 15 Jul` with the time in America/Los_Angeles,
 
 Until you set your zone with `+timezone`, a time you type is read in the game's. See [[+help timezone|help:time.timezone]].
 
-A room can have an IC time of its own. See [[+help time room|help:time.time_room]].
-
-**Subtopics:** [[code|help:time.time_code]] · [[room|help:time.time_room]]
+A room can have an IC time of its own. See [[+help time/room|help:time.time/room]].
 
 **See also:** [[timezone|help:time.timezone]]

@@ -1,7 +1,7 @@
 format: "1.28"
 package: roster
 title: "Roster"
-version: 1.10.1
+version: 1.10.2
 authors: [SharpMUSH]
 description: "Roster: characters kept for players to take on. Staff add characters to the roster, hand them to an account and take them back; players see who is available. The roster defines no way to apply: a game says how in a setting, or installs roster-jobs."
 license: MIT
@@ -781,4 +781,4 @@ objects:
 
         - Players ask staff, and staff use `+roster/assign`. Say how to ask with `+config roster/how-to-get=<text>`.
         - Players apply through the job queue: install the `roster-jobs` package, which adds `+roster/apply`.
-        - A game's own code calls `` INC`API`ASSIGN `` when its own process says yes. See `+help roster code`.
+        - A game's own code calls `` INC`API`ASSIGN `` when its own process says yes. See `+help roster/code`.

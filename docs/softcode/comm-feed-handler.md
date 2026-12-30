@@ -1,7 +1,7 @@
 # WebSocket Support Package — the Channels and Pages Handlers
 
 This document is part of the **WebSocket Support Package**. It describes the
-``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``PLAYER`CHANNELS`` and ``CHANNEL`WHO``
+``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``PLAYER`CHANNELS``, ``PLAYER`FEEDS`` and ``CHANNEL`WHO``
 event handlers that give a player's web client their channels, pages and who is
 on each channel as structured OOB pushes — the data source behind the Play
 sidebar's **Channels** and **Pages** groups and the channel view and its member
@@ -44,6 +44,10 @@ events name the result:
   `addcom`/`delcom`, `@channel/wipe`, and being joined by someone who controls
   them), a change to their own channel flags (`gag`, `hide`, `mute`,
   `combine`, a title), and the rename or deletion of a channel they are on.
+- ``PLAYER`FEEDS`` fires for a **connected** player when they join, leave, gag
+  or ungag a feed (`help @feed`), or one they are on is renamed or deleted. The
+  handler acts on it only for a kind that a package lists ([Sources](#sources)),
+  and sends that player `comm.channels` again.
 - ``CHANNEL`WHO`` fires when a member comes onto or goes off a channel's
   member list as `@channel/who` lists it (a thing always, a player while
   connected, a member hiding on the channel only to a viewer who may see
@@ -84,6 +88,7 @@ Each event passes its arguments by name, read as `%<name>`, and by position
 | ``CHANNEL`MESSAGE`` | `channel` (channel name), `speaker` (objid; empty when sourceless or an `@cemit`), `style`, `name` (speaker name; empty for an `@cemit`), `message`, `recipients` (objids), `time` (unix ms), `id` (line id), `picture` (the picture `cemit()` was given: an objid or an image URL; empty for none) |
 | ``PAGE`MESSAGE`` | `speaker` (pager objid), `recipients` (objids), `style`, `name` (pager name, with the page alias when `page_aliases` is on), `message`, `time` (unix ms), `id` (page id) |
 | ``PLAYER`CHANNELS`` | `objid` (player), `cause`, `channel` (empty on connect and resume) |
+| ``PLAYER`FEEDS`` | `objid` (player), `cause` (`join`, `leave`, `status`, `rename` or `delete`), `feed` (`<kind>/<key>`) |
 | ``CHANNEL`WHO`` | `channel` (channel name), `member` (objid), `name` (member name), `change` (`on` or `off`), `viewers` (objids), `cause` |
 | ``MAIL`RECEIVED`` | `recipient` (objid), `sender` (objid), `number` (the message's number in the recipient's inbox), `subject`, `urgent` (`1` or `0`), `thread` (the conversation's id, as `mailthread()` returns it) |
 
@@ -122,7 +127,8 @@ collide with `room-contents`' ``FUN`ROOMCONTENTS`*``.
 ```mushcode
 &CHANNEL`MESSAGE`COMMFEED #9=think null(if(strmatch(%<style>,presence),,oob(u(me/FUN`COMM`RECIPIENTS,%<recipients>),comm.message,uargs(me/FUN`COMM`MESSAGE,kind,channel,channel,%<channel>,speaker,%<speaker>,name,%<name>,style,%<style>,message,%<message>,time,%<time>,id,%<id>))))
 &PAGE`MESSAGE`COMMFEED #9=think null(oob(u(me/FUN`COMM`RECIPIENTS,setunion(%<speaker>,%<recipients>)),comm.message,uargs(me/FUN`COMM`MESSAGE,kind,page,speaker,%<speaker>,name,%<name>,style,%<style>,message,%<message>,time,%<time>,to,%<recipients>,id,%<id>)))
-&PLAYER`CHANNELS`COMMFEED #9=think null(if(u(me/FUN`COMM`VIEWER,%<objid>),oob(%<objid>,comm.channels,u(me/FUN`COMM`CHANNELS,%<objid>))))
+&PLAYER`CHANNELS`COMMFEED #9=think u(me/FUN`API`COMM`REFRESH,%<objid>)
+&PLAYER`FEEDS`COMMFEED #9=think if(u(me/FUN`COMM`LISTS,before(%<feed>,/)),u(me/FUN`API`COMM`REFRESH,%<objid>))
 &CHANNEL`WHO`COMMFEED #9=think null(oob(u(me/FUN`COMM`RECIPIENTS,%<viewers>),comm.who,uargs(me/FUN`COMM`WHO,channel,%<channel>,member,%<member>,name,%<name>,change,%<change>)))
 &MAIL`RECEIVED`COMMFEED #9=think null(oob(%<recipient>,mail.new,uargs(me/FUN`COMM`MAIL,number,%<number>,sender,%<sender>,subject,%<subject>,urgent,%<urgent>)))
 ```
@@ -134,7 +140,9 @@ collide with `room-contents`' ``FUN`ROOMCONTENTS`*``.
 | ``FUN`COMM`TEXT`` (`%0` or `%<style>`, `%1` or `%<name>`, `%2` or `%<message>`) | `text`: a pose is `Name waves`, a semipose `Name's here`, anything else the message alone |
 | ``FUN`COMM`CHANNELROW`` (`%0` channel, `%1` viewer) | one row of `channels` |
 | ``FUN`COMM`CHANNELS`` (`%0` viewer) | the whole `comm.channels` payload |
-| ``FUN`COMM`MESSAGE`` (named: `%<kind>`, `%<channel>`, `%<speaker>`, `%<name>`, `%<style>`, `%<message>`, `%<time>`, `%<to>` page recipients, `%<id>` line id) | the whole `comm.message` payload |
+| ``FUN`COMM`SOURCES`` (`%0` viewer) | `sources`: what each package in the `sources` slot returns for the viewer |
+| ``FUN`COMM`LISTS`` (`%0` kind) | whether a package lists that feed kind |
+| ``FUN`COMM`MESSAGE`` (named: `%<kind>`, `%<channel>`, `%<feed>`, `%<speaker>`, `%<name>`, `%<style>`, `%<message>`, `%<time>`, `%<to>` page recipients, `%<id>` line id) | the whole `comm.message` payload |
 | ``FUN`COMM`WHO`` (named: `%<channel>`, `%<member>` objid, `%<name>` member name, `%<change>` on/off) | the whole `comm.who` payload |
 | ``FUN`COMM`MAIL`` (named: `%<number>`, `%<sender>` objid, `%<subject>`, `%<urgent>` 1/0) | the whole `mail.new` payload |
 
@@ -198,6 +206,71 @@ Every channel the viewer may see, on it or not, and who the list was built for:
   own lines and leaves them out of the unread counts and a conversation's
   "with".
 
+### Sources
+
+A package that fills the `comm-feed/sources` slot adds its system's feeds to the
+same payload, as one entry of `sources`. The key is absent when no package fills
+the slot. This is what `radio-play` sends for `+radio`:
+
+```json
+"sources":[{"kind":"radio","title":"Radio","icon":"radio",
+  "commands":{"send":"+radio {channel}={text}","join":"+radio/join {channel}",
+              "leave":"+radio/leave {channel}","gag":"+radio/gag {channel}",
+              "ungag":"+radio/ungag {channel}","who":"+radio/who {channel}"},
+  "channels":[{"key":"3","name":"Police Band","joined":true,"gagged":false,
+               "description":"Dispatch calls","as":"Sgt Vance"}]}]
+```
+
+- The attribute is named ``SOURCE`<KIND>``, where `<KIND>` is the feed kind. It
+  is evaluated with the viewer's objid as `%0`, and returns one JSON object. An
+  answer that is not one is left out of the list.
+- `kind` is the feed kind and `title` the section's heading. `icon` is a
+  Material icon's name.
+- `commands` are the commands the portal runs as the player for the text box,
+  the browser's switch and bell, and the row's menu. `{channel}` is replaced by
+  the row's `arg`, or its `name` when it has none, and `{text}` by what the
+  player typed. An `arg` that means one feed exactly keeps a line from going to
+  another feed that the player gave the same short name. The portal shows no
+  control for a command that is absent.
+- Each row of `channels` is a feed the viewer is on or may join. `key` is the
+  feed's key, so the feed is `<kind>/<key>`; `name`, `joined`, `gagged`,
+  `description` and an optional `members` mean what they do for a channel.
+  `as` is the name the viewer's own lines go out under there, such as a title or
+  an alterego; the portal shows it above the text box, and shows nothing when it
+  is absent or empty.
+- A channel group can hold these feeds beside channels, and the switch that hides
+  channel messages from Play's main output hides these feeds' lines with them.
+
+The package taps its feed kind and sends each line to the players who received
+it, as a `comm.message` with `feed` in place of `channel`. Two functions on the
+event handler object are there for it to call:
+
+| Function | Does |
+|---|---|
+| ``uargs(<handler>/FUN`API`COMM`LINE,feed,<kind>/<key>,speaker,<objid>,name,<name>,style,<style>,message,<text>,time,<unix ms>,id,<line id>,picture,<picture>)`` | returns the `comm.message` for one line; leave `speaker` empty when the readers may not learn who spoke |
+| ``u(<handler>/FUN`API`COMM`REFRESH,<objids>)`` | sends each of those players who is connected their own `comm.channels`, for a change that raises no event, such as a new name or description |
+
+A tap that sends every line on:
+
+```sharp
+&TAP`PLAY obj=think null(oob(%<recipients>,comm.message,uargs(#9/FUN`API`COMM`LINE,feed,%<feed>,speaker,%<speaker>,name,firstof(%<name>,name(%<speaker>)),style,%<style>,message,%<text>,time,div(%<id>,1000),id,%<id>)))
+@feed/tap radio=obj/TAP`PLAY
+```
+
+The portal reads the rest from the server, which answers only for a kind whose
+owner has ``FEED`<KIND>`MESSAGE``. The first endpoint tells anyone whether they
+are on the feed; the others answer only its members:
+
+| Endpoint | Answers |
+|---|---|
+| `GET api/comm/feeds/{kind}/{key}` | whether the character is on the feed, and has gagged it |
+| `GET api/comm/feeds/{kind}/{key}/recall?lines=&after=` | its stored lines, each as ``FEED`<KIND>`MESSAGE`` returns it |
+| `GET api/comm/feeds/{kind}/{key}/who` | who ``FEED`<KIND>`WHO`` lists |
+| `PUT api/comm/feeds/{kind}/{key}/marker` | moves the read mark, which is the feed's own last-seen mark (`@feed/seen`, `feedunread()`) |
+
+`GET api/comm/markers` returns the feeds' marks with the channels', under the
+name `feed <kind>/<key>`. `help @feed play` describes the two tie-ins.
+
 ### `comm.message`
 
 A channel line:
@@ -216,7 +289,9 @@ A page (here a group pose-page):
  "toObjids":["#20:1790780895201","#21:1790780895260"],"id":1790780182950977}
 ```
 
-- `kind` is `channel` or `page`; `channel` appears only on a channel line.
+- `kind` is `channel` or `page`; `channel` appears only on a channel line. A line
+  of a listed feed is kind `channel` too, with `feed` (`<kind>/<key>`) in place
+  of `channel` ([Sources](#sources)).
 - `to` is the page's recipients as they were reached, in the order paged; it
   is empty for a channel line (a channel has members, not addressees).
   `toObjids` lines up with `to` and appears only on a page.

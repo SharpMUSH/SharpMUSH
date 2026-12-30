@@ -1,7 +1,7 @@
 format: "1.28"
 package: time
 title: "Time and time zones"
-version: 1.11.1
+version: 1.11.2
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -901,7 +901,7 @@ objects:
 
         Until you set your zone with `+timezone`, a time you type is read in the game's. See `+help timezone`.
 
-        A room can have an IC time of its own. See `+help time room`.
+        A room can have an IC time of its own. See `+help time/room`.
       LOCK`TIME`SETTINGS: |-
         perm^config.admin
       HELP`TIME`SETTINGS: |-
@@ -910,7 +910,7 @@ objects:
         - `zone`: the game's time zone, the one `+time` calls game time. `UTC` by default.
         - `zone-store`: where `+timezone` keeps a player's zone. `both`, the default, keeps one on their account as `TZ` on `#acct:<key>` and lets a character have its own: `+timezone <zone>` changes the one in use, `+timezone/account` and `+timezone/character` choose. `account` keeps it on the account only, so every character on it shares one zone; `character` keeps one on each character. A player on no account, such as God, keeps theirs on the character either way. A character's own `TZ` wins over the account's, as it does for `time()`, and setting the account's takes the character's off.
         - `format`: how a time is written, in `timefmt\(\)`'s codes. `$a $d $b $Y, $H:$M` by default, which writes `Thu 15 Oct 2026, 20:00`.
-        - `detect`: what a zone a player's client reports does when they set none. `set`, the default, fills it in, hidden, and tells them; `offer` tells them at login, and `+timezone/detect` sets it; `off` does nothing. See `+help timezone client`.
+        - `detect`: what a zone a player's client reports does when they set none. `set`, the default, fills it in, hidden, and tells them; `offer` tells them at login, and `+timezone/detect` sets it; `off` does nothing. See `+help timezone/client`.
         - `detect-ip`: what to do for a player who set no zone and whose client reports none. `off`, the default, does nothing. `set` and `offer` ask the zone service where the player connects from, at login, and then work as for `detect`. Anything but `off` sends those players' addresses to that service, so say so in your game's privacy policy. A guess from an address is often wrong behind a VPN, a proxy or a mobile network, so `offer` suits it better than `set`.
         - `ip-service`: the zone service, an https address with `<ip>` where the address goes. `https://ipinfo.io/<ip>/json` by default, which needs no account but limits how many lookups it answers. `https://ipwho.is/<ip>` is another. A private address, such as a player on the same network as the game, is never sent.
         - `ip-field`: where the zone is in the service's reply, as a JSON path. `timezone` by default, for ipinfo.io; `timezone.id` for ipwho.is.
@@ -925,7 +925,7 @@ objects:
 
         `` &ALIAS`IRISH <Clock>=Europe/Dublin ``
 
-        The IC date has its own settings: see `+help time ic`.
+        The IC date has its own settings: see `+help time/ic`.
       LOCK`TIME`IC: |-
         perm^config.admin
       HELP`TIME`IC: |-
@@ -966,13 +966,13 @@ objects:
 
         `` &ICTIME here `` clears it, and the room has the time of its parent again, or else the game's IC time. In a scene's room copy, the scene's owner sets it with `+scene/room/time 11:30pm`.
 
-        With the World map installed, maps are drawn in the light of this time. See `+help map light`.
+        With the World map installed, maps are drawn in the light of this time. See `+help map/light`.
       HELP`TIME`CODE: |-
         Other code reads the time through functions on the Clock object, with `u\(\)`. The Clock is VISUAL, so any object may call them.
 
         - `` u\(<Clock>/FUN`IC`DATE\) ``: the IC date now, as `` FORMAT`IC `` writes it. Give a moment in seconds for another time: `` u\(<Clock>/FUN`IC`DATE,<seconds>\) ``.
         - `` u\(<Clock>/FUN`IC`SECS,<seconds>\) ``: the IC clock's moment, in seconds, before the years are added.
-        - `` u\(<Clock>/FUN`IC`HERE,<room>\) ``: the IC date and time in a room, which may have a time of its own \(`+help time room`\).
+        - `` u\(<Clock>/FUN`IC`HERE,<room>\) ``: the IC date and time in a room, which may have a time of its own \(`+help time/room`\).
         - `` u\(<Clock>/FUN`OOC`FOR,<seconds>,<player>\) ``: that moment in the player's zone, or the game's when they set none.
         - `` u\(<Clock>/FUN`OOC`SHOW,<seconds>,<zone>\) ``: that moment in a zone, the game's when it is left empty.
         - `` u\(<Clock>/FUN`ZONE`OF,<player>\) ``: the player's zone, or nothing.
@@ -1022,7 +1022,7 @@ objects:
         - `aest`, `aedt`: Australia/Sydney
         - `nzst`, `nzdt`: Pacific/Auckland
 
-        `est` is New York's time, which moves to summer time and back, not a clock fixed five hours behind UTC. A game may keep more short names: see `+help time settings`.
+        `est` is New York's time, which moves to summer time and back, not a clock fixed five hours behind UTC. A game may keep more short names: see `+help time/settings`.
 
         For example:
 
@@ -1036,7 +1036,7 @@ objects:
 
         Output: `\[TIME\] It is 21:04 now in these zones. Choose yours:` and a line for each zone, such as `+timezone Europe/Paris · UTC+02:00`.
 
-        See `+help timezone client` for the zone your client reports.
+        See `+help timezone/client` for the zone your client reports.
 
         Your zone is a `TZ` attribute, as PennMUSH keeps it: on your account, shared by every character on it, unless the game keeps one per character or you have no account. `time\(*<name>\)` and `timezone\(*<name>\)` read it too. Everyone can read it unless you hide it, which clears the attribute's `visual` flag. A zone you hide stays hidden when you change it.
       HELP`TIMEZONE`CLIENT: |-
@@ -1049,7 +1049,7 @@ objects:
 
         When your client reports no zone, a game may look one up from where you connect from, by asking a zone service on the internet. Staff decide whether it does and which service it asks. The guess is often wrong behind a VPN or on a mobile network.
 
-        A zone set this way is hidden, since you did not choose to share it: `+timezone/unhide` shares it. A zone you set yourself is never changed. A game may only tell you what it found, and leave setting it to `+timezone/detect`, or ignore it: see `+help time settings`.
+        A zone set this way is hidden, since you did not choose to share it: `+timezone/unhide` shares it. A zone you set yourself is never changed. A game may only tell you what it found, and leave setting it to `+timezone/detect`, or ignore it: see `+help time/settings`.
 
         Output, on logging in from the web portal in Paris with no zone set: `\[TIME\] Done: Your time zone is now Europe/Paris \(UTC+02:00\), from your client. Only you and staff see it: +timezone/unhide shares it, and +timezone <zone> changes it.`
 

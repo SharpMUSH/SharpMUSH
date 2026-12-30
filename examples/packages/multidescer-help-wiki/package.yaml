@@ -1,7 +1,7 @@
 format: "1.36"
 package: multidescer-help-wiki
 title: "Multi-descer: +help topics on the wiki"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "The Multi-descer topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT
@@ -27,7 +27,7 @@ depends:
       path: examples/packages/multidescer-help/
       branch: main
   - package: plus-help-wiki
-    version: ">=1.1"
+    version: ">=1.2"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/plus-help-wiki/
@@ -46,12 +46,12 @@ wiki:
     title: "Desc"
     categories: [plus_help_multidescer, plus_help]
     file: wiki/desc.md
-  - page: "help:multidescer.desc_staff"
-    title: "Desc staff"
+  - page: "help:multidescer.desc/staff"
+    title: "Desc/Staff"
     categories: [plus_help_multidescer, plus_help]
     requires:
       view: [config.admin]
-    file: wiki/desc_staff.md
+    file: wiki/desc/staff.md
   - page: "help:multidescer.shortdesc"
     title: "Shortdesc"
     categories: [plus_help_multidescer, plus_help]
