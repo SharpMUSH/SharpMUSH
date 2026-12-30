@@ -72,6 +72,7 @@ under *Sources* in the handler document linked above.
 | Attribute | Decides |
 |---|---|
 | ``FUN`COMM`VIEWER`` (`%0` objid) | who is pushed to (default: a connected player) |
+| ``FUN`COMM`LISTENER`` (`%0` objid) | who a channel list is made for: a viewer with a portal or GMCP connection |
 | ``FUN`COMM`RECIPIENTS`` (`%0` objids) | who a `comm.message` or `comm.who` goes to — it can narrow the engine's list, never widen it |
 | ``FUN`COMM`TEXT`` (`%0` or `%<style>`, `%1` or `%<name>`, `%2` or `%<message>`) | the `text` of a line |
 | ``FUN`COMM`CHANNELROW`` / ``FUN`COMM`CHANNELS`` | the `comm.channels` rows and payload |

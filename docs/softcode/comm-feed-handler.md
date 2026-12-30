@@ -136,6 +136,7 @@ collide with `room-contents`' ``FUN`ROOMCONTENTS`*``.
 | Attribute | Decides |
 |---|---|
 | ``FUN`COMM`VIEWER`` (`%0` objid) | who is pushed to: a CONNECTED player |
+| ``FUN`COMM`LISTENER`` (`%0` objid) | who a `comm.channels` is made for: a viewer with a portal or GMCP connection |
 | ``FUN`COMM`RECIPIENTS`` (`%0` objids) | the players a `comm.message` or `comm.who` goes to: ``filter(me/FUN`COMM`VIEWER,%0)`` |
 | ``FUN`COMM`TEXT`` (`%0` or `%<style>`, `%1` or `%<name>`, `%2` or `%<message>`) | `text`: a pose is `Name waves`, a semipose `Name's here`, anything else the message alone |
 | ``FUN`COMM`CHANNELROW`` (`%0` channel, `%1` viewer) | one row of `channels` |
@@ -248,7 +249,7 @@ event handler object are there for it to call:
 | Function | Does |
 |---|---|
 | ``uargs(<handler>/FUN`API`COMM`LINE,feed,<kind>/<key>,speaker,<objid>,name,<name>,style,<style>,message,<text>,time,<unix ms>,id,<line id>,picture,<picture>)`` | returns the `comm.message` for one line; leave `speaker` empty when the readers may not learn who spoke |
-| ``u(<handler>/FUN`API`COMM`REFRESH,<objids>)`` | sends each of those players who is connected their own `comm.channels`, for a change that raises no event, such as a new name or description |
+| ``u(<handler>/FUN`API`COMM`REFRESH,<objids>)`` | sends each of those players who has a portal or GMCP connection their own `comm.channels`, for a change that raises no event, such as a new name or description |
 
 A tap that sends every line on:
 

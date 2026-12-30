@@ -1,7 +1,7 @@
 format: "1.28"
 package: comm-feed
 title: "Channel and page feed"
-version: 1.6.0
+version: 1.6.1
 authors: [SharpMUSH]
 description: "Pushes comm.channels, comm.message, comm.who and mail.new OOB v2 updates — the channels a player may see and which they are on, each channel line or page to exactly the players who received it, who comes onto or goes off a channel's member list, and each @mail a player receives — the data source for the portal Play sidebar's Channels and Pages and the portal's new-mail notice."
 license: MIT
@@ -73,6 +73,11 @@ objects:
       # Narrow it to send less; it can never widen what the engine delivered.
       FUN`COMM`RECIPIENTS: |-
         filter(me/FUN`COMM`VIEWER,%0)
+      # Who a channel list is made for (%0 = an objid): a viewer with a portal
+      # or GMCP connection. The list takes a row for each channel, so it is not
+      # made for a player whose clients cannot be sent it.
+      FUN`COMM`LISTENER: |-
+        cand(u(me/FUN`COMM`VIEWER,%0),t(setinter(gmcp websocket,iter(ports(%0),terminfo(%i0)))))
 
       # ── Values ───────────────────────────────────────────────────────────
       # A line's text as the terminal reads it after the channel name or the
@@ -114,11 +119,11 @@ objects:
         t(squish(iter(v(SLOT`COMM`SOURCES),if(strmatch(last(%i0,`),%0),1))))
       # ── For packages in the comm-feed/sources slot ───────────────────────
       # u(<event handler>/FUN`API`COMM`REFRESH,<objids>): sends each connected
-      # player their own comm.channels. For a change that raises no event, such
+      # player whose client can take it their own comm.channels. For a change that raises no event, such
       # as a new name or description; joining, leaving, gagging and deleting
       # send it already.
       FUN`API`COMM`REFRESH: |-
-        null(iter(filter(me/FUN`COMM`VIEWER,%0),oob(%i0,comm.channels,u(me/FUN`COMM`CHANNELS,%i0))))
+        null(iter(filter(me/FUN`COMM`LISTENER,%0),oob(%i0,comm.channels,u(me/FUN`COMM`CHANNELS,%i0))))
       # uargs(<event handler>/FUN`API`COMM`LINE,feed,<kind/key>,speaker,<objid>,
       # name,<shown name>,style,<style>,message,<text>,time,<unix-ms>,id,<line
       # id>,picture,<picture>): the comm.message for one line of a feed. Leave

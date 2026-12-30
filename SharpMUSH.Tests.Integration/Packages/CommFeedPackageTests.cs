@@ -919,6 +919,27 @@ public class CommFeedPackageTests(ServerWebAppFactory factory)
 	}
 
 	/// <summary>
+	/// The list takes a row for each channel, so it is made only for a player with a connection that can be sent it,
+	/// whichever of their connections they used last.
+	/// </summary>
+	[Test]
+	[Arguments("telnet", false, "0")]
+	[Arguments("telnet", true, "1")]
+	[Arguments("websocket", false, "1")]
+	public async Task TheChannelList_IsMadeOnlyForAConnectionThatCanBeSentIt(string connectionType, bool gmcp, string listens)
+	{
+		var player = await TestIsolationHelpers.CreateTestPlayerAsync(factory.Services, Mediator, "CommListener");
+		var first = await TestIsolationHelpers.ConnectTestHandleAsync(ConnectionService, player, connectionType);
+		if (gmcp) ConnectionService.Update(first, "GMCP", "1");
+		await TestIsolationHelpers.ConnectTestHandleAsync(ConnectionService, player, "telnet");
+
+		var answer = await factory.FunctionParser.EvaluateAsync(
+			MarkupText.Plain($"u([config(event_handler)]/FUN`COMM`LISTENER,#{player.Number})"));
+
+		await Assert.That(answer.ToPlainText()).IsEqualTo(listens);
+	}
+
+	/// <summary>
 	/// A package in the <c>comm-feed/sources</c> slot: its feeds are listed beside the channels, and the list is sent
 	/// again when its player joins, gags or leaves one. A kind that no package lists sends nothing.
 	/// </summary>

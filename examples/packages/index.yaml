@@ -45,7 +45,7 @@ packages:
     description: room.info/room.contents/room.exits OOB v2 pushes, per viewer, for the portal Play page (bundled default)
   - path: comm-feed/
     package: comm-feed
-    version: 1.6.0
+    version: 1.6.1
     description: comm.channels/comm.message/comm.who/mail.new OOB v2 pushes — channels, pages only to who received them, live channel member lists, new @mail, and the feeds other packages list — for the portal Play sidebar and new-mail notice (bundled default)
   - path: chargen/
     package: chargen
