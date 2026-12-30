@@ -23,6 +23,8 @@ Two version numbers matter:
   off by default. `+scene/deactivate` still stops the recording of one's own poses (`scene` 1.35.0).
 - `+bb <text>` adds a line to an open draft when it names no board, as in Myrddin's boards. `+bbedit body=<old>/<new>`
   is the same as `text=`, and `+bbedit title=<title>` retitles the draft (`bboards` 1.19.0).
+- A theme can draw boxes without sides, with `"look":{"side":""}`, and give table headings a colour of their own, with
+  `"colors":{"heading":2}` (`help layout themes`).
 - `dateparse()`, and so `+scene/schedule`, reads a date with the year last, such as `Jan 20 19:00 2027`.
 
 ### Changed

@@ -529,6 +529,10 @@ public static partial class SoftcodeDecomposer
 			if (painted is not { } colour) return null;
 			colours[role] = colour;
 		}
+		// Headings are the primary colour unless the theme gave them one of their own.
+		if (theme.HeadingColor is AnsiMarkup { Style: var heading } && ColourOf(heading.Foreground, heading.StandardForeground) is { } own
+			&& (!colours.TryGetValue(ThemeRole.Primary, out var primary) || own != primary))
+			colours[ThemeRole.Heading] = own;
 		return colours.Count == 0 ? null : new ThemePalette { Colors = colours.ToImmutable() };
 	}
 
