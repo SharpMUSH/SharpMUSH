@@ -42,6 +42,10 @@ Two version numbers matter:
 
 ### Fixed
 
+- A name somebody coloured with `@ansiname` on RhostMUSH keeps its colours after an import. The codes were stored as an
+  `ansi()` call, which `@moniker` shows as nothing. Groups draw their leaders and members in these colours (`groups`).
+- A new board post or comment is announced in parts, fifty readers at a time. With a few hundred players online it ran
+  past the limit for one command, and nobody heard of it (`bboards` 1.20.0).
 - `dateparse()`, and with it `+scene/schedule`, knows time zones whose names have no slash, such as `EST5EDT`, `GMT` and `Singapore`.
   Players with one of them, common after an import from RhostMUSH, could not schedule a scene.
 - A scene's card counts each player's poses without their out-of-character talk and radio lines (`scene` 1.35.0).

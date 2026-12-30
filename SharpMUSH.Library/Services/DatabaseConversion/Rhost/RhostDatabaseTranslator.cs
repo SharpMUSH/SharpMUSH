@@ -4,6 +4,8 @@ using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
 using System.Text.RegularExpressions;
+using MarkupString;
+using MarkupString.Ansi;
 using SharpMUSH.Library.Services.DatabaseConversion.Softcode;
 using SharpMUSH.Library.Services.Passwords;
 using SharpMUSH.Library.Softcode;
@@ -895,6 +897,11 @@ public static partial class RhostDatabaseTranslator
 
 		var value = Rewritten(attribute.Value, source.DBRef, name, report,
 			report.LocalFunctions.GetValueOrDefault(source.Owner) ?? Empty);
+		if (name == "MONIKER")
+		{
+			value = ColouredName(value);
+		}
+
 		if (value.Length > LongValue)
 		{
 			report.Line(ImportWarningKind.Attributes, $"#{source.DBRef}/{name}: {value.Length} characters long, more than the {LongValue} SharpMUSH's softcode " +
@@ -997,6 +1004,19 @@ public static partial class RhostDatabaseTranslator
 
 		return rest.Text;
 	}
+
+	/// <summary>
+	/// An <c>@ansiname</c> as <c>@moniker</c> stores it. RhostMUSH keeps the colour codes and reads them each time it
+	/// shows the name; SharpMUSH keeps the coloured name itself, so the <c>ansi()</c> calls <see cref="Rewritten"/> wrote
+	/// are worked out here, into the escapes the import reads colour from.
+	/// </summary>
+	private static string ColouredName(string value)
+		=> AnsiCall().Replace(value, call => MString
+			.Wrap(AnsiCodeParser.Parse(call.Groups["codes"].Value, _ => null), MString.Plain(call.Groups["text"].Value))
+			.Render(MarkupFormat.Ansi));
+
+	[GeneratedRegex(@"(?<open>\[)?ansi\((?<codes>[^,()\[\]]*),(?<text>[^()\[\]]*)\)(?(open)\])", RegexOptions.IgnoreCase)]
+	private static partial Regex AnsiCall();
 
 	/// <summary>
 	/// A lock as SharpMUSH reads it. RhostMUSH's lock attributes write each object as <c>(#n)</c>, and its key
