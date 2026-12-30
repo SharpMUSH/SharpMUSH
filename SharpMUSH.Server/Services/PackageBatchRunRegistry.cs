@@ -13,6 +13,12 @@ public sealed record PackageBatchAdmission(PackageBatchRunResponse Run, PackageB
 /// <summary>Process-local, bounded review handles and actor-owned run progress.</summary>
 public sealed class PackageBatchRunRegistry
 {
+	/// <summary>
+	/// The largest review kept, as JSON. An update shows each of a package's attributes before and after, so the review of
+	/// a large package (<c>bboards</c>, 775 attributes) is over 4 MiB.
+	/// </summary>
+	private const long ReviewBytesLimit = 16 * 1024 * 1024;
+
 	private readonly object _gate = new();
 	private readonly TimeProvider _time;
 	private readonly int _capacity;
@@ -42,7 +48,7 @@ public sealed class PackageBatchRunRegistry
 			return new Error<string>("A batch may contain at most 32 intents and reviews.");
 		// Count before allocating the retained copy, including escaped JSON strings.
 		var snapshot = new PackageBatchReviewSnapshot(actor, request, plan with { ReviewToken = null, ExpiresAt = null }, fingerprint);
-		using var counter = new BoundedStream(4 * 1024 * 1024);
+		using var counter = new BoundedStream(ReviewBytesLimit);
 		try { JsonSerializer.Serialize(counter, snapshot); }
 		catch (ReviewTooLargeException) { return new Error<string>("Review exceeds the size limit."); }
 		lock (_gate)

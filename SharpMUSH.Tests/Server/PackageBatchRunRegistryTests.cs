@@ -72,10 +72,19 @@ public class PackageBatchRunRegistryTests
 	}
 
 	[Test]
+	public async Task ReviewOfALargePackageCanBeAdmitted()
+	{
+		var registry = new PackageBatchRunRegistry();
+		var review = Review(registry, new() { ["large"] = new('x', 6 * 1024 * 1024) });
+
+		await Assert.That(registry.Admit(review.ReviewToken!, Actor) is PackageBatchAdmission).IsTrue();
+	}
+
+	[Test]
 	public async Task OversizedReviewIsRefusedBeforeItCanBeAdmitted()
 	{
 		var registry = new PackageBatchRunRegistry();
-		var answers = new Dictionary<string, string> { ["large"] = new('x', 4 * 1024 * 1024) };
+		var answers = new Dictionary<string, string> { ["large"] = new('x', 16 * 1024 * 1024) };
 		var response = registry.CreateReview(Actor, new([Intent], [new("step", answers)]),
 			new([new("step", Intent, "Requested")], [], [], null, null), "fingerprint");
 		await Assert.That(response is Error<string>).IsTrue();
