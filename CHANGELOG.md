@@ -313,6 +313,10 @@ part of the Scene System. Both are described below.
   address. It went out as `[address](address)`, which Discord shows with the brackets.
 - On a game with many jobs, the Jobs package goes on checking for overdue jobs and removing old closed ones after a
   restart. The first check could run out of processor time, and then no other followed.
+- `gradient()` on plain text uses the reader's theme when its colours are theme colours:
+  `gradient(Welcome,primary|error)` runs from the reader's primary colour to their error colour, on the portal, in a
+  saved log and on telnet, as it already did on a `box()`. Text saved before this version keeps the colours it was saved
+  with (MarkupString 2.38.0).
 
 #### Servers
 
