@@ -238,6 +238,10 @@ Two version numbers matter:
   pages in separate attributes that are never evaluated, instead of inside their code. The pages are unchanged.
 - `json_array()` leaves out empty items, so an empty list gives `[]` with any separator. With a separator other than a space, an
   empty list used to be an error.
+- On the Play page, a room with more than six exits lists them one to a line, each with a small picture, its name and where
+  it leads. The phone's list of exits keeps its size.
+- Moving the pointer quickly over the exits on the Play page shows one preview at a time. A preview closes as soon as
+  another opens, and 0.1 seconds after the pointer leaves the exit and its preview.
 
 ### Fixed
 

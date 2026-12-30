@@ -259,3 +259,41 @@ test('the leave delay is read as CSS writes it', () => {
     assert.equal(api.parseDelay(''), 250);
     assert.equal(api.parseDelay('soon'), 250);
 });
+
+function second(page) {
+    const host = new El(page, { 'data-hover-host': '' });
+    const button = new El(host);
+    const card = new El(host, { 'data-hover-card': 'start', popover: 'manual' });
+    return { host, button, card, go: new El(card) };
+}
+
+test('moving to another host closes the first card at once, without waiting for the delay', () => {
+    const { host, button, card, fire, flush } = boot();
+    const next = second(host.parent);
+    fire('pointerover', { target: button });
+    fire('pointerout', { target: button, relatedTarget: next.button });
+    fire('pointerover', { target: next.button, relatedTarget: button });
+    assert.equal(card.open, false);
+    assert.equal(next.card.open, true);
+    assert.deepEqual(flush(), [], 'nothing is left waiting to close');
+    assert.equal(next.card.open, true);
+});
+
+test('a card the keyboard is in stays open when the pointer opens another', () => {
+    const { document, host, button, card, go, fire } = boot();
+    const next = second(host.parent);
+    fire('focusin', { target: button });
+    document.activeElement = go;
+    fire('pointerover', { target: next.button });
+    assert.equal(card.open, true, 'closing it would drop the focus');
+    assert.equal(next.card.open, true);
+});
+
+test('a card inside another host opens without closing the one around it', () => {
+    const { button, card, fire } = boot();
+    const inner = second(card);
+    fire('pointerover', { target: button });
+    fire('pointerover', { target: inner.button, relatedTarget: button });
+    assert.equal(card.open, true);
+    assert.equal(inner.card.open, true);
+});
