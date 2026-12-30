@@ -36,8 +36,8 @@ portal's scene page can show only the poses with one. The pose's author or the s
 - `+scene/last` — everyone's last pose in your scene, or in the one running in the room, oldest first.
   `+scene/last <name>` shows only that character's
 
-The list starts with the scene and its title. Over each pose is a line naming who posed it and its number,
-which is the `<pose>` the commands above take, with the pose's marks on the right. Each line is drawn as its type draws it, so an out-of-character line starts with
+The list starts with the scene and its title. Over each pose is a line naming who posed it, the name they posed under if they chose another, and its number,
+which is the `<pose>` the commands above take, with the pose's marks and its time on the right. Each line is drawn as its type draws it, so an out-of-character line starts with
 `<OOC>`. Out-of-character lines are left out of the log until you show them, and kept in the recall.
 `+scene/hide <type>` and `+scene/show <type>` change that; see [[+help scene/types|help:scene.scene/types]].
 

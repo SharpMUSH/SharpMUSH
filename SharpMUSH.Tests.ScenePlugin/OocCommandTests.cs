@@ -58,6 +58,7 @@ public class OocCommandTests
 		var line = OocCommand.Line(MarkupText.Plain("Tomas"), ":", MarkupText.Plain("waves."));
 
 		await Assert.That(OocCommand.Band(line).ToPlainText()).IsEqualTo("<OOC> Tomas waves.");
+		await Assert.That(OocCommand.Band(line, "12").ToPlainText()).IsEqualTo("<OOC · 12> Tomas waves.");
 	}
 
 	[Test]

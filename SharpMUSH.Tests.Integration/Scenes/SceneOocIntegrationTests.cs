@@ -128,7 +128,7 @@ public class SceneOocIntegrationTests
 		await Assert.That(await LastPoseAsync(sceneId, "tags")).IsEqualTo("");
 		await Assert.That(Num(await LastPoseAsync(sceneId, "author"))).IsEqualTo(Num(poser.Dbref));
 		await Assert.That(HeardBy(witness, witnessBefore))
-			.Contains($"<OOC> {poser.Name}: brb, phone");
+			.Contains($"<OOC · {sceneId}> {poser.Name}: brb, phone");
 	}
 
 	[Test]
@@ -144,8 +144,8 @@ public class SceneOocIntegrationTests
 		await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name}'s back.");
 
 		var heard = HeardBy(witness, witnessBefore);
-		await Assert.That(heard).Contains($"<OOC> {poser.Name} waves.");
-		await Assert.That(heard).Contains($"<OOC> {poser.Name}'s back.");
+		await Assert.That(heard).Contains($"<OOC · {sceneId}> {poser.Name} waves.");
+		await Assert.That(heard).Contains($"<OOC · {sceneId}> {poser.Name}'s back.");
 	}
 
 	/// <summary>
@@ -201,7 +201,7 @@ public class SceneOocIntegrationTests
 
 		await RunAs(poser.Handle, "ooc hi all");
 
-		await Assert.That(HeardBy(witness, witnessBefore)).Contains($"<OOC> {accented}: hi all");
+		await Assert.That(HeardBy(witness, witnessBefore)).Contains($"<OOC · {sceneId}> {accented}: hi all");
 		await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{accented}: hi all");
 	}
 
@@ -218,7 +218,7 @@ public class SceneOocIntegrationTests
 
 		await RunAs(poser.Handle, "ooc quiet words");
 
-		await Assert.That(HeardBy(witness, witnessBefore)).Contains($"<OOC> {poser.Name}: QUIET WORDS");
+		await Assert.That(HeardBy(witness, witnessBefore)).Contains($"<OOC · {sceneId}> {poser.Name}: QUIET WORDS");
 		await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name}: QUIET WORDS");
 	}
 
@@ -263,7 +263,7 @@ public class SceneOocIntegrationTests
 		await RunAs(poser.Handle, "ooc :");
 
 		await Assert.That(await PoseCountAsync(sceneId)).IsEqualTo(before);
-		await Assert.That(HeardBy(witness, witnessBefore).Any(m => m.Contains("<OOC>", StringComparison.Ordinal)))
+		await Assert.That(HeardBy(witness, witnessBefore).Any(m => m.Contains("<OOC", StringComparison.Ordinal)))
 			.IsFalse();
 	}
 
@@ -308,7 +308,7 @@ public class SceneOocIntegrationTests
 		await RunAs(poser.Handle, "ooc/noeval try [add(1,2)]");
 
 		await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name}: try [add(1,2)]");
-		await Assert.That(HeardBy(witness, witnessBefore)).Contains($"<OOC> {poser.Name}: try [add(1,2)]");
+		await Assert.That(HeardBy(witness, witnessBefore)).Contains($"<OOC · {sceneId}> {poser.Name}: try [add(1,2)]");
 	}
 
 	/// <summary>

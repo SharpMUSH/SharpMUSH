@@ -215,7 +215,9 @@ public partial class ScenePoseOrderIntegrationTests
 			.And.DoesNotContain("enters early").And.DoesNotContain("first line");
 		await Assert.That(last.Split($"Scene {scene}")).Count().IsEqualTo(2).Because("the list names its scene once");
 		await Assert.That(PlaceOf(last, "waits by the door.")).IsLessThan(PlaceOf(last, "second line."));
-		await Assert.That(last).Contains($"Posed by {bo.Name} · just now").And.DoesNotContain($"Posed by {ann.Name}");
+		await Assert.That(last.Split('\n').Single(line => line.Contains($"{bo.Name} (as The Stranger) · pose "))).Contains("just now")
+			.Because("the rule over a pose names its player, the role they posed in and when");
+		await Assert.That(last).DoesNotContain($"{ann.Name} (as");
 
 		await Assert.That(await As(ann, "+scene/last the str")).Contains("waits by the door.").And.DoesNotContain("second line.");
 		await Assert.That(await As(ann, "+scene/last stranger")).Contains("waits by the door.");

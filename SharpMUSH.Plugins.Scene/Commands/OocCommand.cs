@@ -22,7 +22,8 @@ namespace SharpMUSH.Plugins.Scene.Commands;
 ///
 /// <para>When the speaker is focused on the active scene in the room they are standing in — the same
 /// test the capture hooks apply to a pose — the line is also recorded there through the ordinary pose
-/// path, with type and source <c>ooc</c>, and broadcast like any other pose. The recorded text
+/// path, with type and source <c>ooc</c>, and broadcast like any other pose, and the room hears the scene's
+/// number in the marker: <c>&lt;OOC · 12&gt; Name: text</c>. The recorded text
 /// is exactly the line the room heard, less the <c>&lt;OOC&gt;</c> marker (the type carries it): the speech
 /// name, not the scene persona, since out of character is the player speaking. Anywhere else nothing is
 /// recorded. The speaker must also hold <c>scene.pose</c> when they speak, re-checked on every line as the
@@ -38,8 +39,6 @@ public static class OocCommand
 {
 	/// <summary>The pose type and source an OOC line is recorded with.</summary>
 	public const string Tag = PoseTypes.OutOfCharacter;
-
-	private const string Marker = "<OOC> ";
 
 	[SharpCommand(Name = "OOC", Switches = ["NOEVAL"], Behavior = CB.Default | CB.NoGagged, MinArgs = 0,
 		MaxArgs = 1, ParameterNames = ["message"])]
@@ -59,12 +58,13 @@ public static class OocCommand
 
 		// Spoken as SAY/POSE/SEMIPOSE are — Speech lock, SPEECHMOD once on the words, the speech name — in
 		// the OOC frame; the scene records the line the room heard.
+		var scene = await RecordingSceneAsync(parser, executor);
 		var (token, words) = Split(message);
 		var said = await communication.FramedSpeechAsync(parser, words, token,
-			(name, transformed) => Band(Line(name, token, transformed)));
+			(name, transformed) => Band(Line(name, token, transformed), scene?.Id));
 		if (!said.Admitted) return said.Result;
 
-		await RecordAsync(parser, executor, Line(said.Name, token, said.Message));
+		if (scene is not null) await RecordAsync(parser, executor, scene, Line(said.Name, token, said.Message));
 		return said.Result;
 	}
 
@@ -91,8 +91,11 @@ public static class OocCommand
 		_ => MarkupText.Concat([name, MarkupText.Plain(": "), words]),
 	};
 
-	/// <summary>What the room hears: the line, marked <c>&lt;OOC&gt;</c>.</summary>
-	public static MString Band(MString line) => MarkupText.Concat(MarkupText.Plain(Marker), line);
+	/// <summary>
+	/// What the room hears: the line, marked <c>&lt;OOC&gt;</c>, or <c>&lt;OOC · 12&gt;</c> when it goes into scene 12.
+	/// </summary>
+	public static MString Band(MString line, string? sceneId = null) =>
+		MarkupText.Concat(MarkupText.Plain(sceneId is null ? "<OOC> " : $"<OOC · {sceneId}> "), line);
 
 	/// <summary>True when there is nothing to say, a pose or semipose prefix alone included.</summary>
 	public static bool IsEmpty(MString message) =>
@@ -108,23 +111,30 @@ public static class OocCommand
 			: await argument.ParsedMessage() ?? MarkupText.Empty;
 	}
 
-	/// <summary>Records the line in the speaker's scene when they are standing in it; otherwise nothing.</summary>
-	private static async ValueTask RecordAsync(IMUSHCodeParser parser, AnySharpObject executor, MString line)
+	/// <summary>The scene the speaker's line goes into: the one they are focused on and standing in, if they may pose there.</summary>
+	private static async ValueTask<Contracts.Scene?> RecordingSceneAsync(IMUSHCodeParser parser, AnySharpObject executor)
 	{
 		var sceneService = parser.ServiceProvider.GetRequiredService<ISceneService>();
 		var speaker = executor.Object().DBRef.ToString();
 		var room = (await executor.Where()).Object().DBRef.ToString();
 
-		if (await sceneService.GetCurrentSceneAsync(speaker) is not Contracts.Scene focused
-			|| await SceneInRoom.ForPlayerAsync(sceneService, room, speaker) is not Contracts.Scene here
-			|| focused.Id != here.Id
-			|| !await MayPoseAsync(parser, executor))
-			return;
+		return await sceneService.GetCurrentSceneAsync(speaker) is Contracts.Scene focused
+			&& await SceneInRoom.ForPlayerAsync(sceneService, room, speaker) is Contracts.Scene here
+			&& focused.Id == here.Id
+			&& await MayPoseAsync(parser, executor)
+			? here
+			: null;
+	}
 
-		var recorded = await sceneService.AddPoseAsync(here.Id, speaker, showAs: string.Empty, room, type: Tag, source: Tag, tags: [],
-			MarkupTextSerializer.Serialize(line));
+	private static async ValueTask RecordAsync(IMUSHCodeParser parser, AnySharpObject executor, Contracts.Scene scene, MString line)
+	{
+		var sceneService = parser.ServiceProvider.GetRequiredService<ISceneService>();
+		var room = (await executor.Where()).Object().DBRef.ToString();
+
+		var recorded = await sceneService.AddPoseAsync(scene.Id, executor.Object().DBRef.ToString(), showAs: string.Empty, room,
+			type: Tag, source: Tag, tags: [], MarkupTextSerializer.Serialize(line));
 		if (recorded is Contracts.ScenePose pose)
-			await SceneBroadcast.PublishSceneEventAsync(parser, here.Id, "pose", pose);
+			await SceneBroadcast.PublishSceneEventAsync(parser, scene.Id, "pose", pose);
 	}
 
 	private const string PermissionRule = "FUN`MAY";
