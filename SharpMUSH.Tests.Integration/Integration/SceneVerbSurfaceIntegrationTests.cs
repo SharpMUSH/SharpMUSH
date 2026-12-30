@@ -834,6 +834,15 @@ public class SceneVerbSurfaceIntegrationTests
 		await RunAs(ownerHandle, $"+scene/delete {poses[1]}");
 		await RunAs(ownerHandle, $"+scene/cancel {sceneId}");
 		await Assert.That(await Eval($"scene({sceneId},status)")).IsEqualTo("cancelled");
+
+		await RunAs(ownerHandle, $"+scene/create Still Running {Tag}");
+		var runningId = await Eval($"scenefocus({Num(owner)})");
+		await RunAs(ownerHandle, "+scene/start");
+		await RunAs(ownerHandle, $"+scene/ooc {runningId}=Another night, then {Tag}.");
+		await RunAs(ownerHandle, $"+scene/cancel {runningId}");
+		await Assert.That(await Eval($"scene({runningId},status)")).IsEqualTo("cancelled")
+			.Because("a running scene nobody posed in needs no pause first");
+		await Assert.That(await Eval($"scenefocus({Num(owner)})")).IsNotEqualTo(runningId);
 	}
 
 	/// <summary>

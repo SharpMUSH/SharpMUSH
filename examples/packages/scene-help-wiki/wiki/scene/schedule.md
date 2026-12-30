@@ -15,6 +15,9 @@ A scene can be announced before it happens, so people can plan around it.
 Rescheduling a running scene pauses it. A scheduled or paused scene records nothing and is not
 listed as live until its owner starts it. A finished or cancelled scene can't be rescheduled.
 
+`+scene/cancel` also works on a scene that was started, as long as nobody posed in it. Talk with
+`ooc` does not count as a pose.
+
 Times are read in your `+timezone`, or in UTC if you have not set one. A zone name after the time
 overrides it: `tomorrow 7pm America/Chicago`; its slash does not end the time. The confirmation shows the
 date and time understood, with the zone and its offset from UTC. Everyone sees scheduled times in their

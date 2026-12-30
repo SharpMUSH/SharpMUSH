@@ -57,7 +57,7 @@ permissions:
     description: Finish any scene, not only your own.
   - name: scene.manage
     category: Staff
-    description: Change any scene or pose, not only your own, and cancel a scheduled scene that has poses in it.
+    description: Change any scene or pose, not only your own, and cancel a scene that has poses in it.
 grants:
   everyone: [scene.view]
   approved: [scene.join, scene.pose, scene.create]
@@ -1562,12 +1562,12 @@ objects:
         @assert cand(pos(chr(61),%1),strlen(setr(scene_id,trim(before(%1,chr(61))))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`RESCHEDULE),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert not(match(finished cancelled,setr(scene_status,scene(%q<scene_id>,status))))=@pemit %#=notice(SCENE,Scene %q<scene_id> is %q<scene_status>. Only a scene still to come can be rescheduled.,warn)
       # +scene/unschedule and +scene/cancel take a scene off the schedule for good: its time is cleared
       # and its status is `cancelled`, so it is in no list but the archive. (@scene/delete is the POSE
-      # delete; it never removed a scene.) A running scene is ended with +scene/finish instead. An owner can
+      # delete; it never removed a scene.) It works on a running or finished scene too. An owner can
       # cancel only a scene with no poses in it (FUN`POSED), whatever was said in it out of character; one with poses
       # is a scene manager's call. Cancelling one again says it already is.
       CMD`UNSCHEDULE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/(?\:uns(?\:c(?\:h(?\:e(?\:d(?\:u(?\:l(?\:e)?)?)?)?)?)?)?|ca(?\:n(?\:c(?\:e(?\:l)?)?)?)?) (.+)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(scene(%1,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %1,warn); @assert u(%!/FUN`OWNS,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert not(strmatch(setr(scene_status,scene(%1,status)),cancelled))=@pemit %#=notice(SCENE,Scene %1 is already cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(match(active finished,scene(%1,status))))=@pemit %#=notice(SCENE,Scene %1 is [scene(%1,status)]. Only a scene that has not started can be cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(u(%!/FUN`POSED,%1)))=@pemit %#=notice(SCENE,{Scene %1 has poses in it, so only a wizard or someone holding the scene.manage permission can cancel it.},error); @scene/set %1/scheduledfor=; @scene/set %1/status=cancelled; @trigger %!/HERE`SYNC=scene(%1,room); @trigger %!/TRIG`ANNOUNCE=%1,%q<scene_status>,%#; @pemit %#=notice(SCENE,Cancelled scene %1.,ok)
+          $(?is)^\+(?\:scene|event)s?/(?\:uns(?\:c(?\:h(?\:e(?\:d(?\:u(?\:l(?\:e)?)?)?)?)?)?)?|ca(?\:n(?\:c(?\:e(?\:l)?)?)?)?) (.+)$: @assert u(%!/FUN`MAY,%#,scene.create)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.create),error); @assert not(strmatch(scene(%1,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %1,warn); @assert u(%!/FUN`OWNS,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert not(strmatch(setr(scene_status,scene(%1,status)),cancelled))=@pemit %#=notice(SCENE,Scene %1 is already cancelled.,warn); @assert cor(u(%!/FUN`MANAGES,%#),not(u(%!/FUN`POSED,%1)))=@pemit %#=notice(SCENE,{Scene %1 has poses in it, so only a wizard or someone holding the scene.manage permission can cancel it.},error); @scene/set %1/scheduledfor=; @scene/set %1/status=cancelled; @trigger %!/HERE`SYNC=scene(%1,room); @trigger %!/TRIG`ANNOUNCE=%1,%q<scene_status>,%#; @if strmatch(scenefocus(%#),%1)={@scene/focus %#=; @context/drop %#=scene_focus}; @pemit %#=notice(SCENE,Cancelled scene %1.,ok)
         flags: [REGEXP]
       # The schedule reads like a calendar: scenes in time order, the day named on the first scene of
       # each day, the scenes with no time last. One table, so the columns line up from day to day. %1 is
@@ -2173,6 +2173,9 @@ objects:
 
         Rescheduling a running scene pauses it. A scheduled or paused scene records nothing and is not
         listed as live until its owner starts it. A finished or cancelled scene can't be rescheduled.
+
+        `+scene/cancel` also works on a scene that was started, as long as nobody posed in it. Talk with
+        `ooc` does not count as a pose.
 
         Times are read in your `+timezone`, or in UTC if you have not set one. A zone name after the time
         overrides it: `tomorrow 7pm America/Chicago`; its slash does not end the time. The confirmation shows the

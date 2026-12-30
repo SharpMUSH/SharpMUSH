@@ -46,7 +46,7 @@ Two version numbers matter:
   Players with one of them, common after an import from RhostMUSH, could not schedule a scene.
 - A scene's card counts each player's poses without their out-of-character talk and radio lines (`scene` 1.35.0).
   `sceneposes()` takes the pose types to list as its fourth argument.
-- A scene that has only out-of-character lines in it can be cancelled by its owner. `+scene/leave` takes a player who
+- A scene that has only out-of-character lines in it can be cancelled by its owner, also while it runs. `+scene/leave` takes a player who
   only talked out of character off the cast (`scene` 1.35.0).
 - `+scene/set` no longer ends its answer with two full stops when the text ends in one (`scene` 1.35.0).
 - When staff decide a character application, its ticket names them instead of "Someone" (`chargen-jobs` 1.2.2). A
