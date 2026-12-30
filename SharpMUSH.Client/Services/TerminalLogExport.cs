@@ -199,7 +199,7 @@ public static partial class TerminalLogExport
 		.tone:not(.tone-highlight) { color: var(--tone-ink); }
 		.tone:not(.tone-highlight, .tone-tint) { --ms-fg: var(--tone-ink); }
 		.ms-invert .tone:not(.tone-highlight, .tone-tint) { color: var(--ms-bg, #000); background-color: var(--tone-ink, var(--log-fg, #ddd)); }
-		:is(.ms-shaded, .ms-gauge-bar) {
+		:is(.ms-shaded, .ms-gauge-bar, .ms-toned) {
 		  --ms-tone-foreground: var(--text); --ms-tone-primary: var(--accent); --ms-tone-secondary: var(--special);
 		  --ms-tone-tertiary: var(--tone-tertiary); --ms-tone-muted: var(--text-dim); --ms-tone-subtle: var(--text-faint);
 		  --ms-tone-link: var(--accent); --ms-tone-highlight: var(--highlight); --ms-tone-success: var(--success);

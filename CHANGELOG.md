@@ -242,7 +242,7 @@ Two version numbers matter:
 ### Fixed
 
 - `gradient()` on plain text uses the reader's theme when its colours are theme colours: `gradient(Welcome,primary|error)`
-  runs from the reader's primary colour to their error colour, on the portal and on telnet, as it already did on a
+  runs from the reader's primary colour to their error colour, on the portal, in a saved log and on telnet, as it already did on a
   `box()`. Text saved before this version keeps the colours it was saved with (MarkupString 2.38.0).
 - `+help` lists the topics a game writes below a package's topic, such as `scene/house rules` under `scene`, and a subtopic
   whose middle level has no topic of its own.
