@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.36.0
+version: 1.37.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -400,11 +400,11 @@ objects:
       # 1 when type %0 is drawn under a rule: any type but a band, message or notice, a removed one included.
       FUN`TYPE`FRAMED: |-
         not(match(band message notice,scenetype(lcstr(%0),presentation)))
-      # The rule over pose %1 of scene %0: who posed it and the pose, on the left.
+      # The rule over pose %1 of scene %0: who posed it, the name they posed under when it is another, and the pose, on the left.
       FUN`POSE`RULE: |-
         rule(u(%!/FUN`POSE`BY,%0,%1),,json(object,title,"left"))
       FUN`POSE`BY: |-
-        firstof(scenepose(%0,%1,showas),scenepose(%0,%1,authorname)) [chr(183)] pose %1
+        [setq(pose_author,scenepose(%0,%1,authorname),pose_role,edit(scenepose(%0,%1,showas),%r,%b))]%q<pose_author>[if(cand(strlen(%q<pose_role>),not(strmatch(%q<pose_role>,%q<pose_author>))),%b%(as %q<pose_role>%))] [chr(183)] pose %1
       DATA`TEMPLATE`POSE`FOOTER: |-
         {"titles":[{"text":"","side":"right"}]}
       # The rule under pose %1 of scene %0: the scene and the pose's marks (+scene/mark) on the right, through the
@@ -435,18 +435,19 @@ objects:
       DATA`TEMPLATE`LISTING: |-
         {"title":"left","titles":[{"text":"","side":"right"}]}
       DATA`TEMPLATE`LISTING`POSE: |-
-        {"border":"single","title":"left","titles":[{"text":"","side":"right"}]}
+        {"border":"single","title":"left","titles":[{"text":"","side":"right"},{"text":"","side":"right","priority":1000}]}
       DATA`TEMPLATE`LISTING`LINE: |-
         {"border":"single"}
-      # The rule over pose %1 of scene %0 in a list: who posed it and the pose on the left, and its marks on the right.
-      # The marks come through the POSE`RULE filters, less the scene.
+      # The rule over pose %1 of scene %0 in a list: who posed it and the pose on the left, and its marks and when it
+      # was made (%2) on the right. A line too narrow for both leaves out the time. The marks come through the POSE`RULE
+      # filters, less the scene.
       FUN`LISTING`RULE: |-
-        setq(listing_marks,u(%!/FUN`POSE`MARKS,%0,%1))[rule(u(%!/FUN`POSE`BY,%0,%1),,json_fill(v(DATA`TEMPLATE`LISTING`POSE),/titles/0/text,case(1,strmatch(%q<listing_marks>,Scene %0),,strmatch(%q<listing_marks>,Scene %0%b[chr(183)]*),trim(after(%q<listing_marks>,chr(183))),%q<listing_marks>)))]
-      # Pose %1 of scene %3 in a list, type %0 and line %2, as reader %4 sees it, with %5 under it when given. Nothing
+        setq(listing_marks,u(%!/FUN`POSE`MARKS,%0,%1))[setq(listing_marks,case(1,strmatch(%q<listing_marks>,Scene %0),,strmatch(%q<listing_marks>,Scene %0%b[chr(183)]*),trim(after(%q<listing_marks>,chr(183))),%q<listing_marks>))][rule(u(%!/FUN`POSE`BY,%0,%1),,json_fill(v(DATA`TEMPLATE`LISTING`POSE),/titles/0/text,%q<listing_marks>,/titles/1/text,%2))]
+      # Pose %1 of scene %3 in a list, type %0 and line %2, as reader %4 sees it. %5 is when it was made, for its rule. Nothing
       # when its type's FORMAT draws nothing. A type drawn without a rule has no scene in its mark, since the list has
       # named it, and a plain thin rule when it follows a pose that has one.
       FUN`LISTING`POSE: |-
-        setq(listing_rule,u(%!/FUN`TYPE`FRAMED,%0))[if(strlen(setr(pose_line,u(%!/FUN`TYPE`DRAW,%0,%1,u(%!/FUN`NAME`MARKS,%2,%3),%3,%4,1)[if(strlen(%5),%r%5)])),[cond(%q<listing_rule>,u(%!/FUN`LISTING`RULE,%3,%1)%r,%q<listing_framed>,rule(,,v(DATA`TEMPLATE`LISTING`LINE))%r)][setq(listing_framed,%q<listing_rule>)]%q<pose_line>)]
+        setq(listing_rule,u(%!/FUN`TYPE`FRAMED,%0))[if(strlen(setr(pose_line,u(%!/FUN`TYPE`DRAW,%0,%1,u(%!/FUN`NAME`MARKS,%2,%3),%3,%4,1))),[cond(%q<listing_rule>,u(%!/FUN`LISTING`RULE,%3,%1,%5)%r,%q<listing_framed>,rule(,,v(DATA`TEMPLATE`LISTING`LINE))%r)][setq(listing_framed,%q<listing_rule>)]%q<pose_line>)]
       # A reader hides types in two places, each on its own: while reading a scene (+scene/log, highlights,
       # the portal's scene page) and while playing in one (+scene/recall, Play, a scene they joined).
       DATA`CONTEXTS: |-
@@ -1274,7 +1275,7 @@ objects:
       # recall says how many; one its FORMAT draws as nothing is left out silently, as it is live.
       # The rule has no width, so it is drawn at the reader's own.
       INC`RECALL: |-
-        think setq(recall_hidden,u(%!/FUN`HIDDEN,%#,%<context>))[setq(recall_folded,0)][setq(recall_out,%<head>)][null(iter(sceneposes(%<scene>,,%<count>),if(member(%q<recall_hidden>,setr(recall_type,firstof(scenepose(%<scene>,%iL,type),ic))),setq(recall_folded,inc(%q<recall_folded>)),if(strlen(setr(recall_line,u(%!/FUN`LISTING`POSE,%q<recall_type>,%iL,scenepose(%<scene>,%iL,content),%<scene>,%#))),setq(recall_out,%q<recall_out>%r%q<recall_line>)))))]; @pemit %#=%q<recall_out>%r[rule()]; @if %q<recall_folded>={@pemit %#=notice(SCENE,%q<recall_folded> [if(eq(%q<recall_folded>,1),line,lines)] of [itemize(%q<recall_hidden>)] hidden. +scene/show <type>=%<context> shows them.)}
+        think setq(recall_hidden,u(%!/FUN`HIDDEN,%#,%<context>))[setq(recall_folded,0)][setq(recall_zone,u(%!/FUN`ZONE,%#))][setq(recall_out,%<head>)][null(iter(sceneposes(%<scene>,,%<count>),if(member(%q<recall_hidden>,setr(recall_type,firstof(scenepose(%<scene>,%iL,type),ic))),setq(recall_folded,inc(%q<recall_folded>)),if(strlen(setr(recall_line,u(%!/FUN`LISTING`POSE,%q<recall_type>,%iL,scenepose(%<scene>,%iL,content),%<scene>,%#,u(%!/FUN`WHEN,scenepose(%<scene>,%iL,createdat),%q<recall_zone>)))),setq(recall_out,%q<recall_out>%r%q<recall_line>)))))]; @pemit %#=%q<recall_out>%r[rule()]; @if %q<recall_folded>={@pemit %#=notice(SCENE,%q<recall_folded> [if(eq(%q<recall_folded>,1),line,lines)] of [itemize(%q<recall_hidden>)] hidden. +scene/show <type>=%<context> shows them.)}
       # The count is validated here rather than left to sceneposes(), which rejects anything below 1
       # with a sentinel this verb would then iterate the WORDS of -- one bogus pose lookup per word,
       # printed at the player. `+scene/recall 0` failed differently and just as badly: "0" is falsy,
@@ -1432,8 +1433,8 @@ objects:
         @dolist/inline scenemembers(%<scene>)={@if isdbref(##)={&SCENE`SUMMARY`%<scene> ##}}
 
       # ---- everyone's last pose (+scene/last) -----------------------------------------
-      # The last pose of each member, oldest first, or of the one named, drawn as recall draws it with who wrote it, how
-      # long ago under it.
+      # The last pose of each member, oldest first, or of the one named, drawn as recall draws it, with how long ago on
+      # the right of its rule.
       # The members of scene %0 that %1 names, by name or the name they pose under: those it is all of, else those it is
       # the start of, else those with a word it is the start of.
       FUN`LAST`NAMED: |-
@@ -1443,11 +1444,8 @@ objects:
       # The last poses in scene %0 of players %1, by id, oldest first.
       FUN`LAST`POSES: |-
         iter(sort(squish(iter(%1,if(strlen(setr(last_id,u(%!/API`LASTPOSE,%0,%i0))),[rjust(scenepose(%0,%q<last_id>,createdat),15,0)]~%q<last_id>))),a),after(%i0,~))
-      # Under pose %1 of scene %0: who wrote it when it shows another name, and how long ago.
-      FUN`LAST`NOTE: |-
-        tone(muted,if(strlen(setr(last_as,scenepose(%0,%1,showas))),if(not(strmatch(%q<last_as>,setr(last_author,scenepose(%0,%1,authorname)))),Posed by %q<last_author> [chr(183)]%b))[u(%!/FUN`SINCE,scenepose(%0,%1,createdat))])
       FUN`LAST`DRAW: |-
-        u(%!/FUN`LISTING`POSE,firstof(scenepose(%0,%1,type),ic),%1,scenepose(%0,%1,content),%0,%#,u(%!/FUN`LAST`NOTE,%0,%1))
+        u(%!/FUN`LISTING`POSE,firstof(scenepose(%0,%1,type),ic),%1,scenepose(%0,%1,content),%0,%#,u(%!/FUN`SINCE,scenepose(%0,%1,createdat)))
       CMD`LAST:
         value: |-
           $(?is)^\+(?\:scene|event)s?/la(?\:s(?\:t)?)?(?\: +(.*))?$: think setq(last_name,trim(%1)); @assert strlen(setr(scene_id,u(%!/FUN`SCENE`NOW,%#)))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOSCENE),warn); think setq(last_who,if(strlen(%q<last_name>),if(strmatch(%q<last_name>,me),num(%#),u(%!/FUN`LAST`NAMED,%q<scene_id>,%q<last_name>)),scenemembers(%q<scene_id>))); @assert words(%q<last_who>)=@pemit %#=notice(SCENE,Nobody in scene %q<scene_id> is called %q<last_name>.,warn); @assert cor(not(strlen(%q<last_name>)),eq(words(%q<last_who>),1))=@pemit %#=notice(SCENE,%q<last_name> could be [itemize(iter(%q<last_who>,name(%i0),,|),|,or)].,warn); @assert words(setr(last_poses,u(%!/FUN`LAST`POSES,%q<scene_id>,%q<last_who>)))=@pemit %#=notice(SCENE,if(strlen(%q<last_name>),[name(%q<last_who>)] has not posed in scene %q<scene_id> yet.,Scene %q<scene_id> has no poses yet.)); @pemit %#=u(%!/FUN`LISTING`HEAD,%q<scene_id>,if(gt(words(%q<last_poses>),1),last poses,last pose))%r[iter(%q<last_poses>,u(%!/FUN`LAST`DRAW,%q<scene_id>,%i0),,%r)]%r[rule()]
@@ -1717,10 +1715,13 @@ objects:
       # so the URL row is in one call or the other rather than blanked. The zone is named once: after Scheduled, or after
       # Created when nothing is scheduled.
       FUN`INFO`FIELDS: |-
-        setq(info_when,scene(%0,scheduledfor))[setq(info_url,u(%!/FUN`URL,%0))][lfields(,Status%*<|>Owner%*<|>Where%*<|>Created%*<|>Scheduled%*<|>Watchers[if(strlen(%q<info_url>),%*<|>URL)],scene(%0,status)%*<|>[unmark(scene(%0,ownername))]%*<|>[unmark(u(%!/FUN`SCENE`FIELD,%0,roomname,No room yet))]%*<|>[u(%!/FUN`WHEN,scene(%0,startedat),%1)][if(not(strlen(%q<info_when>)),%b[chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)])]%*<|>[if(strlen(%q<info_when>),[u(%!/FUN`WHEN,%q<info_when>,%1)] [chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)],-)]%*<|>[if(scene(%0,public),Anyone,if(strmatch(scene(%0,joinpolicy),invite-only),Members and invited players,Members only))][if(strlen(%q<info_url>),%*<|>%q<info_url>)],%*<|>)]
+        setq(info_when,scene(%0,scheduledfor))[setq(info_url,u(%!/FUN`URL,%0))][lfields(,Status%*<|>Owner%*<|>Where%*<|>Created%*<|>Scheduled%*<|>Watchers[if(strlen(%q<info_url>),%*<|>URL)],scene(%0,status)%*<|>[unmark(scene(%0,ownername))]%*<|>[unmark(u(%!/FUN`SCENE`FIELD,%0,roomname,if(match(finished cancelled,scene(%0,status)),-,No room yet)))]%*<|>[u(%!/FUN`WHEN,scene(%0,startedat),%1)][if(not(strlen(%q<info_when>)),%b[chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)])]%*<|>[if(strlen(%q<info_when>),[u(%!/FUN`WHEN,%q<info_when>,%1)] [chr(40)][u(%!/FUN`ZONE`LABEL,%1)][chr(41)],-)]%*<|>[if(scene(%0,public),Anyone,if(strmatch(scene(%0,joinpolicy),invite-only),Members and invited players,Members only))][if(strlen(%q<info_url>),%*<|>%q<info_url>)],%*<|>)]
+      # FUN`INFO`PITCH(<scene>, <viewer>): what the scene is about. Without a pitch, whoever may write one is told how.
+      FUN`INFO`PITCH: |-
+        u(%!/FUN`SCENE`FIELD,%0,summary,if(u(%!/FUN`OWNS,%1,%0),{No pitch yet. To add one, say in a line or two what the scene is about, for example:%r%b%b+scene/pitch %0=A storm is close and the harbor needs every hand.},No pitch yet.))
       # The card's body goes through the CARD filters before it is boxed.
       INC`DISPLAY`INFO: |-
-        @pemit %#=box(u(%!/FUN`FILTER,CARD,u(%!/FUN`INFO`FIELDS,%<scene>,u(%!/FUN`ZONE,%#))%r[u(%!/FUN`PARTICIPATION`TAGS,%<scene>)]%r[rule(Pitch)]%r[u(%!/FUN`SCENE`FIELD,%<scene>,summary,-)]%r[if(words(setr(info_details,scene(%<scene>,details))),rule(Details)%r[u(%!/FUN`DETAIL`TABLE,%<scene>,%q<info_details>)]%r)][rule(Players)]%r[u(%!/FUN`CAST`TABLE,%<scene>,scenemembers(%<scene>))][if(words(setr(info_invited,scene(%<scene>,invited))),%r[rule(Invited)]%r[itemize(iter(%q<info_invited>,name(%i0),,|),|)])],%<scene>),Scene %<scene>: [u(%!/FUN`LIST`TITLE,%<scene>)],,u(%!/FUN`FRAME))
+        @pemit %#=box(u(%!/FUN`FILTER,CARD,u(%!/FUN`INFO`FIELDS,%<scene>,u(%!/FUN`ZONE,%#))%r[u(%!/FUN`PARTICIPATION`TAGS,%<scene>)]%r[rule(Pitch)]%r[u(%!/FUN`INFO`PITCH,%<scene>,%#)]%r[if(words(setr(info_details,scene(%<scene>,details))),rule(Details)%r[u(%!/FUN`DETAIL`TABLE,%<scene>,%q<info_details>)]%r)][rule(Players)]%r[u(%!/FUN`CAST`TABLE,%<scene>,scenemembers(%<scene>))][if(words(setr(info_invited,scene(%<scene>,invited))),%r[rule(Invited)]%r[itemize(iter(%q<info_invited>,name(%i0),,|),|)])],%<scene>),Scene %<scene>: [u(%!/FUN`LIST`TITLE,%<scene>)],,u(%!/FUN`FRAME))
       # +scene/title [<id>=]<text> and +scene/pitch [<id>=]<text>: the focused scene, or the one named.
       # The id is digits, so a title or pitch that merely has an = in it is not taken for one.
       CMD`TITLE:
@@ -2127,8 +2128,8 @@ objects:
         - `+scene/last` — everyone's last pose in your scene, or in the one running in the room, oldest first.
           `+scene/last <name>` shows only that character's
 
-        The list starts with the scene and its title. Over each pose is a line naming who posed it and its number,
-        which is the `<pose>` the commands above take, with the pose's marks on the right. Each line is drawn as its type draws it, so an out-of-character line starts with
+        The list starts with the scene and its title. Over each pose is a line naming who posed it, the name they posed under if they chose another, and its number,
+        which is the `<pose>` the commands above take, with the pose's marks and its time on the right. Each line is drawn as its type draws it, so an out-of-character line starts with
         `<OOC>`. Out-of-character lines are left out of the log until you show them, and kept in the recall.
         `+scene/hide <type>` and `+scene/show <type>` change that; see `+help scene/types`.
 
@@ -2139,6 +2140,7 @@ objects:
         `+scene/pitch <text>` sets the summary shown on a scene's card and its page on the website. It is
         how someone browsing decides whether to come. `+scene/pitch <id>=<text>` sets it on a scene you
         own without focusing it, and `+scene/title \[<id>=\]<text>` renames one the same way.
+        `+scene <id>` shows you how while your scene has no pitch.
 
         Only the scene's owner \(or staff\) can set it.
       HELP`SCENE`PRIVACY: |-

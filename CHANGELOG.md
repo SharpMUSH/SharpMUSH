@@ -29,6 +29,11 @@ Two version numbers matter:
 
 ### Changed
 
+- `+scene <id>` tells the scene's owner and staff how to add a pitch while it has none, and others that there is no pitch
+  yet, instead of `-` (`scene` 1.37.0).
+- The line over a pose names the player beside the name they pose under, as in `Ann (as The Harbor)`. In `+scene/last`,
+  `+scene/recall` and `+scene/log` it also has the pose's time, on the right (`scene` 1.37.0).
+- `ooc <text>` in a running scene shows the scene's number, as in `<OOC · 12> Ann: hello`, as `+scene/ooc` does.
 - `+group <group>` lists the members in a table with their rank, title and idle time (`groups` 1.6.1).
 - Tables and grids take the whole width by default: `grid()`, `datatable()`, `ldatatable()`, `datacolumns()` and the
   server's own listings share the spare width between their columns.
