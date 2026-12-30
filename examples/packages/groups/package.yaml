@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.6.0
+version: 1.6.1
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -2074,7 +2074,7 @@ objects:
       # %0 a member, %1 the group: their row in the table on the group's screen.
       FUN`DISPLAY`ROSTERROW:
         value: |-
-          moniker(%0)%r[u(%!/FUN`DISPLAY`RANK,%1,u(%!/FUN`RANK`NUMBER,%0,%1))]%r[unmark(u(%!/FUN`MEMBER`GET,%0,%1,TITLE))]%r[if(member(%q<roster_online>,num(%0)),u(%!/FUN`DISPLAY`IDLE,idle(%0)),tone(muted,off))]
+          moniker(%0)%r[u(%!/FUN`DISPLAY`RANK,%1,u(%!/FUN`RANK`NUMBER,%0,%1))]%r[edit(unmark(u(%!/FUN`MEMBER`GET,%0,%1,TITLE)),%r,%b)]%r[if(member(%q<roster_online>,num(%0)),u(%!/FUN`DISPLAY`IDLE,idle(%0)),tone(muted,off))]
         flags: [funsyntax]
       # %0 how long a player has been idle, in seconds: such as 5m, in the colours +who and +staff use.
       FUN`DISPLAY`IDLE:
