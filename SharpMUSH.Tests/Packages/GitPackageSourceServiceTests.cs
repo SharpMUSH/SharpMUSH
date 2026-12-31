@@ -281,6 +281,11 @@ public class GitPackageSourceServiceTests
 		var sibling = (await service.CheckForUpdateAsync(Remote, Installed("1.1.0", RevParse("who-where/v1.1.0")))).Expect<PackageUpdateInfo>();
 		await Assert.That(sibling.PathChangedAtHead).IsFalse();
 
+		// Installed from the branch, at a later commit than the tag but with the same files: the tag has not moved.
+		var fromBranch = (await service.CheckForUpdateAsync(Remote, Installed("1.1.0", RevParse("main")))).Expect<PackageUpdateInfo>();
+		await Assert.That(RevParse("main")).IsNotEqualTo(RevParse("who-where/v1.1.0"));
+		await Assert.That(fromBranch.InstalledTagMoved).IsFalse();
+
 		// Move the v1.0.0 tag — the trust check must catch it after a fetch.
 		Git("tag", "-f", "who-where/v1.0.0", "main");
 		var moved = (await service.CheckForUpdateAsync(Remote, Installed("1.0.0", v1Commit))).Expect<PackageUpdateInfo>();
