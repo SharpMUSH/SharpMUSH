@@ -819,6 +819,24 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	[Arguments("", 4, 5, true)]
+	[Arguments("", 4, 6, false)]
+	[Arguments("", 5, 5, false)]
+	[Arguments(", landmark: true", 10, 18, true)]
+	[Arguments(", landmark: true", 10, 19, false)]
+	[Arguments(", landmark: true", 11, 18, false)]
+	public async Task ALandmarkMayBeLargerThanOtherPictures(string landmark, int wide, int high, bool fits)
+	{
+		var pictures = TileMapFixture.Pictures();
+		pictures["t/house.png"] = TileMapFixture.Png(16 * wide, 16 * high, (_, _) => TileMapFixture.House);
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.Set("land", "Land").Replace("house.png, light: [[0, -4, 24]] }", $"house.png{landmark} }}"));
+		var result = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec());
+
+		if (fits) await Assert.That(result.Expect<TileSet>().Tallest).IsEqualTo(16 * high);
+		else await Assert.That(result.Expect<Error<string>>().Value).Contains(landmark == "" ? "t/house.png: each picture may be at most 64 by 80 pixels." : "t/house.png: each picture may be at most 160 by 288 pixels.");
+	}
+
+	[Test]
 	public async Task APictureThatLiesOnTheGroundIsAtMostOneTile()
 	{
 		var pictures = TileMapFixture.Pictures();
