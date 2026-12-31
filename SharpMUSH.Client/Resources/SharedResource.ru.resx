@@ -6256,6 +6256,98 @@
   <data name="RolScheduleTomorrow" xml:space="preserve">
     <value>Завтра</value>
   </data>
+  <data name="RolFreeTimes" xml:space="preserve">
+    <value>Свободное время</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesOpen" xml:space="preserve">
+    <value>Кто свободен</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEarlier" xml:space="preserve">
+    <value>Предыдущая неделя</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesLater" xml:space="preserve">
+    <value>Следующая неделя</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvited" xml:space="preserve">
+    <value>Приглашённые игроки</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEveryone" xml:space="preserve">
+    <value>Все</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHint" xml:space="preserve">
+    <value>Считается, что сцена длится {0}. Каждый час показывает, сколько игроков свободны всю сцену, если она начнётся тогда. Выберите час, чтобы задать время.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesFree" xml:space="preserve">
+    <value>Свободны</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesBusy" xml:space="preserve">
+    <value>Заняты</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNobody" xml:space="preserve">
+    <value>никто</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvite" xml:space="preserve">
+    <value>Пригласить</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHour" xml:space="preserve">
+    <value>{0}: свободны {1} из {2}</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesCountsAll" xml:space="preserve">
+    <value>Учтены игроки, которые указали время через +avail и недавно заходили: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMore" xml:space="preserve">
+    <value>Не учтены, сверх предела игры: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNoneSet" xml:space="preserve">
+    <value>Никто из недавно заходивших игроков не указал время через +avail.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesUnset" xml:space="preserve">
+    <value>Время через +avail не указано, поэтому не учтены: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMissing" xml:space="preserve">
+    <value>Игрока с таким именем нет: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViews" xml:space="preserve">
+    <value>Вид расписания</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewList" xml:space="preserve">
+    <value>Список</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewCalendar" xml:space="preserve">
+    <value>Календарь</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Более ранние дни</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Более поздние дни</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarScheduleOn" xml:space="preserve">
+    <value>Запланировать сцену: {0}</value>
+    <comment>MT</comment>
+  </data>
   <data name="RolScheduleCapped" xml:space="preserve">
     <value>Показаны следующие {0} сцен.</value>
   </data>

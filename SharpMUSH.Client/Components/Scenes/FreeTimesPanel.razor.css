@@ -1,0 +1,157 @@
+.free-times {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	min-width: 0;
+}
+
+.free-times-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.free-times-week {
+	min-width: 12rem;
+	font-weight: 700;
+	text-align: center;
+}
+
+.free-times-note {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--text-dim);
+}
+
+/* On a narrow page the hours scroll sideways and the days stay in view. */
+.free-times-scroll {
+	overflow-x: auto;
+}
+
+.free-times-table {
+	width: 100%;
+	min-width: 46rem;
+	border-collapse: separate;
+	border-spacing: 2px;
+	table-layout: fixed;
+	font-size: var(--text-sm);
+}
+
+.free-times-table thead th {
+	font-weight: 400;
+	color: var(--text-dim);
+}
+
+.free-times-table thead td,
+.free-times-table tbody th {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	width: 6rem;
+	background: var(--surface);
+	font-weight: 400;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.free-times-table td {
+	padding: 0;
+}
+
+/* The fuller the colour, the larger the share of the players who are free; every one of them gets a border too. */
+.free-times-hour {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--accent) calc(var(--share, 0%) * 0.45), var(--surface-2));
+	color: var(--text);
+	cursor: pointer;
+}
+
+.free-times-hour--all {
+	border-color: var(--accent);
+	font-weight: 700;
+}
+
+.free-times-hour--past {
+	background: transparent;
+	cursor: default;
+}
+
+.free-times-input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.free-times-hour:hover:not(.free-times-hour--past) {
+	border-color: var(--text-dim);
+}
+
+.free-times-hour:has(:checked) {
+	outline: 2px solid var(--text);
+	outline-offset: 0;
+}
+
+.free-times-hour:has(:focus-visible) {
+	outline: 3px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.free-times-who {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	margin: 0;
+	font-size: var(--text-sm);
+}
+
+.free-times-who dt {
+	font-weight: 700;
+}
+
+.free-times-who dd {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.free-times-free {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.free-times-name {
+	color: var(--text);
+}
+
+.free-times-invite {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	min-height: 28px;
+	padding: 0 var(--space-3) 0 var(--space-2);
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	background: transparent;
+	color: var(--text);
+	font: inherit;
+	cursor: pointer;
+}
+
+.free-times-invite:hover {
+	border-color: var(--accent);
+}
+
+.free-times-invite:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}

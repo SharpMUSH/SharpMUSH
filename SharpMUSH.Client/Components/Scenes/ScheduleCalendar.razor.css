@@ -1,0 +1,188 @@
+.schedule-calendar {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+}
+
+.schedule-calendar-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.schedule-calendar-month {
+	min-width: 17rem;
+	margin: 0;
+	font-size: var(--text-base);
+	font-weight: 700;
+	text-align: center;
+	color: var(--text);
+}
+
+.schedule-calendar-head,
+.schedule-calendar-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: var(--space-2);
+}
+
+.schedule-calendar-head {
+	padding: 0 var(--space-3);
+	font-size: var(--text-sm);
+	font-weight: 700;
+	color: var(--text-dim);
+}
+
+.schedule-calendar-days {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.schedule-calendar-day {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	min-width: 0;
+	min-height: 6.5rem;
+	padding: var(--space-2);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+/* A day with nothing on it: no fill, so the gaps stand out from the days with scenes. */
+.schedule-calendar-day--empty {
+	background: transparent;
+	border-style: dashed;
+}
+
+.schedule-calendar-day--past {
+	opacity: 0.55;
+}
+
+.schedule-calendar-day--today {
+	border: 1px solid var(--accent);
+}
+
+.schedule-calendar-day-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 28px;
+	padding-left: var(--space-2);
+	font-size: var(--text-sm);
+	font-weight: 700;
+	color: var(--text-dim);
+}
+
+.schedule-calendar-day--today .schedule-calendar-date {
+	color: var(--accent);
+}
+
+/* The whole date, for screen readers in the weeks and for everyone in the narrow list. */
+.schedule-calendar-date-long {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.schedule-calendar-add {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-faint);
+	cursor: pointer;
+}
+
+.schedule-calendar-add:hover {
+	color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.schedule-calendar-add:focus-visible,
+.schedule-calendar-scene:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.schedule-calendar-scene {
+	display: flex;
+	flex-direction: column;
+	padding: var(--space-2) var(--space-2);
+	border-left: 3px solid var(--accent);
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+	font-size: var(--text-sm);
+	line-height: 1.3;
+	color: var(--text);
+	text-decoration: none;
+}
+
+.schedule-calendar-scene:hover {
+	background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.schedule-calendar-time {
+	color: var(--text-dim);
+}
+
+.schedule-calendar-title {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow-wrap: anywhere;
+}
+
+.schedule-calendar-untimed {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-3);
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--text-dim);
+}
+
+/* narrow: seven columns leave no room for a title, so each day is a row with its whole date */
+@container page (max-width: 48rem) {
+	.schedule-calendar-head,
+	.schedule-calendar-date,
+	.schedule-calendar-day--past {
+		display: none;
+	}
+
+	.schedule-calendar-days {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.schedule-calendar-day {
+		min-height: 0;
+	}
+
+	.schedule-calendar-date-long {
+		position: static;
+		width: auto;
+		height: auto;
+		clip-path: none;
+	}
+
+	.schedule-calendar-scene {
+		flex-direction: row;
+		gap: var(--space-3);
+	}
+
+	.schedule-calendar-time {
+		flex: 0 0 4.5rem;
+	}
+}

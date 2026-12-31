@@ -1,0 +1,28 @@
+@using SharpMUSH.Library.Models.Portal.Applications
+@using SharpMUSH.Client.Models.Applications
+@inject ApplicationCatalog Catalog
+
+@* The widget applications registered for the schedule (scope "schedule"), a card each under the list or the calendar,
+   for the viewer's role and permissions. A package adds one by registering an application: availability-app puts a
+   player's own free times here. *@
+@foreach (var app in _apps)
+{
+    <KitCard @key="app.Slug" Title="@app.DisplayName" Class="schedule-app">
+        <SchemaWidget WidgetName="@app.Slug" Application="app" TitledByHost="true" />
+    </KitCard>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private IReadOnlyList<PortalApplication> _apps = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Catalog.Loaded;
+        var user = AuthState is null ? null : (await AuthState).User;
+        _apps = Catalog.ForScope(LayoutScopes.Schedule)
+            .Where(app => app.KindEnum == ApplicationKind.Widget && app.Admits(user))
+            .ToList();
+    }
+}

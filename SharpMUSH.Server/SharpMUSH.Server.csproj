@@ -747,6 +747,10 @@
       <Link>BundledPackages\relationships-scene.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.relationships-scene.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\availability-app\package.yaml">
+      <Link>BundledPackages\availability-app.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.availability-app.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\relationships-app\package.yaml">
       <Link>BundledPackages\relationships-app.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.relationships-app.package.yaml</LogicalName>

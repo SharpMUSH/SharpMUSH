@@ -22,4 +22,6 @@ Output: `[AVAIL] Done: Added 3, busy: Every 2 weeks on Tue, 20:00-22:00.`
 
 **Privacy.** Your entries are kept on the Availability Calendar, not on your character, so no one who can examine your character reads them. Others see only when you are free or busy; your notes stay yours.
 
+**On the website.** Where the game installs `availability-app`, your week and your times are under the scene schedule, with a form that adds, removes and skips them. They are the same entries.
+
 **See also:** [[timezone|help:time.timezone]]

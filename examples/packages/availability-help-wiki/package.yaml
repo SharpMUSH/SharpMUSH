@@ -1,7 +1,7 @@
 format: "1.36"
 package: availability-help-wiki
 title: "Availability: +help topics on the wiki"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "The Availability topics of +help as wiki pages, which staff edit on the wiki and players read there or with +help."
 license: MIT

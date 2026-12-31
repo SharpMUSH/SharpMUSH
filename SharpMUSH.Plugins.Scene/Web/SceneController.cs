@@ -276,10 +276,12 @@ public class SceneController(ISceneService sceneService, ISceneReadAccess readAc
 	}
 
 	/// <summary>
-	/// The scene details the game defines, the <c>DETAIL`</c> attributes that did not read as one, and whether the game
-	/// has private scenes (<c>+config scene/private-scenes</c>).
+	/// The scene details the game defines, the <c>DETAIL`</c> attributes that did not read as one, whether the game
+	/// has private scenes (<c>+config scene/private-scenes</c>), and the route that answers when players are free (the
+	/// <c>scene/free-times</c> slot), or null when no package answers it.
 	/// </summary>
-	public record SceneDetailsDto(IReadOnlyList<SceneDetail> Details, IReadOnlyList<SceneDetailProblem> Problems, bool PrivateScenes = true);
+	public record SceneDetailsDto(IReadOnlyList<SceneDetail> Details, IReadOnlyList<SceneDetailProblem> Problems, bool PrivateScenes = true,
+		string? FreeTimes = null);
 
 	/// <summary>
 	/// The scene details the Scene Logger defines, in order, and the <c>DETAIL`</c> attributes that did not read as
@@ -289,7 +291,8 @@ public class SceneController(ISceneService sceneService, ISceneReadAccess readAc
 	public async Task<IActionResult> GetDetails([FromServices] IServiceProvider services)
 	{
 		var catalogue = await SceneLogger.DetailsAsync(services);
-		return Ok(new SceneDetailsDto(catalogue.Details, catalogue.Problems, await SceneLogger.PrivateScenesAsync(services)));
+		return Ok(new SceneDetailsDto(catalogue.Details, catalogue.Problems, await SceneLogger.PrivateScenesAsync(services),
+			await SceneLogger.FreeTimesRouteAsync(services)));
 	}
 
 	/// <summary>The pose actions packages add, and the <c>ACTION`</c> attributes that did not read as one.</summary>

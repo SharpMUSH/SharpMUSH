@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.38.0
+    version: 1.39.0
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -322,7 +322,7 @@ packages:
   - path: lore/
     name: Lore and knowledge
     package: lore
-    version: 1.0.3
+    version: 1.0.4
     description: +lore — who knows what; circles of private wiki pages read by role, sharing, oaths, publishing and a ledger
   - path: lore-help/
     name: Lore help
@@ -647,8 +647,13 @@ packages:
   - path: availability/
     name: Availability
     package: availability
-    version: 1.9.3
+    version: 1.10.0
     description: +avail — when each character is busy or free, as dates and repeating patterns, and the times a group are all free
+  - path: availability-app/
+    name: Availability on the portal
+    package: availability-app
+    version: 1.0.0
+    description: +avail as a portal page and as a card under the scene schedule — your week, your times and a form that adds more (requires availability)
   - path: availability-help/
     name: Availability help
     package: availability-help
@@ -667,7 +672,7 @@ packages:
   - path: scene-availability/
     name: Scene Availability
     package: scene-availability
-    version: 2.1.1
+    version: 2.2.0
     description: A bridge for +avail in scenes — +avail/scene finds a time a scene's cast is all free, and a scheduled scene's card shows who is free at its time
   - path: gmcp/
     name: GMCP
@@ -854,7 +859,7 @@ packages:
   - path: availability-help-wiki/
     name: "Availability help on the wiki"
     package: availability-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The availability topics of +help as wiki pages (requires availability-help and plus-help-wiki)
   - path: bboards-help-wiki/
     name: "Bulletin boards help on the wiki"

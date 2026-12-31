@@ -29,6 +29,12 @@ public static class LayoutScopes
 	/// </summary>
 	public const string Card = "card";
 
+	/// <summary>
+	/// The scene schedule. It has no layout of its own: every widget application registered for it is drawn under
+	/// the list or the calendar, by order.
+	/// </summary>
+	public const string Schedule = "schedule";
+
 	public static readonly IReadOnlyList<LayoutScope> All =
 	[
 		new(Global, "LayScopeGlobal", "LayScopeGlobalDesc",

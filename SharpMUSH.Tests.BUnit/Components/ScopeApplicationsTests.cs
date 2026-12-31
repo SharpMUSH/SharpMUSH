@@ -156,4 +156,19 @@ public class ScopeApplicationsTests : ZoneRendererTestBase
 
 		popovers.WaitForState(() => popovers.FindComponents<CardApplications>().Count == 0);
 	}
+
+	[Test]
+	[Arguments(true, "availability,members")]
+	[Arguments(false, "availability")]
+	public async Task The_schedule_draws_a_titled_card_for_each_of_its_applications(bool player, string expected)
+	{
+		var auth = AddAuthorization();
+		if (player) auth.SetAuthorized("Ada").SetRoles("Player");
+		Install(App("availability", "schedule"), App("members", "schedule", "Player"), App("relationship-card", "card"));
+
+		var cut = Render<SharpMUSH.Client.Components.Scenes.ScheduleApplications>();
+
+		cut.WaitForState(() => cut.FindAll(".schedule-app").Count == expected.Split(',').Length);
+		await Assert.That(string.Join(",", cut.FindAll(".schedule-app .kit-card-title").Select(title => title.TextContent))).IsEqualTo(expected);
+	}
 }

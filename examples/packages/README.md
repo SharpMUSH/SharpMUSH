@@ -65,7 +65,8 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`roster/`](roster/) | A character roster: `+roster` lists the characters that can be played, staff add and remove them and give them to accounts with `account()`, `accountchars()` and `@account/link`, and the `player`link`/`player`unlink` events keep it right when an account is changed some other way. It defines no way to apply; a game adds one by setting a ``DATA`ROUTE`<SWITCH>`` on the Roster |
 | [`roster-jobs/`](roster-jobs/) | `+roster/apply` through the job queue: an application is a job in a Roster bucket, and approving it gives the character to the applicant's account (requires roster and jobs) |
 | [`availability/`](availability/) | When characters are free: `+avail/busy` and `+avail/free` keep dates, ranges and repeating patterns (weekly, every 2 weeks, the 2nd Tuesday, until a date, with dates skipped) in the player's own zone, on a store of its own rather than on the characters so notes stay private, and `+avail/find` lists the times a group is all free; another package adds a switch with a ``DATA`ROUTE`` leaf and a footer line through the slot `availability/find` (requires time) |
-| [`scene-availability/`](scene-availability/) | A bridge: `+avail/scene` finds a time a scene's cast is all free, `+avail/find` offers to book the first time as a scene, and a contribution to the slot `scene/card` shows who of a scheduled scene's cast is free at its time (requires availability and scene) |
+| [`availability-app/`](availability-app/) | `+avail` on the portal: a widget application of scope `schedule`, drawn under the scene schedule and at `/apps/availability` (requires availability) |
+| [`scene-availability/`](scene-availability/) | A bridge: `+avail/scene` finds a time a scene's cast is all free, `+avail/find` offers to book the first time as a scene, a contribution to the slot `scene/card` shows who of a scheduled scene's cast is free at its time, and one to `scene/free-times` shows in the portal's scheduling form when players are free (requires availability and scene) |
 | [`gmcp/`](gmcp/) | The standard GMCP modules in the Iron Realms shapes Mudlet reads (Room, Comm, Char.Items, Char), from engine events on the event handler (``OBJECT`MOVE``, ``PLAYER`CONNECT``, ``CHANNEL`MESSAGE``, ``PAGE`MESSAGE``, ``SOCKET`GMCP``), every send through `oob(..., supported)`, one settings table that turns each module on or off. Char watches the attributes it reports with `@attribute/watch` and answers on ``WATCH`<attribute>`GMCP``, so nothing polls |
 | [`gmcp-mudlet/`](gmcp-mudlet/) | A gmcp add-on with what is Mudlet's own: Client.GUI and Client.Map answering ``SOCKET`GMCP``'s Core.Hello, External.Discord.Info and Status, a `+gui on/off` command, and every URL a `+config` setting. Another client's own packages would be another `gmcp-<client>` add-on |
 | [`gmcp-mudforge/`](gmcp-mudforge/) | A gmcp add-on for MudForge's graphical map: it answers ``SOCKET`GMCP``'s MudForge.Map.Range with everything around the player, keeps what each connection was last sent on its own object and sends only the difference after each move, and takes the hour from another package through an `exclusive` slot |
@@ -1427,7 +1428,9 @@ application in Game preferences › Play. A failed read shows no number. Only
 page applications have one; before 1.31 the key is ignored with a warning.
 
 `scope` names the page a widget belongs to: the Play page lists the `play`
-apps for its right-hand zone and its sidebar. `oob_package` replaces
+apps for its right-hand zone and its sidebar, a character's profile its
+`profile` apps, a name card its `card` apps, and the scene schedule its
+`schedule` apps, a card each under the list or the calendar. `oob_package` replaces
 `data_url` for live data: the widget still loads its schema from
 `schema_url`, but renders the latest payload the game pushed under that OOB
 package (a `{ "fields": { … } }` data document) and re-renders on every new

@@ -1,9 +1,9 @@
 format: "1.28"
 package: availability
 title: "Availability"
-version: 1.9.3
+version: 1.10.0
 authors: [SharpMUSH]
-description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free."
+description: "+avail: when each character is busy or free, as dates, ranges and repeating patterns like an office calendar, and the times a group of players are all free. availability-app puts it on the portal."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [availability, calendar, schedule, rp]
@@ -13,13 +13,20 @@ requires_server: ">=1.1.2"
 # The time package keeps each player's zone in TZ and reads it through its Clock, so an entry is kept in its owner's
 # own time. Nothing here knows about scenes: scene-availability adds +avail/scene and the scene card's free list on top
 # of this package. availability-help and availability-config put its topics into +help and its settings into +config;
-# availability-alts counts the characters an account lists in public as one person.
+# availability-alts counts the characters an account lists in public as one person. availability-app registers the
+# portal page and the widget this package serves over HTTP.
 depends:
   - package: time
     version: ">=1.0"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/time/
+      branch: main
+  - package: http-handler
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/http-handler/
       branch: main
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
@@ -252,9 +259,8 @@ objects:
           think u(%!/FUN`COMMAND`PARSE,%<switches>,%<argument>); @assert lte(words(%q<cmd_switch_list>),1)=@pemit %#=notice(AVAIL,Use one switch at a time.,warn); @assert strlen(%q<cmd_route>)=@pemit %#=notice(AVAIL,+avail has no /%q<cmd_switch> switch.[u(%!/FUN`HINT,SWITCHES)],warn); @assert hastype(%#,PLAYER)=@pemit %#=notice(AVAIL,Only a character keeps times.,warn); @include %!/INC`%q<cmd_route>
         flags: [cmdsyntax]
       # %0 the switches and %1 the argument. Sets cmd_switch_list, cmd_switch, cmd_argument (spaces squeezed),
-      # cmd_left and cmd_right (either side of the first =, trimmed), cmd_route (the INC` routine to run), now, viewer_key (where the reader's entries are kept),
-      # viewer_chars (every character on the reader's account, or the reader alone), viewer_keys (where those keep
-      # theirs), viewer_zone (their zone, else the game's) and viewer_today (the day it is for them).
+      # cmd_left and cmd_right (either side of the first =, trimmed), cmd_route (the INC` routine to run), and the
+      # reader's registers.
       FUN`COMMAND`PARSE:
         value: |-
           setqm(cmd_switch_list,lcstr(trim(edit(%0,/,%b))),
@@ -262,12 +268,18 @@ objects:
           cmd_argument,trim(squish(%1)),
           cmd_left,trim(squish(before(%1,=))),
           cmd_right,trim(after(%1,=)),
-          cmd_route,get(%!/DATA`ROUTE`[if(strlen(%q<cmd_switch>),ucstr(%q<cmd_switch>),if(strlen(%q<cmd_argument>),ARG,BARE))]),
-          now,secs(),
-          viewer_key,u(%!/FUN`KEY,%#),
-          viewer_chars,accountchars(%#),
+          cmd_route,get(%!/DATA`ROUTE`[if(strlen(%q<cmd_switch>),ucstr(%q<cmd_switch>),if(strlen(%q<cmd_argument>),ARG,BARE))]))[u(%!/FUN`VIEWER,%#)]
+        flags: [funsyntax]
+      # %0 a player, the reader. Sets now, viewer_key (where the reader's entries are kept), viewer_chars (every
+      # character on the reader's account, or the reader alone), viewer_keys (where those keep theirs), viewer_zone
+      # (their zone, else the game's) and viewer_today (the day it is for them).
+      FUN`VIEWER:
+        value: |-
+          setqm(now,secs(),
+          viewer_key,u(%!/FUN`KEY,%0),
+          viewer_chars,accountchars(%0),
           viewer_keys,iter(%q<viewer_chars>,u(%!/FUN`KEY,%i0)),
-          viewer_zone,u(%!/FUN`ZONE`OF,%#),
+          viewer_zone,u(%!/FUN`ZONE`OF,%0),
           viewer_today,u(%!/FUN`DAY`OF,%q<now>,%q<viewer_zone>))
         flags: [funsyntax]
 
@@ -784,14 +796,19 @@ objects:
 
       # ---- screens ------------------------------------------------------------------------
       # %0 keys, %1 the first day (in the reader's zone), %2 the reader's zone, %3 how many days and %4 1 when the
-      # reader may see notes: a table, a row a day, of the times they are free and busy.
-      FUN`SCREEN`WEEK:
+      # reader may see notes: the registers the free and busy times of each of those days are read from.
+      FUN`WEEK`LOAD:
         value: |-
           setqm(week_step,u(%!/FUN`CONFIG`STEP),
           week_starts,iter(lnum(0,%3),u(%!/FUN`DAY`AT,add(%1,%i0),0,%2)),
           week_from,first(%q<week_starts>),
           week_mask,u(%!/FUN`MASK`PLAYER,%0,%q<week_from>,div(sub(last(%q<week_starts>),%q<week_from>),%q<week_step>),%q<week_step>),
-          week_busy,u(%!/FUN`SCREEN`WEEK`BUSY,%0,%q<week_from>,last(%q<week_starts>),%4))[datacolumns(u(%!/FUN`DISPLAY`TABLE,1,|1|1),[tone(strong,Day)]%r[iter(lnum(0,dec(%3)),u(%!/FUN`DISPLAY`DAY,add(%1,%i0)),,%r)],[tone(strong,Free)]%r[iter(lnum(0,dec(%3)),u(%!/FUN`SCREEN`WEEK`FREE,extract(%q<week_starts>,inc(%i0),1),extract(%q<week_starts>,add(%i0,2),1),%2),,%r)],[tone(strong,Busy)]%r[iter(lnum(0,dec(%3)),u(%!/FUN`SCREEN`WEEK`BUSYDAY,extract(%q<week_starts>,inc(%i0),1),extract(%q<week_starts>,add(%i0,2),1),%2),,%r)])]
+          week_busy,u(%!/FUN`SCREEN`WEEK`BUSY,%0,%q<week_from>,last(%q<week_starts>),%4))
+        flags: [funsyntax]
+      # The same arguments: a table, a row a day, of the times they are free and busy.
+      FUN`SCREEN`WEEK:
+        value: |-
+          u(%!/FUN`WEEK`LOAD,%0,%1,%2,%3,%4)[datacolumns(u(%!/FUN`DISPLAY`TABLE,1,|1|1),[tone(strong,Day)]%r[iter(lnum(0,dec(%3)),u(%!/FUN`DISPLAY`DAY,add(%1,%i0)),,%r)],[tone(strong,Free)]%r[iter(lnum(0,dec(%3)),u(%!/FUN`SCREEN`WEEK`FREE,extract(%q<week_starts>,inc(%i0),1),extract(%q<week_starts>,add(%i0,2),1),%2),,%r)],[tone(strong,Busy)]%r[iter(lnum(0,dec(%3)),u(%!/FUN`SCREEN`WEEK`BUSYDAY,extract(%q<week_starts>,inc(%i0),1),extract(%q<week_starts>,add(%i0,2),1),%2),,%r)])]
         flags: [funsyntax]
       # %0 and %1 the instants a day starts and ends, %2 the zone: the free runs in %q<week_mask> that day, as
       # 18:00-23:00, all day, or a muted dash.
@@ -878,12 +895,17 @@ objects:
         value: |-
           @assert strlen(%q<cmd_left>)=@pemit %#=notice(AVAIL,[get(%!/DATA`USAGE`ADD)][u(%!/FUN`HINT,WHEN)],warn); @include %!/INC`ENTRY`ADD`CHECK; think setq(entry_number,u(%!/FUN`PLAYER`NEXT,%q<viewer_key>)); @include %!/INC`ENTRY`WRITE; @pemit %#=notice(AVAIL,{Added %q<entry_number>, [u(%!/FUN`DISPLAY`KIND,%q<cmd_switch>)]: [u(%!/FUN`ENTRY`DESCRIBE,%q<viewer_key>,%q<entry_number>,%q<viewer_zone>)].},ok)
         flags: [cmdsyntax]
-      # Reads the entry's time, and refuses a full object, a bad time, a note too long, too many entries, or a one-off
-      # entry already over.
+      # Reads the entry's time, and says why it cannot be kept.
       INC`ENTRY`ADD`CHECK:
         value: |-
-          @assert u(%!/FUN`ROOM,14)=@pemit %#=notice(AVAIL,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); think u(%!/FUN`READ`WHEN,%q<cmd_left>,%q<viewer_zone>,%q<viewer_today>); @assert not(strlen(%q<read_error>))=@pemit %#=notice(AVAIL,%q<read_error>,warn); @assert lte(strlen(%q<cmd_right>),u(%!/FUN`CONFIG,NOTE-LENGTH))=@pemit %#=notice(AVAIL,Keep the note to [u(%!/FUN`CONFIG,NOTE-LENGTH)] characters.,warn); @assert lt(words(u(%!/FUN`PLAYER`ENTRIES,%q<viewer_key>)),u(%!/FUN`CONFIG,ENTRIES))=@pemit %#=notice(AVAIL,You keep [u(%!/FUN`CONFIG,ENTRIES)] entries already. +avail/remove <n> makes room.,warn); @assert cor(comp(%q<read_repeat>,once),gt(u(%!/FUN`DAY`AT,%q<read_date>,add(%q<read_minute>,%q<read_length>),%q<viewer_zone>),%q<now>))=@pemit %#=notice(AVAIL,That time has already passed.,warn)
+          think u(%!/FUN`READ`WHEN,%q<cmd_left>,%q<viewer_zone>,%q<viewer_today>); think setq(add_problem,u(%!/FUN`ENTRY`PROBLEM,%q<cmd_right>)); @assert not(strlen(%q<add_problem>))=@pemit %#=notice(AVAIL,%q<add_problem>,warn)
         flags: [cmdsyntax]
+      # %0 the note, with the read_ registers set: why the reader cannot keep the entry, or nothing. A full object, a bad
+      # time, a note too long, too many entries, or a one-off entry already over.
+      FUN`ENTRY`PROBLEM:
+        value: |-
+          cond(not(u(%!/FUN`ROOM,14)),There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,strlen(%q<read_error>),%q<read_error>,gt(strlen(%0),u(%!/FUN`CONFIG,NOTE-LENGTH)),Keep the note to [u(%!/FUN`CONFIG,NOTE-LENGTH)] characters.,gte(words(u(%!/FUN`PLAYER`ENTRIES,%q<viewer_key>)),u(%!/FUN`CONFIG,ENTRIES)),You keep [u(%!/FUN`CONFIG,ENTRIES)] entries already. Remove one to make room.,cand(strmatch(%q<read_repeat>,once),lte(u(%!/FUN`DAY`AT,%q<read_date>,add(%q<read_minute>,%q<read_length>),%q<viewer_zone>),%q<now>)),That time has already passed.)
+        flags: [funsyntax]
       # Writes the entry the read_ registers hold as %q<entry_number>. A leaf with nothing to say is not written.
       INC`ENTRY`WRITE:
         value: |-
@@ -901,22 +923,35 @@ objects:
         flags: [cmdsyntax]
       INC`ENTRY`REMOVE:
         value: |-
-          @include %!/INC`ENTRY`FIND; think setq(entry_words,u(%!/FUN`ENTRY`DESCRIBE,%q<entry_key>,%q<entry_number>,%q<viewer_zone>)); @wipe {{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>; @if not(words(u(%!/FUN`PLAYER`ENTRIES,%q<entry_key>)))={&PLAYER`%q<entry_key> {{calendar}}}; @pemit %#=notice(AVAIL,Removed %q<entry_label>: %q<entry_words>.,ok)
+          @include %!/INC`ENTRY`FIND; think setq(entry_words,u(%!/FUN`ENTRY`DESCRIBE,%q<entry_key>,%q<entry_number>,%q<viewer_zone>)); @include %!/INC`DO`REMOVE; @pemit %#=notice(AVAIL,Removed %q<entry_label>: %q<entry_words>.,ok)
         flags: [cmdsyntax]
       # +avail/skip [<character>/]<n>=<date>: one date left out of a repeating entry.
       INC`ENTRY`SKIP:
         value: |-
-          @include %!/INC`ENTRY`FIND; @include %!/INC`ENTRY`SKIPDATE; @assert not(member(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>))=@pemit %#=notice(AVAIL,Entry %q<entry_label> already leaves out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].,warn); @assert u(%!/FUN`ROOM,1)=@pemit %#=notice(AVAIL,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); &PLAYER`%q<entry_key>`%q<entry_number>`SKIP {{calendar}}=sort(setunion(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>)); @pemit %#=notice(AVAIL,Entry %q<entry_label> leaves out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].,ok)
+          @include %!/INC`ENTRY`FIND; @include %!/INC`ENTRY`SKIPDATE; @assert not(member(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>))=@pemit %#=notice(AVAIL,Entry %q<entry_label> already leaves out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].,warn); @assert u(%!/FUN`ROOM,1)=@pemit %#=notice(AVAIL,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.,warn); @include %!/INC`DO`SKIP; @pemit %#=notice(AVAIL,Entry %q<entry_label> leaves out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].,ok)
         flags: [cmdsyntax]
       # +avail/unskip [<character>/]<n>=<date>.
       INC`ENTRY`UNSKIP:
         value: |-
-          @include %!/INC`ENTRY`FIND; @include %!/INC`ENTRY`SKIPDATE; @assert member(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>)=@pemit %#=notice(AVAIL,Entry %q<entry_label> does not leave out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].,warn); think setq(skip_left,setdiff(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>)); @if words(%q<skip_left>)={&PLAYER`%q<entry_key>`%q<entry_number>`SKIP {{calendar}}=%q<skip_left>},{&PLAYER`%q<entry_key>`%q<entry_number>`SKIP {{calendar}}}; @pemit %#=notice(AVAIL,Entry %q<entry_label> takes in [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)] again.,ok)
+          @include %!/INC`ENTRY`FIND; @include %!/INC`ENTRY`SKIPDATE; @assert member(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>)=@pemit %#=notice(AVAIL,Entry %q<entry_label> does not leave out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].,warn); @include %!/INC`DO`UNSKIP; @pemit %#=notice(AVAIL,Entry %q<entry_label> takes in [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)] again.,ok)
         flags: [cmdsyntax]
       # The date after =, for /skip and /unskip: sets skip_day and skip_date.
       INC`ENTRY`SKIPDATE:
         value: |-
           @assert comp(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`REPEAT),once)=@pemit %#=notice(AVAIL,Entry %q<entry_label> happens once. +avail/remove %q<entry_label> takes it away.,warn); think setq(skip_day,case(lcstr(%q<cmd_right>),today,%q<viewer_today>,tomorrow,inc(%q<viewer_today>),u(%!/FUN`DAY`FROMDATE,%q<cmd_right>))); @assert strlen(%q<skip_day>)=@pemit %#=notice(AVAIL,{Give the date after =, written 2026-10-20.},warn); think setq(skip_date,u(%!/FUN`DAY`DATE,%q<skip_day>))
+        flags: [cmdsyntax]
+      # The writes, for the entry %q<entry_number> of %q<entry_key> and the date %q<skip_date>.
+      INC`DO`REMOVE:
+        value: |-
+          @wipe {{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>; @if not(words(u(%!/FUN`PLAYER`ENTRIES,%q<entry_key>)))={&PLAYER`%q<entry_key> {{calendar}}}
+        flags: [cmdsyntax]
+      INC`DO`SKIP:
+        value: |-
+          &PLAYER`%q<entry_key>`%q<entry_number>`SKIP {{calendar}}=sort(setunion(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>))
+        flags: [cmdsyntax]
+      INC`DO`UNSKIP:
+        value: |-
+          think setq(skip_left,setdiff(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`SKIP),%q<skip_date>)); @if words(%q<skip_left>)={&PLAYER`%q<entry_key>`%q<entry_number>`SKIP {{calendar}}=%q<skip_left>},{&PLAYER`%q<entry_key>`%q<entry_number>`SKIP {{calendar}}}
         flags: [cmdsyntax]
       INC`ENTRY`CLEAR:
         value: |-
@@ -938,6 +973,156 @@ objects:
           find_from,u(%!/FUN`FIND`START,%q<now>),
           find_slots,div(mul(u(%!/FUN`CONFIG,FIND-DAYS),86400),%q<find_step>)); @pemit %#=u(%!/FUN`SCREEN`FIND,u(%!/FUN`FIND`RUNS,%<players>,%q<find_from>,%q<find_slots>,div(add(%q<find_length>,dec(%q<find_step>)),%q<find_step>),%q<viewer_chars>),%<players>,%q<viewer_zone>,%q<find_length>,%<title>)
         flags: [cmdsyntax]
+
+      # ---- the portal ---------------------------------------------------------------------
+      # The page and widget availability-app registers: the reader's week and entries, a form that adds one, and
+      # another player's week. The routes on the HTTP handler call these; a press runs the checks and writes the
+      # commands do.
+      DATA`TEMPLATE`WEB`SCHEMA: |-
+        {"kind":"form","schema_version":1,"title":"","pages":[{"key":"main","title":"","order":1,"sections":[{"key":"zone","name":"","order":1,"elements":[{"kind":"markdown","value":""}]},{"key":"week","name":"The week ahead","order":2,"elements":[{"kind":"table","rows_field":"week","columns":[{"key":"day","label":"Day"},{"key":"free","label":"Free"},{"key":"busy","label":"Busy"}]}]},{"key":"entries","name":"Your times","order":3,"elements":[{"kind":"timeline","rows_field":"entries","empty":"You have set no times yet. Add some below."}]},{"key":"add","name":"Add times","order":4,"columns":7,"elements":[{"kind":"field","key":"kind","label":"You are","type":"radio","options":[{"value":"free","label":"Free"},{"value":"busy","label":"Busy"}],"default":"free","span":7},{"kind":"field","key":"mon","label":"Mon","type":"boolean","default":false},{"kind":"field","key":"tue","label":"Tue","type":"boolean","default":false},{"kind":"field","key":"wed","label":"Wed","type":"boolean","default":false},{"kind":"field","key":"thu","label":"Thu","type":"boolean","default":false},{"kind":"field","key":"fri","label":"Fri","type":"boolean","default":false},{"kind":"field","key":"sat","label":"Sat","type":"boolean","default":false},{"kind":"field","key":"sun","label":"Sun","type":"boolean","default":false},{"kind":"field","key":"from","label":"From","type":"text","default":"","placeholder":"19:00","help":"Leave both empty for the whole day.","span":3},{"kind":"field","key":"until","label":"Until","type":"text","default":"","placeholder":"23:00","help":"","span":4},{"kind":"field","key":"when","label":"Or say when in words","type":"text","default":"","placeholder":"every 2 weeks fri 8pm-11pm until 2027-03-31","help":"For a single date or another pattern, in place of the days and times above. A date is written 2027-01-16.","span":7},{"kind":"field","key":"note","label":"Note","type":"text","default":"","placeholder":"Work","help":"Only you see it.","span":7},{"kind":"button","label":"Add","action":"add","values":{"op":"add"},"color":"primary","variant":"filled","span":7}]},{"key":"other","name":"Another player's week","order":5,"elements":[{"kind":"field","key":"player","label":"Player","type":"text","default":"","placeholder":"Ada","help":""},{"kind":"button","label":"Show their week","action":"act","values":{"op":"look"},"variant":"outlined"},{"kind":"table","rows_field":"other","columns":[{"key":"day","label":"Day"},{"key":"free","label":"Free"},{"key":"busy","label":"Busy"}]}]}]}],"actions":{"act":{"transport":"http","method":"POST","route":"/http/availability/act","payload":"fields","on_error":{"bind_field_errors":true}},"add":{"transport":"http","method":"POST","route":"/http/availability/act","payload":"fields","on_success":{"reset_fields":["mon","tue","wed","thu","fri","sat","sun","from","until","when","note"]},"on_error":{"bind_field_errors":true}}}}
+      # %0 the reader.
+      WEB`SCHEMA:
+        value: |-
+          json_fill(v(DATA`TEMPLATE`WEB`SCHEMA),/pages/0/sections/0/elements/0/value,{Times are in **[u(%!/FUN`ZONE`OF,%0)]**, which `+timezone` changes. Other players see when you are free and busy, never your notes.})
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`DATA: |-
+        {"fields":{"week":{"value":[],"visible":true},"entries":{"value":[],"visible":true}}}
+      # With the reader's registers set: the week and the entries of every character on the reader's account, the
+      # reader's first.
+      WEB`DATA:
+        value: |-
+          setq(mine_keys,%q<viewer_key> [remove(%q<viewer_keys>,%q<viewer_key>)])[json_fill(v(DATA`TEMPLATE`WEB`DATA),/fields/week/value,u(%!/WEB`WEEK,%q<mine_keys>,1),/fields/entries/value,json_array(iter(u(%!/FUN`KEYS`ENTRIES,%q<mine_keys>),u(%!/WEB`ENTRY,first(%i0,`),last(%i0,`)),,%r),%r))]
+        flags: [funsyntax]
+      # %0 the reader: what the data route answers.
+      WEB`DATA`FOR:
+        value: |-
+          u(%!/FUN`VIEWER,%0)[u(%!/WEB`DATA)]
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`DAY: |-
+        {"day":"","free":"","busy":""}
+      # %0 keys and %1 1 when the reader may see notes: a row a day for the week ahead.
+      WEB`WEEK:
+        value: |-
+          u(%!/FUN`WEEK`LOAD,%0,%q<viewer_today>,%q<viewer_zone>,7,%1)[json_array(iter(lnum(0,6),json_fill(v(DATA`TEMPLATE`WEB`DAY),/day,u(%!/FUN`DISPLAY`DAY,add(%q<viewer_today>,%i0)),/free,u(%!/FUN`SCREEN`WEEK`FREE,extract(%q<week_starts>,inc(%i0),1),extract(%q<week_starts>,add(%i0,2),1),%q<viewer_zone>),/busy,u(%!/FUN`SCREEN`WEEK`BUSYDAY,extract(%q<week_starts>,inc(%i0),1),extract(%q<week_starts>,add(%i0,2),1),%q<viewer_zone>)),,%r),%r)]
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`ENTRY: |-
+        {"author":"","body":null,"format":"mstring","tag":"","tag_color":"","actions":[]}
+      DATA`TEMPLATE`WEB`ACTION: |-
+        {"label":"","action":"act","values":{"op":"","entry":"","date":""},"confirm":""}
+      # %0 a key and %1 an entry: its row. A repeating entry has a button for its next date and one for each date to
+      # come it leaves out.
+      WEB`ENTRY:
+        value: |-
+          setqm(row_when,if(comp(%0,%q<viewer_key>),[name(get({{calendar}}/PLAYER`%0))] · )[u(%!/FUN`ENTRY`DESCRIBE,%0,%1,%q<viewer_zone>)],
+          row_free,strmatch(get({{calendar}}/PLAYER`%0`%1`KIND),free),
+          row_next,if(comp(%q<entry_repeat>,once),u(%!/FUN`ENTRY`NEXT)))[json_fill(v(DATA`TEMPLATE`WEB`ENTRY),/author,%q<row_when>,/body,json(markupstring,get({{calendar}}/PLAYER`%0`%1`NOTE)),/tag,if(%q<row_free>,Free,Busy),/tag_color,if(%q<row_free>,success,warning),/actions,json_array([if(strlen(%q<row_next>),[u(%!/WEB`ACTION,Leave out [u(%!/FUN`DISPLAY`DAY,%q<row_next>)],skip,%0`%1,u(%!/FUN`DAY`DATE,%q<row_next>),)]%r)][iter(%q<entry_skip>,if(gte(u(%!/FUN`DAY`FROMDATE,%i0),%q<viewer_today>),[u(%!/WEB`ACTION,Take back [u(%!/FUN`DISPLAY`DAY,u(%!/FUN`DAY`FROMDATE,%i0))],unskip,%0`%1,%i0,)]%r),%b,)][u(%!/WEB`ACTION,Remove,remove,%0`%1,,Remove this time?)],%r))]
+        flags: [funsyntax]
+      # %0 a button's label, %1 its op, %2 the entry, %3 a date, %4 a question asked first.
+      WEB`ACTION:
+        value: |-
+          json_fill(v(DATA`TEMPLATE`WEB`ACTION),/label,%0,/values/op,%1,/values/entry,%2,/values/date,%3,/confirm,%4)
+        flags: [funsyntax]
+      # The loaded repeating entry's next day from today, looked for over one repeat, or nothing.
+      FUN`ENTRY`NEXT:
+        value: |-
+          first(squish(iter(lnum(max(%q<viewer_today>,%q<entry_first>),add(max(%q<viewer_today>,%q<entry_first>),min(100,mul(%q<entry_every>,switch(%q<entry_repeat>,daily,1,weekly,7,31))))),if(cand(cor(not(strlen(%q<entry_until>)),lte(%i0,%q<entry_until>)),u(%!/FUN`ENTRY`ON,%i0)),%i0))))
+        flags: [funsyntax]
+
+      # A posted field %0 of the posted body (%q<body>, which the route sets), unquoted; empty when it was not posted.
+      WEB`POSTED:
+        value: |-
+          setq(posted_value,json_query(%q<body>,get,%0))[switch(%q<posted_value>,null,,"*,json_query(%q<posted_value>,unescape),%q<posted_value>)]
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`ERROR: |-
+        {"ok":false,"errors":{"_global":""}}
+      WEB`ERROR:
+        value: |-
+          json_fill(v(DATA`TEMPLATE`WEB`ERROR),/errors/_global,%0)
+        flags: [funsyntax]
+      # %0 a field, %1 why it was refused.
+      WEB`FIELDERROR:
+        value: |-
+          json(object,ok,false,errors,json(object,%0,json(string,%1)))
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`DONE: |-
+        {"ok":true,"message":"","data_merge":null}
+      # After a change, said in %0: the week and the entries again.
+      WEB`DONE:
+        value: |-
+          json_fill(v(DATA`TEMPLATE`WEB`DONE),/message,%0,/data_merge,u(%!/WEB`DATA))
+        flags: [funsyntax]
+      # What the form says: the words typed, or the days ticked with their times, as +avail/busy reads them.
+      WEB`WHEN:
+        value: |-
+          setqm(when_words,trim(squish(u(%!/WEB`POSTED,when))),
+          when_from,trim(squish(u(%!/WEB`POSTED,from))),
+          when_until,trim(squish(u(%!/WEB`POSTED,until))))[firstof(%q<when_words>,squish([iter(v(DATA`DAYS`WEEK),if(strmatch(u(%!/WEB`POSTED,%i0),true),%i0))][if(strlen(%q<when_from>),%b%q<when_from>-%q<when_until>)]))]
+        flags: [funsyntax]
+
+      # A button press by %<viewer>, run by the route through @trigger, so what the writes print goes to this object and
+      # not into the response. It leaves the answer in act_result.
+      WEB`ACT:
+        value: |-
+          think setq(act_result,u(%!/WEB`ERROR,Sign in with a character to keep times.)); @assert strlen(%<viewer>); think [u(%!/FUN`VIEWER,%<viewer>)][setqm(act_op,lcstr(u(%!/WEB`POSTED,op)),
+          act_result,u(%!/WEB`ERROR,There is no such action.))]; @assert member(add look remove skip unskip,%q<act_op>); @include %!/WEB`ACT`%q<act_op>
+        flags: [cmdsyntax]
+      WEB`ACT`ADD:
+        value: |-
+          think setqm(cmd_switch,if(strmatch(u(%!/WEB`POSTED,kind),busy),busy,free),
+          cmd_left,u(%!/WEB`WHEN),
+          cmd_right,trim(squish(u(%!/WEB`POSTED,note))),
+          act_result,cond(strlen(%q<when_words>),,neq(t(strlen(%q<when_from>)),t(strlen(%q<when_until>))),u(%!/WEB`FIELDERROR,if(strlen(%q<when_from>),until,from),{Give both times, or neither for the whole day.}),not(words(setinter(%q<cmd_left>,v(DATA`DAYS`WEEK)))),u(%!/WEB`ERROR,{Tick a day, or say when in words.}))); @assert not(strlen(%q<act_result>)); think u(%!/FUN`READ`WHEN,%q<cmd_left>,%q<viewer_zone>,%q<viewer_today>); think setqm(add_problem,u(%!/FUN`ENTRY`PROBLEM,%q<cmd_right>),
+          act_result,if(strlen(%q<add_problem>),if(strlen(%q<when_words>),u(%!/WEB`FIELDERROR,when,%q<add_problem>),u(%!/WEB`ERROR,%q<add_problem>)))); @assert not(strlen(%q<add_problem>)); think setq(entry_number,u(%!/FUN`PLAYER`NEXT,%q<viewer_key>)); @include %!/INC`ENTRY`WRITE; think setq(act_result,u(%!/WEB`DONE,{Added: [u(%!/FUN`ENTRY`DESCRIBE,%q<viewer_key>,%q<entry_number>,%q<viewer_zone>)].}))
+        flags: [cmdsyntax]
+      # Another player's week, without notes.
+      DATA`TEMPLATE`WEB`OTHER: |-
+        {"ok":true,"message":"","data_merge":{"fields":{"other":{"value":[],"visible":true}}}}
+      WEB`ACT`LOOK:
+        value: |-
+          think setqm(look_typed,trim(u(%!/WEB`POSTED,player)),
+          target,if(strlen(%q<look_typed>),u(%!/FUN`PLAYER,%q<look_typed>)),
+          act_result,u(%!/WEB`FIELDERROR,player,if(strlen(%q<look_typed>),There is no player called '%q<look_typed>'.,Which player?))); @assert strlen(%q<target>); think setqm(target_key,iter(u(%!/FUN`TOGETHER,%q<target>),u(%!/FUN`KEY,%i0)),
+          act_result,u(%!/WEB`FIELDERROR,player,{[name(%q<target>)] has set no times, so they count as free at any time.})); @assert words(u(%!/FUN`KEYS`ENTRIES,%q<target_key>)); think setq(act_result,json_fill(v(DATA`TEMPLATE`WEB`OTHER),/data_merge/fields/other/value,u(%!/WEB`WEEK,%q<target_key>,0)))
+        flags: [cmdsyntax]
+      # The posted entry, key`n, when it is one of the reader's: sets entry_key and entry_number, or stops.
+      WEB`ACT`FIND:
+        value: |-
+          think setqm(act_entry,u(%!/WEB`POSTED,entry),
+          entry_key,first(%q<act_entry>,`),
+          entry_number,rest(%q<act_entry>,`),
+          act_result,u(%!/WEB`ERROR,That time is no longer there.)); @assert cand(member(%q<viewer_keys>,%q<entry_key>),isint(%q<entry_number>),hasattr({{calendar}},PLAYER`%q<entry_key>`%q<entry_number>))
+        flags: [cmdsyntax]
+      WEB`ACT`REMOVE:
+        value: |-
+          @include %!/WEB`ACT`FIND; think setq(entry_words,u(%!/FUN`ENTRY`DESCRIBE,%q<entry_key>,%q<entry_number>,%q<viewer_zone>)); @include %!/INC`DO`REMOVE; think setq(act_result,u(%!/WEB`DONE,Removed: %q<entry_words>.))
+        flags: [cmdsyntax]
+      # The posted date of the posted entry: sets skip_day and skip_date, or stops.
+      WEB`ACT`DATE:
+        value: |-
+          @include %!/WEB`ACT`FIND; think setqm(skip_day,u(%!/FUN`DAY`FROMDATE,u(%!/WEB`POSTED,date)),
+          skip_date,if(strlen(%q<skip_day>),u(%!/FUN`DAY`DATE,%q<skip_day>)),
+          act_result,u(%!/WEB`ERROR,That date is not one this time can leave out.)); @assert cand(strlen(%q<skip_date>),comp(get({{calendar}}/PLAYER`%q<entry_key>`%q<entry_number>`REPEAT),once))
+        flags: [cmdsyntax]
+      WEB`ACT`SKIP:
+        value: |-
+          @include %!/WEB`ACT`DATE; think setq(act_result,u(%!/WEB`ERROR,There is no room to record that: an object holds at most [config(max_attrs_per_obj)] attributes.)); @assert u(%!/FUN`ROOM,1); @include %!/INC`DO`SKIP; think setq(act_result,u(%!/WEB`DONE,{Left out [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].}))
+        flags: [cmdsyntax]
+      WEB`ACT`UNSKIP:
+        value: |-
+          @include %!/WEB`ACT`DATE; @include %!/INC`DO`UNSKIP; think setq(act_result,u(%!/WEB`DONE,{Took back [u(%!/FUN`DISPLAY`DAY,%q<skip_day>,1)].}))
+        flags: [cmdsyntax]
+
+  # The portal's routes, on the game's HTTP handler. Each hands over the character asking; the Availability object does
+  # the rest.
+  - ref: web_routes
+    target: "{{$http_handler}}"
+    attributes:
+      GET`AVAILABILITY`SCHEMA: |-
+        @assert strlen(%<viewer>)={@respond 403 SIGN IN WITH A CHARACTER}; @respond/type application/json; think u({{availability}}/WEB`SCHEMA,%<viewer>)
+      GET`AVAILABILITY`DATA: |-
+        @assert strlen(%<viewer>)={@respond 403 SIGN IN WITH A CHARACTER}; @respond/type application/json; think u({{availability}}/WEB`DATA`FOR,%<viewer>)
+      POST`AVAILABILITY`ACT: |-
+        think setq(body,%<body>); @trigger/inline/quiet/nobreak/args {{availability}}/WEB`ACT=viewer,%<viewer>; @respond/type application/json; think %q<act_result>
 
   # The Calendar: every character's entries, PLAYER`<key>`<n>`<leaf>. Plain and private: a note is its owner's,
   # and only the Availability object reads it.
@@ -991,6 +1176,8 @@ objects:
         Output: `\[AVAIL\] Done: Added 3, busy: Every 2 weeks on Tue, 20:00-22:00.`
 
         **Privacy.** Your entries are kept on the Availability Calendar, not on your character, so no one who can examine your character reads them. Others see only when you are free or busy; your notes stay yours.
+
+        **On the website.** Where the game installs `availability-app`, your week and your times are under the scene schedule, with a form that adds, removes and skips them. They are the same entries.
       HELP`AVAIL`WHEN: |-
         The `<when>` after `+avail/busy` and `+avail/free` is words in any order. Capitals and commas do not matter.
 

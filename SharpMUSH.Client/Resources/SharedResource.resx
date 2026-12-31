@@ -8033,6 +8033,75 @@
   <data name="RolScheduleTomorrow" xml:space="preserve">
     <value>Tomorrow</value>
   </data>
+  <data name="RolFreeTimes" xml:space="preserve">
+    <value>Free times</value>
+  </data>
+  <data name="RolFreeTimesOpen" xml:space="preserve">
+    <value>See who is free</value>
+  </data>
+  <data name="RolFreeTimesEarlier" xml:space="preserve">
+    <value>Earlier week</value>
+  </data>
+  <data name="RolFreeTimesLater" xml:space="preserve">
+    <value>Later week</value>
+  </data>
+  <data name="RolFreeTimesInvited" xml:space="preserve">
+    <value>Invited players</value>
+  </data>
+  <data name="RolFreeTimesEveryone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="RolFreeTimesHint" xml:space="preserve">
+    <value>A scene is taken to last {0}. Each hour shows how many players are free for all of it if it starts then. Choose an hour to set the time.</value>
+  </data>
+  <data name="RolFreeTimesFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="RolFreeTimesBusy" xml:space="preserve">
+    <value>Not free</value>
+  </data>
+  <data name="RolFreeTimesNobody" xml:space="preserve">
+    <value>nobody</value>
+  </data>
+  <data name="RolFreeTimesInvite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="RolFreeTimesHour" xml:space="preserve">
+    <value>{0}: {1} of {2} free</value>
+  </data>
+  <data name="RolFreeTimesCountsAll" xml:space="preserve">
+    <value>Counting every player who set times with +avail and was on lately: {0}.</value>
+  </data>
+  <data name="RolFreeTimesMore" xml:space="preserve">
+    <value>Not counted, over the game's limit: {0}.</value>
+  </data>
+  <data name="RolFreeTimesNoneSet" xml:space="preserve">
+    <value>No player who was on lately has set times with +avail.</value>
+  </data>
+  <data name="RolFreeTimesUnset" xml:space="preserve">
+    <value>No times set with +avail, so not counted: {0}.</value>
+  </data>
+  <data name="RolFreeTimesMissing" xml:space="preserve">
+    <value>No player has this name: {0}.</value>
+  </data>
+  <data name="RolScheduleViews" xml:space="preserve">
+    <value>Schedule view</value>
+  </data>
+  <data name="RolScheduleViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="RolScheduleViewCalendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Earlier days</value>
+  </data>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Later days</value>
+  </data>
+  <data name="RolCalendarScheduleOn" xml:space="preserve">
+    <value>Schedule a scene on {0}</value>
+  </data>
   <data name="RolScheduleCapped" xml:space="preserve">
     <value>Showing the next {0} scenes.</value>
   </data>
@@ -12265,6 +12334,9 @@
   </data>
   <data name="LayBldScopeProfile" xml:space="preserve">
     <value>Character profiles</value>
+  </data>
+  <data name="LayBldScopeSchedule" xml:space="preserve">
+    <value>The scene schedule</value>
   </data>
   <data name="LayBldScopeCard" xml:space="preserve">
     <value>Name cards</value>

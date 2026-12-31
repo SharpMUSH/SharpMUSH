@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.38.0
+version: 1.39.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -148,6 +148,12 @@ slots:
     object: logger
     attribute: SLOT`POSE`ACTIONS
     description: "A button beside each pose of a scene's story in the portal, such as a favourite star. The contribution is ACTION`<KEY>, a JSON object: label, on_label, icon (a Material icon name, drawn filled when on), off_icon (the icon when off), state (a route answering a scene's state) and toggle (a route turning it on or off for a pose)."
+  - name: free-times
+    kind: list
+    since: 1.39.0
+    object: logger
+    attribute: SLOT`FREE`TIMES
+    description: "Who is free, for the portal's form that schedules a scene. The contribution is FREETIMES`<NAME>, whose value is a route on the HTTP handler (http/...). The form asks it with names (player names split by |, or none for everyone who set times) and from (seconds since 1970). It answers a JSON object: from, step, length, people, unset, missing, more and error. The first contribution is used."
   - name: topics
     kind: list
     since: 1.31.0
@@ -430,9 +436,9 @@ objects:
       # The line as it was when the scene has no member, since an empty list would match every player.
       FUN`NAME`MARKS: |-
         if(cand(strlen(%1),words(setr(marked_members,scenemembers(%1)))),renderplayers(%!/FUN`NAME`MARK,%0,if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),off),-1,0),%q<marked_members>,,first),%0)
-      # A member's name %2 as NAME-MARKS marks it.
+      # A member's name %2 as NAME-MARKS marks it. No theme colour underlines, so an underline is ansi()'s.
       FUN`NAME`MARK: |-
-        ansi(if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),bold),h,u),%2)
+        if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),bold),tone(strong,%2),ansi(u,%2))
       # Pose %1 of scene %3, type %0 and line %2, as reader %4 sees it: between its rule and footer when its type
       # has them, nothing when its FORMAT draws nothing for them. Live lines go through it. %5, when
       # given, is text to show under the line.

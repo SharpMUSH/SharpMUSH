@@ -1,7 +1,7 @@
 format: "1.25"
 package: lore
 title: "Lore and knowledge"
-version: 1.0.3
+version: 1.0.4
 authors: [SharpMUSH]
 description: "+lore: who knows what. Public lore is any wiki page; a circle's lore is the private wiki pages in that circle's category, readable by the circle's role. Characters can share what they know when the game allows it, an oath can bind what they learn, staff can make a secret public, and every change is in a ledger."
 license: MIT
@@ -641,7 +641,7 @@ objects:
       FUN`DISPLAY`OFFER:
         value: |-
           setqm(offer_entry,get({{lore_store}}/OFFER`%0),
-          offer_subject,u(%!/FUN`SUBJECT`NAME,extract(%q<offer_entry>,3,1,|),extract(%q<offer_entry>,4,1,|)))[callout(important,[name(first(%q<offer_entry>,|))] would share it with you if you swear:%r%r[ansi(h,get({{lore_store}}/OFFER`%0`TEXT))],Offer %0: %q<offer_subject>)]%r[cmdlink(+lore/swear %0,+lore/swear %0,Swear and learn it)] swears and learns it. [cmdlink(+lore/refuse %0,+lore/refuse %0,Refuse it)] refuses.
+          offer_subject,u(%!/FUN`SUBJECT`NAME,extract(%q<offer_entry>,3,1,|),extract(%q<offer_entry>,4,1,|)))[callout(important,[name(first(%q<offer_entry>,|))] would share it with you if you swear:%r%r[tone(strong,get({{lore_store}}/OFFER`%0`TEXT))],Offer %0: %q<offer_subject>)]%r[cmdlink(+lore/swear %0,+lore/swear %0,Swear and learn it)] swears and learns it. [cmdlink(+lore/refuse %0,+lore/refuse %0,Refuse it)] refuses.
         flags: [funsyntax]
       # %0 a page, %1 a width, %2 a spoiler's number or nothing: the page's Markdown drawn for a screen, its callouts boxed
       # and each spoiler a closed line; given a number, only that spoiler, opened.
@@ -683,7 +683,7 @@ objects:
       FUN`SCREEN`CIRCLES:
         value: |-
           setqm(circ_all,u(%!/FUN`CIRCLES),
-          circ_held,words(squish(iter(%q<circ_all>,if(u(%!/FUN`HOLDS,%0,%i0),%i0)))))[ansi(h,Circles[if(not(strmatch(%0,%#)),: [name(%0)])])] [tone(muted,words(%q<circ_all>) [if(eq(words(%q<circ_all>),1),circle,circles)] [chr(183)] %q<circ_held> held)]%r[iter(extract(%q<circ_all>,inc(mul(dec(%q<circ_page>),%q<circ_size>)),%q<circ_size>),u(%!/FUN`DISPLAY`CIRCLE,%0,%i0),%b,%r)][if(gt(%q<circ_pages>,1),%r[pager(%q<circ_page>,%q<circ_pages>,if(gt(%q<circ_page>,1),u(%!/FUN`CIRCLES`PAGELINK,dec(%q<circ_page>))),if(lt(%q<circ_page>,%q<circ_pages>),u(%!/FUN`CIRCLES`PAGELINK,inc(%q<circ_page>))))])]%r[tone(muted,+lore/circles <circle> shows one and the pages in it.)]
+          circ_held,words(squish(iter(%q<circ_all>,if(u(%!/FUN`HOLDS,%0,%i0),%i0)))))[tone(strong,Circles[if(not(strmatch(%0,%#)),: [name(%0)])])] [tone(muted,words(%q<circ_all>) [if(eq(words(%q<circ_all>),1),circle,circles)] [chr(183)] %q<circ_held> held)]%r[iter(extract(%q<circ_all>,inc(mul(dec(%q<circ_page>),%q<circ_size>)),%q<circ_size>),u(%!/FUN`DISPLAY`CIRCLE,%0,%i0),%b,%r)][if(gt(%q<circ_pages>,1),%r[pager(%q<circ_page>,%q<circ_pages>,if(gt(%q<circ_page>,1),u(%!/FUN`CIRCLES`PAGELINK,dec(%q<circ_page>))),if(lt(%q<circ_page>,%q<circ_pages>),u(%!/FUN`CIRCLES`PAGELINK,inc(%q<circ_page>))))])]%r[tone(muted,+lore/circles <circle> shows one and the pages in it.)]
         flags: [funsyntax]
       # %0 a page: +lore/circles at that page, for the same character, as a link that runs it.
       FUN`CIRCLES`PAGELINK:
@@ -702,7 +702,7 @@ objects:
         value: |-
           setqm(one_pages,u(%!/FUN`READABLE,%0,%1),
           one_oath,u(%!/FUN`FIELD,%1,OATH),
-          one_you,if(strmatch(%0,%#),you,name(%0)))[ansi(h,u(%!/FUN`NAME,%1))] [if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)]%r[tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][if(cand(strlen(%q<one_oath>),not(%2)),%r%rWhoever learns it swears: [ansi(h,%q<one_oath>)])]%r%r[ansi(h,Pages %q<one_you> may read)]%r[firstof(iter(%q<one_pages>,u(%!/FUN`DISPLAY`PAGELINE,%0,%i0),%b,%r),tone(muted,None yet.))][if(%2,%r%r[ansi(h,Settings)]%r[u(%!/FUN`DISPLAY`CIRCLESETTINGS,%1)])]%r%r[tone(muted,+lore/circles lists them all.)]
+          one_you,if(strmatch(%0,%#),you,name(%0)))[tone(strong,u(%!/FUN`NAME,%1))] [if(u(%!/FUN`HOLDS,%0,%1),badge(Held,ok),badge(Not held,muted))][u(%!/FUN`DISPLAY`CIRCLEBADGES,%1)]%r[tone(muted,[lcstr(%1)] [chr(183)] [u(%!/FUN`FIELD,%1,WHO)])][if(cand(strlen(%q<one_oath>),not(%2)),%r%rWhoever learns it swears: [tone(strong,%q<one_oath>)])]%r%r[tone(strong,Pages %q<one_you> may read)]%r[firstof(iter(%q<one_pages>,u(%!/FUN`DISPLAY`PAGELINE,%0,%i0),%b,%r),tone(muted,None yet.))][if(%2,%r%r[tone(strong,Settings)]%r[u(%!/FUN`DISPLAY`CIRCLESETTINGS,%1)])]%r%r[tone(muted,+lore/circles lists them all.)]
         flags: [funsyntax]
       # %0 a circle: a badge each for public, bound by an oath, and closed to all but staff.
       FUN`DISPLAY`CIRCLEBADGES:
@@ -749,7 +749,7 @@ objects:
       FUN`SCREEN`WHO:
         value: |-
           setqm(who_members,firstof(itemize(iter(wikimembers(%0),[u(%!/FUN`MEMBER`NAME,before(%i0,/))] %([after(%i0,/)]%),%b,|),|),public: every player who may read the wiki),
-          who_tree,u(%!/FUN`SPREAD`TREE,%0))[u(%!/FUN`DISPLAY`CARD,wiki(%0,title),[ansi(h,Who may read it)]%r%q<who_members>%r%r[rule(How it spread)]%r[firstof(%q<who_tree>,tone(muted,Nobody has shared it with anyone yet.))],+lore/log [wiki(%0,title)] shows every change to it.)]
+          who_tree,u(%!/FUN`SPREAD`TREE,%0))[u(%!/FUN`DISPLAY`CARD,wiki(%0,title),[tone(strong,Who may read it)]%r%q<who_members>%r%r[rule(How it spread)]%r[firstof(%q<who_tree>,tone(muted,Nobody has shared it with anyone yet.))],+lore/log [wiki(%0,title)] shows every change to it.)]
         flags: [funsyntax]
       # ---- reads: how a page spread -----------------------------------------------------------------
       # %0 a page: who shared it with whom, as a tree. Its roots are those who shared it without being told it, each folded
