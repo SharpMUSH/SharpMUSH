@@ -62,7 +62,7 @@ objects:
       # The alts-config bridge registers this branch with +config.
       DATA`CONFIG:
         value: >-
-          Which characters the public lists of `+alts` show. Every list is private until its owner makes it public.
+          Which characters the public lists of +alts show. Every list is private until its owner makes it public.
         flags: [no_command]
       DATA`CONFIG`LABEL: |-
         Alts
