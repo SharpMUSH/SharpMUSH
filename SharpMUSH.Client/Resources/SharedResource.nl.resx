@@ -6336,12 +6336,12 @@
     <value>Kalender</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>Vorige maand</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Eerdere dagen</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>Volgende maand</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Latere dagen</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">

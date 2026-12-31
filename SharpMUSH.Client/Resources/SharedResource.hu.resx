@@ -6336,12 +6336,12 @@
     <value>Naptár</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>Előző hónap</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Korábbi napok</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>Következő hónap</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Későbbi napok</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">

@@ -8093,11 +8093,11 @@
   <data name="RolScheduleViewCalendar" xml:space="preserve">
     <value>Calendar</value>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>Previous month</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Earlier days</value>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>Next month</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Later days</value>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">
     <value>Schedule a scene on {0}</value>

@@ -6336,12 +6336,12 @@
     <value>日历</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>上个月</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>较早的日期</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>下个月</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>较晚的日期</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">

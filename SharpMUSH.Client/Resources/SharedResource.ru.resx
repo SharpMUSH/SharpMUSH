@@ -6336,12 +6336,12 @@
     <value>Календарь</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>Предыдущий месяц</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Более ранние дни</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>Следующий месяц</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Более поздние дни</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">

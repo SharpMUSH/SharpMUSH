@@ -21,8 +21,8 @@ public class ScheduleCalendarTests : TrackingBunitContext
 	private readonly CharactersApiFake _api;
 	private readonly List<string> _asked = [];
 
-	/// <summary>The first of next month at 20:00: always to come, and always one step from the month the calendar opens on.</summary>
-	private static DateTime NextMonth => new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1, 20, 0, 0, DateTimeKind.Local).AddMonths(1);
+	/// <summary>20:00 in 35 days: always one step from the five weeks the calendar opens on, which start with this week.</summary>
+	private static DateTime InFiveWeeks => DateTime.Today.AddDays(35).AddHours(20);
 
 	public ScheduleCalendarTests()
 	{
@@ -35,7 +35,7 @@ public class ScheduleCalendarTests : TrackingBunitContext
 		Services.AddSingleton(Substitute.For<ITerminalService>());
 		Services.AddSingleton(sp => new GameCommandService(sp.GetRequiredService<IHttpClientFactory>()));
 		_api.Extra["POST /api/commands/eval"] = """{"output":[],"result":"1","truncated":false}""";
-		var scene = SceneJson.Scene("S4", "Night of Lamps", status: "new", scheduledFor: new DateTimeOffset(NextMonth).ToUnixTimeMilliseconds());
+		var scene = SceneJson.Scene("S4", "Night of Lamps", status: "new", scheduledFor: new DateTimeOffset(InFiveWeeks).ToUnixTimeMilliseconds());
 		_api.Extra[Upcoming] = SceneJson.List(scene, SceneJson.Scene("S5", "Some Day", status: "new"));
 		_api.Extra[SceneJson.Scheduled] = SceneJson.List(scene);
 	}
@@ -74,13 +74,19 @@ public class ScheduleCalendarTests : TrackingBunitContext
 		WaitFor(cut, ".schedule-calendar");
 		await Assert.That(cut.Find(".schedule-calendar-untimed a").TextContent).IsEqualTo("Some Day");
 
+		await Assert.That(cut.FindAll(".schedule-calendar-day").Count).IsEqualTo(35);
+		await Assert.That(cut.FindAll(".schedule-calendar-scene").Count).IsEqualTo(0);
+		await Assert.That(cut.Find(".schedule-calendar-prev").HasAttribute("disabled")).IsTrue();
+		var today = cut.FindAll(".schedule-calendar-day").ToList().FindIndex(day => day.GetAttribute("aria-current") == "date");
+		await Assert.That(today).IsBetween(0, 6).Because("the calendar opens on this week");
+
 		await cut.Find(".schedule-calendar-next").ClickAsync();
 
-		var days = cut.FindAll(".schedule-calendar-day:not(.schedule-calendar-day--outside)");
-		await Assert.That(days.Count).IsEqualTo(DateTime.DaysInMonth(NextMonth.Year, NextMonth.Month));
-		await Assert.That(days[0].QuerySelector("a.schedule-calendar-scene")!.GetAttribute("href")).IsEqualTo("/scenes/S4");
-		await Assert.That(days[0].TextContent).Contains(NextMonth.ToString("t", CultureInfo.CurrentCulture));
-		await Assert.That(days.Skip(1).All(day => day.ClassList.Contains("schedule-calendar-day--empty"))).IsTrue();
+		var days = cut.FindAll(".schedule-calendar-day");
+		await Assert.That(days.Count).IsEqualTo(35);
+		await Assert.That(days[today].QuerySelector("a.schedule-calendar-scene")!.GetAttribute("href")).IsEqualTo("/scenes/S4");
+		await Assert.That(days[today].TextContent).Contains(InFiveWeeks.ToString("t", CultureInfo.CurrentCulture));
+		await Assert.That(days.Where((_, at) => at != today).All(day => day.ClassList.Contains("schedule-calendar-day--empty"))).IsTrue();
 		await Assert.That(cut.FindAll(".schedule-calendar-add").Count).IsEqualTo(0).Because("a visitor schedules nothing");
 	}
 
@@ -89,12 +95,11 @@ public class ScheduleCalendarTests : TrackingBunitContext
 	{
 		var cut = await RenderAsync("/scenes?scheduled=1&view=calendar");
 		WaitFor(cut, ".schedule-calendar-add");
-		await cut.Find(".schedule-calendar-next").ClickAsync();
-		await cut.FindAll(".schedule-calendar-day:not(.schedule-calendar-day--outside) .schedule-calendar-add")[4].ClickAsync();
+		await cut.FindAll(".schedule-calendar-add")[4].ClickAsync();
 
 		WaitFor(cut, ".scene-schedule-form");
 		await Assert.That(cut.FindComponents<MudBlazor.MudDatePicker>()[0].Instance.Date)
-			.IsEqualTo(NextMonth.Date.AddDays(4));
+			.IsEqualTo(DateTime.Today.AddDays(4));
 	}
 
 	private void ServeTimes(string? body = null)

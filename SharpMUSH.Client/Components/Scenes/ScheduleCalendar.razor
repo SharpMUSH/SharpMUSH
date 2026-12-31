@@ -1,32 +1,32 @@
 @using System.Globalization
 @inject IStringLocalizer<SharedResource> Loc
 
-@* The schedule as a month: a cell for every day, so the days with nothing on them show as well as the ones with
-   scenes. Each scene is its time and title, a link to its page. A day still to come offers a button that opens the
+@* The schedule as a calendar of five weeks, from this week on: a cell for every day, so the days with nothing on them
+   show as well as the ones with scenes. Each scene is its time and title, a link to its page. A day still to come offers a button that opens the
    scheduling form on it, when the reader may schedule. Days and times are the reader's own, and the week starts on the
-   day their locale starts it. Scenes with no time go in a line under the month. On a narrow page the weeks turn into a list of days
-   (the style sheet does it), and the days outside the month are left out. *@
+   day their locale starts it. Scenes with no time go in a line under the weeks. On a narrow page the
+   weeks turn into a list of days (the style sheet does it), and the days gone by are left out. *@
 <div class="schedule-calendar">
     <div class="schedule-calendar-bar">
-        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronLeft" Class="schedule-calendar-prev" AriaLabel="@Loc["RolCalendarPrevMonth"]"
-                       Disabled="@(_month <= FirstOfMonth(Today))" OnClick="() => Move(-1)" />
-        <h2 class="schedule-calendar-month" aria-live="polite">@_month.ToString("Y", CultureInfo.CurrentCulture)</h2>
-        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronRight" Class="schedule-calendar-next" AriaLabel="@Loc["RolCalendarNextMonth"]"
+        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronLeft" Class="schedule-calendar-prev" AriaLabel="@Loc["RolCalendarEarlier"]"
+                       Disabled="@(_from <= WeekOf(Today))" OnClick="() => Move(-1)" />
+        <h2 class="schedule-calendar-month" aria-live="polite">@Months</h2>
+        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronRight" Class="schedule-calendar-next" AriaLabel="@Loc["RolCalendarLater"]"
                        OnClick="() => Move(1)" />
     </div>
     <div class="schedule-calendar-head" aria-hidden="true">
-        @foreach (var day in Weeks().First())
+        @foreach (var day in Days().Take(7))
         {
             <span>@day.ToString("ddd", CultureInfo.CurrentCulture)</span>
         }
     </div>
     <ol class="schedule-calendar-days">
-        @foreach (var day in Weeks().SelectMany(week => week))
+        @foreach (var day in Days())
         {
             var scenes = _byDay.GetValueOrDefault(day) ?? [];
             <li @key="day" class="@DayCss(day, scenes.Count)" aria-current="@(day == Today ? "date" : null)">
                 <div class="schedule-calendar-day-head">
-                    <span class="schedule-calendar-date" aria-hidden="true">@day.Day.ToString(CultureInfo.CurrentCulture)</span>
+                    <span class="schedule-calendar-date" aria-hidden="true">@DateLabel(day)</span>
                     <span class="schedule-calendar-date-long">@day.ToString("D", CultureInfo.CurrentCulture)</span>
                     @if (OnPickDay.HasDelegate && day >= Today)
                     {
@@ -65,7 +65,9 @@
     /// <summary>Asked to schedule a scene on a day. Without it, the days offer no button.</summary>
     [Parameter] public EventCallback<DateOnly> OnPickDay { get; set; }
 
-    private DateOnly _month = FirstOfMonth(Today);
+    private const int DaysShown = 35;
+
+    private DateOnly _from = WeekOf(Today);
     private Dictionary<DateOnly, List<SceneSummary>> _byDay = [];
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
@@ -78,26 +80,28 @@
             .GroupBy(scene => DateOnly.FromDateTime(scene.ScheduledForUtc!.Value.ToLocalTime().DateTime))
             .ToDictionary(day => day.Key, day => day.OrderBy(scene => scene.ScheduledForUtc).ToList());
 
-    private void Move(int months) => _month = _month.AddMonths(months);
+    private void Move(int pages) => _from = _from.AddDays(pages * DaysShown);
 
-    private static DateOnly FirstOfMonth(DateOnly day) => new(day.Year, day.Month, 1);
+    /// <summary>The first day of a day's week, as the reader's locale starts it.</summary>
+    private static DateOnly WeekOf(DateOnly day) =>
+        day.AddDays(-(((int)day.DayOfWeek - (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek + 7) % 7));
 
-    /// <summary>The weeks the month touches, whole, from the locale's first day of the week.</summary>
-    private IEnumerable<DateOnly[]> Weeks()
-    {
-        var into = ((int)_month.DayOfWeek - (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek + 7) % 7;
-        for (var week = _month.AddDays(-into); week < _month.AddMonths(1); week = week.AddDays(7))
-        {
-            yield return [.. Enumerable.Range(0, 7).Select(week.AddDays)];
-        }
-    }
+    private IEnumerable<DateOnly> Days() => Enumerable.Range(0, DaysShown).Select(_from.AddDays);
 
-    private string DayCss(DateOnly day, int scenes) => string.Join(' ', new[]
+    /// <summary>The months shown: "December 2026 – January 2027". The days gone by of this week don't count.</summary>
+    private string Months => string.Join(" – ", new[] { _from < Today ? Today : _from, _from.AddDays(DaysShown - 1) }
+        .Select(day => day.ToString("Y", CultureInfo.CurrentCulture)).Distinct());
+
+    /// <summary>A day's number, with the month's short name on the first day shown and the first of a month.</summary>
+    private string DateLabel(DateOnly day) => day == _from || day.Day == 1
+        ? day.ToString(CultureInfo.CurrentCulture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), CultureInfo.CurrentCulture)
+        : day.Day.ToString(CultureInfo.CurrentCulture);
+
+    private static string DayCss(DateOnly day, int scenes) => string.Join(' ', new[]
     {
         "schedule-calendar-day",
         day == Today ? "schedule-calendar-day--today" : null,
         day < Today ? "schedule-calendar-day--past" : null,
-        FirstOfMonth(day) != _month ? "schedule-calendar-day--outside" : null,
         scenes == 0 ? "schedule-calendar-day--empty" : null,
     }.OfType<string>());
 

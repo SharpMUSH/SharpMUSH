@@ -44,8 +44,8 @@ every form it takes.
 
 - The Scenes page schedules a scene by running `+scene/schedule` as the acting character, so the
   portal and the game share one set of rules.
-- `/scenes?scheduled=1` lists the coming scenes by day, and `&view=calendar` shows them on a month with a cell for every
-  day. A coming day's button opens the scheduling form on that day.
+- `/scenes?scheduled=1` lists the coming scenes by day, and `&view=calendar` shows them on a calendar of five
+  weeks, from this week on, with a cell for every day. A coming day's button opens the scheduling form on that day.
 - The scheduling form shows when players are free if a package fills the slot `scene/free-times`. The scene
   package holds no times itself; `scene-availability` answers from what players set with `+avail`. `api/scenes/details`
   names the route in `freeTimes`, and the form asks it for a week at a time.

@@ -11,7 +11,7 @@
 }
 
 .schedule-calendar-month {
-	min-width: 11rem;
+	min-width: 17rem;
 	margin: 0;
 	font-size: var(--text-base);
 	font-weight: 700;
@@ -51,14 +51,13 @@
 	border-radius: 8px;
 }
 
-/* A day with nothing on it: no fill, so the gaps in a month stand out from the days with scenes. */
+/* A day with nothing on it: no fill, so the gaps stand out from the days with scenes. */
 .schedule-calendar-day--empty {
 	background: transparent;
 	border-style: dashed;
 }
 
-.schedule-calendar-day--past,
-.schedule-calendar-day--outside {
+.schedule-calendar-day--past {
 	opacity: 0.55;
 }
 
@@ -81,7 +80,7 @@
 	color: var(--accent);
 }
 
-/* The whole date, for screen readers in the month and for everyone in the narrow list. */
+/* The whole date, for screen readers in the weeks and for everyone in the narrow list. */
 .schedule-calendar-date-long {
 	position: absolute;
 	width: 1px;
@@ -155,11 +154,11 @@
 	color: var(--text-dim);
 }
 
-/* narrow: seven columns leave no room for a title, so each day of the month is a row with its whole date */
+/* narrow: seven columns leave no room for a title, so each day is a row with its whole date */
 @container page (max-width: 48rem) {
 	.schedule-calendar-head,
 	.schedule-calendar-date,
-	.schedule-calendar-day--outside {
+	.schedule-calendar-day--past {
 		display: none;
 	}
 

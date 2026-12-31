@@ -6336,12 +6336,12 @@
     <value>Calendar</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>Luna anterioară</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Zilele dinainte</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>Luna următoare</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Zilele următoare</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">

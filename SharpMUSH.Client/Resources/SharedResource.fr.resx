@@ -5650,12 +5650,12 @@
     <value>Calendrier</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarPrevMonth" xml:space="preserve">
-    <value>Mois précédent</value>
+  <data name="RolCalendarEarlier" xml:space="preserve">
+    <value>Jours précédents</value>
     <comment>MT</comment>
   </data>
-  <data name="RolCalendarNextMonth" xml:space="preserve">
-    <value>Mois suivant</value>
+  <data name="RolCalendarLater" xml:space="preserve">
+    <value>Jours suivants</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarScheduleOn" xml:space="preserve">
