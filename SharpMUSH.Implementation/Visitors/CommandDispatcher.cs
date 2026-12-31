@@ -748,11 +748,14 @@ internal sealed partial class CommandDispatcher(EvaluationServices services)
 
 	/// <summary>
 	/// Whether <paramref name="command"/> is <c>@</c> and an attribute alias of the dialect in force
-	/// (<see cref="SoftcodeDialectScope"/>), with no switches and no command of that exact name.
+	/// (<see cref="SoftcodeDialectScope"/>), with no switches and no command of that exact name, here or
+	/// in the dialect.
 	/// </summary>
 	private static bool IsDialectAttributeCommand(IMUSHCodeParser parser, string command)
 		=> command.Length > 1 && command[0] == '@' && !command.Contains('/')
-			&& SoftcodeDialectScope.Current?.AttributeFor(command[1..]) is not null
+			&& SoftcodeDialectScope.Current is { } dialect
+			&& dialect.AttributeFor(command[1..]) is not null
+			&& dialect.CommandFor(command) is null
 			&& CommandTrie.For(parser.CommandLibrary).FindExact(command) is null;
 
 	/// <summary>

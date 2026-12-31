@@ -203,6 +203,7 @@ public static class SoftcodeDialects
 			["@sudo"] = "@force/inplace",
 			["@admin"] = "@config/set",
 			["@extansi"] = "@moniker",
+			["@ansiname"] = "@moniker",
 			["@reboot"] = "@restart",
 			["@logrotate"] = "@logwipe/rotate",
 			["@selfboot"] = "@boot/me",

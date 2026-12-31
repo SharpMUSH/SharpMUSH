@@ -29,6 +29,13 @@ Two version numbers matter:
 
 - With `+color/ooc` or `+config colors/ooc`, the marks around the word OOC are grey, and only the word has the colour.
 
+### Fixed
+
+- Players can colour their own names with `@moniker`. Only wizards could, and everybody else was told "Moniker set." and
+  kept a plain name. A moniker without a colour is refused, as in PennMUSH.
+- On a game imported from RhostMUSH, `@ansiname me=<coloured name>` sets the coloured name itself instead of storing the
+  code it was typed with.
+
 ## [1.4.1] - 2026-12-31
 
 The world stays at format 6, the same as in 1.4.0.
