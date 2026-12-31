@@ -1,7 +1,7 @@
 format: "1.28"
 package: chargen
 title: "Character applications"
-version: 2.14.2
+version: 2.14.3
 authors: [SharpMUSH]
 description: "Character applications: +app keeps a character's application as a draft until it is submitted, staff comment on each section and return it or approve it, every submission is kept so a reviewer sees what changed, applicants see their place in the queue and the typical wait, and an optional cap on active characters keeps a waitlist. +app/approve approves a character with or without an application, and +app/unapprove takes the approval back; +approve and +unapprove are aliases of them. The routes chargen-app shows in the portal."
 license: MIT
@@ -1247,15 +1247,15 @@ objects:
           @include %!/INC`NEED`REVIEWER; @include/args %!/INC`NEED`TARGET=name,%q<cmd_argument>; @include %!/INC`NEED`OTHER; @assert strmatch(%q<app_state>,approved)=@pemit %#=notice(APP,Only an approved application can be retired.,warn); think setq(retire_waiting,u(%!/FUN`LIST`WAITLIST)); @include/args %!/INC`DO`RETIRE=actor,%q<viewer_objid>; @pemit %#=notice(APP,Retired [name(%q<app_objid>)]. [u(%!/FUN`ADMITTED`TEXT,%q<retire_waiting>)][u(%!/FUN`PLACES`TEXT)],ok)
         flags: [cmdsyntax]
 
-      # %0 a key just approved: what the reviewer is told.
+      # %0 a key just approved, %q<app_objid> the character, who may have no application: what the reviewer is told.
       FUN`APPROVE`DONE:
         value: |-
-          Approved [u(%!/FUN`APP`NAME,%0)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),{%bEvery place is taken, so they wait until one opens. [u(%!/FUN`QUEUE`TEXT,%0)]})]
+          Approved [name(%q<app_objid>)].[if(strmatch(u(%!/FUN`APP`STATE,%0),waitlist),{%bEvery place is taken, so they wait until one opens. [u(%!/FUN`QUEUE`TEXT,%0)]})]
         flags: [funsyntax]
-      # %0 a key whose approval was just taken back, %1 the waitlist before: what the reviewer is told.
+      # %0 a key whose approval was just taken back, %q<app_objid> the character, %1 the waitlist before: what the reviewer is told.
       FUN`UNAPPROVE`DONE:
         value: |-
-          [u(%!/FUN`APP`NAME,%0)] is not approved any more. [u(%!/FUN`ADMITTED`TEXT,setdiff(%1,%0))]
+          [name(%q<app_objid>)] is not approved any more. [u(%!/FUN`ADMITTED`TEXT,setdiff(%1,%0))]
         flags: [funsyntax]
 
       # ---- lists ------------------------------------------------------------------
