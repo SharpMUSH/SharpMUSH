@@ -136,9 +136,9 @@
 .free-times-invite {
 	display: inline-flex;
 	align-items: center;
-	gap: 2px;
+	gap: var(--space-1);
 	min-height: 28px;
-	padding: 0 10px 0 6px;
+	padding: 0 var(--space-3) 0 var(--space-2);
 	border: 1px solid var(--border);
 	border-radius: 14px;
 	background: transparent;

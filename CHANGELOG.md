@@ -38,6 +38,8 @@ Two version numbers matter:
 
 ### Changed
 
+- `+lore` headings and the bold names of `+config scene/name-marks=bold` are drawn with `tone(strong)`, so a theme decides
+  how they look (`lore` 1.0.4, `scene` 1.39.0).
 - `+scene <id>` tells the scene's owner and staff how to add a pitch while it has none, and others that there is no pitch
   yet, instead of `-` (`scene` 1.37.0).
 - The line over a pose names the player beside the name they pose under, as in `Ann (as The Harbor)`. In `+scene/last`,

@@ -92,6 +92,7 @@ public abstract class TrackingBunitContext : BunitContext
 			NullLogger<CharacterLanguage>.Instance));
 		Services.TryAddSingleton(sp => new SceneDetailService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
 		Services.TryAddSingleton(sp => new PoseActionsService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
+		Services.TryAddSingleton(new ApplicationCatalog([]));
 		Services.TryAddSingleton(sp => new GameCommandService(sp.GetService<IHttpClientFactory>() ?? NoServer()));
 		Services.TryAddSingleton(sp => new PortalNavigation(
 			sp.GetService<ApplicationRegistryClient>()

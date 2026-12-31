@@ -436,9 +436,9 @@ objects:
       # The line as it was when the scene has no member, since an empty list would match every player.
       FUN`NAME`MARKS: |-
         if(cand(strlen(%1),words(setr(marked_members,scenemembers(%1)))),renderplayers(%!/FUN`NAME`MARK,%0,if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),off),-1,0),%q<marked_members>,,first),%0)
-      # A member's name %2 as NAME-MARKS marks it.
+      # A member's name %2 as NAME-MARKS marks it. No theme colour underlines, so an underline is ansi()'s.
       FUN`NAME`MARK: |-
-        ansi(if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),bold),h,u),%2)
+        if(strmatch(get(%!/DATA`CONFIG`NAME-MARKS),bold),tone(strong,%2),ansi(u,%2))
       # Pose %1 of scene %3, type %0 and line %2, as reader %4 sees it: between its rule and footer when its type
       # has them, nothing when its FORMAT draws nothing for them. Live lines go through it. %5, when
       # given, is text to show under the line.

@@ -322,7 +322,7 @@ packages:
   - path: lore/
     name: Lore and knowledge
     package: lore
-    version: 1.0.3
+    version: 1.0.4
     description: +lore — who knows what; circles of private wiki pages read by role, sharing, oaths, publishing and a ledger
   - path: lore-help/
     name: Lore help
