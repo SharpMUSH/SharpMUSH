@@ -72,7 +72,7 @@
 	flex-basis: 100%;
 	margin-top: 0;
 	/* In a card too narrow for that, the action starts at the edge. */
-	padding-inline-start: clamp(0px, 100% - 12rem, var(--text-md) + var(--space-3));
+	padding-inline-start: clamp(0px, 100% - 4 * var(--space-8), var(--text-md) + var(--space-3));
 }
 
 /* A button wider than the card wraps its words. */
