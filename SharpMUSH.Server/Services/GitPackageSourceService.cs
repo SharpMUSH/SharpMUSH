@@ -162,15 +162,17 @@ public class GitPackageSourceService(
 			// of this repo: it has no tag to have moved, and nothing here says how far its copy is from the tip.
 			var fromCatalogue = installed.InstalledCommit == BundledPackageSource.SourceCommit;
 
-			// Moved-tag trust check: the tag for the installed version must
-			// still point at the commit we installed from.
+			var installedCommit = fromCatalogue ? null : repository.Lookup<Commit>(installed.InstalledCommit);
+
+			// Moved-tag trust check: the tag for the installed version must still hold the files we installed. A package
+			// installed from the branch has another commit than its tag, with the same files under its path.
 			var installedTag = ReleaseTag(repository, path, installed.Version);
-			var installedTagCommit = (installedTag?.PeeledTarget as Commit)?.Sha;
-			var tagMoved = !fromCatalogue && installedTagCommit is not null && installedTagCommit != installed.InstalledCommit;
+			var tagMoved = !fromCatalogue && installedTag?.PeeledTarget is Commit tagged
+				&& tagged.Sha != installed.InstalledCommit
+				&& (installedCommit is null || FilesUnder(tagged) != FilesUnder(installedCommit));
 
 			// Dev-channel signal: anything under the path changed since install?
 			var pathChanged = false;
-			var installedCommit = fromCatalogue ? null : repository.Lookup<Commit>(installed.InstalledCommit);
 			if (installedCommit is null)
 			{
 				// History rewritten, commit unreachable, or handed over from the catalogue — surface as changed.
@@ -187,6 +189,9 @@ public class GitPackageSourceService(
 
 			return new PackageUpdateInfo(
 				installed.Version, latest?.Version, latest?.Commit, updateAvailable, pathChanged, tagMoved);
+
+			// Git's hash of everything under the package's path, or null when the commit has no such folder.
+			ObjectId? FilesUnder(Commit commit) => path.Length == 0 ? commit.Tree.Id : commit[path]?.Target.Id;
 		}, cancellationToken);
 	}
 
