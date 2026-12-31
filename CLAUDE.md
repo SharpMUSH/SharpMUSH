@@ -109,6 +109,7 @@ Key environment variables:
 - `SHARPMUSH_SECRET_<NAME>` — overrides the stored secret `<name>` (upper case, `.` as `_`: `sql.password` is `SHARPMUSH_SECRET_SQL_PASSWORD`)
 - `SHARPMUSH_SECRETS_PATH` — directory of one file per secret, named for it, that overrides the stored value (default: `/run/secrets`); the environment variable wins over the file
 - `SHARPMUSH_PLUGINS_PATH` — directory for plugins installed from plugin packages, one folder per plugin id, plus `plugins.state.json` and `.uploads/` (default: `<world path>.plugins`, beside the world so an image update keeps them); shipped plugins stay in `<app>/plugins/`
+- `SHARPMUSH_BUNDLED_UPDATES_URL` — where the Packages page looks for bundled package versions published after this release, with `{version}` for the server's version (default: `bundled-packages.zip` on the server's own GitHub release; `false` turns it off). See `BundledPackageUpdates`
 - `SHARPMUSH_PLUGIN_INSTALL` — whether the server installs plugin packages at all, from a remote or by portal upload (default: on; only `false` turns it off). Each apply still needs the administrator's `AllowPluginCode` confirmation
 - `SHARPMUSH_BACKUP_PATH` — where `@backup` writes copies of the world (default: `<world path>.backups`)
 - `SHARPMUSH_BACKUP_KEEP` — how many copies stay on disk (default: 2)

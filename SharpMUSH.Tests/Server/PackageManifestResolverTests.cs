@@ -31,14 +31,14 @@ public class PackageManifestResolverTests
 		public IPackageSourceService Source { get; } = Substitute.For<IPackageSourceService>();
 		private readonly Library.Plugins.PluginDirectories directories = PluginPackageFixture.ScratchDirectories();
 		public PackageManifestResolver Resolver { get; }
-		public Fixture()
+		public Fixture(BundledPackageUpdates? bundled = null)
 		{
 			var manifests = new PackageManifestService();
 			Registry.GetPackageRemoteAsync("test").Returns(Remote);
 			Source.RefreshAsync(Remote, Arg.Any<CancellationToken>()).Returns(new PackageRepoSnapshot("test", Remote.Url, "new", []));
 			Source.GetManifestAsync(Remote, "sample", null, Arg.Any<CancellationToken>()).Returns(new PackageManifestSource(Yaml, "new", null));
 			Source.GetFileSourceAsync(Remote, "sample", "new", Arg.Any<CancellationToken>()).Returns(new Error<string>("no files"));
-			Resolver = new(Registry, Source, manifests, new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance));
+			Resolver = new(Registry, Source, manifests, new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance), bundled ?? BundledArchives.Off);
 		}
 		public void Dispose() => PluginPackageFixture.Delete(directories);
 	}
@@ -90,6 +90,22 @@ public class PackageManifestResolverTests
 		await Assert.That(found.ApplyPath).IsEqualTo(id);
 		var failure = (await f.Resolver.ResolveAsync(new(BundledPackages.RemoteName, id, "9999.0.0"), false, CancellationToken.None)).Expect<PackageManifestResolutionFailure>();
 		await Assert.That(failure.StatusCode).IsEqualTo(404);
+	}
+
+	[Test]
+	public async Task CatalogueInstallsTheNewerVersionPublishedForThisServer()
+	{
+		const string id = "wiki-reader";
+		using var f = new Fixture(BundledArchives.From(BundledArchives.Site.With(BundledArchives.Zip("1.5.0",
+			(id + "/package.yaml", BundledArchives.Manifest(id, "99.0.0")), (id + "/README.md", "# Newer")))));
+
+		var found = (await f.Resolver.ResolveAsync(new(BundledPackages.RemoteName, id, "99.0.0"), true, CancellationToken.None))
+			.Expect<ResolvedPackageManifest>();
+
+		await Assert.That(found.Manifest.Version.ToString()).IsEqualTo("99.0.0");
+		await Assert.That(found.Source.Commit).IsEqualTo("abc123");
+		await Assert.That(found.Remote.Url).IsEqualTo(BundledPackages.SourceRepo);
+		await Assert.That(found.Readme).IsEqualTo("# Newer");
 	}
 
 	/// <summary>

@@ -1,0 +1,133 @@
+name: Newer bundled packages
+
+# Gives games on the last release newer versions of the packages that came with it. The versions are the ones listed in
+# examples/packages/newer-versions.yaml. They are put into the release's own code and tested there, and the archive
+# is then attached to the release, where a game's "Check for updates" finds it.
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "examples/packages/newer-versions.yaml" ]
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: Tests to run, when one of the release's own tests expects what a newer version changes on purpose
+        default: "/*/*/*/*"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newer-packages
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.pack.outputs.tag }}
+      any: ${{ steps.pack.outputs.any }}
+      publish: ${{ steps.pack.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/SharpMUSH.Client/wwwroot/images/sharpie/
+          sparse-checkout-cone-mode: false
+
+      - name: Collect the listed versions
+        id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/newer_packages.py pack "$RUNNER_TEMP/newer" | tee -a "$GITHUB_STEP_SUMMARY"
+          tag="v$(sed -n 's/^server: *//p' examples/packages/newer-versions.yaml)"
+          any=$([ -n "$(ls "$RUNNER_TEMP/newer/packages")" ] && echo true || echo false)
+          # An emptied list takes back what was attached before.
+          attached=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq 'any(.assets[]; .name == "bundled-packages.zip")' || echo false)
+          { echo "tag=$tag"; echo "any=$any"
+            [ "$any" = true ] || [ "$attached" = true ] && echo "publish=true" || echo "publish=false"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: newer-packages
+          path: ${{ runner.temp }}/newer
+          retention-days: 7
+
+  test:
+    needs: [pack]
+    if: needs.pack.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    env:
+      TUNIT_DISABLE_HTML_REPORTER: "true"
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ needs.pack.outputs.tag }}
+          sparse-checkout: |
+            /*
+            !/SharpMUSH.Client/wwwroot/images/sharpie/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          repository: SharpMUSH/SharpMUSH.Packages
+          ref: ${{ vars.SHARPMUSH_PACKAGES_REF || 'main' }}
+          path: package-library
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: newer-packages
+          path: ${{ runner.temp }}/newer
+
+      - name: Put the newer versions into the release's code
+        run: |
+          for package in "$RUNNER_TEMP"/newer/packages/*/; do
+            name=$(basename "$package")
+            rm -rf "examples/packages/$name"
+            cp -r "$package" "examples/packages/$name"
+          done
+
+      - name: Check the packages
+        run: >-
+          dotnet run --project SharpMUSH.Tests -p:SkipFormatVerification=true --
+          --treenode-filter "/*/*/BundledPackagesTests/*" --output Detailed
+
+      - name: Run the release's integration tests with them
+        env:
+          FILTER: ${{ inputs.filter || '/*/*/*/*' }}
+          SHARPMUSH_PACKAGES_PATH: ${{ github.workspace }}/package-library
+        timeout-minutes: 60
+        run: >-
+          dotnet run --project SharpMUSH.Tests.Integration -p:SkipFormatVerification=true --
+          --treenode-filter "$FILTER" --output Detailed --maximum-parallel-tests 8
+
+  publish:
+    needs: [pack, test]
+    if: ${{ !cancelled() && needs.pack.outputs.publish == 'true' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: newer-packages
+          path: newer
+
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pack.outputs.tag }}
+        run: gh release upload "$TAG" newer/bundled-packages.zip --clobber --repo "$GITHUB_REPOSITORY"

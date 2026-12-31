@@ -325,7 +325,7 @@ public class PackagesController(
 		// clone that as a repo and answer with a 502.
 		if (BundledPackages.IsCatalogueSource(installed.SourceRepo))
 		{
-			return Ok(CatalogueUpdateInfo(installed));
+			return Ok(await CatalogueUpdateInfoAsync(installed, cancellationToken));
 		}
 
 		// An uploaded package has nowhere to look for a newer version; the next one is another upload.
@@ -601,7 +601,7 @@ public class PackagesController(
 	{
 		if (BundledPackages.IsCatalogueRemote(name))
 		{
-			return Ok(BrowseCatalogue());
+			return Ok(await BrowseCatalogueAsync(cancellationToken));
 		}
 
 		if (await registry.GetPackageRemoteAsync(name) is not PackageRemoteRecord remote)
@@ -703,15 +703,18 @@ public class PackagesController(
 	/// with null metadata, exactly as an unparsable package in a git remote would be — the browse
 	/// screen should show that something is wrong rather than silently drop it.
 	/// </summary>
-	private PackageRepoSnapshot BrowseCatalogue()
+	private async Task<PackageRepoSnapshot> BrowseCatalogueAsync(CancellationToken cancellationToken)
 	{
-		var entries = BundledPackages.All
-			.Select(descriptor => manifests.ParseManifest(BundledPackages.ManifestYaml(descriptor.PackageId)) switch
+		var entries = new List<PackageRepoEntry>(BundledPackages.All.Count);
+		foreach (var id in BundledPackages.All.Select(descriptor => descriptor.PackageId))
+		{
+			var copy = await manifestResolver.Bundled.NewestAsync(id, BundledPackageUpdates.BrowseAge, cancellationToken);
+			entries.Add(manifests.ParseManifest(copy.ManifestYaml) switch
 			{
-				ParsedPackageManifest { Manifest: var manifest } => PackageRepoEntry.From(descriptor.PackageId, manifest, []),
-				PackageManifestFailure => new PackageRepoEntry(descriptor.PackageId, null, null, null, [])
-			})
-			.ToList();
+				ParsedPackageManifest { Manifest: var manifest } => PackageRepoEntry.From(id, manifest, []),
+				PackageManifestFailure => new PackageRepoEntry(id, null, null, null, [])
+			});
+		}
 
 		return new PackageRepoSnapshot(
 			BundledPackages.RemoteName, BundledPackages.SourceRepo, BundledPackages.SourceCommit, entries);
@@ -723,12 +726,12 @@ public class PackagesController(
 	/// this build does not ship. An empty path asks for the "repo root" README — the catalogue's
 	/// own index.
 	/// </summary>
-	private string? CatalogueReadme(string? path)
+	private async Task<(string Markdown, IPackageFileSource? Files)?> CatalogueReadmeAsync(string? path, CancellationToken cancellationToken)
 	{
 		var packageId = (path ?? "").Trim().Trim('/');
 		if (packageId.Length == 0)
 		{
-			return string.Join('\n',
+			return (string.Join('\n',
 				"# Bundled with this server",
 				"",
 				"Packages embedded in this build. They install without a network connection or a",
@@ -736,7 +739,7 @@ public class PackagesController(
 				"game; the rest are available for you to install when you want them.",
 				"",
 				string.Join('\n', BundledPackages.All.Select(d =>
-					$"- **{d.PackageId}**{(d.InstallAtFirstBoot ? " — installed at first boot" : "")}")));
+					$"- **{d.PackageId}**{(d.InstallAtFirstBoot ? " — installed at first boot" : "")}"))), null);
 		}
 
 		if (BundledPackages.Find(packageId) is not BundledPackages.Descriptor descriptor)
@@ -744,20 +747,21 @@ public class PackagesController(
 			return null;
 		}
 
-		return manifests.ParseManifest(BundledPackages.ManifestYaml(descriptor.PackageId)) switch
+		var copy = await manifestResolver.Bundled.NewestAsync(descriptor.PackageId, BundledPackageUpdates.BrowseAge, cancellationToken);
+		var markdown = manifests.ParseManifest(copy.ManifestYaml) switch
 		{
-			ParsedPackageManifest { Manifest: var manifest } => BundledPackages.Readme(descriptor, manifest),
+			ParsedPackageManifest { Manifest: var manifest } => BundledPackages.Readme(descriptor, manifest, copy),
 			PackageManifestFailure => $"# {packageId}\n\nThis build's manifest for `{packageId}` could not be read."
 		};
+		return (markdown, copy.Files);
 	}
 
 	/// <summary>
-	/// Update status for a package installed from the image. "An update is available" means what
-	/// bootstrap means by it — this build ships a strictly newer version — so the answer here and
-	/// what the next restart does cannot disagree. There are no tags to move and no branch to
-	/// diverge, so the dev-channel and moved-tag signals are always false.
+	/// Update status for a package installed from the image. "An update is available" means that this build, or the
+	/// newer versions published for its release (<see cref="BundledPackageUpdates"/>), have a strictly newer version.
+	/// There are no tags to move and no branch to diverge, so the dev-channel and moved-tag signals are always false.
 	/// </summary>
-	private PackageUpdateInfo CatalogueUpdateInfo(InstalledPackageRecord installed)
+	private async Task<PackageUpdateInfo> CatalogueUpdateInfoAsync(InstalledPackageRecord installed, CancellationToken cancellationToken)
 	{
 		// Installed from an older build's catalogue and no longer shipped, without having moved to the official
 		// remote (bootstrap hands a moved one over, see BundledPackages.Moved): nothing to compare against.
@@ -768,19 +772,20 @@ public class PackagesController(
 
 		// An unparsable embedded manifest is a build defect that BundledPackagesTests catches; here
 		// it must not turn an update check into a 500.
-		if (manifests.ParseManifest(BundledPackages.ManifestYaml(installed.Id)) is not ParsedPackageManifest parsed)
+		var newest = await manifestResolver.Bundled.NewestAsync(installed.Id, BundledPackageUpdates.CheckAge, cancellationToken);
+		if (manifests.ParseManifest(newest.ManifestYaml) is not ParsedPackageManifest parsed)
 		{
 			return new PackageUpdateInfo(installed.Version, null, null, false, false, false);
 		}
 
-		var shipped = parsed.Manifest.Version;
 		return new PackageUpdateInfo(
 			installed.Version,
-			shipped.ToString(),
-			BundledPackages.SourceCommit,
-			DefaultPackagesBootstrapService.IsNewer(shipped, installed.Version),
+			parsed.Manifest.Version.ToString(),
+			newest.Commit,
+			DefaultPackagesBootstrapService.IsNewer(parsed.Manifest.Version, installed.Version),
 			PathChangedAtHead: false,
-			InstalledTagMoved: false);
+			InstalledTagMoved: false)
+		{ SourceProblem = manifestResolver.Bundled.Problem };
 	}
 
 	/// <summary>
@@ -795,11 +800,9 @@ public class PackagesController(
 		// than a 404 in the browse screen's description pane.
 		if (BundledPackages.IsCatalogueRemote(name))
 		{
-			var markdown = CatalogueReadme(path);
-			var packageId = (path ?? "").Trim().Trim('/');
-			return markdown is null
-				? NotFound($"'{path}' is not shipped with this server.")
-				: Ok(await RenderReadmeAsync(markdown, packageId.Length == 0 ? null : BundledPackages.Files(packageId), cancellationToken));
+			return await CatalogueReadmeAsync(path, cancellationToken) is { } readme
+				? Ok(await RenderReadmeAsync(readme.Markdown, readme.Files, cancellationToken))
+				: NotFound($"'{path}' is not shipped with this server.");
 		}
 
 		if (await registry.GetPackageRemoteAsync(name) is not PackageRemoteRecord remote)

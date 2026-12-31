@@ -26,8 +26,11 @@ public sealed record ResolvedPackageManifest(PackageManifest Manifest, IReadOnly
 
 /// <summary>One source resolution path for ordinary and reviewed batch package operations.</summary>
 public sealed class PackageManifestResolver(IPackageRegistryService registry, IPackageSourceService source,
-	IPackageManifestService manifests, PluginUploadStore uploads)
+	IPackageManifestService manifests, PluginUploadStore uploads, BundledPackageUpdates bundled)
 {
+	/// <summary>The bundled packages, with the newer versions published for this server.</summary>
+	public BundledPackageUpdates Bundled => bundled;
+
 	private const long MaxBinaryBytes = 64 * 1024 * 1024;
 
 	/// <summary>Finds the pictures a README names; the pipeline is immutable, so one serves every resolution.</summary>
@@ -44,12 +47,14 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		var upload = PluginUploadStore.IsUploadRemote(requested.Remote);
 		PackageRemoteRecord remote;
 		PackageManifestSource fetched;
+		BundledPackageCopy? copy = null;
 		if (catalogue)
 		{
 			var id = requested.Path.Trim().Trim('/');
 			if (!BundledPackages.Contains(id)) return new PackageManifestResolutionFailure(404, $"'{id}' is not shipped with this server.");
 			remote = new(BundledPackages.RemoteName, BundledPackages.SourceRepo, PackageRemoteTrust.Official, null);
-			fetched = new(BundledPackages.ManifestYaml(id), BundledPackages.SourceCommit, null);
+			copy = await bundled.NewestAsync(id, refresh ? BundledPackageUpdates.CheckAge : BundledPackageUpdates.BrowseAge, cancellationToken);
+			fetched = new(copy.ManifestYaml, copy.Commit, null);
 		}
 		else if (upload)
 		{
@@ -79,15 +84,15 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		var manifest = parsed.Manifest;
 		if (catalogue && !string.IsNullOrWhiteSpace(requested.Version)
 			&& !string.Equals(requested.Version, manifest.Version.ToString(), StringComparison.OrdinalIgnoreCase))
-			return new PackageManifestResolutionFailure(404, $"This server ships {manifest.Name} v{manifest.Version}; the catalogue has no other versions.");
+			return new PackageManifestResolutionFailure(404, $"The bundled packages have {manifest.Name} v{manifest.Version} and no other version of it.");
 		var binary = manifest.Kind is PackageKind.Plugin or PackageKind.Ui;
 		if (catalogue && manifest.Kind is PackageKind.Plugin)
 			return new PackageManifestResolutionFailure(400, "A plugin package cannot be installed from the bundled catalogue.");
 
 		IPackageFileSource? files = null;
-		if (catalogue)
+		if (copy is not null)
 		{
-			files = BundledPackages.Files(manifest.Name);
+			files = copy.Files;
 		}
 		else if (upload)
 		{
@@ -106,8 +111,8 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 		}
 		var warnings = parsed.Warnings.Select(w => w.ToString()).ToList();
 		string? readme = null;
-		if (catalogue && BundledPackages.Find(manifest.Name) is BundledPackages.Descriptor descriptor)
-			readme = BundledPackages.Readme(descriptor, manifest);
+		if (copy is not null && BundledPackages.Find(manifest.Name) is BundledPackages.Descriptor descriptor)
+			readme = BundledPackages.Readme(descriptor, manifest, copy);
 		else if (await PackageReadme.ReadAsync(files, cancellationToken) is string text) readme = text;
 		IReadOnlyList<PackageReadmePicture> readmePictures = [];
 		if (readme is not null)

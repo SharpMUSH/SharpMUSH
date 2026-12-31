@@ -320,7 +320,7 @@ public class PackageRemoteTokenTests
 		var uploads = new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance);
 		var controller = new PackagesController(registry, source, manifests, Substitute.For<IPackageInstallService>(),
 			Substitute.For<IPackageAuthoringService>(), Substitute.For<IPackageOperationRunner>(), uploads,
-			new PackageManifestResolver(registry, source, manifests, uploads), audit, new(new(2, 0, 0)),
+			new PackageManifestResolver(registry, source, manifests, uploads, BundledArchives.Off), audit, new(new(2, 0, 0)),
 			Substitute.For<IBundledPackageBootstrap>())
 		{
 			ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }

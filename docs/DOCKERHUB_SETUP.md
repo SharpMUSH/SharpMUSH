@@ -69,6 +69,8 @@ A release is cut in the GitHub UI, never by pushing a tag. Before it, on `main`:
   metadata missing from the tagged source.
 - `SharpMUSHVersion` in `Directory.Build.props` names the version, so builds from the tagged commit
   agree with the images.
+- `examples/packages/newer-versions.yaml` names the same version and lists no packages, since the release
+  holds them all.
 
 Before creating the tag, run the read-only preflight against the exact candidate checkout:
 

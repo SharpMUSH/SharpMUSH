@@ -21,6 +21,9 @@ Two version numbers matter:
 
 - `+config colors/ooc-number` gives the scene's number in `<OOC · 12>` a colour of its own when OOC has a colour,
   and `+config colors/ooc-names=no` leaves names and quoted words in out-of-character lines plain (`colors` 1.2.0).
+- "Check for updates" on the Packages page also finds newer versions of the packages that come with SharpMUSH, when one
+  is published for the release a game runs. An administrator reviews and applies them as usual.
+  `SHARPMUSH_BUNDLED_UPDATES_URL=false` turns the look off.
 
 ### Changed
 

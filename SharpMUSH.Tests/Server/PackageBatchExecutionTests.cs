@@ -769,7 +769,7 @@ public class PackageBatchExecutionTests
 				});
 			var manifests = new PackageManifestService();
 			var uploads = new PluginUploadStore(_directories, manifests, NullLogger<PluginUploadStore>.Instance);
-			var resolver = new PackageManifestResolver(registry, source, manifests, uploads);
+			var resolver = new PackageManifestResolver(registry, source, manifests, uploads, BundledArchives.Off);
 			var features = new GameFeatureService(registry, installer, manifests, Substitute.For<IBundledPackageBootstrap>(),
 				Substitute.For<IExpandedObjectDataService>(), Substitute.For<IOptionsWrapper<SharpMUSHOptions>>(), PluginCatalog.Empty(),
 				NullLogger<GameFeatureService>.Instance);

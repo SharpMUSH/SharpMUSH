@@ -1,0 +1,14 @@
+# Packages to give to games that already run the release named here, without a new release of the server.
+#
+# Name a package and its version once it is on main and works on that release. The "Newer bundled packages"
+# workflow then tries every version listed on the release's own code, and attaches them to the release. Games
+# find them through "Check for updates" on the Packages page. A version that needs something newer than the release
+# (a new function, a changed plugin) does not belong here: it comes with the next release.
+#
+# When SharpMUSHVersion changes for the next release, name that version here and empty the list, because that
+# release already holds everything listed.
+#
+#   packages:
+#     bboards: 1.21.2
+server: 1.4.1
+packages:
