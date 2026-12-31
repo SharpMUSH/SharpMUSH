@@ -253,6 +253,50 @@ public class SceneOocIntegrationTests
 		await Assert.That(await Eval($"scenefocus({Num(speaker.Dbref)})")).StartsWith("#-1");
 	}
 
+	/// <summary>
+	/// The marks and the wording a game sets on the Scene Logger, for <c>ooc</c>, for the portal's
+	/// <c>+scene/ooc</c> and when the scene is recalled.
+	/// </summary>
+	[Test]
+	public async Task Ooc_is_written_with_the_games_own_marks_and_wording()
+	{
+		var (sceneId, poser, witness) = await SceneRoomAsync("Sty");
+		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
+		var logger = (await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid;
+		var shipped = await God1($"think get({logger}/DATA`CONFIG`OOC-SCENE-MARK)");
+		await God1($"&DATA`CONFIG`OOC-MARK {logger}=-<OOC>-");
+		await God1($"&DATA`CONFIG`OOC-SCENE-MARK {logger}=-<OOC: %0>-");
+		await God1($"&DATA`CONFIG`OOC-SAYS {logger}=1");
+		try
+		{
+			var before = HeardCount(witness);
+			await RunAs(poser.Handle, "ooc brb, phone");
+			await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"brb, phone\"");
+			await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name} says, \"brb, phone\"");
+
+			before = HeardCount(witness);
+			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=back, sorry");
+			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=:waves.");
+			await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"back, sorry\"")
+				.And.Contains($"-<OOC: {sceneId}>- {poser.Name} waves.");
+
+			before = HeardCount(poser.Dbref);
+			await RunAs(poser.Handle, $"+scene/recall {sceneId}");
+			await Assert.That(string.Join('\n', HeardBy(poser.Dbref, before))).Contains($"-<OOC>- {poser.Name} says, \"brb, phone\"");
+
+			await RunAs(poser.Handle, $"+scene/finish {sceneId}");
+			before = HeardCount(witness);
+			await RunAs(poser.Handle, "ooc done");
+			await Assert.That(HeardBy(witness, before)).Contains($"-<OOC>- {poser.Name} says, \"done\"");
+		}
+		finally
+		{
+			await God1($"&DATA`CONFIG`OOC-MARK {logger}=<OOC>");
+			await God1($"&DATA`CONFIG`OOC-SCENE-MARK {logger}={shipped.Message.ToPlainText()}");
+			await God1($"&DATA`CONFIG`OOC-SAYS {logger}=0");
+		}
+	}
+
 	[Test]
 	public async Task Ooc_with_nothing_to_say_says_nothing()
 	{

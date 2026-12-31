@@ -21,6 +21,9 @@ Two version numbers matter:
 
 - `+config colors/ooc-number` gives the scene's number in `<OOC · 12>` a colour of its own when OOC has a colour,
   and `+config colors/ooc-names=no` leaves names and quoted words in out-of-character lines plain (`colors` 1.2.0).
+- A game can write out-of-character lines its own way. `+config scene/ooc-mark` and `scene/ooc-scene-mark` set what stands
+  before them, such as `-<OOC>-` and `-<OOC: 12>-`, and `+config scene/ooc-says=yes` writes `Ann says, "Hello."` in place of
+  `Ann: Hello.` (`scene` 1.41.0, `colors` 1.3.0).
 
 ### Changed
 
