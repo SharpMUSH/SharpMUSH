@@ -535,8 +535,10 @@ enabled — `run` activates a service's profile automatically.
 
 The backup/restore commands below explicitly select the Caddy production file from `deploy/`. If your game uses Cloudflare, replace **every** `-f docker-compose.prod.yml` with `-f docker-compose.cloudflare.yml`. If analysis or another overlay is enabled, include its `-f` argument after the base file in every invocation (for example, `-f docker-compose.prod.yml -f docker-compose.analysis.yml`). Explicit `-f` arguments override `COMPOSE_FILE`; setting that environment variable does not add omitted overlays to these commands.
 
+With the `docker-compose.remote-backups.yml` overlay, press **Back up now** on the Remote backups page instead of using the second command. The page holds the settings for those copies.
+
 ```bash
-# List snapshots:
+# List snapshots. The first time, this also creates the repository:
 docker compose -f docker-compose.prod.yml run --rm backup snapshots
 
 # Run a backup right now:

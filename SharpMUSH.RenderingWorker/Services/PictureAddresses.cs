@@ -33,7 +33,7 @@ public static class PictureAddresses
 			else edits.Add(Addressed(text.Text, pieces[i], next?.Start ?? text.Length, wrapped: next is { } line && Continues(text.Text, pieces[i], line)));
 		}
 		foreach (var line in rest.GroupBy(piece => text.Text.LastIndexOf('\n', piece.Start)))
-			edits.AddRange(WithoutRest(text.Text, line.Key, [.. line]));
+			edits.AddRange(WithoutRest(text.Text, line.Key, [.. line], pieces));
 
 		foreach (var edit in edits.OrderByDescending(edit => edit.Start))
 			text = text.Replace(edit.Start, edit.End - edit.Start, edit.Shown);
@@ -46,12 +46,27 @@ public static class PictureAddresses
 		foreach (var run in text.Runs)
 		{
 			if (Described(run) is not { } image || ClientFetchedPictures.Resolve(image.Source, website) is not { } address) continue;
-			if (pieces is [.., var last] && last.End == run.Start && Equals(last.Image, image))
-				pieces[^1] = last with { End = run.End };
-			else
-				pieces.Add(new Piece(run.Start, run.End, image, address, [.. run.Markups.Where(markup => markup is not ImageMarkup)]));
+			foreach (var (start, end) in Lines(text.Text, run.Start, run.End))
+			{
+				if (pieces is [.., var last] && last.End == start && Equals(last.Image, image))
+					pieces[^1] = last with { End = end };
+				else
+					pieces.Add(new Piece(start, end, image, address, [.. run.Markups.Where(markup => markup is not ImageMarkup)]));
+			}
 		}
 		return pieces;
+	}
+
+	/// <summary>The parts of <paramref name="text"/> between two places, one for each line that has text there.</summary>
+	private static IEnumerable<(int Start, int End)> Lines(string text, int start, int end)
+	{
+		while (start < end)
+		{
+			var lineBreak = text.IndexOf('\n', start, end - start);
+			var lineEnd = lineBreak < 0 ? end : lineBreak;
+			if (lineEnd > start) yield return (start, lineEnd);
+			start = lineEnd + 1;
+		}
 	}
 
 	/// <summary>The picture whose description <paramref name="run"/> holds, or null.</summary>
@@ -89,25 +104,34 @@ public static class PictureAddresses
 
 	/// <summary>
 	/// Leaves out the line after <paramref name="lineBreak"/>, which holds later parts of descriptions, or only those
-	/// <paramref name="pieces"/> of it when the line has something else on it.
+	/// parts, the <paramref name="rest"/>, when the line has something else on it, such as another picture's address.
 	/// </summary>
-	private static IEnumerable<Edit> WithoutRest(string text, int lineBreak, Piece[] pieces)
+	private static IEnumerable<Edit> WithoutRest(string text, int lineBreak, Piece[] rest, List<Piece> pieces)
 	{
 		var end = text.IndexOf('\n', lineBreak + 1);
 		if (end < 0) end = text.Length;
 		var others = text[(lineBreak + 1)..end].ToCharArray();
-		foreach (var piece in pieces) Array.Fill(others, ' ', piece.Start - lineBreak - 1, piece.End - piece.Start);
+		foreach (var piece in rest) Array.Fill(others, ' ', piece.Start - lineBreak - 1, piece.End - piece.Start);
+		var alone = pieces.Count(piece => piece.Start > lineBreak && piece.Start < end) == rest.Length;
 
-		return OnlySides(others)
+		return alone && OnlySides(others)
 			? [new Edit(Math.Max(lineBreak, 0), end, MarkupText.Empty)]
-			: pieces.Select(piece => new Edit(piece.Start, piece.End, MarkupText.Plain(new string(' ', piece.End - piece.Start))));
+			: rest.Select(piece => new Edit(piece.Start, piece.End, MarkupText.Plain(new string(' ', piece.End - piece.Start))));
 	}
 
-	/// <summary>Whether <paramref name="text"/> is only blanks and the sides of boxes: a bar, or a box-drawing or block character.</summary>
+	/// <summary>
+	/// Whether <paramref name="text"/> is only blanks and the sides of boxes: a bar, or a box-drawing or block
+	/// character, that stands by itself. Several in a row are art.
+	/// </summary>
 	private static bool OnlySides(ReadOnlySpan<char> text)
 	{
+		var afterSide = false;
 		foreach (var character in text)
-			if (!char.IsWhiteSpace(character) && character is not ('|' or (>= '\u2500' and <= '\u259F'))) return false;
+		{
+			var blank = char.IsWhiteSpace(character);
+			if (!blank && (afterSide || character is not ('|' or (>= '\u2500' and <= '\u259F')))) return false;
+			afterSide = !blank;
+		}
 		return true;
 	}
 }

@@ -483,17 +483,46 @@ public class TerminalFeatureRenderingTests
 
 	/// <summary>What stands beside the rest of a description stays, also when it has no letters.</summary>
 	[Test]
-	public async Task NoPictureFeature_KeepsArtBesideAWrappedDescription()
+	[Arguments("(=^.^=)")]
+	[Arguments("███")]
+	public async Task NoPictureFeature_KeepsArtBesideAWrappedDescription(string art)
 	{
 		var image = new ImageMarkup("https://pictures.example/cat.png", LongDescription);
 		var rows = Enumerable.Range(0, 2).Select(row => MarkupText.Concat([
 			MarkupText.Wrap(image with { Row = new PictureRow(row, 2, 10) { IsDescription = true } }, "a grey cat"),
-			MarkupText.Plain(row == 0 ? " (o.o)\n" : " (=^.^=)")]));
+			MarkupText.Plain(row == 0 ? " (o.o)\n" : " " + art)]));
 
 		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(MarkupText.Concat([.. rows])),
 			Context(new ProtocolCapabilities()));
 
-		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png (o.o)\r\n           (=^.^=)");
+		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png (o.o)\r\n           " + art);
+	}
+
+	/// <summary>A picture that begins on a line with the rest of another one's description keeps its whole address.</summary>
+	[Test]
+	public async Task NoPictureFeature_KeepsAnotherPicturesAddressBesideAWrappedDescription()
+	{
+		var cat = new ImageMarkup("https://pictures.example/cat.png", LongDescription);
+		MarkupText Row(int row, string words) =>
+			MarkupText.Wrap(cat with { Row = new PictureRow(row, 2, 5) { IsDescription = true } }, words);
+		var markup = MarkupText.Concat([Row(0, "a cat"), MarkupText.Plain("\n"),
+			MarkupText.Image("https://pictures.example/bar.png", "|"), Row(1, "sleeps")]);
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(markup), Context(new ProtocolCapabilities()));
+
+		await Assert.That(text.TrimEnd()).IsEqualTo("https://pictures.example/cat.png\r\nhttps://pictures.example/bar.png");
+	}
+
+	/// <summary>A description with a line break in it is one picture, also where the same picture follows it.</summary>
+	[Test]
+	public async Task NoPictureFeature_SendsTheAddressOfADescriptionWithALineBreakOnce()
+	{
+		var cat = MarkupText.Image("https://pictures.example/cat.png", "a grey cat\non the roof of the mill");
+		var markup = MarkupText.Concat([cat, MarkupText.Plain("\n"), cat, MarkupText.Plain("\nThe mill is quiet.")]);
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(markup), Context(new ProtocolCapabilities()));
+
+		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png\r\nThe mill is quiet.");
 	}
 
 	/// <summary>The same picture on two rows of a list is two pictures.</summary>
