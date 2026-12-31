@@ -11,6 +11,8 @@ Two version numbers matter:
 
 ### Added
 
+- The account page can leave a character out of the character switcher and the lists on Play and in the client: the eye
+  beside it hides it, and shows it again. The character stays on the account and on that page.
 - `grid()`, `datatable()`, `ldatatable()` and `datacolumns()` take `"fill":false`, for columns only as wide as their text.
 - `@dig/quiet` and `@open/quiet` say nothing unless something goes wrong.
 - `+config who-where/who-columns` chooses the columns of `+who`, their order and headings, and packages can add their own

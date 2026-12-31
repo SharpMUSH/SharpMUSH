@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Una pestaña nueva inicia sesión con el personaje marcado con estrella; sin estrella, con su primer personaje. Una pestaña que ya juega un personaje lo conserva.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Quitar a {0} de las listas de personajes</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Mostrar a {0} en las listas de personajes</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Fuera de las listas</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>El ojo quita un personaje del selector de personajes y de las listas de la página de juego y del cliente. Sigue en su cuenta y en esta página, donde puede volver a mostrarlo.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

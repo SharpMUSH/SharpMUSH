@@ -2,10 +2,12 @@
 @using SharpMUSH.Library.Models.Packages
 @inject IStringLocalizer<SharedResource> Loc
 @inject PreferencesService PreferencesApi
+@inject AccountAuthService AccountAuth
 
 @* The anchor the Settings sidebar's Characters row lands on. With more than one character, a star beside each picks
    the one a new tab signs in as (portal.signin): starring one moves the star to it, and taking it off leaves none,
-   when the account signs in as its first. A tab already playing a character keeps it. *@
+   when the account signs in as its first. A tab already playing a character keeps it. The eye beside it leaves a
+   character out of the switcher, Play's and the client's lists (portal.signin unlisted); this page lists every one. *@
 <div id="characters" class="acct-anchor">
     <KitCard Title="@Loc["Characters"]" Sub="@Loc["NavSettingsCharactersDescription"]">
         <Controls>
@@ -44,9 +46,20 @@
                                             </button>
                                         }
                                         @context.Name
+                                        @if (context.Unlisted)
+                                        {
+                                            <span class="acct-unlisted">@Loc["AuthUnlisted"]</span>
+                                        }
                                     </span>
                                 </MudTd>
                                 <MudTd data-label="@Loc["AuthColumnActions"]">
+                                    @if (Characters.Count > 1)
+                                    {
+                                        var listing = Loc[context.Unlisted ? "AuthListCharacter" : "AuthUnlistCharacter", context.Name];
+                                        <MudIconButton Icon="@(context.Unlisted ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)"
+                                                       Size="Size.Small" Class="acct-eye" Disabled="@_savingList"
+                                                       aria-label="@listing" title="@listing" OnClick="() => ListAsync(context, !context.Unlisted)" />
+                                    }
                                     <MudIconButton Icon="@Icons.Material.Outlined.Palette" Size="Size.Small"
                                                    Href="@($"/settings/theme#theme-{context.DbrefNumber}")"
                                                    aria-label="@Loc["NavThemeForCharacter", context.Name]" />
@@ -74,6 +87,7 @@
                 @if (!Loading && Characters.Count > 1)
                 {
                     <p class="acct-star-note" role="@(_starError is null ? null : "alert")">@(_starError ?? Loc["AuthSignInStarNote"])</p>
+                    <p class="acct-star-note" role="@(_listError is null ? null : "alert")">@(_listError ?? Loc["AuthUnlistNote"])</p>
                 }
 
                 <div class="acct-create">
@@ -98,6 +112,10 @@
     private string? _starred;
     private string? _starError;
 
+    /// <summary>A change to which characters are unlisted is being saved; the next one is written over its result.</summary>
+    private bool _savingList;
+    private string? _listError;
+
     protected override async Task OnInitializedAsync()
     {
         _starred = await PreferencesApi.GroupAsync(SignInGroup) is PreferenceGroupResponse group
@@ -121,6 +139,27 @@
         }
     }
 
+    /// <summary>
+    /// Leaves <paramref name="character"/> out of the character lists, or puts it back. The account's whole choice is
+    /// saved, without characters it no longer holds.
+    /// </summary>
+    private async Task ListAsync(AccountAuthService.CharacterSummary character, bool unlisted)
+    {
+        _savingList = true;
+        _listError = null;
+        var chosen = Characters.Where(c => c.Objid == character.Objid ? unlisted : c.Unlisted).Select(c => c.Objid).ToHashSet();
+        if (await PreferencesApi.SetAsync(SignInGroup,
+                new Dictionary<string, JsonElement> { [SignInPreferences.Unlisted] = JsonSerializer.SerializeToElement(string.Join(' ', chosen)) })
+            is ApiFailure)
+            _listError = Loc["ResSaveFailedShort"];
+        else
+        {
+            AccountAuth.SetUnlisted(chosen);
+            await OnListed.InvokeAsync();
+        }
+        _savingList = false;
+    }
+
     protected override void OnParametersSet()
     {
         if (_selected is { } selected && !Characters.Any(c => c.DbrefNumber == selected.DbrefNumber && c.CreationTime == selected.CreationTime))
@@ -136,5 +175,8 @@
     [Parameter] public bool Busy { get; set; }
 
     [Parameter] public EventCallback OnRefresh { get; set; }
+
+    /// <summary>A character was left out of the character lists or put back: <see cref="Characters"/> is marked anew.</summary>
+    [Parameter] public EventCallback OnListed { get; set; }
     [Parameter] public EventCallback<AccountAuthService.CharacterSummary> OnUnlink { get; set; }
 }

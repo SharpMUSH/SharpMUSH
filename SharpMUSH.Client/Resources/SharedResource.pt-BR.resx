@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Uma nova aba entra com o personagem marcado com estrela; sem estrela, com o seu primeiro. Uma aba que já joga um personagem o mantém.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Tirar {0} das listas de personagens</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Mostrar {0} nas listas de personagens</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Fora das listas</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>O olho tira um personagem do seletor de personagens e das listas da página de jogo e do cliente. Ele continua na sua conta e nesta página, onde você pode mostrá-lo de novo.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

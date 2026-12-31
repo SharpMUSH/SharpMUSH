@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Новая вкладка входит персонажем со звёздочкой, без звёздочки — первым. Вкладка, где уже играет персонаж, его сохраняет.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Скрыть персонажа {0} из списков</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Показывать персонажа {0} в списках</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Вне списков</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Глаз скрывает персонажа из переключателя персонажей и списков на странице игры и в клиенте. Он остаётся в вашей учётной записи и на этой странице, где его можно снова показать.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Прозрачность</value>
     <comment>MT</comment>

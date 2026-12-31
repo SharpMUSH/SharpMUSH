@@ -16154,6 +16154,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>The starred character is the one a new tab signs in as; with none starred, your first. A tab already playing a character keeps it.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Leave {0} out of character lists</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Show {0} in character lists</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Unlisted</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>The eye leaves a character out of the character switcher and the lists on Play and in the client. It stays on your account and on this page, where you can show it again.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alpha</value>
     <comment>MudBlazor component text, served through PortalMudLocalizationInterceptor</comment>

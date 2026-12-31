@@ -28,12 +28,15 @@ public sealed class AccountLoginCompletion(IAccountService accounts, IAccountSes
 		 var characters = await accounts.GetCharactersAsync(current.Id!, ct);
 		 if (!options.CurrentValue.Net.Logins && !await characters.ToAsyncEnumerable().AnyAsync(async (character, token) => await new AnySharpObject(character).CanLoginWhileClosed(token), ct))
 			 return new ObjectResult("Logins are disabled.") { StatusCode = 403 };
-		 // The tab's own character first, then the one the account chose to sign in as, then its first.
+		 // The tab's own character first, then the one the account chose to sign in as, then the first it lists, then its first.
+		 var unlisted = signIn is null ? new HashSet<DBRef>() : await signIn.UnlistedAsync(current.Id!, ct);
 		 var primary = characters.FirstOrDefault(c => c.Object.Key == preferredKey && c.Object.CreationTime == preferredCreationTime)
 		 ?? (signIn is null ? null : await signIn.PreferredAsync(current.Id!, characters, ct))
+		 ?? ActingCharacterResolver.Primary([.. characters.Where(c => !unlisted.Contains(c.Object.DBRef))])
 		 ?? ActingCharacterResolver.Primary(characters);
 		 var summaries = await CharacterSummaryMapper.BuildSummariesAsync(characters,
-		 actingKey: primary?.Object.Key, actingCreationTime: primary?.Object.CreationTime, themes: themes, mediator: mediator);
+		 actingKey: primary?.Object.Key, actingCreationTime: primary?.Object.CreationTime, themes: themes, mediator: mediator,
+		 unlisted: unlisted);
 		 var role = await claims.ComputeAccountRoleAsync(current.Id!);
 		 var permissions = await claims.ComputeGrantedScopesAsync(current.Id!);
 		 var token = await sessions.CreateTokenAsync(current.Id!, TimeSpan.FromMinutes(15), ip, primary?.Object.Key, primary?.Object.CreationTime);

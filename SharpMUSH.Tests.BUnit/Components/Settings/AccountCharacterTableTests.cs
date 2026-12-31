@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Components.Settings;
@@ -26,6 +27,7 @@ public class AccountCharacterTableTests : TrackingBunitContext
 	private sealed class SignInGroup(string starred) : HttpMessageHandler
 	{
 		public string Starred { get; private set; } = starred;
+		public string Unlisted { get; private set; } = "";
 		public bool RefuseWrites { get; set; }
 
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -35,7 +37,8 @@ public class AccountCharacterTableTests : TrackingBunitContext
 			{
 				if (RefuseWrites) return new HttpResponseMessage(HttpStatusCode.InternalServerError);
 				var body = (await request.Content!.ReadFromJsonAsync<PreferenceUpdateRequest>(cancellationToken))!;
-				Starred = body.Values[SignInPreferences.Character].GetString() ?? "";
+				if (body.Values.TryGetValue(SignInPreferences.Character, out var star)) Starred = star.GetString() ?? "";
+				if (body.Values.TryGetValue(SignInPreferences.Unlisted, out var unlisted)) Unlisted = unlisted.GetString() ?? "";
 			}
 			var values = new Dictionary<string, JsonElement> { [SignInPreferences.Character] = JsonSerializer.SerializeToElement(Starred) };
 			return new HttpResponseMessage(HttpStatusCode.OK)
@@ -53,6 +56,7 @@ public class AccountCharacterTableTests : TrackingBunitContext
 		Services.AddSingleton(factory);
 		Services.AddMudServices();
 		Services.AddLocalization();
+		Services.AddSingleton(sp => new AccountAuthService(factory, JSInterop.JSRuntime, NullLogger<AccountAuthService>.Instance, []));
 		JSInterop.Mode = JSRuntimeMode.Loose;
 		return server;
 	}
@@ -105,6 +109,41 @@ public class AccountCharacterTableTests : TrackingBunitContext
 		await Assert.That(cut.Find(".acct-star-note").GetAttribute("role")).IsEqualTo("alert");
 	}
 
+	private static AngleSharp.Dom.IElement Eye(IRenderedComponent<AccountCharacterTable> cut, string name) =>
+		cut.FindAll(".acct-eye").Single(b => b.GetAttribute("aria-label")!.Contains(name));
+
+	[Test]
+	public async Task The_eye_leaves_a_character_out_of_the_lists_and_keeps_it_on_the_page()
+	{
+		var cole = new CharacterSummary(7, 300L, "Cole", "", Unlisted: true);
+		var server = Server("");
+		var listed = 0;
+		var cut = Render<AccountCharacterTable>(p => p.Add(x => x.Characters, [Ash, Brin, cole]).Add(x => x.OnListed, () => { listed++; }));
+		await Assert.That(cut.FindAll(".acct-unlisted").Count).IsEqualTo(1);
+
+		await Eye(cut, "Brin").ClickAsync();
+		await Assert.That(server.Unlisted).IsEqualTo($"{Brin.Objid} {cole.Objid}");
+		await Assert.That(listed).IsEqualTo(1);
+
+		cut.Render(p => p.Add(x => x.Characters, [Ash, Brin with { Unlisted = true }, cole]));
+		await Assert.That(cut.FindAll(".acct-unlisted").Count).IsEqualTo(2);
+		await Eye(cut, "Cole").ClickAsync();
+		await Assert.That(server.Unlisted).IsEqualTo(Brin.Objid);
+	}
+
+	[Test]
+	public async Task A_refused_unlisting_says_so_and_changes_nothing()
+	{
+		var server = Server("");
+		server.RefuseWrites = true;
+		var cut = Table(Ash, Brin);
+
+		await Eye(cut, "Brin").ClickAsync();
+
+		await Assert.That(cut.FindAll(".acct-star-note[role='alert']").Count).IsEqualTo(1);
+		await Assert.That(cut.FindAll(".acct-unlisted")).IsEmpty();
+	}
+
 	[Test]
 	public async Task One_character_has_no_star()
 	{
@@ -112,5 +151,6 @@ public class AccountCharacterTableTests : TrackingBunitContext
 		var cut = Table(Ash);
 
 		await Assert.That(cut.FindAll(".acct-star")).IsEmpty();
+		await Assert.That(cut.FindAll(".acct-eye")).IsEmpty();
 	}
 }

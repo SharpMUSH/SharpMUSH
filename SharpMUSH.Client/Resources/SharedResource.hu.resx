@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Egy új lap a csillaggal jelölt karakterrel lép be, csillag nélkül az elsővel. Egy lap, amely már játszik egy karakterrel, megtartja.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>{0} elrejtése a karakterlistákból</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>{0} megjelenítése a karakterlistákban</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Listákon kívül</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>A szem elrejti a karaktert a karakterváltóból, valamint a játékoldal és a kliens listáiból. A fiókjában és ezen az oldalon megmarad, itt újra megjelenítheti.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>
