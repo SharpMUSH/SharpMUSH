@@ -8854,6 +8854,12 @@
         "aliases": []
       },
       {
+        "id": "signin",
+        "lookup": "preferences signin",
+        "heading": "Characters and signing in",
+        "aliases": []
+      },
+      {
         "id": "notices",
         "lookup": "preferences notices",
         "heading": "Pop-up notices",
