@@ -107,13 +107,18 @@ public class ScheduleCalendarTests : TrackingBunitContext
 		_api.Extra["/api/scenes/details"] = """{"details":[],"problems":[],"freeTimes":"http/availability/scene"}""";
 		var from = new DateTimeOffset(DateTime.Today).ToUnixTimeSeconds();
 		// Two-hour scenes in half-hour slots. Ann is free all week, Bea from 18:00 on the second day to its end.
-		var bea = string.Concat(Enumerable.Range(0, 340).Select(slot => slot is >= 84 and < 96 ? '1' : '0'));
+		var (evening, midnight) = (SlotOf(DateTime.Today.AddDays(1).AddHours(18)), SlotOf(DateTime.Today.AddDays(2)));
+		var bea = string.Concat(Enumerable.Range(0, 340).Select(slot => slot >= evening && slot < midnight ? '1' : '0'));
 		var answer = body ?? $$"""
 			{"from":{{from}},"step":1800,"length":7200,"people":[{"name":"Ann","free":"{{new string('1', 340)}}"},{"name":"Bea","free":"{{bea}}"}],
 			 "unset":["Cleo"],"missing":["Nobody"],"more":0,"error":""}
 			""";
 		_api.Extra[$"/http/availability/scene?names=&from={from}"] = answer;
 	}
+
+	/// <summary>The half hour since today began, in time gone by, so a clock change in between is counted.</summary>
+	private static int SlotOf(DateTime local) =>
+		(int)((new DateTimeOffset(local) - new DateTimeOffset(DateTime.Today)).TotalMinutes / 30);
 
 	private async Task<IRenderedComponent<ScenesPage>> OpenTimesAsync()
 	{
@@ -159,6 +164,18 @@ public class ScheduleCalendarTests : TrackingBunitContext
 		var cut = await OpenTimesAsync();
 		WaitFor(cut, ".free-times-error");
 		await Assert.That(cut.Find(".free-times-error").TextContent).Contains("Name 9 players at most.");
+	}
+
+	[Test]
+	public async Task ARequestThatFailed_IsAskedAgain()
+	{
+		_api.Extra["/api/scenes/details"] = """{"details":[],"problems":[],"freeTimes":"http/availability/scene"}""";
+		var cut = await OpenTimesAsync();
+		WaitFor(cut, ".free-times-error");
+
+		ServeTimes();
+		await cut.Find(".scene-schedule-form input").InputAsync("Night of Lamps");
+		WaitFor(cut, ".free-times-table");
 	}
 
 	[Test]

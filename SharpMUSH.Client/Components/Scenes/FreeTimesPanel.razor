@@ -207,6 +207,8 @@
             FreeTimes => null,
             ApiFailure failure => failure.Message,
         };
+        // A question the game did not answer may be asked again.
+        if (answer is ApiFailure) _asked = "";
         (_counted, _shown) = (names, start);
         StateHasChanged();
     }
@@ -240,7 +242,7 @@
             <label class="free-times-hour @(free == people ? "free-times-hour--all" : null)"
                    style="@($"--share:{100 * free / people}%")" title="@HourLabel(at, free, people)">
                 <input type="radio" name="free-times-hour" class="free-times-input" aria-label="@HourLabel(at, free, people)"
-                       checked="@(Selected is { } selected && selected.Date == at.Date && selected.Hour == at.Hour)"
+                       checked="@(Selected is { } selected && selected == at)"
                        @onchange="() => OnPick.InvokeAsync(at)" />
                 <span aria-hidden="true">@(free > 0 ? free.ToString(CultureInfo.CurrentCulture) : "")</span>
             </label>

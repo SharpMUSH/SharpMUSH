@@ -114,7 +114,7 @@
                     </div>
                     @if (_freeTimes)
                     {
-                        <FreeTimesPanel Route="@freeTimes" Names="@SceneInvites.Names(_schedInvite)"
+                        <FreeTimesPanel @key="_acting" Route="@freeTimes" Names="@SceneInvites.Names(_schedInvite)"
                                         Selected="@(_schedDate is { } date && _schedTime is { } time ? date.Date + time : null)"
                                         OnPick="PickTime" OnInvite="AddInvite" />
                     }
