@@ -575,7 +575,7 @@ public partial class BBoardsIntegrationTests
 	{
 		var admin = await Player("BbPreA", "bboard-admin");
 		var mira = await Player("BbPreM");
-		var prefix = string.Concat("Qz", string.Concat(TestIsolationHelpers.GenerateUniqueName("x").Where(char.IsAsciiDigit).Select(c => (char)('a' + c - '0')).TakeLast(6)));
+		var prefix = string.Concat("Qz", string.Concat(TestIsolationHelpers.GenerateUniqueName("x").Where(char.IsAsciiLetterOrDigit).Select(c => char.IsAsciiDigit(c) ? (char)('a' + c - '0') : c).TakeLast(6)));
 		var category = TestIsolationHelpers.GenerateUniqueName("BbPreCat");
 		var (one, two, three) = (await Board(admin, "BbPreOne"), await Board(admin, "BbPreTwo"), await Board(admin, "BbPreThree"));
 		var plain = await Board(admin, "BbPrePlain");

@@ -637,9 +637,12 @@ public class GroupsIntegrationTests
 			await Assert.That(HeadingOf(await As(leader, "+bbread"), news)).IsEqualTo(renamed);
 			await God($"+group/set {renamed}/name={group}");
 
-			var letters = string.Concat(group.Where(char.IsAsciiDigit).Select(c => (char)('a' + c - '0')).TakeLast(5));
+			var letters = string.Concat(group.Where(char.IsAsciiLetterOrDigit).Select(c => char.IsAsciiDigit(c) ? (char)('a' + c - '0') : c).TakeLast(5));
 			await God($"+group/set {group}/abbreviation=[ansi(hr,Q{letters})]");
 			await Assert.That(await As(leader, "+bbread")).Contains($"Q{letters}1").And.Contains($"Q{letters}2");
+			var boards = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards")).Single(o => o.Ref == "bboards").Objid;
+			await Assert.That(await God($"think decompose(u({boards}/FUN`API`NUMBER,u({boards}/FUN`API`FIND,Q{letters}1)))")).Contains("ansi(")
+				.Because("a group's boards take the colours of its abbreviation");
 			await God($"+group/board {group}={group} notes");
 			await Assert.That(await As(leader, $"+bbread q{letters}3")).Contains($"{group} notes");
 			await God($"+group/set {group}/abbreviation=");
