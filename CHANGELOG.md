@@ -19,8 +19,8 @@ Two version numbers matter:
 - The nightly backup takes the key pair of an S3 service (Amazon S3, Cloudflare R2, DigitalOcean Spaces) from `.env`:
   `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
-- `+config colors/ooc-number` gives the scene's number in `<OOC · 12>` a colour of its own, and `+config
-  colors/ooc-names=no` leaves names and quoted words in out-of-character lines plain (`colors` 1.2.0).
+- `+config colors/ooc-number` gives the scene's number in `<OOC · 12>` a colour of its own when OOC has a colour,
+  and `+config colors/ooc-names=no` leaves names and quoted words in out-of-character lines plain (`colors` 1.2.0).
 
 ### Changed
 

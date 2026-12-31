@@ -419,7 +419,7 @@ objects:
       # %0 what stands after OOC, %1 the colour of OOC: its last word in the number's colour, the rest in grey.
       FUN`HEAR`OOC`NUMBER:
         value: |-
-          [tone(subtle,left(%0,sub(strlen(%0),strlen(last(%0)))))][tone(firstof(u(%!/FUN`TONE`VALID,v(DATA`CONFIG`OOC-NUMBER)),%1),last(%0))]
+          [setq(ooc_until,strlen(trim(%0,%b,r)))][tone(subtle,left(%0,sub(%q<ooc_until>,strlen(last(%0)))))][tone(firstof(u(%!/FUN`TONE`VALID,v(DATA`CONFIG`OOC-NUMBER)),%1),last(%0))][mid(%0,%q<ooc_until>,strlen(%0))]
         flags: [funsyntax]
       # %0 a player: 1 when the reader can see them. The name of somebody DARK, or in a reality the
       # reader cannot perceive, is not coloured, since that would say they are there.

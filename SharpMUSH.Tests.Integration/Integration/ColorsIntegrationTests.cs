@@ -179,6 +179,8 @@ public class ColorsIntegrationTests
 		await God($"&DATA`CONFIG`OOC-NAMES {colors}=0");
 		await Assert.That(await Sees(ann, line, bo))
 			.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle: · }}{{green:12}}{{subtle:&gt;}} {bo.Name} says, \"Hello.\"");
+		await Assert.That(await Sees(ann, "<OOC · 12 > Hi.", bo))
+			.IsEqualTo("{subtle:&lt;}{red:OOC}{subtle: · }{green:12} {subtle:&gt;} Hi.");
 		await Assert.That(await Sees(ann, $"{bo.Name} says, \"Hello.\"", bo))
 			.IsEqualTo($"{{green:{bo.Name}}} says, {{cyan:\"Hello.\"}}");
 	});
