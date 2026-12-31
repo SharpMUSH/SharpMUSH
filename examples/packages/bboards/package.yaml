@@ -730,6 +730,9 @@ objects:
       # The prefix of the number of board %1 at level %0: its own, else its category's, else nothing.
       FUN`STORE`PREFIX: |-
         firstof(get(%1/PREFIX),get(%0/CAT`[get(%1/CATEGORY)]`PREFIX),)
+      # Every prefix set on a category or a board at the top, whether or not a board is numbered with it.
+      FUN`STORE`PREFIXES: |-
+        squish(iter(get({{store}}/CATS),get({{store}}/CAT`%i0`PREFIX))%b[iter(get({{store}}/ORDER),get(%i0/PREFIX))])
       # The numbers of the boards FUN`STORE`BOARDS lists at level %0, in the same order. At the top a board with a prefix is
       # counted among the boards with that prefix (MED1, MED2), and the others are counted without them. Inside a board
       # each number is the board's place.
@@ -1618,7 +1621,7 @@ objects:
       # What is wrong with %1 as the name of a board at level %0 (%2: a board to leave out of the check
       # for a name already taken), or nothing.
       FUN`CHECK`BOARDNAME: |-
-        cond(not(strlen(%1)),Give the board a name.,gt(strlen(%1),40),Board names are at most 40 characters.,cor(strmatch(%1,*/*),strmatch(%1,*|*)),Board names can't hold / or |.,isint(%1),{A board name can't be a number, since numbers in a path are places.},u(%!/FUN`STORE`LABELPLACE,%0,%1),%1 is the number of a board there. Pick another name.,strmatch(%1,..),A board can't be called ..,words(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(not(strmatch(%i0,%2)),not(comp(lcstr(name(%i0)),lcstr(%1)))),%i0))),There is already a board called [name(first(iter(u(%!/FUN`STORE`BOARDS,%0),if(not(comp(lcstr(name(%i0)),lcstr(%1))),%i0))))] there.,)
+        cond(not(strlen(%1)),Give the board a name.,gt(strlen(%1),40),Board names are at most 40 characters.,cor(strmatch(%1,*/*),strmatch(%1,*|*)),Board names can't hold / or |.,isint(%1),{A board name can't be a number, since numbers in a path are places.},u(%!/FUN`STORE`LABELPLACE,%0,%1),%1 is the number of a board there. Pick another name.,cand(u(%!/FUN`IS`TOP,%0),regmatchi(%1,{^%(%[a-z%]+%)%\d+$},1:name_letters),words(graball(u(%!/FUN`STORE`PREFIXES),%q<name_letters>))),{Names such as %1 are kept for the boards numbered with %q<name_letters>. Pick another name.},strmatch(%1,..),A board can't be called ..,words(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(not(strmatch(%i0,%2)),not(comp(lcstr(name(%i0)),lcstr(%1)))),%i0))),There is already a board called [name(first(iter(u(%!/FUN`STORE`BOARDS,%0),if(not(comp(lcstr(name(%i0)),lcstr(%1))),%i0))))] there.,)
       # %<path> names a level: empty or top for the top, else a board. Sets %q<level_object> and %q<level_label>.
       # @if keeps a failed guard inside it from stopping the caller, so the outcome comes out in %q<level_found>.
       INC`NEED`LEVEL: |-
@@ -1784,9 +1787,10 @@ objects:
       # What is wrong with %1 as option %0 of board %2, or nothing.
       FUN`CHECK`CONFIG: |-
         switch(%0,description,if(strmatch(%1,*%r*),A description is one line.,if(gt(strlen(%1),200),A description is at most 200 characters.)),color,if(cand(strlen(%1),not(valid(ansicodes,%1))),{"%1" is not a colour. Try hr, +orange or /#ff8000.}),prefix,if(u(%!/FUN`IS`TOP,u(%!/FUN`STORE`PARENT,%2)),u(%!/FUN`CHECK`PREFIX,%1),Only a board at the top level can have a prefix.),timeout,if(not(cand(isint(%1),gte(%1,0))),{A timeout is a number of days, 0 for never.}),pins,if(not(cand(isint(%1),gte(%1,0),lte(%1,get({{bboards}}/DATA`CONFIG`MAX-PINS)))),Pins are 0 to [get({{bboards}}/DATA`CONFIG`MAX-PINS)].),comments,if(not(cand(isint(%1),gt(%1,0),lte(%1,get({{bboards}}/DATA`CONFIG`MAX-COMMENTS)))),Comments are 1 to [get({{bboards}}/DATA`CONFIG`MAX-COMMENTS)] a post.),anonymous,if(gt(strlen(%1),40),An anonymous name is at most 40 characters.),name,u(%!/FUN`CHECK`BOARDNAME,u(%!/FUN`STORE`PARENT,%2),%1,%2))
-      # What is wrong with %0 as the prefix of a number, or nothing.
+      # What is wrong with %0 as the prefix of a number, or nothing. A path takes a number before a name, so no board may have a
+      # name that the prefix makes a number of: see FUN`CHECK`BOARDNAME for the other way round.
       FUN`CHECK`PREFIX: |-
-        if(cand(strlen(%0),not(regmatchi(%0,{^%[a-z%]%{1,8%}$}))),{A prefix is 1 to 8 letters, such as MED.})
+        cond(not(strlen(%0)),,not(regmatchi(%0,{^%[a-z%]%{1,8%}$})),{A prefix is 1 to 8 letters, such as MED.},strlen(setr(prefix_clash,trim(iter(get({{store}}/ORDER),if(regmatchi(name(%i0),{^%0%\d+$}),{%b[name(%i0)]}),%b,)))),{%q<prefix_clash> is the name of a board. Rename it, or pick other letters.})
       INC`CONFIG`DESCRIPTION: |-
         &DESCRIBE %q<config_board>=%q<config_value>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Set.)
       INC`CONFIG`COLOR: |-

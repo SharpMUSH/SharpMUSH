@@ -603,6 +603,11 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(await As(admin, $"+bbcreate {prefix}4=Extra")).Contains("A new board gets the next number");
 		await Assert.That(await As(admin, $"+bbnewgroup {prefix}2")).Contains("is the number of a board there");
 
+		await Assert.That(await As(admin, $"+bbnewgroup {prefix}9")).Contains($"Names such as {prefix}9 are kept for the boards numbered with {prefix}.");
+		await As(admin, $"+bbnewgroup {prefix[..5]}7");
+		await Assert.That(await As(admin, $"+bbcategory/prefix {category}={prefix[..5]}")).Contains($"{prefix[..5]}7 is the name of a board.")
+			.Because("the number a prefix makes never hides a board of that name");
+
 		await Assert.That(await As(admin, $"+bborder {prefix}3=1")).Contains($"{prefix}3 {three} is now {prefix}1; {prefix}1-{prefix}3 each moved down one.");
 		await Assert.That(await As(admin, $"+bborder {three}=down")).Contains($"{prefix}1 {three} is now {prefix}2; {prefix}2 {one} is now {prefix}1.");
 		await Assert.That(await As(admin, $"+bborder {three}=9")).Contains($"Boards {prefix}1-{prefix}3 share its category");
