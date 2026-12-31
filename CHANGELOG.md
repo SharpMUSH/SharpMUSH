@@ -11,6 +11,8 @@ Two version numbers matter:
 
 ### Added
 
+- The account page can leave a character out of the character switcher and the lists on Play and in the client: the eye
+  beside it hides it, and shows it again. The character stays on the account and on that page.
 - `+config scene/edit-changes=yes`: the message about an edited pose shows the text before and after the edit, as in
   `Pose 34 edited: "teh" to "the".`, to its editor and to those told about it. Undo, redo and the website's Edit show it too
   (`scene` 1.40.0). It is off by default.

@@ -7,7 +7,7 @@ namespace SharpMUSH.Server.Authentication;
 
 /// <summary>
 /// The character an account signs in as when the tab names none: the one it starred (<see cref="SignInPreferences"/>).
-/// Without one, or for a character the account no longer owns, there is none and the caller falls back to the first.
+/// Without one, or for a character the account no longer owns, there is none and the caller falls back to the first it lists.
 /// </summary>
 public sealed class SignInCharacter(IPreferenceService preferences)
 {
@@ -23,6 +23,13 @@ public sealed class SignInCharacter(IPreferenceService preferences)
 			? characters.FirstOrDefault(c => c.Object.Key == dbref.Number && c.Object.CreationTime == created)
 			: null;
 	}
+
+	/// <summary>The characters the account keeps out of the portal's character lists (<see cref="SignInPreferences.Unlisted"/>).</summary>
+	public async ValueTask<IReadOnlySet<DBRef>> UnlistedAsync(string accountId, CancellationToken cancellationToken = default)
+		=> await ReadAsync(accountId, cancellationToken) is { } read
+			? read.GetValueOrDefault(SignInPreferences.Unlisted, "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+				.Select(typed => DBRef.TryParse(typed, out var objid) ? objid : null).OfType<DBRef>().ToHashSet()
+			: new HashSet<DBRef>();
 
 	private async ValueTask<Dictionary<string, string>?> ReadAsync(string accountId, CancellationToken cancellationToken)
 	{

@@ -19,6 +19,13 @@ public sealed class ActiveCharacterState(ILogger logger)
 {
 	public IReadOnlyList<CharacterSummary> Characters { get; private set; } = [];
 
+	/// <summary>
+	/// The characters to choose from in the switcher, on Play and in the client: every one the player has not unlisted, and
+	/// the one this tab acts as. All of them when that would leave none, so there is always one to pick.
+	/// </summary>
+	public IReadOnlyList<CharacterSummary> Listed =>
+		Characters.Where(c => !c.Unlisted || c.Objid == ActiveCharacter?.Objid).ToList() is { Count: > 0 } listed ? listed : Characters;
+
 	/// <summary>The character this tab acts as. Null when the account holds none, or the session is bound to none.</summary>
 	public CharacterSummary? ActiveCharacter { get; private set; }
 
@@ -100,6 +107,16 @@ public sealed class ActiveCharacterState(ILogger logger)
 		}
 
 		Raise(AppearanceChanged, "AppearanceChanged");
+	}
+
+	/// <summary>Marks the characters with <paramref name="objids"/> as unlisted and every other one as listed.</summary>
+	public void SetUnlisted(IReadOnlySet<string> objids)
+	{
+		CharacterSummary Marked(CharacterSummary c) => c with { Unlisted = objids.Contains(c.Objid) };
+
+		Characters = Characters.Select(Marked).ToList();
+		if (ActiveCharacter is { } active) ActiveCharacter = Marked(active);
+		Raise(RosterChanged, "RosterChanged");
 	}
 
 	/// <summary>Adds one character the server has just created; it is not acting until a switch says so.</summary>

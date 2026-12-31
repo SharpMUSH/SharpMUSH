@@ -40,7 +40,7 @@
             <AccountPanel IsOpen="_panelOpen"
                           IsOpenChanged="OnPanelOpenChangedAsync"
                           OnLinkFollowed="() => _leavingByLink = true"
-                          Characters="AccountAuth.Characters"
+                          Characters="AccountAuth.ListedCharacters"
                           ActiveCharacter="AccountAuth.ActiveCharacter"
                           OnSwitchCharacter="HandleSwitchCharacterAsync"
                           OnOpenInNewTab="HandleOpenInNewTabAsync"
@@ -111,6 +111,7 @@
         Terminal.ConnectionStateChanged += OnConnectionChanged;
         AccountAuth.ActiveCharacterChanged += OnActiveCharacterChanged;
         AccountAuth.AppearanceChanged += OnActiveCharacterChanged;
+        AccountAuth.RosterChanged += OnActiveCharacterChanged;
     }
 
     private void OnConnectionChanged(bool connected) => InvokeAsync(() =>
@@ -179,5 +180,6 @@
         Terminal.ConnectionStateChanged -= OnConnectionChanged;
         AccountAuth.ActiveCharacterChanged -= OnActiveCharacterChanged;
         AccountAuth.AppearanceChanged -= OnActiveCharacterChanged;
+        AccountAuth.RosterChanged -= OnActiveCharacterChanged;
     }
 }

@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Nowa karta loguje się postacią oznaczoną gwiazdką; bez gwiazdki pierwszą postacią. Karta, która już gra postacią, ją zachowuje.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Ukryj postać {0} na listach postaci</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Pokaż postać {0} na listach postaci</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Poza listami</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Oko ukrywa postać w przełączniku postaci oraz na listach na stronie gry i w kliencie. Postać zostaje na koncie i na tej stronie, gdzie można ją znów pokazać.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

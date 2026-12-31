@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Нов раздел влиза с героя със звезда; без звезда – с първия ви. Раздел, който вече играе герой, го запазва.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Скриване на {0} от списъците с герои</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Показване на {0} в списъците с герои</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Извън списъците</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Окото скрива героя от превключвателя на герои и от списъците в играта и клиента. Той остава в профила ви и на тази страница, откъдето можете да го покажете отново.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Алфа</value>
     <comment>MT</comment>

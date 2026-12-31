@@ -11,7 +11,7 @@ namespace SharpMUSH.Tests.Integration.Auth;
 [ClassDataSource<ServerWebAppFactory>(Shared = SharedType.PerTestSession)]
 public class RememberedLoginTests(ServerWebAppFactory factory)
 {
-	private record CharacterSummary(int DbrefNumber, long CreationTime, string Name, string Flags, bool IsActing);
+	private record CharacterSummary(int DbrefNumber, long CreationTime, string Name, string Flags, bool IsActing, bool Unlisted);
 	private record AccountLoginResponse(string AccountId, string Username, List<CharacterSummary> Characters, string AccountSessionToken, bool MustChangePassword);
 	private record CreatedCharacterResponse(int DbrefNumber, long CreationTime, string Flags);
 
@@ -160,6 +160,34 @@ public class RememberedLoginTests(ServerWebAppFactory factory)
 		var http = CreateClient();
 
 		await Assert.That((await ResumeAsync(http, cookie: null)).StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+	}
+
+	/// <summary>
+	/// A character the account unlists is marked in every roster it is sent, and a fresh sign-in passes over it for the
+	/// first one that is listed.
+	/// </summary>
+	[Test]
+	public async Task AnUnlistedCharacter_IsMarked_AndNotSignedInAsByDefault()
+	{
+		var (http, account) = await RegisterAccountAsync();
+		var first = await CreateCharacterAsync(http, account.AccountSessionToken, UniqueName("One"));
+		var second = await CreateCharacterAsync(http, account.AccountSessionToken, UniqueName("Two"));
+		using var save = new HttpRequestMessage(HttpMethod.Put, "api/preferences/portal.signin")
+		{
+			Content = JsonContent.Create(new { values = new { unlisted = $"#{first.DbrefNumber}:{first.CreationTime}" } }),
+		};
+		save.Headers.Authorization = new AuthenticationHeaderValue("Bearer", account.AccountSessionToken);
+		await Assert.That((await http.SendAsync(save)).StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+		var login = (await (await LoginAsync(http, account.Username, rememberMe: false)).Content.ReadFromJsonAsync<AccountLoginResponse>())!;
+
+		await Assert.That(login.Characters.Single(c => c.Unlisted).DbrefNumber).IsEqualTo(first.DbrefNumber);
+		await Assert.That(login.Characters.Single(c => c.IsActing).DbrefNumber).IsEqualTo(second.DbrefNumber);
+
+		using var read = new HttpRequestMessage(HttpMethod.Get, "api/account/characters");
+		read.Headers.Authorization = new AuthenticationHeaderValue("Bearer", login.AccountSessionToken);
+		var roster = (await (await http.SendAsync(read)).Content.ReadFromJsonAsync<List<CharacterSummary>>())!;
+		await Assert.That(roster.Single(c => c.Unlisted).DbrefNumber).IsEqualTo(first.DbrefNumber);
 	}
 
 	/// <summary>

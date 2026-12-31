@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>En ny fane logger inn med den stjernemerkede karakteren; uten stjerne med din første. En fane som allerede spiller en karakter, beholder den.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Utelat {0} fra karakterlistene</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Vis {0} i karakterlistene</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Ikke på listene</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Øyet utelater en karakter fra karakterbytteren og listene på spillsiden og i klienten. Den blir på kontoen din og på denne siden, der du kan vise den igjen.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

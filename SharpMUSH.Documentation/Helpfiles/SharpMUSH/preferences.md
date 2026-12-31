@@ -9,6 +9,7 @@
     {"id": "softcode", "heading": "Preferences in softcode", "lookup": "preferences softcode"},
     {"id": "json", "heading": "JSON preferences and their version", "lookup": "preferences json"},
     {"id": "play", "heading": "Play's settings", "lookup": "preferences play"},
+    {"id": "signin", "heading": "Characters and signing in", "lookup": "preferences signin"},
     {"id": "notices", "heading": "Pop-up notices", "lookup": "preferences notices"},
     {"id": "map", "heading": "The World map", "lookup": "preferences map"}
   ]
@@ -24,6 +25,7 @@ Players change them on the portal's Game preferences page, which lists each grou
 - [preferences softcode]: reading and writing a preference in softcode
 - [preferences json]: a JSON value and the version of its shape
 - [preferences play]: the portal's Play group, `portal.play`
+- [preferences signin]: the starred character and the unlisted ones, `portal.signin`
 - [preferences notices]: the portal's pop-up notices, `portal.notices`
 - [preferences map]: the World map's group, `portal.map`, with the player's own marker
 
@@ -84,8 +86,6 @@ Output: "2" for a value saved while the key was at version 2.
 
 The portal's group `portal.play` is kept on the account. It holds the Play page settings that follow the player from computer to computer, and how scenes and conversations read: echo (`echo`), keeping pages and channel lines out of the main output (`hide_pages`, `hide_channels`), the examples in the empty input boxes (`input_examples`), the page conversations archived out of Play's Pages list, each with the time of its latest page so a newer page lists it again (`archived_pages`), what a scene's story shows beside each pose (`story_portraits`, `story_names`, `story_times`), whether a channel's or a conversation's view shows each line's time (`comm_times`) and whether it reads as the terminal does, one line each with the name in it (`comm_classic`), the channel groups (`commgroups`), and the input shortcuts' keys, channel leads and escape character (`shortcuts`, `channel_leads`, `escape`). The JSON lists are stored with their version. Changing one on Play changes it for every computer and every character on the account. A tab open elsewhere shows the change when it comes back into view. Settings that only suit one screen, such as the width and the input box's height, stay in that browser.
 
-The portal's group `portal.signin` is kept on the account too. `character` is the character starred on the account page, which a new tab signs in as: its objid, or empty for the account's first character. A tab already playing a character keeps it.
-
 No package may use the id `portal`.
 
 Example:
@@ -93,6 +93,12 @@ Example:
 > think default(account(%#)/PREF`PORTAL`PLAY`HIDE_PAGES, 0)
 ```
 Output: "1" once the player has turned on Hide pages in Play.
+
+## Characters and signing in
+
+The portal's group `portal.signin` is kept on the account. `character` is the character starred on the account page, which a new tab signs in as: its objid, or empty for the account's first character. A tab already playing a character keeps it.
+
+`unlisted` holds the objids of the characters the player leaves out of the character switcher and the lists on Play and in the client, with a space between. The account page lists every character, and the eye beside each one leaves it out or puts it back. The character a tab is playing is always in its lists.
 
 ## Pop-up notices
 
