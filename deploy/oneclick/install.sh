@@ -170,6 +170,8 @@ pull_images() {
 }
 
 prepare() {
+	# Compose reads the answer as a number, from the first pull on.
+	watchtower_choice
 	install_packages
 	write_files
 	write_units

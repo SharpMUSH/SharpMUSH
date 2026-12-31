@@ -969,17 +969,17 @@ refuses a world a newer one wrote, so a move never goes back, and a game on `dev
 
 Every stack here and every one-click install runs the agent, with nothing to set. When it first starts,
 it writes a random token to a volume that only it and the server have. `SHARPMUSH_UPDATE_AGENT_TOKEN` in
-`.env`, at least 32 characters, is used instead when it is set.
+`.env`, from 32 to 512 characters, is used instead when it is set.
 
 The agent refuses to replace a component that was built on this host with the published image of the same
 tag, which may be older.
 
 To run without the agent, and so without a container that has access to Docker on this host, set
-`SHARPMUSH_UPDATE_AGENT=0` in `.env` and run `docker compose up -d`.
+`SHARPMUSH_UPDATE_AGENT=0` in `.env` and run `docker compose up -d` with your usual files.
 
 The agent's image, `sharpmush/sharpmush-update-agent`, follows `SHARPMUSH_IMAGE_TAG` like the other
 SharpMUSH images. The agent does not replace itself. Watchtower replaces it where it is on; elsewhere
-`docker compose pull update-agent` and `docker compose up -d update-agent` do.
+`docker compose pull update-agent` and `docker compose up -d update-agent`, with your usual files, do.
 
 Anything that can use the agent's token can ask for these updates, so keep
 `.env` readable by root only. Hosts without Docker Compose (Fly.io, Railway, the all-in-one image
