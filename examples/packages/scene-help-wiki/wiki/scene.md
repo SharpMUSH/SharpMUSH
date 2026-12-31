@@ -55,7 +55,10 @@ also told when a pose in it is edited, or an edit is undone or redone:
 `[SCENE] Alice edited their pose 34 in scene 12.`
 `[SCENE] Alice undid an edit to their pose 34 in scene 12.`
 
-Staff turn this off with `+config scene/announce=no`.
+Staff turn this off with `+config scene/announce=no`, or add the text before and after the edit, for its
+editor too, with `+config scene/edit-changes=yes`:
+
+`[SCENE] Alice edited their pose 34 in scene 12: "teh" to "the".`
 
 Wizards, and anyone holding the `scene.manage` permission, can do all of these on any scene.
 
