@@ -869,7 +869,7 @@ packages:
   - path: bboards-help-wiki/
     name: "Bulletin boards help on the wiki"
     package: bboards-help-wiki
-    version: 1.2.0
+    version: 1.2.1
     description: The bboards topics of +help as wiki pages (requires bboards-help and plus-help-wiki)
   - path: casefiles-help-wiki/
     name: "Case files help on the wiki"
