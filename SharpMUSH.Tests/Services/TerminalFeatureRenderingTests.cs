@@ -457,6 +457,86 @@ public class TerminalFeatureRenderingTests
 		await Assert.That(text.Trim()).IsEqualTo("https://game.example/pictures/png/assets/cat.webp.png");
 	}
 
+	private const string LongDescription = "a grey cat asleep on the warm roof of the old mill while the rain clouds gather over the hills behind it";
+
+	/// <summary>A description that takes several lines is one picture, so its address is sent once, and the box around it stays whole.</summary>
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task NoPictureFeature_SendsTheAddressOfAWrappedDescriptionOnce(bool figure)
+	{
+		var image = new ImageMarkup("https://pictures.example/cat.png", LongDescription);
+		Block picture = figure
+			? new Figure(image, MarkupText.Empty)
+			: new TextBlock(MarkupText.Image(image.Source, LongDescription));
+		var box = ServerLayout.Panel(MarkupText.Plain("Mill"), picture, new TextBlock(MarkupText.Plain("The mill is quiet.")));
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(ServerLayout.Build(box, 60, ServerLayout.DefaultLook)),
+			Context(new ProtocolCapabilities()));
+		var lines = text.TrimEnd().Split('\n', StringSplitOptions.TrimEntries);
+
+		await Assert.That(lines.Count(line => line.Contains("https://pictures.example/cat.png"))).IsEqualTo(1);
+		await Assert.That(lines.Length).IsEqualTo(4).Because(text);
+		await Assert.That(lines.Select(line => line.Length).Distinct().Count()).IsEqualTo(1).Because(text);
+		await Assert.That(text).DoesNotContain("cat asleep").And.Contains("The mill is quiet.");
+	}
+
+	/// <summary>What stands beside the rest of a description stays, also when it has no letters.</summary>
+	[Test]
+	[Arguments("(=^.^=)")]
+	[Arguments("███")]
+	public async Task NoPictureFeature_KeepsArtBesideAWrappedDescription(string art)
+	{
+		var image = new ImageMarkup("https://pictures.example/cat.png", LongDescription);
+		var rows = Enumerable.Range(0, 2).Select(row => MarkupText.Concat([
+			MarkupText.Wrap(image with { Row = new PictureRow(row, 2, 10) { IsDescription = true } }, "a grey cat"),
+			MarkupText.Plain(row == 0 ? " (o.o)\n" : " " + art)]));
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(MarkupText.Concat([.. rows])),
+			Context(new ProtocolCapabilities()));
+
+		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png (o.o)\r\n           " + art);
+	}
+
+	/// <summary>A picture that begins on a line with the rest of another one's description keeps its whole address.</summary>
+	[Test]
+	public async Task NoPictureFeature_KeepsAnotherPicturesAddressBesideAWrappedDescription()
+	{
+		var cat = new ImageMarkup("https://pictures.example/cat.png", LongDescription);
+		MarkupText Row(int row, string words) =>
+			MarkupText.Wrap(cat with { Row = new PictureRow(row, 2, 5) { IsDescription = true } }, words);
+		var markup = MarkupText.Concat([Row(0, "a cat"), MarkupText.Plain("\n"),
+			MarkupText.Image("https://pictures.example/bar.png", "|"), Row(1, "sleeps")]);
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(markup), Context(new ProtocolCapabilities()));
+
+		await Assert.That(text.TrimEnd()).IsEqualTo("https://pictures.example/cat.png\r\nhttps://pictures.example/bar.png");
+	}
+
+	/// <summary>A description with a line break in it is one picture, also where the same picture follows it.</summary>
+	[Test]
+	public async Task NoPictureFeature_SendsTheAddressOfADescriptionWithALineBreakOnce()
+	{
+		var cat = MarkupText.Image("https://pictures.example/cat.png", "a grey cat\non the roof of the mill");
+		var markup = MarkupText.Concat([cat, MarkupText.Plain("\n"), cat, MarkupText.Plain("\nThe mill is quiet.")]);
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(markup), Context(new ProtocolCapabilities()));
+
+		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png\r\nThe mill is quiet.");
+	}
+
+	/// <summary>The same picture on two rows of a list is two pictures.</summary>
+	[Test]
+	public async Task NoPictureFeature_SendsTheAddressOfEveryRowsPicture()
+	{
+		var icon = MarkupText.Image("https://pictures.example/cat.png", "a cat");
+		var markup = MarkupTextSerializer.Serialize(MarkupText.Concat([icon, MarkupText.Plain(" Tom\n"), icon, MarkupText.Plain(" Kit")]));
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), markup, Context(new ProtocolCapabilities()));
+
+		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png Tom\r\nhttps://pictures.example/cat.png Kit");
+	}
+
 	/// <summary>Without <c>mud_url</c> there is no address to send for the game's own picture, so its description stays.</summary>
 	[Test]
 	public async Task NoPictureFeature_KeepsTheDescriptionOfAnAddressItCannotOpen()
