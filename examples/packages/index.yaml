@@ -49,7 +49,7 @@ packages:
     description: comm.channels/comm.message/comm.who/mail.new OOB v2 pushes — channels, pages only to who received them, live channel member lists, new @mail, and the feeds other packages list — for the portal Play sidebar and new-mail notice (bundled default)
   - path: chargen/
     package: chargen
-    version: 2.14.2
+    version: 2.14.3
     description: Character applications reviewed as drafts, with comments per section, rounds, a public queue and an optional cap; +app/approve and +app/unapprove for characters with or without one (requires http-handler)
   - path: chargen-help/
     name: Character applications help

@@ -315,7 +315,7 @@ public class ChargenIntegrationTests
 			await As(reviewer, $"+unapprove {player.Name}");
 			await God($"@role/assign #{player.DbRef.Number}=approved");
 			await Assert.That(await As(reviewer, $"+approve {player.Name}")).Contains($"{player.Name} is already approved.");
-			await Assert.That(await As(reviewer, $"+unapprove {player.Name}")).Contains("is not approved any more.");
+			await Assert.That(await As(reviewer, $"+unapprove {player.Name}")).Contains($"{player.Name} is not approved any more.");
 			await Assert.That(await HasRole(player, "approved")).IsFalse();
 
 			// The game refuses to change a wizard's roles for the Chargen object, and nothing is recorded.
@@ -360,7 +360,7 @@ public class ChargenIntegrationTests
 			await Assert.That(await Stored($"APP`{await Key(own)}`BY")).IsEmpty();
 
 			// They can be unapproved and retired like anyone else.
-			await Assert.That(await As(reviewer, $"+unapprove {before.Name}")).Contains("is not approved any more.");
+			await Assert.That(await As(reviewer, $"+unapprove {before.Name}")).Contains($"{before.Name} is not approved any more.");
 			await Assert.That(await HasRole(before, "approved")).IsFalse();
 			await As(reviewer, $"+app/retire {after.Name}");
 			await Assert.That(await Stored($"APP`{await Key(after)}`STATE")).IsEqualTo("retired");

@@ -86,6 +86,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `+approve` and `+unapprove` name a character who never sent in an application, instead of showing a dash (`chargen` 2.14.3).
 - Updating a package keeps the names the game gave its objects. An update of `jobs` changed renamed ticket buckets back
   to the package's names, so `+ticket/create` no longer found them. The package's new name is used only for an object
   the game has not renamed. The first update after this one keeps every name as it is.
