@@ -26,6 +26,13 @@ Two version numbers matter:
 
 - With `+color/ooc` or `+config colors/ooc`, the marks around the word OOC are grey, and only the word has the colour.
 
+### Fixed
+
+- A telnet client that shows no pictures gets the address of a picture once. A picture with a long description, such as a
+  room's, had its address on every line that the description would have taken.
+- The backup and restore commands in `deploy/README.md` run as written. They named `restic` once too often, which stopped
+  a restore after the game had been stopped.
+
 ## [1.4.1] - 2026-12-31
 
 The world stays at format 6, the same as in 1.4.0.

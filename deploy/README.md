@@ -40,10 +40,9 @@ cp .env.example .env
 # Edit .env: set your domain.
 
 # OPTIONAL — backups. Skip this whole block and the stack runs fine without them.
-# Set the restic/B2 credentials in .env, uncomment COMPOSE_PROFILES=backup, then
-# initialise the repository once (creates the encrypted repo in your bucket):
+# Set the restic/B2 credentials in .env and uncomment COMPOSE_PROFILES=backup. The backup container
+# creates the encrypted repository in your bucket when it first starts.
 #   openssl rand -base64 32   # for RESTIC_PASSWORD  (SAVE THIS — losing it makes backups unrecoverable)
-docker compose -f docker-compose.prod.yml run --rm backup restic init
 
 # Build and start everything:
 docker compose -f docker-compose.prod.yml up -d --build
@@ -433,7 +432,6 @@ The following commands use that persisted selection. Do not add a base-only `-f`
 that would override the selection and remove TLS from a TLS-enabled deployment.
 
 ```bash
-docker compose run --rm backup restic init   # optional, once — backups only
 docker compose up -d --build
 ```
 
@@ -539,14 +537,14 @@ The backup/restore commands below explicitly select the Caddy production file fr
 
 ```bash
 # List snapshots:
-docker compose -f docker-compose.prod.yml run --rm backup restic snapshots
+docker compose -f docker-compose.prod.yml run --rm backup snapshots
 
 # Run a backup right now:
-docker compose -f docker-compose.prod.yml run --rm backup backup   # (entrypoint verb)
+docker compose -f docker-compose.prod.yml run --rm --entrypoint backup backup
 
 # Restore the latest snapshot into a scratch dir to inspect it:
 docker compose -f docker-compose.prod.yml run --rm -v restore:/restore backup \
-  restic restore latest --target /restore
+  restore latest --target /restore
 ```
 
 **To restore for real**: stop the stack, then put the snapshot's
@@ -571,7 +569,7 @@ docker compose -f docker-compose.prod.yml stop sharpmush-server socketserver &&
 #    without it restic writes into the container's own filesystem and they are gone.
 docker volume create "$RESTORE_VOLUME" &&
 docker compose -f docker-compose.prod.yml run --rm -v "$RESTORE_VOLUME:/restore" backup \
-  restic restore latest --target /restore &&
+  restore latest --target /restore &&
 
 # 2. See which copies the snapshot carried and pick one.
 docker compose -f docker-compose.prod.yml run --rm --no-deps -v "$RESTORE_VOLUME:/restore" --entrypoint sh sharpmush-server \
@@ -973,8 +971,8 @@ The optional `docker-compose.remote-backups.yml` overlay replaces the cron entry
 cron container against the same configuration. Without this overlay, the stacks run `BACKUP_CRON`
 from `.env` and do not report remote results.
 
-1. Initialize the repository using the existing Restic instructions above and save the password
-   separately. Managed jobs never initialize repositories, prune snapshots or restore data.
+1. Before you add the overlay, create the repository once with
+   `docker compose -f docker-compose.prod.yml run --rm backup snapshots`, and save the password separately. Managed jobs never initialize repositories, prune snapshots or restore data.
 2. Add `SHARPMUSH_BACKUP_AGENT_TOKEN` to `deploy/.env`, generated with `openssl rand -hex 32`.
    This deployment token permits only claiming backup jobs and posting receipts; keep it private.
 3. Include `-f docker-compose.remote-backups.yml` after your base production compose file and any

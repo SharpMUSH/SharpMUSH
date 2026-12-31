@@ -181,7 +181,7 @@ docker() {
   case "$*" in
     "compose stop "*) step=stop ;;
     "volume create "*) step=volume ;;
-    *"restic restore "*) step=restic ;;
+    *" backup restore latest "*) step=restic ;;
     *"-c ls /restore/data/backup") step=inspect ;;
     *"--entrypoint sh sharpmush-server -c "*) step=replace ;;
     "compose start "*) step=restart ;;
