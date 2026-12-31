@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.20.1
+version: 1.21.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -717,7 +717,7 @@ objects:
         strmatch(%0,{{store}})
       # The boards at level %0 (the store or a board) in display order, as objids: each category in
       # CATS order with its boards in ORDER order, then the boards with no category. A board's number
-      # is its place in this list, hidden or not.
+      # comes from its place in this list, hidden or not: see FUN`STORE`LABELS.
       FUN`STORE`BOARDS: |-
         if(words(get(%0/CATS)),memo(%!/FUN`STORE`BOARDS`BYCATEGORY,%0),squish(get(%0/ORDER)))
       # The same, sorted, for a level with categories. memo() keeps the answer until ORDER, CATS or a board's CATEGORY
@@ -727,6 +727,27 @@ objects:
       # The place of board %0's category in %q<level_categories>, or 9999, after them all, when it is in none of them.
       FUN`STORE`CATEGORYPLACE: |-
         setq(level_place,match(%q<level_categories>,firstof(get(%0/CATEGORY),none)))[if(%q<level_place>,%q<level_place>,9999)]
+      # The prefix of the number of board %1 at level %0: its own, else its category's, else nothing.
+      FUN`STORE`PREFIX: |-
+        firstof(get(%1/PREFIX),get(%0/CAT`[u(%!/FUN`STORE`CATEGORYOF,%0,%1)]`PREFIX))
+      # The numbers of the boards FUN`STORE`BOARDS lists at level %0, in the same order. At the top a board with a prefix is
+      # counted among the boards with that prefix (MED1, MED2), and the others are counted without them. Inside a board
+      # each number is the board's place.
+      FUN`STORE`LABELS: |-
+        if(u(%!/FUN`IS`TOP,%0),memo(%!/FUN`STORE`LABELS`TOP,%0),if(words(u(%!/FUN`STORE`BOARDS,%0)),lnum(1,words(u(%!/FUN`STORE`BOARDS,%0)))))
+      # The same at the top, %0. A - stands for no prefix in %q<labels_prefixes>. graball() ignores case, so cos and CoS count on
+      # from each other. memo() keeps the answer until a prefix or the order changes.
+      FUN`STORE`LABELS`TOP: |-
+        setq(labels_prefixes,iter(u(%!/FUN`STORE`BOARDS,%0),firstof(u(%!/FUN`STORE`PREFIX,%0,%i0),-)))[iter(%q<labels_prefixes>,if(comp(%i0,-),%i0)[words(graball(extract(%q<labels_prefixes>,1,inum(0)),%i0))])]
+      # The number of board %1 at level %0, such as 5 or MED1.
+      FUN`STORE`LABELOF: |-
+        extract(u(%!/FUN`STORE`LABELS,%0),match(u(%!/FUN`STORE`BOARDS,%0),%1),1)
+      # The place in FUN`STORE`BOARDS of the board at level %0 whose number is %1, in either case, or 0.
+      FUN`STORE`LABELPLACE: |-
+        if(u(%!/FUN`IS`LABEL,%1),match(u(%!/FUN`STORE`LABELS,%0),%1),0)
+      # 1 when %0 is written as a board's number is: digits, with letters before them or not.
+      FUN`IS`LABEL: |-
+        regmatchi(%0,^%[a-z%]*%\d+$)
       # Board %0's pinned posts that are still on it, in order, as objids.
       FUN`STORE`PINS: |-
         squish(iter(get(%0/PINS),if(cand(u(%!/FUN`IS`POST,%i0),strmatch(objid(loc(%i0)),%0)),%i0)))
@@ -753,7 +774,7 @@ objects:
       FUN`PATH`OFBOARD: |-
         setqm(board_path_current,%0,
         board_path_text,)[null(iter(lnum(1,64),if(cor(strmatch(%q<board_path_current>,{{store}}),not(isdbref(%q<board_path_current>))),ibreak(),setqm(board_path_parent,get(%q<board_path_current>/UP),
-        board_path_text,match(u(%!/FUN`STORE`BOARDS,%q<board_path_parent>),%q<board_path_current>)[if(strlen(%q<board_path_text>),/%q<board_path_text>)],
+        board_path_text,u(%!/FUN`STORE`LABELOF,%q<board_path_parent>,%q<board_path_current>)[if(strlen(%q<board_path_text>),/%q<board_path_text>)],
         board_path_current,%q<board_path_parent>))))]%q<board_path_text>
       # Post %0's number path, such as 5/3/7.
       FUN`PATH`OFPOST: |-
@@ -871,8 +892,10 @@ objects:
       FUN`PATH`STEP`BOARD: |-
         setqm(board_items,u(%!/FUN`STORE`BOARDS,%q<path_current>),
         board_post_list,if(u(%!/FUN`IS`TOP,%q<path_current>),,u(%!/FUN`STORE`POSTS,%q<path_current>)),
+        board_labels,u(%!/FUN`STORE`LABELS,%q<path_current>),
+        board_place,u(%!/FUN`STORE`LABELPLACE,%q<path_current>,%0),
         board_count,words(%q<board_items>),
-        board_post_count,words(%q<board_post_list>))[if(cand(isint(%0),gt(%0,0)),cond(lte(%0,%q<board_count>),u(%!/FUN`PATH`ENTER,extract(%q<board_items>,%0,1),%0,%1),lte(%0,add(%q<board_count>,%q<board_post_count>)),setqm(path_post,extract(%q<board_post_list>,sub(%0,%q<board_count>),1),
+        board_post_count,words(%q<board_post_list>))[if(cor(%q<board_place>,cand(isint(%0),gt(%0,0))),cond(%q<board_place>,u(%!/FUN`PATH`ENTER,extract(%q<board_items>,%q<board_place>,1),extract(%q<board_labels>,%q<board_place>,1),%1),cand(gt(%0,%q<board_count>),lte(%0,add(%q<board_count>,%q<board_post_count>))),setqm(path_post,extract(%q<board_post_list>,sub(%0,%q<board_count>),1),
         path_label,u(%!/FUN`PATH`JOIN,%q<path_label>,%0),
         path_kind,post),setq(path_error,u(%!/FUN`PATH`NUMBERERROR,%0))),u(%!/FUN`PATH`STEP`NAME,%0,%1))]
       # Board %0, number %1, as viewer %2: open it, or answer as if it did not exist.
@@ -885,7 +908,7 @@ objects:
         if(cor(u(%!/FUN`IS`TOP,%q<path_current>),not(%q<board_post_count>)),There is no board [u(%!/FUN`PATH`JOIN,%q<path_label>,%0)] you can read.,%q<path_label> has [if(%q<board_count>,u(%!/FUN`DISPLAY`PLURAL,%q<board_count>,board) and )][u(%!/FUN`DISPLAY`PLURAL,%q<board_post_count>,post)]%; there is no %0. +bbread %q<path_label> lists them.)
       # A segment %0 that is not a number: the board it names, by its whole name or the start of it.
       FUN`PATH`STEP`NAME: |-
-        u(%!/FUN`PATH`STEP`NAME`MATCHES,%0,%1)[switch(words(%q<board_name_matches>),1,u(%!/FUN`PATH`ENTER,extract(%q<board_items>,%q<board_name_matches>,1),%q<board_name_matches>,%1),0,setq(path_error,if(cand(not(u(%!/FUN`IS`TOP,%q<path_current>)),cor(%q<board_post_count>,not(%q<board_count>))),{Posts are read by number, since titles repeat. +bbread %q<path_label> lists them.},There is no board [u(%!/FUN`PATH`JOIN,%q<path_label>,%0)] you can read.)),setq(path_error,"%0" could be [itemize(iter(%q<board_name_matches>,u(%!/FUN`PATH`JOIN,%q<path_label>,%i0) [name(extract(%q<board_items>,%i0,1))],%b,|),|,or)].))]
+        u(%!/FUN`PATH`STEP`NAME`MATCHES,%0,%1)[switch(words(%q<board_name_matches>),1,u(%!/FUN`PATH`ENTER,extract(%q<board_items>,%q<board_name_matches>,1),extract(%q<board_labels>,%q<board_name_matches>,1),%1),0,setq(path_error,if(cand(not(u(%!/FUN`IS`TOP,%q<path_current>)),cor(%q<board_post_count>,not(%q<board_count>))),{Posts are read by number, since titles repeat. +bbread %q<path_label> lists them.},There is no board [u(%!/FUN`PATH`JOIN,%q<path_label>,%0)] you can read.)),setq(path_error,"%0" could be [itemize(iter(%q<board_name_matches>,u(%!/FUN`PATH`JOIN,%q<path_label>,extract(%q<board_labels>,%i0,1)) [name(extract(%q<board_items>,%i0,1))],%b,|),|,or)].))]
       # The places in %q<board_items> of the boards viewer %1 reads named %0, whole names first, else names
       # starting with it. Sets %q<board_name_indexes> (every place) and %q<board_name_matches>.
       FUN`PATH`STEP`NAME`MATCHES: |-
@@ -971,12 +994,13 @@ objects:
           think setqm(bboard_object,,
           bboard_error,u({{bboards}}/FUN`CHECK`BOARDNAME,{{store}},trim(%<name>))); @break strlen(%q<bboard_error>); @assert lt(words(get({{store}}/ORDER)),200)={think setq(bboard_error,A level holds at most 200 boards.)}; @include/args/nobreak {{bboards}}/INC`DO`NEWBOARD=parent,{{store}},category,,name,trim(%<name>); think setq(bboard_object,%q<board_new_object>)
         flags: [cmdsyntax]
-      # INC`API`CATEGORY=board,<objid>,owner,<word>,name,<name>: puts a board at the top under a category of the caller's own,
+      # INC`API`CATEGORY=board,<objid>,owner,<word>,name,<name>[,prefix,<letters>]: puts a board at the top under a category of the caller's own,
       # which is made with that name the first time. The owner is a word that tells it from everyone else's, such as
-      # groups/navy, so a name staff use already does no harm. A board staff put in a category of theirs stays there.
+      # groups/navy, so a name staff use already does no harm. A board staff put in a category of theirs stays there. The
+      # prefix, 1 to 8 letters, goes before the numbers of the category's boards. It counts only when the category is made.
       INC`API`CATEGORY:
         value: |-
-          @assert cand(u({{bboards}}/FUN`IS`BOARD,%<board>),strlen(%<owner>),u({{bboards}}/FUN`IS`TOP,u({{bboards}}/FUN`STORE`PARENT,%<board>))); think setq(category_old,get(%<board>/CATEGORY)); @assert cor(not(strlen(%q<category_old>)),strlen(get({{store}}/CAT`%q<category_old>`OWNER))); think setq(category_new_id,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @if not(strlen(%q<category_new_id>))={@include/args/nobreak {{bboards}}/INC`DO`NEWCATEGORY=parent,{{store}},name,%<name>; &CAT`%q<category_new_id>`OWNER {{store}}=%<owner>}; &CATEGORY %<board>=%q<category_new_id>; &RENUM {{store}}=get({{store}}/SEQ); @include/args/nobreak {{bboards}}/INC`DO`PRUNECATEGORY=key,%q<category_old>
+          @assert cand(u({{bboards}}/FUN`IS`BOARD,%<board>),strlen(%<owner>),u({{bboards}}/FUN`IS`TOP,u({{bboards}}/FUN`STORE`PARENT,%<board>))); think setq(category_old,get(%<board>/CATEGORY)); @assert cor(not(strlen(%q<category_old>)),strlen(get({{store}}/CAT`%q<category_old>`OWNER))); think setq(category_new_id,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @if not(strlen(%q<category_new_id>))={@include/args/nobreak {{bboards}}/INC`DO`NEWCATEGORY=parent,{{store}},name,%<name>; &CAT`%q<category_new_id>`OWNER {{store}}=%<owner>; @if cand(strlen(%<prefix>),not(strlen(u({{bboards}}/FUN`CHECK`PREFIX,%<prefix>))))={&CAT`%q<category_new_id>`PREFIX {{store}}=%<prefix>}}; &CATEGORY %<board>=%q<category_new_id>; &RENUM {{store}}=get({{store}}/SEQ); @include/args/nobreak {{bboards}}/INC`DO`PRUNECATEGORY=key,%q<category_old>
         flags: [cmdsyntax]
       # INC`API`UNCATEGORY=board,<objid>: takes a board out of a category made with INC`API`CATEGORY. The category goes with
       # its last board.
@@ -988,6 +1012,11 @@ objects:
       INC`API`RENAMECATEGORY:
         value: |-
           think setq(category_old,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @assert strlen(%q<category_old>); &CAT`%q<category_old> {{store}}=%<name>
+        flags: [cmdsyntax]
+      # INC`API`PREFIXCATEGORY=owner,<word>,prefix,<letters>: numbers its boards with that prefix, or with none when it is empty.
+      INC`API`PREFIXCATEGORY:
+        value: |-
+          think setq(category_old,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @assert cand(strlen(%q<category_old>),not(strlen(u({{bboards}}/FUN`CHECK`PREFIX,%<prefix>)))); &CAT`%q<category_old>`PREFIX {{store}}=%<prefix>; &RENUM {{store}}=get({{store}}/SEQ)
         flags: [cmdsyntax]
       # Removes the top's category %<key> when a package made it and no board is in it.
       INC`DO`PRUNECATEGORY: |-
@@ -1009,7 +1038,7 @@ objects:
       # Public/General or General, or nothing. It finds boards nobody asking may read, so say so with care.
       FUN`API`FIND:
         value: |-
-          setq(find_text,lcstr(trim(trim(regeditall(%0,%\s*/%\s*,/)),/)))[first(squish(iter(u({{bboards}}/FUN`API`BOARDS),if(cand(strlen(%q<find_text>),cor(not(comp(lcstr(name(%i0)),%q<find_text>)),not(comp(u({{bboards}}/FUN`API`PATH,%i0),%q<find_text>)),not(comp(lcstr(u({{bboards}}/FUN`API`NAMES,%i0)),%q<find_text>)))),%i0))))]
+          setq(find_text,lcstr(trim(trim(regeditall(%0,%\s*/%\s*,/)),/)))[first(squish(iter(u({{bboards}}/FUN`API`BOARDS),if(cand(strlen(%q<find_text>),cor(not(comp(lcstr(name(%i0)),%q<find_text>)),not(comp(lcstr(u({{bboards}}/FUN`API`PATH,%i0)),%q<find_text>)),not(comp(lcstr(u({{bboards}}/FUN`API`NAMES,%i0)),%q<find_text>)))),%i0))))]
         flags: [funsyntax]
       # u(BBoards/FUN`API`LOCK,<board>,<read, post or moderate>): the lock that counts there, its own, its
       # category's, or that of the nearest board above it that has one, or nothing.
@@ -1028,7 +1057,7 @@ objects:
         value: |-
           edit(stripansi(u({{bboards}}/FUN`DISPLAY`BOARDNAMES,%0)),%b/%b,/)
         flags: [funsyntax]
-      # u(BBoards/FUN`API`PATH,<board>): its number path, such as 5 or 5/2.
+      # u(BBoards/FUN`API`PATH,<board>): its number path, such as 5, 5/2 or MED1.
       FUN`API`PATH:
         value: |-
           u({{bboards}}/FUN`PATH`OFBOARD,%0)
@@ -1295,7 +1324,7 @@ objects:
       # The keys that move the reader: a number or path, j k, J K (or jj kk), u, t and p. One that
       # matches runs its branch and ends the key; any other key falls through to the next step.
       INC`READER`NAVIGATE: |-
-        @assert not(cand(eq(words(%q<reader_key>),1),cor(isint(%q<reader_key>),strmatch(%q<reader_key>,*/*))))={@include {{bboards}}/INC`READER`OPEN};@assert not(member(j k,%q<reader_key>))={@include {{bboards}}/INC`READER`STEP};@assert not(member(J K jj kk,%q<reader_key>))={@include {{bboards}}/INC`READER`KEY`SIBLING};@assert comp(%q<reader_key>,u)={@include {{bboards}}/INC`READER`KEY`UP};@assert comp(%q<reader_key>,t)={@include {{bboards}}/INC`READER`KEY`THREAD};@assert comp(%q<reader_key>,p)={@include {{bboards}}/INC`READER`KEY`ANSWERED}
+        @assert not(cand(eq(words(%q<reader_key>),1),cor(isint(%q<reader_key>),strmatch(%q<reader_key>,*/*),u({{bboards}}/FUN`STORE`LABELPLACE,{{store}},%q<reader_key>))))={@include {{bboards}}/INC`READER`OPEN};@assert not(member(j k,%q<reader_key>))={@include {{bboards}}/INC`READER`STEP};@assert not(member(J K jj kk,%q<reader_key>))={@include {{bboards}}/INC`READER`KEY`SIBLING};@assert comp(%q<reader_key>,u)={@include {{bboards}}/INC`READER`KEY`UP};@assert comp(%q<reader_key>,t)={@include {{bboards}}/INC`READER`KEY`THREAD};@assert comp(%q<reader_key>,p)={@include {{bboards}}/INC`READER`KEY`ANSWERED}
       # +bbread and +bbnext, with any switches, run as those commands. The links on the screens the
       # reader shows send them, so a click there moves the reader too; a page switch is the page j and k
       # go on from.
@@ -1327,9 +1356,9 @@ objects:
       # m: marks this board read, or the board of the post the reader is on.
       INC`READER`KEY`MARK: |-
         @assert cor(%q<reader_at_post>,%q<reader_at_board>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,m needs a board.);think u({{bboards}}/FUN`COMMAND`PARSE,catchup,,u({{bboards}}/FUN`PATH`OFBOARD,if(%q<reader_at_post>,u({{bboards}}/FUN`STORE`PARENT,%q<reader_place>),%q<reader_place>)));@include {{bboards}}/INC`CMD`CATCHUP
-      # A number opens that item here; a path opens it wherever it is.
+      # A number opens that item here; a path, or a number with a prefix, opens it wherever it is.
       INC`READER`OPEN: |-
-        &BBOARD`READER`PAGE %q<reader_self>;think u({{bboards}}/FUN`COMMAND`PARSE,read,,if(strmatch(%q<reader_key>,*/*),%q<reader_key>,cond(%q<reader_at_post>,u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>)/%q<reader_key>,%q<reader_at_board>,u({{bboards}}/FUN`PATH`OFBOARD,%q<reader_place>)/%q<reader_key>,%q<reader_key>)));@include {{bboards}}/INC`CMD`READ
+        &BBOARD`READER`PAGE %q<reader_self>;think u({{bboards}}/FUN`COMMAND`PARSE,read,,if(cor(strmatch(%q<reader_key>,*/*),not(isint(%q<reader_key>))),%q<reader_key>,cond(%q<reader_at_post>,u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>)/%q<reader_key>,%q<reader_at_board>,u({{bboards}}/FUN`PATH`OFBOARD,%q<reader_place>)/%q<reader_key>,%q<reader_key>)));@include {{bboards}}/INC`CMD`READ
       # j and k: the next or previous comment in a thread, or page in a board's list.
       INC`READER`STEP: |-
         @assert not(%q<reader_at_board>)={@include {{bboards}}/INC`READER`STEP`PAGE};@assert %q<reader_at_post>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,j and k move through a thread or a list%; open one first.);think u({{bboards}}/FUN`THREAD`ORDER,%q<reader_place>)[setq(reader_step_index,add(if(strlen(%q<reader_comment>),match(%q<thread_order>,%q<reader_comment>),0),if(not(comp(%q<reader_key>,j)),1,-1)))];@assert cand(gt(%q<reader_step_index>,0),lte(%q<reader_step_index>,words(%q<thread_order>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`INFO,if(gt(%q<reader_step_index>,0),That was the last comment. Enter reads what's new.,That was the first comment. t shows the thread.));think u({{bboards}}/FUN`COMMAND`PARSE,read,,u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>)/[match(%q<thread_comment_keys>,extract(%q<thread_order>,%q<reader_step_index>,1))]);@include {{bboards}}/INC`CMD`READ
@@ -1380,6 +1409,7 @@ objects:
       # %q<board_table_new_total> to their new items.
       FUN`DISPLAY`BOARDTABLE: |-
         setqm(board_store_list,u(%!/FUN`STORE`BOARDS,%0),
+        board_store_labels,u(%!/FUN`STORE`LABELS,%0),
         board_table_count,words(%3),
         board_table_new_total,0,
         board_table_boards,iter(%3,if(words(get(%0/CATS)),u(%!/FUN`STORE`CATEGORYOF,%0,%i0),all)~%i0),
@@ -1396,7 +1426,7 @@ objects:
       # adds to %q<board_table_new_total> and a line to %q<table_column_1> to %q<table_column_4>.
       FUN`DISPLAY`BOARDTABLE`ROW: |-
         setqm(table_board,%0,
-        board_number,match(%q<board_store_list>,%q<table_board>),
+        board_number,extract(%q<board_store_labels>,match(%q<board_store_list>,%q<table_board>),1),
         table_row_new_count,u(%!/FUN`READING`NEWBELOW,%q<table_board>,%1),
         board_table_new_total,add(%q<board_table_new_total>,%q<table_row_new_count>),
         board_subboard_count,words(u(%!/FUN`STORE`VISIBLEBOARDS,%q<table_board>,%1,1)),
@@ -1587,7 +1617,7 @@ objects:
       # What is wrong with %1 as the name of a board at level %0 (%2: a board to leave out of the check
       # for a name already taken), or nothing.
       FUN`CHECK`BOARDNAME: |-
-        cond(not(strlen(%1)),Give the board a name.,gt(strlen(%1),40),Board names are at most 40 characters.,cor(strmatch(%1,*/*),strmatch(%1,*|*)),Board names can't hold / or |.,isint(%1),{A board name can't be a number, since numbers in a path are places.},strmatch(%1,..),A board can't be called ..,words(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(not(strmatch(%i0,%2)),not(comp(lcstr(name(%i0)),lcstr(%1)))),%i0))),There is already a board called [name(first(iter(u(%!/FUN`STORE`BOARDS,%0),if(not(comp(lcstr(name(%i0)),lcstr(%1))),%i0))))] there.,)
+        cond(not(strlen(%1)),Give the board a name.,gt(strlen(%1),40),Board names are at most 40 characters.,cor(strmatch(%1,*/*),strmatch(%1,*|*)),Board names can't hold / or |.,isint(%1),{A board name can't be a number, since numbers in a path are places.},u(%!/FUN`STORE`LABELPLACE,%0,%1),%1 is the number of a board there. Pick another name.,strmatch(%1,..),A board can't be called ..,words(iter(u(%!/FUN`STORE`BOARDS,%0),if(cand(not(strmatch(%i0,%2)),not(comp(lcstr(name(%i0)),lcstr(%1)))),%i0))),There is already a board called [name(first(iter(u(%!/FUN`STORE`BOARDS,%0),if(not(comp(lcstr(name(%i0)),lcstr(%1))),%i0))))] there.,)
       # %<path> names a level: empty or top for the top, else a board. Sets %q<level_object> and %q<level_label>.
       # @if keeps a failed guard inside it from stopping the caller, so the outcome comes out in %q<level_found>.
       INC`NEED`LEVEL: |-
@@ -1607,7 +1637,7 @@ objects:
         if(u(%!/FUN`IS`TOP,%0),the top level,u(%!/FUN`PATH`OFBOARD,%0) [name(%0)])
       # +bbnewgroup [<board>/]<name>: a new board, last on its level.
       INC`CMD`NEWGROUP: |-
-        @include {{bboards}}/INC`NEED`ADMIN;@assert not(cand(%q<cmd_has_equals>,isint(%q<cmd_left_side>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A new board gets the next number: +bbnewgroup %q<cmd_right_side>. +bborder <board>=<number> then moves it.);think setq(board_new_name,trim(last(%q<cmd_argument>,/)));@include/args {{bboards}}/INC`NEED`LEVEL=path,if(strmatch(%q<cmd_argument>,*/*),before(%q<cmd_argument>,/[last(%q<cmd_argument>,/)]));@include {{bboards}}/INC`NEWGROUP`CHECK;@include/args {{bboards}}/INC`DO`NEWBOARD=parent,%q<level_object>,category,,name,%q<board_new_name>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Made board [u({{bboards}}/FUN`PATH`OFBOARD,%q<board_new_object>)] %q<board_new_name>[if(u({{bboards}}/FUN`IS`TOP,%q<level_object>),{, at the end},%bunder %q<level_label> [name(%q<level_object>)])].)
+        @include {{bboards}}/INC`NEED`ADMIN;@assert not(cand(%q<cmd_has_equals>,u({{bboards}}/FUN`IS`LABEL,%q<cmd_left_side>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A new board gets the next number: +bbnewgroup %q<cmd_right_side>. +bborder <board>=<number> then moves it.);think setq(board_new_name,trim(last(%q<cmd_argument>,/)));@include/args {{bboards}}/INC`NEED`LEVEL=path,if(strmatch(%q<cmd_argument>,*/*),before(%q<cmd_argument>,/[last(%q<cmd_argument>,/)]));@include {{bboards}}/INC`NEWGROUP`CHECK;@include/args {{bboards}}/INC`DO`NEWBOARD=parent,%q<level_object>,category,,name,%q<board_new_name>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Made board [u({{bboards}}/FUN`PATH`OFBOARD,%q<board_new_object>)] %q<board_new_name>[if(u({{bboards}}/FUN`IS`TOP,%q<level_object>),{, at the end},%bunder %q<level_label> [name(%q<level_object>)])].)
       # Stops +bbnewgroup when %q<board_new_name> is no good on level %q<level_object>, the level is full, or the
       # board would nest deeper than FUN`STORE`MAXDEPTH. Sets %q<board_name_error>.
       INC`NEWGROUP`CHECK: |-
@@ -1643,9 +1673,12 @@ objects:
         setq(lock_nearest_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[cond(not(strlen(%q<lock_nearest_holder>)),if(strmatch(%1,moderate),%(none%),everyone),strmatch(%q<lock_nearest_holder>,%0),lock(%0/bb%1),u(%!/FUN`PERMISSION`LOCKOF,%q<lock_nearest_holder>,bb%1)%b%b%(from [if(u(%!/FUN`PERMISSION`ISCATEGORY,%q<lock_nearest_holder>),the category [get(%q<lock_nearest_holder>)],u(%!/FUN`PATH`OFBOARD,%q<lock_nearest_holder>) [name(%q<lock_nearest_holder>)])]%))]
       FUN`DISPLAY`DAYS: |-
         if(gt(%0,0),u(%!/FUN`DISPLAY`PLURAL,%0,day),never)
+      # Board %0's prefix, saying when it is its category's.
+      FUN`DISPLAY`PREFIX: |-
+        if(u(%!/FUN`IS`TOP,u(%!/FUN`STORE`PARENT,%0)),firstof(get(%0/PREFIX),if(strlen(setr(prefix_from,u(%!/FUN`STORE`PREFIX,{{store}},%0))),%q<prefix_from>%b%b%(from the category [u(%!/FUN`STORE`CATEGORYNAME,{{store}},u(%!/FUN`STORE`CATEGORYOF,{{store}},%0))]%)),%(none%)),%(none%))
       # Board %0's settings and locks.
       FUN`SCREEN`INFO: |-
-        rule(u(%!/FUN`PATH`OFBOARD,%0) [u(%!/FUN`DISPLAY`BOARDNAME,%0)])%r[fields(,Description,firstof(get(%0/DESCRIBE),%(none%)),Lists,{[u(%!/FUN`DISPLAY`PLURAL,words(get(%0/ORDER)),board)], [u(%!/FUN`DISPLAY`PLURAL,words(lcon(%0)),post)]},Color,firstof(get(%0/COLOR),%(none%)),Read,u(%!/FUN`DISPLAY`LOCK,%0,read),Post,u(%!/FUN`DISPLAY`LOCK,%0,post),Comment,u(%!/FUN`DISPLAY`LOCK,%0,comment),Moderate,u(%!/FUN`DISPLAY`LOCK,%0,moderate),Timeout,u(%!/FUN`DISPLAY`DAYS,u({{bboards}}/FUN`STORE`SETTING,%0,TIMEOUT)),Pins,words(u(%!/FUN`STORE`PINS,%0))/[u({{bboards}}/FUN`STORE`SETTING,%0,PINS)],Comments,at most [u({{bboards}}/FUN`STORE`SETTING,%0,COMMENTS)] a post,Anonymous,firstof(get(%0/CFG`ANONYMOUS),no))]%r[rule()]
+        rule(u(%!/FUN`PATH`OFBOARD,%0) [u(%!/FUN`DISPLAY`BOARDNAME,%0)])%r[fields(,Description,firstof(get(%0/DESCRIBE),%(none%)),Number prefix,u(%!/FUN`DISPLAY`PREFIX,%0),Lists,{[u(%!/FUN`DISPLAY`PLURAL,words(get(%0/ORDER)),board)], [u(%!/FUN`DISPLAY`PLURAL,words(lcon(%0)),post)]},Color,firstof(get(%0/COLOR),%(none%)),Read,u(%!/FUN`DISPLAY`LOCK,%0,read),Post,u(%!/FUN`DISPLAY`LOCK,%0,post),Comment,u(%!/FUN`DISPLAY`LOCK,%0,comment),Moderate,u(%!/FUN`DISPLAY`LOCK,%0,moderate),Timeout,u(%!/FUN`DISPLAY`DAYS,u({{bboards}}/FUN`STORE`SETTING,%0,TIMEOUT)),Pins,words(u(%!/FUN`STORE`PINS,%0))/[u({{bboards}}/FUN`STORE`SETTING,%0,PINS)],Comments,at most [u({{bboards}}/FUN`STORE`SETTING,%0,COMMENTS)] a post,Anonymous,firstof(get(%0/CFG`ANONYMOUS),no))]%r[rule()]
       # +bbinfo <board>: its settings and locks.
       INC`CMD`INFO: |-
         @include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`INFO,%q<path_current>)
@@ -1741,7 +1774,7 @@ objects:
         @assert not(strmatch(%q<cmd_argument>,all))=@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`CONFIGALL,%q<viewer_objid>);@assert not(strmatch(%q<cmd_argument>,all *))={@include/args {{bboards}}/INC`NEED`BOARD=path,rest(%q<cmd_argument>);@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`CONFIGALL,%q<viewer_objid>,%q<path_current>,%q<path_label>)};@assert %q<cmd_has_equals>={@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>; @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`INFO,%q<path_current>)}
       # Stops +bbconfig unless %q<config_option> is one it knows; for default/<option> it runs INC`CONFIG`DEFAULT, which points at +config, and stops.
       INC`SETTINGS`OPTION: |-
-        @assert match(description color timeout pins comments anonymous name,%q<config_option>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbconfig knows description, color, timeout, pins, comments, anonymous and name.});@assert not(strmatch(%q<config_board_path>,default))={@include {{bboards}}/INC`CONFIG`DEFAULT}
+        @assert match(description color prefix timeout pins comments anonymous name,%q<config_option>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbconfig knows description, color, prefix, timeout, pins, comments, anonymous and name.});@assert not(strmatch(%q<config_board_path>,default))={@include {{bboards}}/INC`CONFIG`DEFAULT}
       # Finds board %q<config_board_path> and checks %q<config_value> for it. Sets %q<config_board>, %q<config_board_label>
       # and %q<config_error>; stops +bbconfig when the value is wrong.
       INC`SETTINGS`BOARD: |-
@@ -1749,11 +1782,16 @@ objects:
         config_board_label,%q<path_label> [name(%q<path_current>)]);@assert not(strlen(setr(config_error,u({{bboards}}/FUN`CHECK`CONFIG,%q<config_option>,%q<config_value>,%q<config_board>))))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<config_error>)
       # What is wrong with %1 as option %0 of board %2, or nothing.
       FUN`CHECK`CONFIG: |-
-        switch(%0,description,if(strmatch(%1,*%r*),A description is one line.,if(gt(strlen(%1),200),A description is at most 200 characters.)),color,if(cand(strlen(%1),not(valid(ansicodes,%1))),{"%1" is not a colour. Try hr, +orange or /#ff8000.}),timeout,if(not(cand(isint(%1),gte(%1,0))),{A timeout is a number of days, 0 for never.}),pins,if(not(cand(isint(%1),gte(%1,0),lte(%1,get({{bboards}}/DATA`CONFIG`MAX-PINS)))),Pins are 0 to [get({{bboards}}/DATA`CONFIG`MAX-PINS)].),comments,if(not(cand(isint(%1),gt(%1,0),lte(%1,get({{bboards}}/DATA`CONFIG`MAX-COMMENTS)))),Comments are 1 to [get({{bboards}}/DATA`CONFIG`MAX-COMMENTS)] a post.),anonymous,if(gt(strlen(%1),40),An anonymous name is at most 40 characters.),name,u(%!/FUN`CHECK`BOARDNAME,u(%!/FUN`STORE`PARENT,%2),%1,%2))
+        switch(%0,description,if(strmatch(%1,*%r*),A description is one line.,if(gt(strlen(%1),200),A description is at most 200 characters.)),color,if(cand(strlen(%1),not(valid(ansicodes,%1))),{"%1" is not a colour. Try hr, +orange or /#ff8000.}),prefix,if(u(%!/FUN`IS`TOP,u(%!/FUN`STORE`PARENT,%2)),u(%!/FUN`CHECK`PREFIX,%1),Only a board at the top level can have a prefix.),timeout,if(not(cand(isint(%1),gte(%1,0))),{A timeout is a number of days, 0 for never.}),pins,if(not(cand(isint(%1),gte(%1,0),lte(%1,get({{bboards}}/DATA`CONFIG`MAX-PINS)))),Pins are 0 to [get({{bboards}}/DATA`CONFIG`MAX-PINS)].),comments,if(not(cand(isint(%1),gt(%1,0),lte(%1,get({{bboards}}/DATA`CONFIG`MAX-COMMENTS)))),Comments are 1 to [get({{bboards}}/DATA`CONFIG`MAX-COMMENTS)] a post.),anonymous,if(gt(strlen(%1),40),An anonymous name is at most 40 characters.),name,u(%!/FUN`CHECK`BOARDNAME,u(%!/FUN`STORE`PARENT,%2),%1,%2))
+      # What is wrong with %0 as the prefix of a number, or nothing.
+      FUN`CHECK`PREFIX: |-
+        if(cand(strlen(%0),not(regmatchi(%0,{^%[a-z%]%{1,8%}$}))),{A prefix is 1 to 8 letters, such as MED.})
       INC`CONFIG`DESCRIPTION: |-
         &DESCRIBE %q<config_board>=%q<config_value>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Set.)
       INC`CONFIG`COLOR: |-
         &COLOR %q<config_board>=%q<config_value>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,if(strlen(%q<config_value>),%q<path_label> [u({{bboards}}/FUN`DISPLAY`BOARDNAME,%q<config_board>)] is now %q<config_value> wherever it is named.,%q<config_board_label> is plain again.))
+      INC`CONFIG`PREFIX: |-
+        &PREFIX %q<config_board>=stripansi(%q<config_value>);&RENUM {{store}}=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<config_board_label> is now [u({{bboards}}/FUN`PATH`OFBOARD,%q<config_board>)].)
       INC`CONFIG`TIMEOUT: |-
         &CFG`TIMEOUT %q<config_board>=%q<config_value>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,if(gt(%q<config_value>,0),Posts on %q<path_label> time out %q<config_value> days after their last activity.,Posts on %q<path_label> never time out.))
       INC`CONFIG`PINS: |-
@@ -1775,7 +1813,8 @@ objects:
         @include {{bboards}}/INC`NEED`ADMIN;@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think u({{bboards}}/FUN`ORDER`PLACES);@include {{bboards}}/INC`ORDER`CHECK;think u({{bboards}}/FUN`ORDER`PEERS);@include {{bboards}}/INC`ORDER`MOVE;@include {{bboards}}/INC`ORDER`REPORT
       # Where board %q<path_current> is and may go among its siblings, for +bborder. Sets %q<order_board>, %q<order_parent>,
       # %q<order_siblings>, %q<order_peers> (its category's boards), %q<order_old_place>, %q<order_first_place>,
-      # %q<order_last_place> and %q<order_new_place> (from %q<cmd_right_side>: up, down or a number). Returns nothing.
+      # %q<order_last_place>, %q<order_old_labels> (the siblings' numbers) and %q<order_new_place> (from %q<cmd_right_side>: up, down or
+      # a number, which needs no prefix when the board has one; 0 for a number no board has). Returns nothing.
       FUN`ORDER`PLACES: |-
         setqm(order_board,%q<path_current>,
         order_parent,u(%!/FUN`STORE`PARENT,%q<path_current>),
@@ -1784,11 +1823,12 @@ objects:
         order_old_place,match(%q<order_siblings>,%q<path_current>),
         order_first_place,match(%q<order_siblings>,first(%q<order_peers>)),
         order_last_place,match(%q<order_siblings>,last(%q<order_peers>)),
-        order_new_place,switch(lcstr(%q<cmd_right_side>),up,dec(%q<order_old_place>),down,inc(%q<order_old_place>),%q<cmd_right_side>))
+        order_old_labels,u(%!/FUN`STORE`LABELS,%q<order_parent>),
+        order_new_place,switch(lcstr(%q<cmd_right_side>),up,dec(%q<order_old_place>),down,inc(%q<order_old_place>),if(u(%!/FUN`IS`LABEL,%q<cmd_right_side>),u(%!/FUN`STORE`LABELPLACE,%q<order_parent>,[if(cand(isint(%q<cmd_right_side>),u(%!/FUN`IS`TOP,%q<order_parent>)),u(%!/FUN`STORE`PREFIX,%q<order_parent>,%q<order_board>))]%q<cmd_right_side>),?)))
       # Stops +bborder unless %q<order_new_place> is a number, within its category (%q<order_first_place> to
       # %q<order_last_place>) and not where the board already is.
       INC`ORDER`CHECK: |-
-        @assert isint(%q<order_new_place>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bborder <board>=up, down or a number.});@assert cand(gte(%q<order_new_place>,%q<order_first_place>),lte(%q<order_new_place>,%q<order_last_place>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,if(eq(%q<order_first_place>,%q<order_last_place>),%q<path_label> is the only board in its group.,Boards %q<order_first_place>-%q<order_last_place> share its category%; +bbcategory moves a board to another.));@assert not(eq(%q<order_new_place>,%q<order_old_place>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> is already there.)
+        @assert isint(%q<order_new_place>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bborder <board>=up, down or a number.});@assert cand(gte(%q<order_new_place>,%q<order_first_place>),lte(%q<order_new_place>,%q<order_last_place>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,if(eq(%q<order_first_place>,%q<order_last_place>),%q<path_label> is the only board in its group.,Boards [extract(%q<order_old_labels>,%q<order_first_place>,1)]-[extract(%q<order_old_labels>,%q<order_last_place>,1)] share its category%; +bbcategory moves a board to another.));@assert not(eq(%q<order_new_place>,%q<order_old_place>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> is already there.)
       # The category's boards in their new order: sets %q<order_other_peers> (the others) and %q<order_new_peers>
       # (with %q<order_board> at %q<order_new_place>). Returns nothing.
       FUN`ORDER`PEERS: |-
@@ -1797,21 +1837,29 @@ objects:
       # Writes %q<order_new_peers> into %q<order_parent>'s ORDER in place of the category's old order, and marks it for renumbering.
       INC`ORDER`MOVE: |-
         &ORDER %q<order_parent>=squish(setdiff(get(%q<order_parent>/ORDER),%q<order_peers>) %q<order_new_peers>);&RENUM %q<order_parent>=get({{store}}/SEQ)
-      # Tells the admin where the board went and what moved to make room. Sets %q<order_parent_path> and %q<order_new_path>.
+      # Tells the admin where the board went and what moved to make room.
       INC`ORDER`REPORT: |-
-        think setqm(order_parent_path,u({{bboards}}/FUN`PATH`OFPARENT,%q<order_board>),
-        order_new_path,u({{bboards}}/FUN`PATH`JOIN,%q<order_parent_path>,%q<order_new_place>));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,u({{bboards}}/FUN`PATH`JOIN,%q<order_parent_path>,%q<order_old_place>) [name(%q<order_board>)] is now %q<order_new_path>[switch(abs(sub(%q<order_new_place>,%q<order_old_place>)),1,%; [u({{bboards}}/FUN`PATH`JOIN,%q<order_parent_path>,%q<order_new_place>)] [name(extract(%q<order_siblings>,%q<order_new_place>,1))] is now [u({{bboards}}/FUN`PATH`JOIN,%q<order_parent_path>,%q<order_old_place>)],%; [min(%q<order_new_place>,%q<order_old_place>)]-[max(%q<order_new_place>,%q<order_old_place>)] each moved [if(lt(%q<order_new_place>,%q<order_old_place>),down,up)] one)].)
+        think u({{bboards}}/FUN`ORDER`RESULT);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<order_old_path> [name(%q<order_board>)] [if(strmatch(%q<order_new_path>,%q<order_old_path>),has moved and keeps its number,is now %q<order_new_path>)][if(eq(abs(sub(%q<order_new_place>,%q<order_old_place>)),1),if(not(strmatch(%q<order_displaced_old>,%q<order_displaced_new>)),%; %q<order_displaced_old> [name(%q<order_displaced>)] is now %q<order_displaced_new>),%; [extract(%q<order_old_labels>,min(%q<order_new_place>,%q<order_old_place>),1)]-[extract(%q<order_old_labels>,max(%q<order_new_place>,%q<order_old_place>),1)] each moved [if(lt(%q<order_new_place>,%q<order_old_place>),down,up)] one)].)
+      # After the move: sets %q<order_old_path> and %q<order_new_path> (the board's number paths), and %q<order_displaced> (the board
+      # whose place it took) with that board's own in %q<order_displaced_old> and %q<order_displaced_new>. Returns nothing.
+      FUN`ORDER`RESULT: |-
+        setqm(order_parent_path,u(%!/FUN`PATH`OFPARENT,%q<order_board>),
+        order_displaced,extract(%q<order_siblings>,%q<order_new_place>,1),
+        order_old_path,u(%!/FUN`PATH`JOIN,%q<order_parent_path>,extract(%q<order_old_labels>,%q<order_old_place>,1)),
+        order_new_path,u(%!/FUN`PATH`OFBOARD,%q<order_board>),
+        order_displaced_old,u(%!/FUN`PATH`JOIN,%q<order_parent_path>,extract(%q<order_old_labels>,%q<order_new_place>,1)),
+        order_displaced_new,u(%!/FUN`PATH`OFBOARD,%q<order_displaced>))
       # The key of the category called %1 at level %0, or nothing.
       FUN`STORE`CATEGORYKEY: |-
         first(squish(iter(get(%0/CATS),if(not(comp(lcstr(get(%0/CAT`%i0)),lcstr(%1))),%i0))))
       # +bbcategory/create [<board>/]<name>, /rename <name>=<new>, /order <name>=<place>, /delete <name>,
-      # /lock <name>/<kind>=<lock>, /info <name>, and +bbcategory <board>=<category>|none.
+      # /prefix <name>=<letters>, /lock <name>/<kind>=<lock>, /info <name>, and +bbcategory <board>=<category>|none.
       INC`CMD`CATEGORY: |-
-        @include {{bboards}}/INC`NEED`ADMIN;@include {{bboards}}/INC`CATEGORIES`MANAGE;@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbcategory <board>=<category> or none. +bbcategory/create, /rename, /order, /lock, /info and /delete manage them.});@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think u({{bboards}}/FUN`CATEGORIES`KEY);@include {{bboards}}/INC`CATEGORIES`ASSIGN
-      # With /create, /rename, /order, /delete, /lock or /info: finds the level, runs INC`CATEGORY`<switch> and stops
+        @include {{bboards}}/INC`NEED`ADMIN;@include {{bboards}}/INC`CATEGORIES`MANAGE;@assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbcategory <board>=<category> or none. +bbcategory/create, /rename, /order, /prefix, /lock, /info and /delete manage them.});@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think u({{bboards}}/FUN`CATEGORIES`KEY);@include {{bboards}}/INC`CATEGORIES`ASSIGN
+      # With /create, /rename, /order, /prefix, /delete, /lock or /info: finds the level, runs INC`CATEGORY`<switch> and stops
       # +bbcategory. With /lock, the kind of lock comes off the end of the argument first, into %q<lock_kind>.
       INC`CATEGORIES`MANAGE: |-
-        @assert not(match(create rename order delete lock info,%q<cmd_switch>))={@assert cor(not(strmatch(%q<cmd_switch>,lock)),%q<cmd_has_equals>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbcategory/lock <category>/<read, post, comment or moderate>=<lock>.}); think if(strmatch(%q<cmd_switch>,lock),u({{bboards}}/FUN`CATEGORIES`LOCKKIND)); think u({{bboards}}/FUN`CATEGORIES`LEVEL); @include/args {{bboards}}/INC`NEED`LEVEL=path,%q<level_path>; @include {{bboards}}/INC`CATEGORY`[ucstr(%q<cmd_switch>)]}
+        @assert not(match(create rename order prefix delete lock info,%q<cmd_switch>))={@assert cor(not(strmatch(%q<cmd_switch>,lock)),%q<cmd_has_equals>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbcategory/lock <category>/<read, post, comment or moderate>=<lock>.}); think if(strmatch(%q<cmd_switch>,lock),u({{bboards}}/FUN`CATEGORIES`LOCKKIND)); think u({{bboards}}/FUN`CATEGORIES`LEVEL); @include/args {{bboards}}/INC`NEED`LEVEL=path,%q<level_path>; @include {{bboards}}/INC`CATEGORY`[ucstr(%q<cmd_switch>)]}
       # For +bbcategory/lock: sets %q<lock_kind> to the kind at the end of %q<cmd_left_side> (read when there is none) and takes it
       # off. Returns nothing.
       FUN`CATEGORIES`LOCKKIND: |-
@@ -1840,6 +1888,13 @@ objects:
         category_list,get(%q<level_object>/CATS));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@assert cand(isint(%q<cmd_right_side>),gt(%q<cmd_right_side>,0),lte(%q<cmd_right_side>,words(%q<category_list>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,The place is 1 to [words(%q<category_list>)].);&CATS %q<level_object>=u({{bboards}}/FUN`LIST`INSERT,remove(%q<category_list>,%q<category_key>),%q<cmd_right_side>,%q<category_key>);&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,get(%q<level_object>/CAT`%q<category_key>) is [if(eq(%q<cmd_right_side>,1),first,category %q<cmd_right_side>)]%; boards renumbered.)
       INC`CATEGORY`DELETE: |-
         think setq(category_key,u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>));@assert strlen(%q<category_key>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<category_name> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<level_object>)].);@include/args {{bboards}}/INC`DO`DELETECATEGORY=parent,%q<level_object>,key,%q<category_key>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Removed category %q<category_name>. Its boards are in no category now%; boards renumbered.)
+      # +bbcategory/prefix <name>=<letters>: what goes before the numbers of its boards; empty for nothing. Kept on the top as
+      # CAT`<key>`PREFIX.
+      INC`CATEGORY`PREFIX: |-
+        @assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbcategory/prefix <category>=<letters>, or nothing after the = for no prefix.});@include {{bboards}}/INC`CATEGORY`NEEDKEY;@include {{bboards}}/INC`CATEGORY`PREFIX`SAVE
+      # The same for category %q<category_key>, called %q<category_label>, on level %q<level_object>. The portal runs this itself.
+      INC`CATEGORY`PREFIX`SAVE: |-
+        @assert u({{bboards}}/FUN`IS`TOP,%q<level_object>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,Only a category at the top level can have a prefix.);@assert not(strlen(setr(category_error,u({{bboards}}/FUN`CHECK`PREFIX,%q<cmd_right_side>))))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<category_error>);&CAT`%q<category_key>`PREFIX %q<level_object>=stripansi(%q<cmd_right_side>);&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Category %q<category_label>: [if(strlen(%q<cmd_right_side>),{its boards are numbered with %q<cmd_right_side>, as in %q<cmd_right_side>1},its boards are numbered without a prefix)].)
       # +bbcategory/lock [<board>/]<name>[/read|post|comment|moderate]=<lock>; an empty lock clears it. The lock is kept as
       # text on the level, CAT`<key>`BB<KIND>. It is set as a real lock there for a moment, so a bad one is refused and names in
       # it become the objects they name.
@@ -1861,7 +1916,7 @@ objects:
         @include {{bboards}}/INC`CATEGORY`NEEDKEY;@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`CATEGORYINFO,%q<level_object>,%q<category_key>)
       # Category %1 at level %0: its boards, each saying which kinds of lock it sets itself, and its locks.
       FUN`SCREEN`CATEGORYINFO: |-
-        setq(info_boards,squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(strmatch(get(%i0/CATEGORY),%1),%i0))))[rule(Category: [get(%0/CAT`%1)])]%r[fields(,Boards,if(words(%q<info_boards>),iter(%q<info_boards>,u(%!/FUN`PATH`OFBOARD,%i0) [name(%i0)][u(%!/FUN`DISPLAY`OWNLOCKS,%i0)],,%r),%(none%)),Read,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,read),Post,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,post),Comment,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,comment),Moderate,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,moderate))]%r[rule()]
+        setq(info_boards,squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(strmatch(get(%i0/CATEGORY),%1),%i0))))[rule(Category: [get(%0/CAT`%1)])]%r[fields(,Boards,if(words(%q<info_boards>),iter(%q<info_boards>,u(%!/FUN`PATH`OFBOARD,%i0) [name(%i0)][u(%!/FUN`DISPLAY`OWNLOCKS,%i0)],,%r),%(none%)),Number prefix,firstof(get(%0/CAT`%1`PREFIX),%(none%)),Read,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,read),Post,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,post),Comment,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,comment),Moderate,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,moderate))]%r[rule()]
       FUN`DISPLAY`CATEGORYLOCK: |-
         firstof(get(%0`BB%1),%(not set%))
       # "  (its own read and post locks)" for the kinds board %0 sets itself, or nothing.
@@ -2040,7 +2095,8 @@ objects:
         if(strlen(get(%0/ORDER)),setqm(children_path,if(strlen(%4),%4/),
         children_visible_boards,u(%!/FUN`STORE`VISIBLEBOARDS,%0,%1,%2),
         children_all_boards,u(%!/FUN`STORE`BOARDS,%0),
-        children_visible_count,words(%q<children_visible_boards>))[iter(%q<children_visible_boards>,%i0~%3~[eq(inum(0),%q<children_visible_count>)]~%q<children_path>[match(%q<children_all_boards>,%i0)])])
+        children_labels,u(%!/FUN`STORE`LABELS,%0),
+        children_visible_count,words(%q<children_visible_boards>))[iter(%q<children_visible_boards>,%i0~%3~[eq(inum(0),%q<children_visible_count>)]~%q<children_path>[extract(%q<children_labels>,match(%q<children_all_boards>,%i0),1)])])
       # Every board below board %0 (number path %3) that viewer %1 reads, left ones too when %2 is 1, as
       # FUN`STORE`CHILDREN tokens, each board before the boards inside it. With %4 1 each board's boards come last
       # first, which read backwards puts each board after the boards inside it. Boards inside one the
@@ -2377,7 +2433,8 @@ objects:
       WEB`TABLE`BOARDROWS: |-
         setqm(board_visible_boards,u({{bboards}}/FUN`STORE`VISIBLEBOARDS,%0,%1,1),
         board_all_boards,u({{bboards}}/FUN`STORE`BOARDS,%0),
-        board_has_categories,words(get(%0/CATS)))[json_array(iter(%q<board_visible_boards>,u({{bboards}}/WEB`TABLE`BOARDROW,%i0,%1,u({{bboards}}/FUN`PATH`JOIN,%2,match(%q<board_all_boards>,%i0)),if(%q<board_has_categories>,u({{bboards}}/FUN`STORE`CATEGORYNAME,%0,u({{bboards}}/FUN`STORE`CATEGORYOF,%0,%i0)))),%b,%r),%r)]
+        board_all_labels,u({{bboards}}/FUN`STORE`LABELS,%0),
+        board_has_categories,words(get(%0/CATS)))[json_array(iter(%q<board_visible_boards>,u({{bboards}}/WEB`TABLE`BOARDROW,%i0,%1,u({{bboards}}/FUN`PATH`JOIN,%2,extract(%q<board_all_labels>,match(%q<board_all_boards>,%i0),1)),if(%q<board_has_categories>,u({{bboards}}/FUN`STORE`CATEGORYNAME,%0,u({{bboards}}/FUN`STORE`CATEGORYOF,%0,%i0)))),%b,%r),%r)]
       DATA`TEMPLATE`WEB`TABLE`BOARDROW: |-
         {"num":"","path":"","key":"","name":"","group":"","new":"","new_color":"","boards":"","posts":"","last":""}
       # Board %0 for viewer %1 at number path %2, in row group %3.
@@ -2598,33 +2655,33 @@ objects:
       # Category %0 (<key>~<level>) as a path: its name, after the number path of the board it is on.
       WEB`ADDRESS`CATEGORY: |-
         setq(category_level,last(%0,~))[if(not(u({{bboards}}/FUN`IS`TOP,%q<category_level>)),u({{bboards}}/FUN`PATH`OFBOARD,%q<category_level>)/)][get(%q<category_level>/CAT`[first(%0,~)])]
-      # The category locks page for viewer %0: every category, or the form for the one with key %1. Board admins only.
+      # The categories page for viewer %0: every category, or the form for the one with key %1. Board admins only.
       WEB`SCHEMA`CATEGORIES: |-
         cond(not(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0)),u({{bboards}}/WEB`SCHEMA`CATEGORIES`REFUSED,Only board admins can see this page.),not(strlen(%1)),u({{bboards}}/WEB`SCHEMA`CATEGORIES`LIST),strlen(setr(web_category,u({{bboards}}/WEB`LIST`CATEGORY,%1))),u({{bboards}}/WEB`SCHEMA`CATEGORIES`FORM,%q<web_category>),u({{bboards}}/WEB`SCHEMA`CATEGORIES`REFUSED,That category is gone.))
       WEB`SCHEMA`CATEGORIES`REFUSED: |-
-        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,%0)))
+        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Categories,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,%0)))
       DATA`TEMPLATE`WEB`TABLE`CATEGORIES: |-
-        {"kind":"table","rows_field":"categories","columns":[{"key":"name","label":"Category","link":"/apps/boards/categories/{key}"},{"key":"boards","label":"Boards"},{"key":"read","label":"Read"},{"key":"post","label":"Post"},{"key":"comment","label":"Comment"},{"key":"moderate","label":"Moderate"}],"empty":"There are no categories. +bbcategory/create <name> makes one."}
+        {"kind":"table","rows_field":"categories","columns":[{"key":"name","label":"Category","link":"/apps/boards/categories/{key}"},{"key":"boards","label":"Boards"},{"key":"prefix","label":"Prefix"},{"key":"read","label":"Read"},{"key":"post","label":"Post"},{"key":"comment","label":"Comment"},{"key":"moderate","label":"Moderate"}],"empty":"There are no categories. +bbcategory/create <name> makes one."}
       WEB`SCHEMA`CATEGORIES`LIST: |-
-        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Category locks,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,A category's locks count for its boards that set none of their own. Open a category to change them.))%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`CATEGORIES))])
+        u({{bboards}}/WEB`ELEMENT`DOCUMENT,view,Categories,u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,{A category's locks count for its boards that set none of their own, and its prefix goes before their numbers. Open a category to change them.}))%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`CATEGORIES))])
       DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM: |-
         {"kind":"field","key":"","label":"","type":"text","default":""}
       DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM`2: |-
         {"op":"categorylocks","category":""}
-      # The locks of category %0 (<key>~<level>), one field each, and its boards.
+      # The prefix and locks of category %0 (<key>~<level>), one field each, and its boards.
       WEB`SCHEMA`CATEGORIES`FORM: |-
         setqm(category_place,last(%0,~)/CAT`[first(%0,~)],
         category_path,u({{bboards}}/WEB`ADDRESS`CATEGORY,%0),
         category_boards,squish(iter(u({{bboards}}/FUN`STORE`BOARDS,last(%0,~)),if(strmatch(get(%i0/CATEGORY),first(%0,~)),%i0))),
-        category_fields,iter(read post comment moderate,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM),/key,lock_%i0,/label,[capstr(%i0)] lock,/default,get(%q<category_place>`BB%i0)),%b,%r))[u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Category locks: [get(%q<category_place>)],u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,\[All categories\]\(/apps/boards/categories\)%b·%b`+bbcategory/info %q<category_path>`)%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,{These count for the category's boards that set no lock of their own. Write a lock as `@lock` takes it, such as `role^approved`. Leave a field empty for no lock.})])%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,%q<category_fields>%r[u({{bboards}}/WEB`ELEMENT`BUTTON,Save,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM`2),/category,first(%0,~)),primary)])]%r[u({{bboards}}/WEB`ELEMENT`SECTION,Boards,3,u({{bboards}}/WEB`ELEMENT`MARKDOWN,if(words(%q<category_boards>),iter(%q<category_boards>,- \[[u({{bboards}}/FUN`PATH`OFBOARD,%i0)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\)[u({{bboards}}/FUN`DISPLAY`OWNLOCKS,%i0)],%b,%r),No boards are in this category.)))],u({{bboards}}/WEB`ELEMENT`ACTIONS))]
+        category_fields,[if(u({{bboards}}/FUN`IS`TOP,last(%0,~)),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM),/key,prefix,/label,{Letters before the numbers of its boards, such as MED},/default,get(%q<category_place>`PREFIX))%r)][iter(read post comment moderate,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM),/key,lock_%i0,/label,[capstr(%i0)] lock,/default,get(%q<category_place>`BB%i0)),%b,%r)])[u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Category: [get(%q<category_place>)],u({{bboards}}/WEB`ELEMENT`SECTION,,1,u({{bboards}}/WEB`ELEMENT`MARKDOWN,\[All categories\]\(/apps/boards/categories\)%b·%b`+bbcategory/info %q<category_path>`)%r[u({{bboards}}/WEB`ELEMENT`MARKDOWN,{The locks count for the category's boards that set none of their own. Write a lock as `@lock` takes it, such as `role^approved`. Leave a field empty for no lock.})])%r[u({{bboards}}/WEB`ELEMENT`SECTION,,2,%q<category_fields>%r[u({{bboards}}/WEB`ELEMENT`BUTTON,Save,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`SCHEMA`CATEGORIES`FORM`2),/category,first(%0,~)),primary)])]%r[u({{bboards}}/WEB`ELEMENT`SECTION,Boards,3,u({{bboards}}/WEB`ELEMENT`MARKDOWN,if(words(%q<category_boards>),iter(%q<category_boards>,- \[[u({{bboards}}/FUN`PATH`OFBOARD,%i0)] [name(%i0)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,u({{bboards}}/FUN`PATH`OFBOARD,%i0))]\)[u({{bboards}}/FUN`DISPLAY`OWNLOCKS,%i0)],%b,%r),No boards are in this category.)))],u({{bboards}}/WEB`ELEMENT`ACTIONS))]
       DATA`TEMPLATE`WEB`DATA`CATEGORIES: |-
-        {"key":"","name":"","boards":0,"read":"","post":"","comment":"","moderate":""}
-      # The rows of the category locks page, for board admin %0.
+        {"key":"","name":"","boards":0,"prefix":"","read":"","post":"","comment":"","moderate":""}
+      # The rows of the categories page, for board admin %0.
       WEB`DATA`CATEGORIES: |-
         json(object,fields,if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),json(object,categories,u({{bboards}}/WEB`JSON`DATUM,json_array(iter(u({{bboards}}/WEB`LIST`CATEGORIES),u({{bboards}}/WEB`TABLE`CATEGORYROW,%i0),%b,%r),%r))),u({{bboards}}/WEB`JSON`EMPTY)))
       # Category %0 (<key>~<level>) as a row.
       WEB`TABLE`CATEGORYROW: |-
-        setq(category_place,last(%0,~)/CAT`[first(%0,~)])[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`DATA`CATEGORIES),/key,first(%0,~),/name,u({{bboards}}/WEB`ADDRESS`CATEGORY,%0),/boards,words(squish(iter(u({{bboards}}/FUN`STORE`BOARDS,last(%0,~)),if(strmatch(get(%i0/CATEGORY),first(%0,~)),%i0)))),/read,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,read),/post,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,post),/comment,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,comment),/moderate,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,moderate))]
+        setq(category_place,last(%0,~)/CAT`[first(%0,~)])[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`DATA`CATEGORIES),/key,first(%0,~),/name,u({{bboards}}/WEB`ADDRESS`CATEGORY,%0),/boards,words(squish(iter(u({{bboards}}/FUN`STORE`BOARDS,last(%0,~)),if(strmatch(get(%i0/CATEGORY),first(%0,~)),%i0)))),/prefix,get(%q<category_place>`PREFIX),/read,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,read),/post,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,post),/comment,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,comment),/moderate,u({{bboards}}/FUN`DISPLAY`CATEGORYLOCK,%q<category_place>,moderate))]
       # Post %1 (number path %2), or its comment %3, for its author or a moderator %0 to edit.
       # SharpMUSH text someone else wrote is not copied into the form: saving it would run their code as
       # the moderator, so the moderator writes the replacement (as +bbedit/all asks in telnet).
@@ -2744,14 +2801,23 @@ objects:
         @include {{bboards}}/WEB`ACT`BOARDONLY
       WEB`ACT`NEWPOST: |-
         @include {{bboards}}/WEB`NEED`BOARD;@assert u({{bboards}}/FUN`PERMISSION`CAN,%q<web_board_key>,post,%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,u({{bboards}}/FUN`PERMISSION`WHY,%q<web_board_key>,post,%<viewer>)));think setq(out,u({{bboards}}/WEB`RESULT`GOTO,,/apps/boards/new?board=%q<web_board_path>))
-      # Saves the category locks form: each lock that changed, through +bbcategory/lock. A field that was not posted keeps
-      # its lock. Stops at the first lock that is no good, and says so on its field.
+      # Saves the category form: the prefix and each lock that changed, as +bbcategory/prefix and /lock do. A field that was not
+      # posted keeps its value. Stops at the first that is no good, and says so on its field.
       WEB`ACT`CATEGORYLOCKS: |-
         @assert u({{bboards}}/FUN`PERMISSION`ISADMIN,%<viewer>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,Only board admins may do that.));think setq(web_category,u({{bboards}}/WEB`LIST`CATEGORY,u({{bboards}}/WEB`REQUEST`FIELD,category,%<body>)));@assert strlen(%q<web_category>)=think setq(out,u({{bboards}}/WEB`RESULT`ERROR,That category is gone.));think setqm(web_category_path,u({{bboards}}/WEB`ADDRESS`CATEGORY,%q<web_category>),
         web_locks_saved,,
-        web_lock_failed,0);@dolist/inline read post comment moderate={@include/nobreak/args {{bboards}}/WEB`ACT`CATEGORYLOCK=kind,##};@assert not(%q<web_lock_failed>);think setqm(said,if(words(%q<web_locks_saved>),Category %q<web_category_path>: [itemize(%q<web_locks_saved>)] [if(eq(words(%q<web_locks_saved>),1),lock,locks)] saved.,Nothing changed.),
+        web_prefix_saved,,
+        web_lock_failed,0);@include/nobreak {{bboards}}/WEB`ACT`CATEGORYPREFIX;@dolist/inline read post comment moderate={@include/nobreak/args {{bboards}}/WEB`ACT`CATEGORYLOCK=kind,##};@assert not(%q<web_lock_failed>);think setqm(said,if(cor(words(%q<web_locks_saved>),strlen(%q<web_prefix_saved>)),Category %q<web_category_path>: [itemize(squish(%q<web_prefix_saved>|[if(words(%q<web_locks_saved>),[itemize(%q<web_locks_saved>)] [if(eq(words(%q<web_locks_saved>),1),lock,locks)])],|),|)] saved.,Nothing changed.),
         web_view_path,categories/[first(%q<web_category>,~)],
         out,u({{bboards}}/WEB`RESULT`DONE,%<viewer>))
+      # Saves the prefix of category %q<web_category> when it differs. Sets %q<web_prefix_saved>, or %q<web_lock_failed>.
+      WEB`ACT`CATEGORYPREFIX: |-
+        @assert json_query(%<body>,exists,prefix);think setqm(level_object,last(%q<web_category>,~),
+        category_key,first(%q<web_category>,~),
+        category_label,get(%q<level_object>/CAT`%q<category_key>),
+        cmd_right_side,trim(u({{bboards}}/WEB`REQUEST`FIELD,prefix,%<body>)),
+        said,,
+        said_how,);@assert comp(%q<cmd_right_side>,get(%q<level_object>/CAT`%q<category_key>`PREFIX));@include/nobreak {{bboards}}/INC`CATEGORY`PREFIX`SAVE;think setq(web_lock_failed,u({{bboards}}/WEB`RESULT`FAILED,prefix));@assert not(%q<web_lock_failed>);think setq(web_prefix_saved,prefix)
       # Saves the %<kind> lock of category %q<web_category> when it differs. Adds to %q<web_locks_saved>, or sets %q<web_lock_failed>.
       WEB`ACT`CATEGORYLOCK: |-
         @assert cand(not(%q<web_lock_failed>),json_query(%<body>,exists,lock_%<kind>));think setq(web_lock,trim(u({{bboards}}/WEB`REQUEST`FIELD,lock_%<kind>,%<body>)));@assert comp(%q<web_lock>,get(last(%q<web_category>,~)/CAT`[first(%q<web_category>,~)]`BB%<kind>));think setqm(level_object,last(%q<web_category>,~),
@@ -2770,11 +2836,12 @@ objects:
       DATA`TEMPLATE`WEB`NAV`MAIN: |-
         {"label":"","items":null}
       WEB`NAV`MAIN: |-
-        setq(nav_new_count,ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`NAV`MAIN),/items,json_array(u({{bboards}}/WEB`NAV`LINK,What's new,/apps/boards/unread,mark_email_unread,%q<nav_new_count>)%r[u({{bboards}}/WEB`NAV`LINK,All boards,/apps/boards,forum,)]%r[u({{bboards}}/WEB`NAV`LINK,New post,/apps/boards/new,add,)][if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),%r[u({{bboards}}/WEB`NAV`LINK,Category locks,/apps/boards/categories,lock,)])],%r))]
+        setq(nav_new_count,ulocal({{bboards}}/FUN`READING`NEWBELOW,{{store}},%0))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`NAV`MAIN),/items,json_array(u({{bboards}}/WEB`NAV`LINK,What's new,/apps/boards/unread,mark_email_unread,%q<nav_new_count>)%r[u({{bboards}}/WEB`NAV`LINK,All boards,/apps/boards,forum,)]%r[u({{bboards}}/WEB`NAV`LINK,New post,/apps/boards/new,add,)][if(u({{bboards}}/FUN`PERMISSION`ISADMIN,%0),%r[u({{bboards}}/WEB`NAV`LINK,Categories,/apps/boards/categories,category,)])],%r))]
       # The top-level boards viewer %0 follows, one group per category.
       WEB`NAV`BOARDS: |-
         setqm(nav_visible_boards,u({{bboards}}/FUN`STORE`VISIBLEBOARDS,{{store}},%0,0),
         nav_all_boards,u({{bboards}}/FUN`STORE`BOARDS,{{store}}),
+        nav_all_labels,u({{bboards}}/FUN`STORE`LABELS,{{store}}),
         nav_last_category,!,
         nav_groups,,
         nav_items,)[u({{bboards}}/WEB`NAV`BOARDS`GROUPS,%0)][if(strlen(%q<nav_items>),%q<nav_groups>[if(strlen(%q<nav_groups>),%r)][json(object,label,json(string,if(words(get({{store}}/CATS)),u({{bboards}}/FUN`STORE`CATEGORYNAME,{{store}},%q<nav_last_category>),Boards)),items,json_array(%q<nav_items>,%r))],%q<nav_groups>)]
@@ -2782,7 +2849,7 @@ objects:
       # Sets %q<nav_groups> (the finished groups), %q<nav_items> (the open one) and %q<nav_last_category>.
       WEB`NAV`BOARDS`GROUPS: |-
         null(iter(%q<nav_visible_boards>,setq(nav_category_current,u({{bboards}}/FUN`STORE`CATEGORYOF,{{store}},%i0))[if(not(strmatch(%q<nav_category_current>,%q<nav_last_category>)),if(strlen(%q<nav_items>),setq(nav_groups,%q<nav_groups>[if(strlen(%q<nav_groups>),%r)][json(object,label,json(string,u({{bboards}}/FUN`STORE`CATEGORYNAME,{{store}},%q<nav_last_category>)),items,json_array(%q<nav_items>,%r))]))[setqm(nav_items,,
-        nav_last_category,%q<nav_category_current>)])][setq(nav_items,%q<nav_items>[if(strlen(%q<nav_items>),%r)][u({{bboards}}/WEB`NAV`LINK,match(%q<nav_all_boards>,%i0) [name(%i0)],/apps/boards/[match(%q<nav_all_boards>,%i0)],forum,u({{bboards}}/FUN`READING`NEWBELOW,%i0,%0))])]))
+        nav_last_category,%q<nav_category_current>)])][setq(nav_items,%q<nav_items>[if(strlen(%q<nav_items>),%r)][u({{bboards}}/WEB`NAV`LINK,setr(nav_board_label,extract(%q<nav_all_labels>,match(%q<nav_all_boards>,%i0),1)) [name(%i0)],/apps/boards/%q<nav_board_label>,forum,u({{bboards}}/FUN`READING`NEWBELOW,%i0,%0))])]))
       DATA`TEMPLATE`WEB`NAV`LINK: |-
         {"label":"","path":"","icon":"","count":0}
       DATA`TEMPLATE`WEB`NAV`LINK`2: |-
@@ -3210,11 +3277,22 @@ objects:
         - `+bbcategory/create <name>` makes a category at the top, and `+bbcategory/create <board>/<name>` one inside a board.
         - `+bbcategory <board>=<category>` puts a board in a category, and `+bbcategory <board>=none` takes it out.
         - `+bbcategory/rename <name>=<new name>`, `+bbcategory/order <name>=<number>` and `+bbcategory/delete <name>` change a category at the top. For one inside a board, write `<board>/<name>`.
-        - `+bbcategory/info <name>`: a category's boards and locks.
+        - `+bbcategory/prefix <name>=<letters>`: put letters before the numbers of a category's boards. See Numbers with a prefix.
+        - `+bbcategory/info <name>`: a category's boards, prefix and locks.
         - `+bbinfo <board>`, or `+bbexamine <board>`: a board's settings and locks.
         - `+bbconfig`: the defaults. `+bbconfig all`: every board's settings and locks. `+bbconfig all <board>` starts from one board.
-        - `+bbconfig <board>/<option>=<value>`: set `description`, `color`, `timeout` (days, 0 for never), `pins` (0 to `max-pins`), `comments` (1 to `max-comments`), `anonymous` (a name shown in place of the poster's) or `name`.
+        - `+bbconfig <board>/<option>=<value>`: set `description`, `color`, `prefix` (letters before its number), `timeout` (days, 0 for never), `pins` (0 to `max-pins`), `comments` (1 to `max-comments`), `anonymous` (a name shown in place of the poster's) or `name`.
         - `+config bboards`: the game-wide settings, for staff who change the game's configuration. `+config bboards/<setting>=<value>` changes one: `default-timeout`, `default-pins` and `default-comments` for boards that set none, `max-pins` and `max-comments` (the most `pins` and `comments` may be set to; 10 and 200 to start), `title-length` (120), `thread-page` (comments on a page of `+bbread`, 10), `cleanup-every` (how often timed-out posts are removed, a day) and `read-store` (where what each player has read is kept: `account`, the default, shared by every character on their account, or `character`, apart for each character; marks are not moved when it changes: the marks already kept the other way wait, and count again if it is changed back).
+
+        ## Numbers with a prefix
+
+        A board at the top can have letters before its number, such as `MED1`. Boards with the same prefix are counted on their own, from 1, and the boards with no prefix are counted without them.
+
+        - `+bbcategory/prefix Medics=MED` numbers the boards in the category Medics `MED1`, `MED2` and so on.
+        - `+bbconfig <board>/prefix=CoS` gives one board a prefix. It is used in place of its category's.
+        - Leave out what follows the `=` to take a prefix away: `+bbcategory/prefix Medics=`.
+
+        A prefix is 1 to 8 letters. Type the number with it, in capitals or not: `+bbread med1` opens the first of them and `+bbread med1/3` its item 3. Boards inside a board have plain numbers, as in `MED1/2`.
 
         ## Locks
 
@@ -3229,7 +3307,7 @@ objects:
 
         A category can have the same four locks, set with `+bbcategory/lock <name>/<read, post, comment or moderate>=<lock>`. `+bbcategory/lock Official/post=role^staff` sets who may post on every board in Official.
 
-        On the web portal, Category locks in the sidebar of the Boards page lists every category with its locks. Open one to change them.
+        On the web portal, Categories in the sidebar of the Boards page lists every category with its prefix and locks. Open one to change them.
 
         A board with no lock of a kind takes it from its category, and then from the board it is in and that board's category. A board that sets its own lock uses that one instead of the category's.
 

@@ -135,6 +135,17 @@ public partial class BBoardsIntegrationTests
 		await Assert.That(Field(row, "post")).IsEqualTo("(not set)");
 		await Assert.That(Field(row, "comment")).IsEqualTo("ROLE^approved").Because("a lock that is not posted stays");
 
+		var notLetters = await Act(admin, new { op = "categorylocks", category = categoryKey, prefix = "W1" });
+		await Assert.That(notLetters.GetProperty("errors").GetProperty("prefix").GetString()).Contains("A prefix is 1 to 8 letters");
+		var prefixed = await Act(admin, new { op = "categorylocks", category = categoryKey, prefix = "Bbwcat" });
+		await Assert.That(prefixed.GetProperty("message").GetString()).IsEqualTo($"Category {category}: prefix saved.");
+		await Assert.That((await BoardRow(mira, board)).Path).IsEqualTo("Bbwcat1");
+		await Assert.That((await Http("GET", "/boards/schema?at=bbwcat1", "", mira)).ToString()).Contains(board);
+		await Assert.That(Links(await Http("GET", "/boards/nav", "", mira))).Contains("/apps/boards/Bbwcat1");
+		await Assert.That(Field(Row(await Http("GET", "/boards/data?at=categories", "", admin)), "prefix")).IsEqualTo("Bbwcat");
+		await Act(admin, new { op = "categorylocks", category = categoryKey, prefix = "" });
+		await Assert.That((await BoardRow(mira, board)).Path).IsEqualTo(path);
+
 		var ownedBoard = await Board(admin, "BbwOwned");
 		var boards = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards"))
 			.Single(o => o.Ref == "bboards").Objid;

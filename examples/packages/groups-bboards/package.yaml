@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups-bboards
 title: "Groups: bulletin boards"
-version: 1.0.1
+version: 1.1.0
 authors: [SharpMUSH]
 description: "Gives groups their own bulletin boards: +group/board makes a board only the group's members can read and post on, moderated by the members with the moderate permission."
 license: MIT
@@ -16,13 +16,13 @@ requires_server: ">=1.3.1"
 # Uninstalling it takes the switches and the line away; the boards keep their locks.
 depends:
   - package: groups
-    version: ">=1.0"
+    version: ">=1.7"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/groups/
       branch: main
   - package: bboards
-    version: ">=1.15"
+    version: ">=1.21"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/bboards/
@@ -41,6 +41,9 @@ contributes:
   - slot: groups/on-rename
     object: group_boards
     attribute: ON`RENAME
+  - slot: groups/on-abbreviation
+    object: group_boards
+    attribute: ON`ABBREVIATION
   - slot: groups/on-delete
     object: group_boards
     attribute: ON`DELETE
@@ -70,10 +73,11 @@ objects:
           think setq(board_object,u({{bboards/bboards}}/FUN`API`FIND,%q<cmd_right_side>)); @assert cand(strlen(%q<board_object>),member(u(%!/FUN`BOARDS,%q<group_key>),%q<board_object>))=@pemit %#=notice(GROUPS,u({{groups/groups}}/FUN`API`NAME,%q<group_key>) has no board '%q<cmd_right_side>'.,warn); @include/args %!/INC`RELEASE=board,%q<board_object>; @pemit %#=notice(GROUPS,{Board [u({{bboards/bboards}}/FUN`API`PATH,%q<board_object>)], [name(%q<board_object>)], is no longer a board of [u({{groups/groups}}/FUN`API`NAME,%q<group_key>)]. Only board admins can read it until its locks are changed with +bblock.},ok)
         flags: [cmdsyntax]
       # Locks board %<board> to group %<group>, and keeps whoever +group/allow let in there. In the list of boards it goes
-      # under the group's name, unless staff put it in a category of theirs.
+      # under the group's name, unless staff put it in a category of theirs. The group's abbreviation goes before the numbers
+      # of its boards.
       INC`CLAIM:
         value: |-
-          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CATEGORY=board,%<board>,owner,groups/%<group>,name,u({{groups/groups}}/FUN`API`NAME,%<group>)
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CATEGORY=board,%<board>,owner,groups/%<group>,name,u({{groups/groups}}/FUN`API`NAME,%<group>),prefix,stripansi(u({{groups/groups}}/FUN`GROUP`GET,%<group>,ABBREVIATION))
         flags: [cmdsyntax]
       # Locks board %<board> to board admins, and takes it out from under the group's name.
       INC`RELEASE:
@@ -132,12 +136,17 @@ objects:
       # The line on a group's screen: %0 the group.
       CARD`BOARDS:
         value: |-
-          Boards|[itemize(iter(sortkey({{bboards/bboards}}/FUN`API`PATH,u(%!/FUN`BOARDS,%0),n),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
+          Boards|[itemize(iter(sortkey({{bboards/bboards}}/FUN`API`PATH,u(%!/FUN`BOARDS,%0),m),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
         flags: [funsyntax]
       # Group %<group> is called %<name> now.
       ON`RENAME:
         value: |-
           @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`RENAMECATEGORY=owner,groups/%<group>,name,%<name>
+        flags: [cmdsyntax]
+      # Group %<group> has the abbreviation %<abbreviation> now, or none.
+      ON`ABBREVIATION:
+        value: |-
+          @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`PREFIXCATEGORY=owner,groups/%<group>,prefix,%<abbreviation>
         flags: [cmdsyntax]
       # A group is deleted: %<group>.
       ON`DELETE:
@@ -163,7 +172,7 @@ objects:
 
         Group staff can do this for every group. So can members with the `manage` permission, if `+config groups/leader-channels` is on. Staff who are both group staff and board admins can also name a board that exists, by its name or number: it is locked to the group.
 
-        In `+bbread`, a group's boards are listed under the group's name. A board admin can put one under another heading with `+bbcategory <board>=<category>`.
+        In `+bbread`, a group's boards are listed under the group's name. A board admin can put one under another heading with `+bbcategory <board>=<category>`. When the group has an abbreviation, the numbers of its boards start with it: the first board of a group with the abbreviation `NAV` is `NAV1`. Changing the abbreviation changes the numbers.
 
         `+group/allow <group>/<player>=<board>` lets one player from outside the group read and post on a board, and `+group/disallow` takes that away. Both need the `moderate` permission.
 
