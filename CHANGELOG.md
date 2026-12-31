@@ -26,9 +26,20 @@ Two version numbers matter:
 - A theme can draw boxes without sides, with `"look":{"side":""}`, and give table headings a colour of their own, with
   `"colors":{"heading":2}` (`help layout themes`).
 - `dateparse()`, and so `+scene/schedule`, reads a date with the year last, such as `Jan 20 19:00 2027`.
+- The website's schedule page switches between a list and a calendar. The calendar shows five weeks from this one with
+  every day in them, so days without a scene stand out, and each coming day has a button that schedules a scene on it.
+- The website's form that schedules a scene shows when players are free, from the times they set with `+avail`: a week
+  of hours, each with how many of the invited players, or of everyone, can play a whole scene from then. Choosing an
+  hour sets the scene's time (`scene-availability` 2.2.0, `+config avail/form-players` and `avail/form-days`). Packages
+  can answer it through the new slot `scene/free-times` (`scene` 1.39.0).
+- `+avail` has a web app, the new bundled package `availability-app`: your week, your times with buttons that remove one
+  or leave out its next date, a form that adds more, and another player's week. It shows under the scene schedule and at
+  `/apps/availability` (`availability` 1.10.0). A package puts its own app there with `scope: schedule`.
 
 ### Changed
 
+- `+lore` headings and the bold names of `+config scene/name-marks=bold` are drawn with `tone(strong)`, so a theme decides
+  how they look (`lore` 1.0.4, `scene` 1.39.0).
 - `+scene <id>` tells the scene's owner and staff how to add a pitch while it has none, and others that there is no pitch
   yet, instead of `-` (`scene` 1.37.0).
 - The line over a pose names the player beside the name they pose under, as in `Ann (as The Harbor)`. In `+scene/last`,
