@@ -31,6 +31,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- The Packages page no longer warns that a release tag moved, or withholds the update, for a package that was installed
+  from a repository's branch and has the same files as its release.
 - Players can colour their own names with `@moniker`. Only wizards could, and everybody else was told "Moniker set." and
   kept a plain name. A moniker without a colour is refused, as in PennMUSH.
 - On a game imported from RhostMUSH, `@ansiname me=<coloured name>` sets the coloured name itself instead of storing the

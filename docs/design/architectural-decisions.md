@@ -1095,8 +1095,10 @@ answers persist across upgrades (no re-prompting). Retention configurable
 `<package-dir>/v<semver>` (e.g. `who-where/v1.2.0`). Version list = tag
 list; installs pin tags; HEAD is the dev channel for untagged repos.
 Release tags are immutable (CI-enforced in the official repo). Consumer-side
-moved-tag detection: if the tag for the installed version no longer points
-at `installed_commit`, show a loud trust warning before any changeset.
+moved-tag detection: if the files under the package's path at the tag for the
+installed version differ from those at `installed_commit`, show a loud trust
+warning before any changeset. An install from the branch has another commit
+than its tag, with the same files, and gets no warning.
 
 ### 20.15 Changeset Classification (extended)
 
