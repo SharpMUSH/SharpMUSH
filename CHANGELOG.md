@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Added
 
+- `+config alts/show-lock` is a lock that says which characters the public lists of `+alts` show: approved characters and
+  staff by default (new bundled package `alts-config`, `alts` 1.9.0). A character it leaves out is marked `not shown` for its
+  owner and staff. `#true` shows every character, as before.
 - `+config scene/edit-changes=yes`: the message about an edited pose shows the text before and after the edit, as in
   `Pose 34 edited: "teh" to "the".`, to its editor and to those told about it. Undo, redo and the website's Edit show it too
   (`scene` 1.40.0). It is off by default.
