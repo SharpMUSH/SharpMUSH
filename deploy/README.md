@@ -266,6 +266,8 @@ Caddy is the default. To use Traefik, put this in `.env`:
 COMPOSE_FILE=docker-compose.prod.yml:docker-compose.traefik.yml
 ```
 
+If that line already names other files, such as `docker-compose.telnet-tls.yml`, keep them after these two.
+
 Then leave `-f docker-compose.prod.yml` out of every command in this guide, because `-f` overrides
 `COMPOSE_FILE`:
 
@@ -283,8 +285,13 @@ docker compose up -d
 Traefik serves the same addresses as Caddy, gets and renews a Let's Encrypt certificate for
 `SHARPMUSH_DOMAIN`, and sends `http://` on to `https://`. It does not serve HTTP/3. It reads its
 routes from `traefik/routes.yml`, not from Docker labels, so it needs no access to the Docker socket.
-To go back to Caddy, type `docker compose rm -sf traefik`, take the line out of `.env`, and start the
-game with `docker compose -f docker-compose.prod.yml up -d`.
+
+If `sharpmush.service` starts the game (see [Starting on boot](#starting-on-boot)), take
+`-f docker-compose.cloudflare.yml` out of its three `Exec` lines, so it reads `COMPOSE_FILE` too, and
+type `systemctl daemon-reload`.
+
+To go back to Caddy, type `docker compose rm -sf traefik`, take `docker-compose.traefik.yml` out of
+`COMPOSE_FILE`, and type `docker compose up -d`.
 
 ## Behind Cloudflare's proxy
 
@@ -311,7 +318,7 @@ server. It works with Caddy and with Traefik. The other way to use Cloudflare is
 `SHARPMUSH_WEB_EDGE=cloudflare` does two things. The server shows Cloudflare the origin certificate,
 which only Cloudflare trusts. And the game sees each visitor's own address, not Cloudflare's, so
 `WHO`, sitelock, bans and rate limits work for web players. Without it every web player shares
-Cloudflare's addresses.
+Cloudflare's addresses. With Traefik, a visitor who goes to the server around Cloudflare gets a 404.
 
 Use an `A` record only. Docker gives IPv6 connections to this stack the address of its own network,
 so with an `AAAA` record the game could not see who connects.
