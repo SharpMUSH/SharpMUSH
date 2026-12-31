@@ -104,7 +104,7 @@ def shared_token(token, file):
         if len(written) >= MIN_TOKEN:
             return written
     except FileNotFoundError:
-        pass
+        pass  # The first start: the token is written below.
     path.parent.mkdir(parents=True, exist_ok=True)
     written = secrets.token_hex(32)
     temporary = path.with_name('.token')
