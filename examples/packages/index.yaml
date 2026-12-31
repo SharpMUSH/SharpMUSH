@@ -212,7 +212,7 @@ packages:
   - path: bboards/
     name: BBoards
     package: bboards
-    version: 1.21.0
+    version: 1.21.1
     description: +bbread/+bbpost bulletin boards that nest, with comments and replies, pinned posts, locks and per-reader unread tracking (requires http-handler)
   - path: bboards-help/
     name: Bulletin boards help
@@ -582,7 +582,7 @@ packages:
   - path: groups/
     name: Groups
     package: groups
-    version: 1.7.0
+    version: 1.7.1
     description: +group — guilds, factions and crews as roles, with ranks, OOC roles, permissions, subgroups and members-only chat channels
   - path: groups-help/
     name: Groups help
@@ -597,7 +597,7 @@ packages:
   - path: groups-bboards/
     name: Groups boards
     package: groups-bboards
-    version: 1.1.0
+    version: 1.1.1
     description: +group/board gives a group bulletin boards only its members can read (requires groups and bboards)
   - path: groups-discord/
     name: Groups Discord channels
@@ -869,7 +869,7 @@ packages:
   - path: bboards-help-wiki/
     name: "Bulletin boards help on the wiki"
     package: bboards-help-wiki
-    version: 1.2.0
+    version: 1.2.1
     description: The bboards topics of +help as wiki pages (requires bboards-help and plus-help-wiki)
   - path: casefiles-help-wiki/
     name: "Case files help on the wiki"

@@ -23,6 +23,7 @@ A board at the top can have letters before its number, such as `MED1`. Boards wi
 
 - `+bbcategory/prefix Medics=MED` numbers the boards in the category Medics `MED1`, `MED2` and so on.
 - `+bbconfig <board>/prefix=CoS` gives one board a prefix. It is used in place of its category's.
+- The letters can have colours: `+bbcategory/prefix Medics=[ansi(hr,MED)]`. Board lists, headers and notices then show them so.
 - Leave out what follows the `=` to take a prefix away: `+bbcategory/prefix Medics=`.
 
 A prefix is 1 to 8 letters. Type the number with it, in capitals or not: `+bbread med1` opens the first of them and `+bbread med1/3` its item 3. Boards inside a board have plain numbers, as in `MED1/2`.

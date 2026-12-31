@@ -1,7 +1,7 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.21.0
+version: 1.21.1
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
@@ -730,6 +730,14 @@ objects:
       # The prefix of the number of board %1 at level %0: its own, else its category's, else nothing.
       FUN`STORE`PREFIX: |-
         firstof(get(%1/PREFIX),get(%0/CAT`[get(%1/CATEGORY)]`PREFIX),)
+      # %0, a number or number path as FUN`PATH`OFBOARD writes it, or a prefix alone, with its letters in the colours
+      # INC`DO`PREFIXCOLORS keeps for them. Only for showing: a command or a comparison takes %0 itself.
+      FUN`DISPLAY`NUMBER: |-
+        if(regmatchi(%0,{^(%[a-z%]+)(?=%\d|$)},1:number_letters),setq(number_colored,get({{store}}/PREFIXCOLORS`%q<number_letters>))[if(strlen(%q<number_colored>),%q<number_colored>[delete(%0,0,strlen(%q<number_letters>))],%0)],%0)
+      # Keeps prefix %<prefix> as it was typed when it has colours, for every number that starts with those letters; without
+      # colours it takes the ones kept before away.
+      INC`DO`PREFIXCOLORS: |-
+        @assert strlen(%<prefix>);@if comp(decompose(%<prefix>),%<prefix>)={&PREFIXCOLORS`[stripansi(%<prefix>)] {{store}}=%<prefix>},{&PREFIXCOLORS`[stripansi(%<prefix>)] {{store}}}
       # Every prefix set on a category or a board at the top, whether or not a board is numbered with it.
       FUN`STORE`PREFIXES: |-
         squish(iter(get({{store}}/CATS),get({{store}}/CAT`%i0`PREFIX))%b[iter(get({{store}}/ORDER),get(%i0/PREFIX))])
@@ -1004,7 +1012,7 @@ objects:
       # prefix, 1 to 8 letters, goes before the numbers of the category's boards. It counts only when the category is made.
       INC`API`CATEGORY:
         value: |-
-          @assert cand(u({{bboards}}/FUN`IS`BOARD,%<board>),strlen(%<owner>),u({{bboards}}/FUN`IS`TOP,u({{bboards}}/FUN`STORE`PARENT,%<board>))); think setq(category_old,get(%<board>/CATEGORY)); @assert cor(not(strlen(%q<category_old>)),strlen(get({{store}}/CAT`%q<category_old>`OWNER))); think setq(category_new_id,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @if not(strlen(%q<category_new_id>))={@include/args/nobreak {{bboards}}/INC`DO`NEWCATEGORY=parent,{{store}},name,%<name>; &CAT`%q<category_new_id>`OWNER {{store}}=%<owner>; @if cand(strlen(%<prefix>),not(strlen(u({{bboards}}/FUN`CHECK`PREFIX,%<prefix>))))={&CAT`%q<category_new_id>`PREFIX {{store}}=%<prefix>}}; &CATEGORY %<board>=%q<category_new_id>; &RENUM {{store}}=get({{store}}/SEQ); @include/args/nobreak {{bboards}}/INC`DO`PRUNECATEGORY=key,%q<category_old>
+          @assert cand(u({{bboards}}/FUN`IS`BOARD,%<board>),strlen(%<owner>),u({{bboards}}/FUN`IS`TOP,u({{bboards}}/FUN`STORE`PARENT,%<board>))); think setq(category_old,get(%<board>/CATEGORY)); @assert cor(not(strlen(%q<category_old>)),strlen(get({{store}}/CAT`%q<category_old>`OWNER))); think setq(category_new_id,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @if not(strlen(%q<category_new_id>))={@include/args/nobreak {{bboards}}/INC`DO`NEWCATEGORY=parent,{{store}},name,%<name>; &CAT`%q<category_new_id>`OWNER {{store}}=%<owner>; @if cand(strlen(%<prefix>),not(strlen(u({{bboards}}/FUN`CHECK`PREFIX,%<prefix>))))={&CAT`%q<category_new_id>`PREFIX {{store}}=stripansi(%<prefix>); @include/args/nobreak {{bboards}}/INC`DO`PREFIXCOLORS=prefix,%<prefix>}}; &CATEGORY %<board>=%q<category_new_id>; &RENUM {{store}}=get({{store}}/SEQ); @include/args/nobreak {{bboards}}/INC`DO`PRUNECATEGORY=key,%q<category_old>
         flags: [cmdsyntax]
       # INC`API`UNCATEGORY=board,<objid>: takes a board out of a category made with INC`API`CATEGORY. The category goes with
       # its last board.
@@ -1020,7 +1028,7 @@ objects:
       # INC`API`PREFIXCATEGORY=owner,<word>,prefix,<letters>: numbers its boards with that prefix, or with none when it is empty.
       INC`API`PREFIXCATEGORY:
         value: |-
-          think setq(category_old,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @assert cand(strlen(%q<category_old>),not(strlen(u({{bboards}}/FUN`CHECK`PREFIX,%<prefix>)))); &CAT`%q<category_old>`PREFIX {{store}}=%<prefix>; &RENUM {{store}}=get({{store}}/SEQ)
+          think setq(category_old,u({{bboards}}/FUN`STORE`OWNEDCATEGORY,%<owner>)); @assert cand(strlen(%q<category_old>),not(strlen(u({{bboards}}/FUN`CHECK`PREFIX,%<prefix>)))); &CAT`%q<category_old>`PREFIX {{store}}=stripansi(%<prefix>); @include/args/nobreak {{bboards}}/INC`DO`PREFIXCOLORS=prefix,%<prefix>; &RENUM {{store}}=get({{store}}/SEQ)
         flags: [cmdsyntax]
       # Removes the top's category %<key> when a package made it and no board is in it.
       INC`DO`PRUNECATEGORY: |-
@@ -1065,6 +1073,11 @@ objects:
       FUN`API`PATH:
         value: |-
           u({{bboards}}/FUN`PATH`OFBOARD,%0)
+        flags: [funsyntax]
+      # u(BBoards/FUN`API`NUMBER,<board>): the same to show, with its letters in their colours.
+      FUN`API`NUMBER:
+        value: |-
+          u({{bboards}}/FUN`DISPLAY`NUMBER,u({{bboards}}/FUN`PATH`OFBOARD,%0))
         flags: [funsyntax]
       # Path %<path> must name a post or comment the reader may change, as an author or moderator.
       # Sets the path_ registers and %q<item_moderator_acting> (1 when only a moderator may make the change).
@@ -1434,7 +1447,7 @@ objects:
         table_row_new_count,u(%!/FUN`READING`NEWBELOW,%q<table_board>,%1),
         board_table_new_total,add(%q<board_table_new_total>,%q<table_row_new_count>),
         board_subboard_count,words(u(%!/FUN`STORE`VISIBLEBOARDS,%q<table_board>,%1,1)),
-        table_column_1,%q<table_column_1>%r%q<board_number>,
+        table_column_1,%q<table_column_1>%r[u(%!/FUN`DISPLAY`NUMBER,%q<board_number>)],
         table_column_2,%q<table_column_2>%r[u(%!/FUN`DISPLAY`LINK,u(%!/FUN`DISPLAY`BOARDNAME,%q<table_board>),+bbread [u(%!/FUN`PATH`JOIN,%2,%q<board_number>)])][if(%q<board_subboard_count>,%b%b%([u(%!/FUN`DISPLAY`PLURAL,%q<board_subboard_count>,board)]%))],
         table_column_3,%q<table_column_3>%r[if(%q<table_row_new_count>,tone(info,%q<table_row_new_count>))],
         table_column_4,%q<table_column_4>%r[u(%!/FUN`DISPLAY`TIME,get(%q<table_board>/ACTIVE))])
@@ -1460,7 +1473,7 @@ objects:
       # Board %0 (number path %2) as viewer %1, page %3 (empty for the last, the newest posts): its
       # description, its boards, then its posts. Sets %q<board_post_count> to the number of posts.
       FUN`SCREEN`BOARD: |-
-        u(%!/FUN`SCREEN`BOARD`PAGE,%0,%1,%3)[u(%!/FUN`SCREEN`BOARD`COUNTS,%0,%1)][u(%!/FUN`SCREEN`BOARD`ROWS,%0,%1,%2)][rule(%2 [u(%!/FUN`DISPLAY`BOARDNAME,%0)])][if(strlen(get(%0/DESCRIBE)),%r[get(%0/DESCRIBE)]%r[rule(,,u(%!/FUN`DISPLAY`THINRULE))])][if(words(%q<board_visible_boards>),%r[ulocal(%!/FUN`DISPLAY`BOARDTABLE,%0,%1,%2,%q<board_visible_boards>)])][if(cand(words(%q<board_visible_boards>),%q<board_post_count>),%r[rule(Posts,,u(%!/FUN`DISPLAY`THINRULE))])][if(%q<board_post_count>,%r[datacolumns(u(%!/FUN`DISPLAY`OPTIONS`POSTS),%q<table_column_1>,%q<table_column_2>,%q<table_column_3>,%q<table_column_4>,%q<table_column_5>,%q<table_column_6>)])][if(not(cor(words(%q<board_visible_boards>),%q<board_post_count>)),%rNothing here yet.)]%r[rule(u(%!/FUN`SCREEN`BOARD`SUMMARY))][u(%!/FUN`SCREEN`BOARD`LEGEND)][u(%!/FUN`SCREEN`BOARD`PAGER,%2)][u(%!/FUN`SCREEN`BOARD`HINTS,%0,%1,%2)]
+        u(%!/FUN`SCREEN`BOARD`PAGE,%0,%1,%3)[u(%!/FUN`SCREEN`BOARD`COUNTS,%0,%1)][u(%!/FUN`SCREEN`BOARD`ROWS,%0,%1,%2)][rule([u(%!/FUN`DISPLAY`NUMBER,%2)] [u(%!/FUN`DISPLAY`BOARDNAME,%0)])][if(strlen(get(%0/DESCRIBE)),%r[get(%0/DESCRIBE)]%r[rule(,,u(%!/FUN`DISPLAY`THINRULE))])][if(words(%q<board_visible_boards>),%r[ulocal(%!/FUN`DISPLAY`BOARDTABLE,%0,%1,%2,%q<board_visible_boards>)])][if(cand(words(%q<board_visible_boards>),%q<board_post_count>),%r[rule(Posts,,u(%!/FUN`DISPLAY`THINRULE))])][if(%q<board_post_count>,%r[datacolumns(u(%!/FUN`DISPLAY`OPTIONS`POSTS),%q<table_column_1>,%q<table_column_2>,%q<table_column_3>,%q<table_column_4>,%q<table_column_5>,%q<table_column_6>)])][if(not(cor(words(%q<board_visible_boards>),%q<board_post_count>)),%rNothing here yet.)]%r[rule(u(%!/FUN`SCREEN`BOARD`SUMMARY))][u(%!/FUN`SCREEN`BOARD`LEGEND)][u(%!/FUN`SCREEN`BOARD`PAGER,%2)][u(%!/FUN`SCREEN`BOARD`HINTS,%0,%1,%2)]
       # Which boards and posts board %0 shows viewer %1 on page %2 (empty for the last). Pins head every
       # page. Pages count back from the newest post, so the last page is always full and the first takes
       # what is left. Sets %q<board_visible_boards> (the boards shown), %q<board_count> (every board on it), %q<board_post_list> (every post),
@@ -1587,7 +1600,7 @@ objects:
       # comment first. Sets %q<thread_shown> to what reading this page marks read: the numbers of
       # its comments, and on the first page the post's.
       FUN`SCREEN`THREAD: |-
-        u(%!/FUN`SCREEN`THREAD`PAGE,%0,%1,%3)[rule(%2)]%r[u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)]%r[if(eq(%q<thread_page_number>,1),%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))]%r)][rule(u(%!/FUN`SCREEN`THREAD`SUMMARY,%0,%1),,u(%!/FUN`DISPLAY`THINRULE))]%r[if(words(%q<thread_page_comments>),u(%!/FUN`SCREEN`THREAD`COMMENTS,%0,%1)%r)][rule({end of %2, page %q<thread_page_number> of %q<thread_page_count>})]%r[u(%!/FUN`SCREEN`THREAD`HINTS,%0,%1,%2)]
+        u(%!/FUN`SCREEN`THREAD`PAGE,%0,%1,%3)[rule(u(%!/FUN`DISPLAY`NUMBER,%2))]%r[u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)]%r[if(eq(%q<thread_page_number>,1),%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))]%r)][rule(u(%!/FUN`SCREEN`THREAD`SUMMARY,%0,%1),,u(%!/FUN`DISPLAY`THINRULE))]%r[if(words(%q<thread_page_comments>),u(%!/FUN`SCREEN`THREAD`COMMENTS,%0,%1)%r)][rule({end of [u(%!/FUN`DISPLAY`NUMBER,%2)], page %q<thread_page_number> of %q<thread_page_count>})]%r[u(%!/FUN`SCREEN`THREAD`HINTS,%0,%1,%2)]
       # Which comments of post %0 viewer %1 sees on page %2 (1 when empty). Sets %q<thread_new_keys> (the
       # comments they have not read), the FUN`THREAD`ORDER registers, %q<thread_page_number> and %q<thread_page_count> (this page and how many),
       # %q<thread_page_comments> (the comments on it) and %q<thread_shown>.
@@ -1615,7 +1628,7 @@ objects:
       # marked. The way to read one conversation of a long thread on its own.
       FUN`SCREEN`CONVERSATION: |-
         setq(thread_new_keys,u(%!/FUN`READING`NEWCOMMENTKEYS,%0,%1))[u(%!/FUN`THREAD`ORDER,%0)][setqm(conversation_root,u(%!/FUN`THREAD`ROOTOF,%3),
-        conversation_keys,u(%!/FUN`THREAD`CONVERSATION,%q<conversation_root>))][rule(%2/[match(%q<thread_comment_keys>,%3)]%b%bon: [get(%0/TITLE)])]%r[iter(%q<conversation_keys>,uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,%q<conversation_root>,viewer,%1,marked,strmatch(%i0,%3)),%b,%r%r)]%r[rule({conversation %[[match(%q<thread_comment_keys>,%q<conversation_root>)]%], [u(%!/FUN`DISPLAY`PLURAL,words(%q<conversation_keys>),comment)]})]%r[if(cand(not(get(%0/CLOSED)),u(%!/FUN`PERMISSION`CAN,u(%!/FUN`STORE`PARENT,%0),comment,%1)),+bbreply %2/[match(%q<thread_comment_keys>,%3)]=<text> answers it.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
+        conversation_keys,u(%!/FUN`THREAD`CONVERSATION,%q<conversation_root>))][rule(u(%!/FUN`DISPLAY`NUMBER,%2)/[match(%q<thread_comment_keys>,%3)]%b%bon: [get(%0/TITLE)])]%r[iter(%q<conversation_keys>,uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,%q<conversation_root>,viewer,%1,marked,strmatch(%i0,%3)),%b,%r%r)]%r[rule({conversation %[[match(%q<thread_comment_keys>,%q<conversation_root>)]%], [u(%!/FUN`DISPLAY`PLURAL,words(%q<conversation_keys>),comment)]})]%r[if(cand(not(get(%0/CLOSED)),u(%!/FUN`PERMISSION`CAN,u(%!/FUN`STORE`PARENT,%0),comment,%1)),+bbreply %2/[match(%q<thread_comment_keys>,%3)]=<text> answers it.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
       INC`NEED`ADMIN: |-
         @assert u({{bboards}}/FUN`PERMISSION`ISADMIN,%q<viewer_objid>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`ERROR,Only board admins may do that.)
       # What is wrong with %1 as the name of a board at level %0 (%2: a board to leave out of the check
@@ -1679,10 +1692,10 @@ objects:
         if(gt(%0,0),u(%!/FUN`DISPLAY`PLURAL,%0,day),never)
       # Board %0's prefix, saying when it is its category's.
       FUN`DISPLAY`PREFIX: |-
-        if(u(%!/FUN`IS`TOP,u(%!/FUN`STORE`PARENT,%0)),firstof(get(%0/PREFIX),if(strlen(setr(prefix_from,u(%!/FUN`STORE`PREFIX,{{store}},%0))),%q<prefix_from>%b%b%(from the category [u(%!/FUN`STORE`CATEGORYNAME,{{store}},u(%!/FUN`STORE`CATEGORYOF,{{store}},%0))]%)),%(none%)),%(none%))
+        if(u(%!/FUN`IS`TOP,u(%!/FUN`STORE`PARENT,%0)),firstof(u(%!/FUN`DISPLAY`NUMBER,get(%0/PREFIX)),if(strlen(setr(prefix_from,u(%!/FUN`STORE`PREFIX,{{store}},%0))),[u(%!/FUN`DISPLAY`NUMBER,%q<prefix_from>)]%b%b%(from the category [u(%!/FUN`STORE`CATEGORYNAME,{{store}},u(%!/FUN`STORE`CATEGORYOF,{{store}},%0))]%)),%(none%)),%(none%))
       # Board %0's settings and locks.
       FUN`SCREEN`INFO: |-
-        rule(u(%!/FUN`PATH`OFBOARD,%0) [u(%!/FUN`DISPLAY`BOARDNAME,%0)])%r[fields(,Description,firstof(get(%0/DESCRIBE),%(none%)),Number prefix,u(%!/FUN`DISPLAY`PREFIX,%0),Lists,{[u(%!/FUN`DISPLAY`PLURAL,words(get(%0/ORDER)),board)], [u(%!/FUN`DISPLAY`PLURAL,words(lcon(%0)),post)]},Color,firstof(get(%0/COLOR),%(none%)),Read,u(%!/FUN`DISPLAY`LOCK,%0,read),Post,u(%!/FUN`DISPLAY`LOCK,%0,post),Comment,u(%!/FUN`DISPLAY`LOCK,%0,comment),Moderate,u(%!/FUN`DISPLAY`LOCK,%0,moderate),Timeout,u(%!/FUN`DISPLAY`DAYS,u({{bboards}}/FUN`STORE`SETTING,%0,TIMEOUT)),Pins,words(u(%!/FUN`STORE`PINS,%0))/[u({{bboards}}/FUN`STORE`SETTING,%0,PINS)],Comments,at most [u({{bboards}}/FUN`STORE`SETTING,%0,COMMENTS)] a post,Anonymous,firstof(get(%0/CFG`ANONYMOUS),no))]%r[rule()]
+        rule(u(%!/FUN`DISPLAY`NUMBER,u(%!/FUN`PATH`OFBOARD,%0)) [u(%!/FUN`DISPLAY`BOARDNAME,%0)])%r[fields(,Description,firstof(get(%0/DESCRIBE),%(none%)),Number prefix,u(%!/FUN`DISPLAY`PREFIX,%0),Lists,{[u(%!/FUN`DISPLAY`PLURAL,words(get(%0/ORDER)),board)], [u(%!/FUN`DISPLAY`PLURAL,words(lcon(%0)),post)]},Color,firstof(get(%0/COLOR),%(none%)),Read,u(%!/FUN`DISPLAY`LOCK,%0,read),Post,u(%!/FUN`DISPLAY`LOCK,%0,post),Comment,u(%!/FUN`DISPLAY`LOCK,%0,comment),Moderate,u(%!/FUN`DISPLAY`LOCK,%0,moderate),Timeout,u(%!/FUN`DISPLAY`DAYS,u({{bboards}}/FUN`STORE`SETTING,%0,TIMEOUT)),Pins,words(u(%!/FUN`STORE`PINS,%0))/[u({{bboards}}/FUN`STORE`SETTING,%0,PINS)],Comments,at most [u({{bboards}}/FUN`STORE`SETTING,%0,COMMENTS)] a post,Anonymous,firstof(get(%0/CFG`ANONYMOUS),no))]%r[rule()]
       # +bbinfo <board>: its settings and locks.
       INC`CMD`INFO: |-
         @include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`INFO,%q<path_current>)
@@ -1752,7 +1765,7 @@ objects:
       # Adds board %q<config_row_board>'s cells (number %q<config_row_number>, at depth %q<config_row_depth>, with
       # %q<config_hidden_count> boards below) to %q<config_column_number> to %q<config_column_anonymous>. Returns nothing.
       FUN`SCREEN`CONFIGALL`SETTINGS: |-
-        setqm(config_column_number,%q<config_column_number>%r%q<config_row_number>,
+        setqm(config_column_number,%q<config_column_number>%r[u(%!/FUN`DISPLAY`NUMBER,%q<config_row_number>)],
         config_column_board,%q<config_column_board>%r[space(mul(2,dec(%q<config_row_depth>)))][name(%q<config_row_board>)][if(%q<config_hidden_count>,%b%(+%q<config_hidden_count> below%))],
         config_column_color,%q<config_column_color>%r[get(%q<config_row_board>/COLOR)],
         config_column_timeout,%q<config_column_timeout>%r[if(gt(setr(config_row_timeout,u({{bboards}}/FUN`STORE`SETTING,%q<config_row_board>,TIMEOUT)),0),%q<config_row_timeout>,none)],
@@ -1761,7 +1774,7 @@ objects:
       # Adds board %q<config_row_board>'s lock cells (number %q<config_row_number>, at depth %q<config_row_depth>) to
       # %q<config_lock_column_number> to %q<config_lock_column_moderate>, through FUN`DISPLAY`LOCKCELL. Returns nothing.
       FUN`SCREEN`CONFIGALL`LOCKS: |-
-        setqm(config_lock_column_number,%q<config_lock_column_number>%r%q<config_row_number>,
+        setqm(config_lock_column_number,%q<config_lock_column_number>%r[u(%!/FUN`DISPLAY`NUMBER,%q<config_row_number>)],
         config_lock_column_read,%q<config_lock_column_read>%r[u(%!/FUN`DISPLAY`LOCKCELL,%q<config_row_board>,read,%q<config_row_depth>)],
         config_lock_column_post,%q<config_lock_column_post>%r[u(%!/FUN`DISPLAY`LOCKCELL,%q<config_row_board>,post,%q<config_row_depth>)],
         config_lock_column_comment,%q<config_lock_column_comment>%r[u(%!/FUN`DISPLAY`LOCKCELL,%q<config_row_board>,comment,%q<config_row_depth>)],
@@ -1796,7 +1809,7 @@ objects:
       INC`CONFIG`COLOR: |-
         &COLOR %q<config_board>=%q<config_value>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,if(strlen(%q<config_value>),%q<path_label> [u({{bboards}}/FUN`DISPLAY`BOARDNAME,%q<config_board>)] is now %q<config_value> wherever it is named.,%q<config_board_label> is plain again.))
       INC`CONFIG`PREFIX: |-
-        &PREFIX %q<config_board>=stripansi(%q<config_value>);&RENUM {{store}}=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<config_board_label> is now [u({{bboards}}/FUN`PATH`OFBOARD,%q<config_board>)].)
+        &PREFIX %q<config_board>=stripansi(%q<config_value>);@include/args/nobreak {{bboards}}/INC`DO`PREFIXCOLORS=prefix,%q<config_value>;&RENUM {{store}}=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<config_board_label> is now [u({{bboards}}/FUN`DISPLAY`NUMBER,u({{bboards}}/FUN`PATH`OFBOARD,%q<config_board>))].)
       INC`CONFIG`TIMEOUT: |-
         &CFG`TIMEOUT %q<config_board>=%q<config_value>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,if(gt(%q<config_value>,0),Posts on %q<path_label> time out %q<config_value> days after their last activity.,Posts on %q<path_label> never time out.))
       INC`CONFIG`PINS: |-
@@ -1844,7 +1857,7 @@ objects:
         &ORDER %q<order_parent>=squish(setdiff(get(%q<order_parent>/ORDER),%q<order_peers>) %q<order_new_peers>);&RENUM %q<order_parent>=get({{store}}/SEQ)
       # Tells the admin where the board went and what moved to make room.
       INC`ORDER`REPORT: |-
-        think u({{bboards}}/FUN`ORDER`RESULT);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<order_old_path> [name(%q<order_board>)] [if(strmatch(%q<order_new_path>,%q<order_old_path>),has moved and keeps its number,is now %q<order_new_path>)][if(eq(abs(sub(%q<order_new_place>,%q<order_old_place>)),1),if(not(strmatch(%q<order_displaced_old>,%q<order_displaced_new>)),%; %q<order_displaced_old> [name(%q<order_displaced>)] is now %q<order_displaced_new>),%; [extract(%q<order_old_labels>,min(%q<order_new_place>,%q<order_old_place>),1)]-[extract(%q<order_old_labels>,max(%q<order_new_place>,%q<order_old_place>),1)] each moved [if(lt(%q<order_new_place>,%q<order_old_place>),down,up)] one)].)
+        think u({{bboards}}/FUN`ORDER`RESULT);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,[u({{bboards}}/FUN`DISPLAY`NUMBER,%q<order_old_path>)] [name(%q<order_board>)] [if(strmatch(%q<order_new_path>,%q<order_old_path>),has moved and keeps its number,is now [u({{bboards}}/FUN`DISPLAY`NUMBER,%q<order_new_path>)])][if(eq(abs(sub(%q<order_new_place>,%q<order_old_place>)),1),if(not(strmatch(%q<order_displaced_old>,%q<order_displaced_new>)),%; [u({{bboards}}/FUN`DISPLAY`NUMBER,%q<order_displaced_old>)] [name(%q<order_displaced>)] is now [u({{bboards}}/FUN`DISPLAY`NUMBER,%q<order_displaced_new>)]),%; [u({{bboards}}/FUN`DISPLAY`NUMBER,extract(%q<order_old_labels>,min(%q<order_new_place>,%q<order_old_place>),1))]-[u({{bboards}}/FUN`DISPLAY`NUMBER,extract(%q<order_old_labels>,max(%q<order_new_place>,%q<order_old_place>),1))] each moved [if(lt(%q<order_new_place>,%q<order_old_place>),down,up)] one)].)
       # After the move: sets %q<order_old_path> and %q<order_new_path> (the board's number paths), and %q<order_displaced> (the board
       # whose place it took) with that board's own in %q<order_displaced_old> and %q<order_displaced_new>. Returns nothing.
       FUN`ORDER`RESULT: |-
@@ -1883,7 +1896,7 @@ objects:
         category_key,if(strmatch(%q<cmd_right_side>,none),,u(%!/FUN`STORE`CATEGORYKEY,%q<category_parent>,%q<cmd_right_side>)))
       # Puts board %q<path_current> in category %q<category_key> (none when empty) and says so; stops when there is no such category.
       INC`CATEGORIES`ASSIGN: |-
-        @assert cor(strmatch(%q<cmd_right_side>,none),strlen(%q<category_key>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<cmd_right_side> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<category_parent>)].);&CATEGORY %q<path_current>=%q<category_key>;&RENUM %q<category_parent>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{%q<path_label> [name(%q<path_current>)] is now [if(strlen(%q<category_key>),in [get(%q<category_parent>/CAT`%q<category_key>)],in no category)], as [u({{bboards}}/FUN`PATH`OFBOARD,%q<path_current>)].})
+        @assert cor(strmatch(%q<cmd_right_side>,none),strlen(%q<category_key>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is no category %q<cmd_right_side> on [u({{bboards}}/FUN`DISPLAY`LEVELNAME,%q<category_parent>)].);&CATEGORY %q<path_current>=%q<category_key>;&RENUM %q<category_parent>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{%q<path_label> [name(%q<path_current>)] is now [if(strlen(%q<category_key>),in [get(%q<category_parent>/CAT`%q<category_key>)],in no category)], as [u({{bboards}}/FUN`DISPLAY`NUMBER,u({{bboards}}/FUN`PATH`OFBOARD,%q<path_current>))].})
       INC`CATEGORY`CREATE: |-
         @assert cand(strlen(%q<category_name>),lte(strlen(%q<category_name>),40))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A category name is 1 to 40 characters.);@assert not(strlen(u({{bboards}}/FUN`STORE`CATEGORYKEY,%q<level_object>,%q<category_name>)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,There is already a category %q<category_name> there.);@include/args {{bboards}}/INC`DO`NEWCATEGORY=parent,%q<level_object>,name,%q<category_name>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{Made category %q<category_name>, last[if(not(u({{bboards}}/FUN`IS`TOP,%q<level_object>)),%bon %q<level_label> [name(%q<level_object>)])].})
       INC`CATEGORY`RENAME: |-
@@ -1899,7 +1912,7 @@ objects:
         @assert %q<cmd_has_equals>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,{+bbcategory/prefix <category>=<letters>, or nothing after the = for no prefix.});@include {{bboards}}/INC`CATEGORY`NEEDKEY;@include {{bboards}}/INC`CATEGORY`PREFIX`SAVE
       # The same for category %q<category_key>, called %q<category_label>, on level %q<level_object>. The portal runs this itself.
       INC`CATEGORY`PREFIX`SAVE: |-
-        @assert u({{bboards}}/FUN`IS`TOP,%q<level_object>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,Only a category at the top level can have a prefix.);@assert not(strlen(setr(category_error,u({{bboards}}/FUN`CHECK`PREFIX,%q<cmd_right_side>))))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<category_error>);&CAT`%q<category_key>`PREFIX %q<level_object>=stripansi(%q<cmd_right_side>);&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,The boards in %q<category_label> [if(strlen(%q<cmd_right_side>),{are numbered with %q<cmd_right_side>, as in %q<cmd_right_side>1},have no prefix)].)
+        @assert u({{bboards}}/FUN`IS`TOP,%q<level_object>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,Only a category at the top level can have a prefix.);@assert not(strlen(setr(category_error,u({{bboards}}/FUN`CHECK`PREFIX,%q<cmd_right_side>))))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<category_error>);&CAT`%q<category_key>`PREFIX %q<level_object>=stripansi(%q<cmd_right_side>);@include/args/nobreak {{bboards}}/INC`DO`PREFIXCOLORS=prefix,%q<cmd_right_side>;&RENUM %q<level_object>=get({{store}}/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,The boards in %q<category_label> [if(strlen(%q<cmd_right_side>),{are numbered with %q<cmd_right_side>, as in %q<cmd_right_side>1},have no prefix)].)
       # +bbcategory/lock [<board>/]<name>[/read|post|comment|moderate]=<lock>; an empty lock clears it. The lock is kept as
       # text on the level, CAT`<key>`BB<KIND>. It is set as a real lock there for a moment, so a bad one is refused and names in
       # it become the objects they name.
@@ -1921,7 +1934,7 @@ objects:
         @include {{bboards}}/INC`CATEGORY`NEEDKEY;@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`CATEGORYINFO,%q<level_object>,%q<category_key>)
       # Category %1 at level %0: its boards, each saying which kinds of lock it sets itself, and its locks.
       FUN`SCREEN`CATEGORYINFO: |-
-        setq(info_boards,squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(strmatch(get(%i0/CATEGORY),%1),%i0))))[rule(Category: [get(%0/CAT`%1)])]%r[fields(,Boards,if(words(%q<info_boards>),iter(%q<info_boards>,u(%!/FUN`PATH`OFBOARD,%i0) [name(%i0)][u(%!/FUN`DISPLAY`OWNLOCKS,%i0)],,%r),%(none%)),Number prefix,firstof(get(%0/CAT`%1`PREFIX),%(none%)),Read,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,read),Post,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,post),Comment,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,comment),Moderate,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,moderate))]%r[rule()]
+        setq(info_boards,squish(iter(u(%!/FUN`STORE`BOARDS,%0),if(strmatch(get(%i0/CATEGORY),%1),%i0))))[rule(Category: [get(%0/CAT`%1)])]%r[fields(,Boards,if(words(%q<info_boards>),iter(%q<info_boards>,u(%!/FUN`DISPLAY`NUMBER,u(%!/FUN`PATH`OFBOARD,%i0)) [name(%i0)][u(%!/FUN`DISPLAY`OWNLOCKS,%i0)],,%r),%(none%)),Number prefix,firstof(u(%!/FUN`DISPLAY`NUMBER,get(%0/CAT`%1`PREFIX)),%(none%)),Read,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,read),Post,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,post),Comment,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,comment),Moderate,u(%!/FUN`DISPLAY`CATEGORYLOCK,%0/CAT`%1,moderate))]%r[rule()]
       FUN`DISPLAY`CATEGORYLOCK: |-
         firstof(get(%0`BB%1),%(not set%))
       # "  (its own read and post locks)" for the kinds board %0 sets itself, or nothing.
@@ -1931,7 +1944,7 @@ objects:
       INC`CMD`PARENT: |-
         @include {{bboards}}/INC`NEED`ADMIN;@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;think setqm(parent_moved_board,%q<path_current>,
         parent_old_level,u({{bboards}}/FUN`STORE`PARENT,%q<path_current>),
-        parent_old_label,%q<path_label>);@include/args {{bboards}}/INC`NEED`LEVEL=path,%q<cmd_right_side>;@include {{bboards}}/INC`PARENT`CHECK;@include {{bboards}}/INC`PARENT`FITS;@include {{bboards}}/INC`PARENT`MOVE;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<parent_old_label> [name(%q<parent_moved_board>)] is now [u({{bboards}}/FUN`PATH`OFBOARD,%q<parent_moved_board>)][if(u({{bboards}}/FUN`IS`TOP,%q<level_object>),{, at the top level},{, under %q<level_label> [name(%q<level_object>)]})].)
+        parent_old_label,%q<path_label>);@include/args {{bboards}}/INC`NEED`LEVEL=path,%q<cmd_right_side>;@include {{bboards}}/INC`PARENT`CHECK;@include {{bboards}}/INC`PARENT`FITS;@include {{bboards}}/INC`PARENT`MOVE;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,%q<parent_old_label> [name(%q<parent_moved_board>)] is now [u({{bboards}}/FUN`DISPLAY`NUMBER,u({{bboards}}/FUN`PATH`OFBOARD,%q<parent_moved_board>))][if(u({{bboards}}/FUN`IS`TOP,%q<level_object>),{, at the top level},{, under %q<level_label> [name(%q<level_object>)]})].)
       # Stops +bbparent when board %q<parent_moved_board> would go inside itself, is already on level %q<level_object>,
       # or has a name a board there already has. Sets %q<board_name_error>.
       INC`PARENT`CHECK: |-
@@ -2017,7 +2030,7 @@ objects:
       # its first comment when that is not among them. Sets %q<thread_shown> to what this marks read: the
       # numbers of the post and the comments shown.
       FUN`SCREEN`NEXT: |-
-        u(%!/FUN`SCREEN`NEXT`PICK,%0,%1,%3)[rule(%2%b%b[squish(if(%q<unread_count>,new post[if(words(%q<new_items_shown>),{,})]) [if(words(%q<thread_new_keys>),u(%!/FUN`DISPLAY`PLURAL,words(%q<thread_new_keys>),new comment))])])]%r[if(%q<unread_count>,u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)%r%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))],tone(strong,get(%0/TITLE)))][if(words(%q<new_items_shown>),%r[u(%!/FUN`SCREEN`NEXT`COMMENTS,%0,%1)],%r)]%r[rule(cond(%q<next_more_here>,%q<next_more_here> more new here,%q<next_left_elsewhere>,%q<next_left_elsewhere> more new,nothing more new))]%r[if(cor(%q<next_more_here>,%q<next_left_elsewhere>),u(%!/FUN`DISPLAY`LINK,+bbnext,+bbnext) for the next.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
+        u(%!/FUN`SCREEN`NEXT`PICK,%0,%1,%3)[rule(u(%!/FUN`DISPLAY`NUMBER,%2)%b%b[squish(if(%q<unread_count>,new post[if(words(%q<new_items_shown>),{,})]) [if(words(%q<thread_new_keys>),u(%!/FUN`DISPLAY`PLURAL,words(%q<thread_new_keys>),new comment))])])]%r[if(%q<unread_count>,u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)%r%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))],tone(strong,get(%0/TITLE)))][if(words(%q<new_items_shown>),%r[u(%!/FUN`SCREEN`NEXT`COMMENTS,%0,%1)],%r)]%r[rule(cond(%q<next_more_here>,%q<next_more_here> more new here,%q<next_left_elsewhere>,%q<next_left_elsewhere> more new,nothing more new))]%r[if(cor(%q<next_more_here>,%q<next_left_elsewhere>),u(%!/FUN`DISPLAY`LINK,+bbnext,+bbnext) for the next.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
       # What +bbnext shows viewer %1 of post %0, with %2 new items in all. Sets %q<unread_count> (1 when the post
       # is unread), the FUN`THREAD`ORDER registers, %q<thread_new_keys> (the comments they have not read),
       # %q<new_items_shown> (the ones shown) in %q<next_sorted_comments> thread order, %q<next_more_here> (new here and
@@ -2068,7 +2081,7 @@ objects:
       # Board %0's +bbscan line itself, from the FUN`SCAN`LINE`NUMBERS registers: its name and path, then
       # the unread posts and the posts with new comments.
       FUN`SCAN`LINE`TEXT: |-
-        u(%!/FUN`DISPLAY`LINK,name(%0),+bbread %q<scan_board_path>) %(#%q<scan_board_path>%): [if(%q<unread_post_count>,%q<unread_post_count> unread %([u(%!/FUN`LIST`FIRSTFEW,%q<scan_unread_numbers>)]%))][if(cand(%q<unread_post_count>,words(%q<scan_new_comment_posts>)),{,%b})][if(words(%q<scan_new_comment_posts>),new comments on [u(%!/FUN`LIST`FIRSTFEW,%q<scan_new_comment_posts>)])]
+        u(%!/FUN`DISPLAY`LINK,name(%0),+bbread %q<scan_board_path>) %(#[u(%!/FUN`DISPLAY`NUMBER,%q<scan_board_path>)]%): [if(%q<unread_post_count>,%q<unread_post_count> unread %([u(%!/FUN`LIST`FIRSTFEW,%q<scan_unread_numbers>)]%))][if(cand(%q<unread_post_count>,words(%q<scan_new_comment_posts>)),{,%b})][if(words(%q<scan_new_comment_posts>),new comments on [u(%!/FUN`LIST`FIRSTFEW,%q<scan_new_comment_posts>)])]
       # The numbers %0 to %1 less the ascending list %2, each plus %3, as runs: 1-40 45 47-60.
       FUN`LIST`MISSINGRUNS: |-
         setqm(list_missing_ranges,,
@@ -2236,7 +2249,7 @@ objects:
       # list; %<new> the new items when the caller has counted them) or what the viewer may do (%<mode> all).
       # Columns are split by ^^^, never shown: SHOW`TREE hands each column to datacolumns().
       FUN`DISPLAY`TREEROW: |-
-        u(%!/FUN`DISPLAY`LINK,%<path>,+bbread %<path>)^^^[u(%!/FUN`DISPLAY`LINK,u(%!/FUN`DISPLAY`BOARDNAME,%<board>),+bbread %<path>)]^^^[switch(%<mode>,all,u(%!/FUN`PERMISSION`MOST,%<board>,%<viewer>)[if(u(%!/FUN`READING`HASLEFT,%<board>,%<viewer>),%b%b%(left%))]^^^,setq(tree_row_new_count,if(strlen(%<new>),%<new>,u(%!/FUN`READING`NEWBELOW,%<board>,%<viewer>)))[if(%q<tree_row_new_count>,tone(info,%q<tree_row_new_count>))]^^^[u(%!/FUN`DISPLAY`TIME,get(%<board>/ACTIVE))])]
+        u(%!/FUN`DISPLAY`LINK,u(%!/FUN`DISPLAY`NUMBER,%<path>),+bbread %<path>)^^^[u(%!/FUN`DISPLAY`LINK,u(%!/FUN`DISPLAY`BOARDNAME,%<board>),+bbread %<path>)]^^^[switch(%<mode>,all,u(%!/FUN`PERMISSION`MOST,%<board>,%<viewer>)[if(u(%!/FUN`READING`HASLEFT,%<board>,%<viewer>),%b%b%(left%))]^^^,setq(tree_row_new_count,if(strlen(%<new>),%<new>,u(%!/FUN`READING`NEWBELOW,%<board>,%<viewer>)))[if(%q<tree_row_new_count>,tone(info,%q<tree_row_new_count>))]^^^[u(%!/FUN`DISPLAY`TIME,get(%<board>/ACTIVE))])]
       # The rows of the board tree below level %0 (the store or a board, number path %2) for viewer %1;
       # %4 is all or list. Rows are joined by line breaks, columns by ^^^. A row's guide is the guide of
       # the board it is in, then its own branch; the boards inside it carry | below while more follow it.
@@ -2973,7 +2986,7 @@ objects:
       # Tells the poster it worked, tells the board's listeners, and runs the board's ON`POST hook. Sets
       # %q<post_label>.
       INC`DO`POST`ANNOUNCE: |-
-        think setq(post_label,u({{bboards}}/FUN`PATH`OFPOST,%q<post_object>));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{Posted %q<post_label>, "%<title>".});@trigger/args %<board>/ON`POST=0,%q<post_object>,1,%q<viewer_objid>,2,%q<post_label>,3,%<title>,post,%q<post_object>,actor,%q<viewer_objid>,path,%q<post_label>,title,%<title>;@trigger/args {{bboards}}/TRIG`NOTIFY=kind,New post,board,%<board>,post,%q<post_object>,actor,%q<viewer_objid>,path,%q<post_label>,title,%<title>
+        think setq(post_label,u({{bboards}}/FUN`PATH`OFPOST,%q<post_object>));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,{Posted [u({{bboards}}/FUN`DISPLAY`NUMBER,%q<post_label>)], "%<title>".});@trigger/args %<board>/ON`POST=0,%q<post_object>,1,%q<viewer_objid>,2,%q<post_label>,3,%<title>,post,%q<post_object>,actor,%q<viewer_objid>,path,%q<post_label>,title,%<title>;@trigger/args {{bboards}}/TRIG`NOTIFY=kind,New post,board,%<board>,post,%q<post_object>,actor,%q<viewer_objid>,path,%q<post_label>,title,%<title>
       # Tells everybody online who wants to hear of it about a new post or comment. What is the same for all of them is
       # worked out once here, and the readers are taken fifty at a time, each fifty a queue entry of its own: who
       # may read a board and has not left it takes a dozen lookups for each, too many in one entry for a busy game.
@@ -2986,7 +2999,7 @@ objects:
         @dolist/inline setunion(if(strlen(%<comment>),u({{bboards}}/FUN`NOTIFY`COMMENTLISTENERS,%<post>,%<actor>,%<answered>,%<players>)),u({{bboards}}/FUN`NOTIFY`POSTLISTENERS,%<board>,%<actor>,%<players>))={@pemit ##=notice(BBS,{%<kind> in %<in> by [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<comment>,##)]: %<title>[if(strlen(%<comment>),switch(objid(##),%<answered>,%, answering you,get(%<post>/BY),%, on your post,))]})}
       # The end of the line readers get: title %0 and its number %1, each a link to it.
       FUN`NOTIFY`TITLE: |-
-        u(%!/FUN`DISPLAY`LINK,%0,+bbread %1) %([u(%!/FUN`DISPLAY`LINK,%1,+bbread %1)]%)
+        u(%!/FUN`DISPLAY`LINK,%0,+bbread %1) %([u(%!/FUN`DISPLAY`LINK,u(%!/FUN`DISPLAY`NUMBER,%1),+bbread %1)]%)
       # Which of the players %2 hear about a new post on board %0 by %1: those who may read it, have not left it and want
       # notices.
       FUN`NOTIFY`POSTLISTENERS: |-
@@ -3086,7 +3099,7 @@ objects:
       INC`DO`COMMENT`ANNOUNCE: |-
         think setqm(comment_post_label,u({{bboards}}/FUN`PATH`OFPOST,%<post>),
         comment_number,u({{bboards}}/FUN`STORE`COMMENTNUMBER,%<post>,%q<comment_key>),
-        comment_reply_author,if(strlen(%<reply>),get(%<post>/C`%<reply>`BY)));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Comment %[%q<comment_number>%] on %q<comment_post_label>[if(strlen(%<reply>),{, answering %[[u({{bboards}}/FUN`STORE`COMMENTNUMBER,%<post>,%<reply>)]%] %([u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<reply>,%q<viewer_objid>)]%)},if(%<short_form>,{, the post you last read},{, "[get(%<post>/TITLE)]"}))].);@trigger/args %<board>/ON`COMMENT=0,%<post>,1,%q<viewer_objid>,2,%q<comment_post_label>,3,%q<comment_key>,4,%<reply>,post,%<post>,actor,%q<viewer_objid>,path,%q<comment_post_label>,comment,%q<comment_key>,reply,%<reply>;@trigger/args {{bboards}}/TRIG`NOTIFY=kind,New comment,board,%<board>,post,%<post>,actor,%q<viewer_objid>,path,%q<comment_post_label>/%q<comment_number>,title,get(%<post>/TITLE),comment,%q<comment_key>,answered,%q<comment_reply_author>
+        comment_reply_author,if(strlen(%<reply>),get(%<post>/C`%<reply>`BY)));@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Comment %[%q<comment_number>%] on [u({{bboards}}/FUN`DISPLAY`NUMBER,%q<comment_post_label>)][if(strlen(%<reply>),{, answering %[[u({{bboards}}/FUN`STORE`COMMENTNUMBER,%<post>,%<reply>)]%] %([u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<reply>,%q<viewer_objid>)]%)},if(%<short_form>,{, the post you last read},{, "[get(%<post>/TITLE)]"}))].);@trigger/args %<board>/ON`COMMENT=0,%<post>,1,%q<viewer_objid>,2,%q<comment_post_label>,3,%q<comment_key>,4,%<reply>,post,%<post>,actor,%q<viewer_objid>,path,%q<comment_post_label>,comment,%q<comment_key>,reply,%<reply>;@trigger/args {{bboards}}/TRIG`NOTIFY=kind,New comment,board,%<board>,post,%<post>,actor,%q<viewer_objid>,path,%q<comment_post_label>/%q<comment_number>,title,get(%<post>/TITLE),comment,%q<comment_key>,answered,%q<comment_reply_author>
       # HOT list %0 with post %1 moved to its end, keeping the newest FUN`HOT`SIZE.
       FUN`HOT`ADD: |-
         setq(hot_new_list,squish(remove(%0,%1) %1))[if(gt(words(%q<hot_new_list>),u(%!/FUN`HOT`SIZE)),extract(%q<hot_new_list>,sub(words(%q<hot_new_list>),dec(u(%!/FUN`HOT`SIZE))),u(%!/FUN`HOT`SIZE)),%q<hot_new_list>)]
@@ -3295,6 +3308,7 @@ objects:
 
         - `+bbcategory/prefix Medics=MED` numbers the boards in the category Medics `MED1`, `MED2` and so on.
         - `+bbconfig <board>/prefix=CoS` gives one board a prefix. It is used in place of its category's.
+        - The letters can have colours: `+bbcategory/prefix Medics=\[ansi\(hr\,MED\)\]`. Board lists, headers and notices then show them so.
         - Leave out what follows the `=` to take a prefix away: `+bbcategory/prefix Medics=`.
 
         A prefix is 1 to 8 letters. Type the number with it, in capitals or not: `+bbread med1` opens the first of them and `+bbread med1/3` its item 3. Boards inside a board have plain numbers, as in `MED1/2`.

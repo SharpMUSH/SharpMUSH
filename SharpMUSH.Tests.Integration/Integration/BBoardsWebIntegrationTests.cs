@@ -200,15 +200,18 @@ public partial class BBoardsIntegrationTests
 		// A new character may post on none of the starting boards, and the new post page then shows why instead of its form.
 		await As(admin, $"+bbcategory {await Board(admin, "BbwCost")}={category}");
 		await Assert.That(await God($"think [u({boards}/WEB`SCHEMA`NEW,{viewer},)]")).DoesNotContain("There is no board you may post on.");
+		// Other tests make boards at the same time, so the boards that came are counted, not only this test's six.
+		async Task<int> Boards() => int.Parse(await God($"think words(u({boards}/FUN`STORE`VISIBLEBOARDS,{store},{viewer},1))"));
+		var boardsBefore = await Boards();
 		var before = await Calls();
-		const int added = 6;
-		for (var i = 0; i < added; i++)
+		for (var i = 0; i < 6; i++)
 		{
 			var board = await Board(admin, "BbwCost");
 			await As(admin, $"+bbcategory {board}={category}");
 			await As(admin, $"+bbpost {board}/News=Something new.");
 		}
 		var after = await Calls();
+		var added = await Boards() - boardsBefore;
 		foreach (var page in pages.Keys)
 			await Assert.That((after[page] - before[page]) / added).IsBetween(1, 220).Because($"{page} went from {before[page]} to {after[page]} calls");
 	}
