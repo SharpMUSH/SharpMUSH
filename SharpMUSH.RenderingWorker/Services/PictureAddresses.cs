@@ -67,7 +67,7 @@ public static class PictureAddresses
 		if (piece.Image.Row is { } row) return row.Row > 0;
 		if (before is not { } last || !Equals(last.Image, piece.Image)) return false;
 		var gap = text.AsSpan(last.End, piece.Start - last.End);
-		return gap.Count('\n') == 1 && !HasWords(gap);
+		return gap.Count('\n') == 1 && OnlySides(gap);
 	}
 
 	/// <summary>
@@ -89,7 +89,7 @@ public static class PictureAddresses
 
 	/// <summary>
 	/// Leaves out the line after <paramref name="lineBreak"/>, which holds later parts of descriptions, or only those
-	/// <paramref name="pieces"/> of it when the line has other words.
+	/// <paramref name="pieces"/> of it when the line has something else on it.
 	/// </summary>
 	private static IEnumerable<Edit> WithoutRest(string text, int lineBreak, Piece[] pieces)
 	{
@@ -98,15 +98,16 @@ public static class PictureAddresses
 		var others = text[(lineBreak + 1)..end].ToCharArray();
 		foreach (var piece in pieces) Array.Fill(others, ' ', piece.Start - lineBreak - 1, piece.End - piece.Start);
 
-		return HasWords(others)
-			? pieces.Select(piece => new Edit(piece.Start, piece.End, MarkupText.Plain(new string(' ', piece.End - piece.Start))))
-			: [new Edit(Math.Max(lineBreak, 0), end, MarkupText.Empty)];
+		return OnlySides(others)
+			? [new Edit(Math.Max(lineBreak, 0), end, MarkupText.Empty)]
+			: pieces.Select(piece => new Edit(piece.Start, piece.End, MarkupText.Plain(new string(' ', piece.End - piece.Start))));
 	}
 
-	private static bool HasWords(ReadOnlySpan<char> text)
+	/// <summary>Whether <paramref name="text"/> is only blanks and the sides of boxes: a bar, or a box-drawing or block character.</summary>
+	private static bool OnlySides(ReadOnlySpan<char> text)
 	{
 		foreach (var character in text)
-			if (char.IsLetterOrDigit(character)) return true;
-		return false;
+			if (!char.IsWhiteSpace(character) && character is not ('|' or (>= '\u2500' and <= '\u259F'))) return false;
+		return true;
 	}
 }

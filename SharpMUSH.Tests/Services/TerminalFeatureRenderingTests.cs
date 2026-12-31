@@ -481,6 +481,21 @@ public class TerminalFeatureRenderingTests
 		await Assert.That(text).DoesNotContain("cat asleep").And.Contains("The mill is quiet.");
 	}
 
+	/// <summary>What stands beside the rest of a description stays, also when it has no letters.</summary>
+	[Test]
+	public async Task NoPictureFeature_KeepsArtBesideAWrappedDescription()
+	{
+		var image = new ImageMarkup("https://pictures.example/cat.png", LongDescription);
+		var rows = Enumerable.Range(0, 2).Select(row => MarkupText.Concat([
+			MarkupText.Wrap(image with { Row = new PictureRow(row, 2, 10) { IsDescription = true } }, "a grey cat"),
+			MarkupText.Plain(row == 0 ? " (o.o)\n" : " (=^.^=)")]));
+
+		var text = await RenderAsync(new MarkupOutputRenderer(), MarkupTextSerializer.Serialize(MarkupText.Concat([.. rows])),
+			Context(new ProtocolCapabilities()));
+
+		await Assert.That(text).IsEqualTo("https://pictures.example/cat.png (o.o)\r\n           (=^.^=)");
+	}
+
 	/// <summary>The same picture on two rows of a list is two pictures.</summary>
 	[Test]
 	public async Task NoPictureFeature_SendsTheAddressOfEveryRowsPicture()
