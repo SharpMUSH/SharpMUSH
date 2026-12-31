@@ -71,5 +71,15 @@
 .kit-empty--compact .kit-empty-action {
 	flex-basis: 100%;
 	margin-top: 0;
-	padding-inline-start: calc(var(--text-md) + var(--space-3));
+	/* In a card too narrow for that, the action starts at the edge. */
+	padding-inline-start: clamp(0px, 100% - 4 * var(--space-8), var(--text-md) + var(--space-3));
+}
+
+/* A button wider than the card wraps its words. */
+.kit-empty--compact .kit-empty-action ::deep .kit-capsule {
+	max-width: 100%;
+	height: auto;
+	min-height: 36px;
+	white-space: normal;
+	text-align: start;
 }
