@@ -27,7 +27,7 @@ class DeploymentSmokeTests(unittest.TestCase):
             "RESTIC_BACKUP_SOURCES": "/data/backup /data/lightning.plugins",
         }
         services["backup"]["volumes"] = [{"type": "volume", "source": "app-data", "target": "/data", "read_only": True}]
-        services["caddy"]["volumes"] = [{"target": "/etc/caddy/Caddyfile", "source": "/production/Caddyfile"}]
+        services["caddy"]["volumes"] = [{"target": "/etc/caddy/direct", "source": "/production/Caddyfile"}]
         for name in ("renderer", "socketserver", "sharpmush-server"):
             services[name]["build"] = {"context": "/repo"}
         services["socketserver"]["environment"]["ConnectionServer__TelnetSslPort"] = "4203"

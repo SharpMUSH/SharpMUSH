@@ -121,9 +121,9 @@ def isolated_model(source, *, project, workdir, image_tags, ports):
     caddy = model["services"]["caddy"]
     caddy["ports"] = [{"target": 443, "published": str(ports["https"]),
                        "host_ip": "127.0.0.1", "protocol": "tcp"}]
-    caddy["volumes"] = [v for v in caddy["volumes"] if v["target"] != "/etc/caddy/Caddyfile"]
+    caddy["volumes"] = [v for v in caddy["volumes"] if v["target"] != "/etc/caddy/direct"]
     caddy["volumes"] += [
-        {"type": "bind", "source": str(workdir / "Caddyfile"), "target": "/etc/caddy/Caddyfile", "read_only": True},
+        {"type": "bind", "source": str(workdir / "Caddyfile"), "target": "/etc/caddy/direct", "read_only": True},
         {"type": "bind", "source": str(workdir / "certificates"), "target": "/run/smoke-tls", "read_only": True},
     ]
     backup = model["services"]["backup"]

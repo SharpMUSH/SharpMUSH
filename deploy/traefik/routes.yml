@@ -1,0 +1,37 @@
+# The same routes as the Caddyfile. Traefik fills in the env parts from its environment.
+http:
+  routers:
+    # The web terminal (/ws) and telnet over WebSocket for MUD clients (/telnet).
+    sockets:
+      rule: Host(`{{ env "SHARPMUSH_DOMAIN" }}`) && (Path(`/ws`) || PathPrefix(`/ws/`) || Path(`/telnet`))
+      entryPoints: [websecure]
+      service: socketserver
+    # The portal, the REST API and the SignalR hubs.
+    portal:
+      rule: Host(`{{ env "SHARPMUSH_DOMAIN" }}`)
+      entryPoints: [websecure]
+      service: sharpmush-server
+      middlewares: [compress]
+
+  middlewares:
+    compress:
+      compress: {}
+
+  services:
+    socketserver:
+      loadBalancer:
+        servers:
+          - url: http://socketserver:4202
+    sharpmush-server:
+      loadBalancer:
+        servers:
+          - url: http://sharpmush-server:8080
+
+{{ if eq (env "SHARPMUSH_WEB_EDGE") "cloudflare" }}
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certs/origin.pem
+        keyFile: /certs/origin.key
+{{ end }}

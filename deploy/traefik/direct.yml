@@ -1,0 +1,26 @@
+# Traefik when browsers reach this host themselves (the default). It gets a Let's Encrypt certificate
+# for SHARPMUSH_DOMAIN and renews it, which needs port 80 open.
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      storage: /data/acme.json
+      httpChallenge:
+        entryPoint: web
+
+providers:
+  file:
+    filename: /etc/traefik/routes.yml

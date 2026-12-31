@@ -1,0 +1,47 @@
+# Traefik in place of Caddy. Add AFTER docker-compose.prod.yml, in .env:
+#
+#   COMPOSE_FILE=docker-compose.prod.yml:docker-compose.traefik.yml
+#
+# It serves the same addresses as the Caddyfile, and SHARPMUSH_DOMAIN and SHARPMUSH_WEB_EDGE mean the
+# same here. See "Traefik instead of Caddy" in README.md.
+services:
+  # Nothing turns this profile on, so Caddy is not created.
+  caddy:
+    profiles: [caddy]
+
+  traefik:
+    image: traefik:v3
+    container_name: sharpmush-traefik
+    # traefik/direct.yml, or traefik/cloudflare.yml behind Cloudflare's proxy.
+    command: ["--configFile=/etc/traefik/${SHARPMUSH_WEB_EDGE:-direct}.yml"]
+    environment:
+      # traefik/routes.yml reads both.
+      - SHARPMUSH_DOMAIN=${SHARPMUSH_DOMAIN:?set SHARPMUSH_DOMAIN in deploy/.env}
+      - SHARPMUSH_WEB_EDGE=${SHARPMUSH_WEB_EDGE:-direct}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Files, not Docker labels, so Traefik needs no access to the Docker socket.
+      - ./traefik:/etc/traefik:ro
+      - ${SHARPMUSH_WEB_CERT_DIR:-./web-certs}:/certs:ro
+      - traefik-data:/data
+    depends_on:
+      - sharpmush-server
+      - socketserver
+    networks:
+      # Caddy's address: the one the game trusts to name a visitor's address (x-caddy-ip in
+      # docker-compose.prod.yml).
+      sharpmush-net:
+        ipv4_address: 172.28.0.10
+    mem_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  traefik-data:  # Let's Encrypt certificates
