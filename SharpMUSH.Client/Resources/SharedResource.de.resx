@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Ein neuer Tab meldet sich mit dem markierten Charakter an, ohne Stern mit Ihrem ersten. Ein Tab, der schon einen Charakter spielt, behält ihn.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>{0} aus den Charakterlisten ausblenden</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>{0} in den Charakterlisten zeigen</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Ausgeblendet</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Das Auge blendet einen Charakter aus dem Charakterwechsel und den Listen auf der Spielseite und im Client aus. Er bleibt in Ihrem Konto und auf dieser Seite, wo Sie ihn wieder einblenden können.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alpha</value>
     <comment>MT</comment>

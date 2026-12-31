@@ -33,6 +33,7 @@ public class AltsIntegrationTests
 	private IAccountService Accounts => WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
 
 	private string Store { get; set; } = string.Empty;
+	private string Alts { get; set; } = string.Empty;
 
 	private async Task<string> God(string command) =>
 		(await Parser.CommandParse(1, ConnectionService, MarkupText.Plain(command))).Message.ToPlainText()?.Trim() ?? string.Empty;
@@ -89,7 +90,11 @@ public class AltsIntegrationTests
 		await WebAppFactoryArg.QueueBarrierAsync();
 		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("alts");
 		Store = objects.First(o => o.Ref == "store").Objid;
+		Alts = objects.First(o => o.Ref == "alts").Objid;
 	}
+
+	/// <summary>Has public lists show every character, as a game with no approval would.</summary>
+	private async Task ShowEveryoneAsync() => await God($"&DATA`CONFIG`SHOW-LOCK {Alts}=#true");
 
 	private async Task UninstallAsync() => await WebAppFactoryArg.Services.UninstallWithBridgesAsync("alts");
 
@@ -99,6 +104,7 @@ public class AltsIntegrationTests
 		try
 		{
 			await InstallAsync();
+			await ShowEveryoneAsync();
 			var ann = await Player("AlAnn");
 			var annAlt = await Player("AlAnnAlt");
 			var bo = await Player("AlBo");
@@ -138,6 +144,7 @@ public class AltsIntegrationTests
 		try
 		{
 			await InstallAsync();
+			await ShowEveryoneAsync();
 			var ann = await Player("HdAnn");
 			var annAlt = await Player("HdAnnAlt");
 			var annThird = await Player("HdAnnThird");
@@ -201,11 +208,65 @@ public class AltsIntegrationTests
 	}
 
 	[Test]
+	public async Task APublicListShowsOnlyTheCharactersTheGamesLockLetsThrough()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("LkAnn");
+			var approved = await Player("LkApproved");
+			var unapproved = await Player("LkUnapproved");
+			var helper = await Player("LkHelper");
+			var bo = await Player("LkBo");
+			var staff = await Player("LkStaff");
+			await Account(ann, approved, unapproved, helper);
+			foreach (var character in new[] { ann, approved })
+				await God($"@role/assign #{character.DbRef.Number}=approved");
+			foreach (var character in new[] { helper, staff })
+				await God($"@permission/allow #{character.DbRef.Number}=players.view");
+			await As(ann, "+alts/public on");
+
+			// Approved characters and staff by default; the other one is left out, and answers as a private list does.
+			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains(approved.Name).And.Contains(helper.Name)
+				.And.DoesNotContain(unapproved.Name);
+			await Assert.That(await As(bo, $"+alts {unapproved.Name}")).Contains($"{unapproved.Name}'s alts are private.")
+				.And.DoesNotContain(ann.Name);
+			await Assert.That(await God($"think member(u({Alts}/API`TOGETHER,#{ann.DbRef.Number}),objid(#{unapproved.DbRef.Number}))")).IsEqualTo("0");
+
+			// Its owner and staff still see it, marked.
+			await Assert.That(await As(ann, "+alts")).Contains(unapproved.Name).And.Contains("not shown")
+				.And.Contains("Not shown: only you and staff see it.");
+			await Assert.That(await As(staff, $"+alts {ann.Name}")).Contains(unapproved.Name).And.Contains("not shown");
+
+			// Approval puts it on the list.
+			await God($"@role/assign #{unapproved.DbRef.Number}=approved");
+			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains(unapproved.Name);
+			await Assert.That(await As(ann, "+alts")).DoesNotContain("ot shown");
+
+			// Staff choose another lock with +config.
+			await Assert.That(await God($"think comp(get({Alts}/DATA`CONFIG`SHOW-LOCK),get({Alts}/DATA`CONFIG`SHOW-LOCK`DEFAULT))")).IsEqualTo("0");
+			await God("+config alts/show-lock=role^approved");
+			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains(approved.Name).And.DoesNotContain(helper.Name);
+			await God("+config alts/show-lock=#true");
+			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains(helper.Name);
+
+			// The lock never makes a private list public.
+			await As(ann, "+alts/public off");
+			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains($"{ann.Name}'s alts are private.");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	[Test]
 	public async Task GroupsAreListedApartAndNeverLinked()
 	{
 		try
 		{
 			await InstallAsync();
+			await ShowEveryoneAsync();
 			var ann = await Player("GrAnn");
 			var brand = await Player("GrBrand");
 			var cass = await Player("GrCass");

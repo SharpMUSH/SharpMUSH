@@ -58,7 +58,7 @@ public class SignInCharacterTests
 	private static readonly IReadOnlyList<SharpPlayer> Both = [Ash, Brin];
 
 	/// <summary>A preference service holding the starred <paramref name="character"/> for the account.</summary>
-	private static (SignInCharacter Chooser, IPreferenceService Preferences) With(string character)
+	private static (SignInCharacter Chooser, IPreferenceService Preferences) With(string character, string unlisted = "")
 	{
 		var preferences = Substitute.For<IPreferenceService>();
 		preferences.FindGroupAsync(Group.Id, Arg.Any<CancellationToken>()).Returns(new ValueTask<Found<PreferenceGroup>>(Group));
@@ -66,6 +66,7 @@ public class SignInCharacterTests
 		IReadOnlyList<PreferenceReading> readings =
 		[
 			new(Group.Spec.Keys.Single(k => k.Key == SignInPreferences.Character), character, character.Length > 0),
+			new(Group.Spec.Keys.Single(k => k.Key == SignInPreferences.Unlisted), unlisted, unlisted.Length > 0),
 		];
 		preferences.ReadAsync(Group, Holder, Arg.Any<CancellationToken>()).Returns(new ValueTask<IReadOnlyList<PreferenceReading>>(readings));
 		return (new SignInCharacter(preferences), preferences);
@@ -81,6 +82,14 @@ public class SignInCharacterTests
 	public async Task The_starred_character_is_signed_in_as()
 	{
 		await Assert.That(await With("#6:200").Chooser.PreferredAsync("acct", Both)).IsEqualTo(Brin);
+	}
+
+	[Test]
+	public async Task The_unlisted_characters_are_read_and_what_is_no_objid_is_passed_over()
+	{
+		await Assert.That(await With("").Chooser.UnlistedAsync("acct")).IsEmpty();
+		await Assert.That(await With("", "#6:200  gone #7:300").Chooser.UnlistedAsync("acct"))
+			.IsEquivalentTo(new[] { Brin.Object.DBRef, new DBRef(7, 300) });
 	}
 
 	[Test]

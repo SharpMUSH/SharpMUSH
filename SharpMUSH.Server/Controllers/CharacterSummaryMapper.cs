@@ -24,17 +24,19 @@ public static class CharacterSummaryMapper
 	/// (<see cref="IPortalThemeService.GetAppearanceAsync"/>), so a tab themes itself from the roster it already reads.
 	/// <paramref name="Locale"/> is the character's <c>LOCALE</c> attribute, which <c>@locale</c> and the portal's
 	/// language picker both write, so a tab in a new browser takes the character's language from the roster too.
+	/// <paramref name="Unlisted"/> is set for one the player keeps out of the portal's character lists.
 	/// </summary>
 	public record CharacterSummary(int DbrefNumber, long CreationTime, string Name, string Flags, bool IsActing = false,
 		string? ThemeId = null, string? Accent = null, string? Vision = null, string? Locale = null, bool ImageFilters = true,
-		bool ReduceMotion = false);
+		bool ReduceMotion = false, bool Unlisted = false);
 
 	/// <param name="themes">Reads each character's look; without it the summaries carry none.</param>
 	/// <param name="mediator">Reads each character's <c>LOCALE</c>; without it the summaries carry none.</param>
+	/// <param name="unlisted">The characters the player keeps out of the portal's character lists.</param>
 	public static async Task<IReadOnlyList<CharacterSummary>> BuildSummariesAsync(
 		IReadOnlyList<SharpPlayer> characters, CancellationToken ct = default,
 		int? actingKey = null, long? actingCreationTime = null, IPortalThemeService? themes = null,
-		IMediator? mediator = null) =>
+		IMediator? mediator = null, IReadOnlySet<DBRef>? unlisted = null) =>
 		await characters.ToAsyncEnumerable()
 			.Select(async (c, innerCt) =>
 			{
@@ -44,7 +46,7 @@ public static class CharacterSummaryMapper
 					string.Join(" ", (await c.Object.ReadFlagsAsync(innerCt)).Flags.Select(f => f.Name)),
 					c.Object.Key == actingKey && c.Object.CreationTime == actingCreationTime,
 					look?.ThemeId, look?.Accent, look?.Vision, locale, look?.ImageFilters ?? true,
-					look?.ReduceMotion ?? false);
+					look?.ReduceMotion ?? false, unlisted?.Contains(c.Object.DBRef) ?? false);
 			})
 			.ToListAsync(ct);
 

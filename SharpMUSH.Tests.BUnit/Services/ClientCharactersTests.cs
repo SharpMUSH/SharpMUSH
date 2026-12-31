@@ -107,6 +107,33 @@ public class ClientCharactersTests : TrackingBunitContext
 		await Assert.That(rig.Characters.HasUnconnected).IsTrue();
 	}
 
+	[Test]
+	public async Task An_unlisted_character_is_not_offered_until_it_is_listed_again()
+	{
+		var rig = await BuildAsync(Ash, Brin with { Unlisted = true }, Cole);
+		await Assert.That(rig.Characters.Shown.Select(c => c.Name)).IsEquivalentTo(new[] { "Ash", "Cole" });
+
+		await rig.Characters.ConnectAllAsync();
+		await Assert.That(rig.Opened.Count).IsEqualTo(1);
+
+		var heard = 0;
+		rig.Auth.RosterChanged += () => heard++;
+		rig.Auth.SetUnlisted(new HashSet<string> { Ash.Objid, Cole.Objid });
+		await Assert.That(heard).IsEqualTo(1);
+		await Assert.That(rig.Characters.Shown.Select(c => c.Name)).IsEquivalentTo(new[] { "Ash", "Brin" })
+			.Because("the character this tab plays stays in its lists");
+	}
+
+	/// <summary>A tab that plays nobody and an account that unlisted everyone still has somebody to pick.</summary>
+	[Test]
+	public async Task With_everyone_unlisted_and_nobody_played_every_character_is_offered()
+	{
+		var state = new ActiveCharacterState(NullLogger.Instance);
+		state.SetRoster([Brin with { Unlisted = true }, Cole with { Unlisted = true }]);
+
+		await Assert.That(state.Listed.Count).IsEqualTo(2);
+	}
+
 	/// <summary>A reload connects the characters the tab had connected, and leaves out the one the player had logged out.</summary>
 	[Test]
 	public async Task A_reload_connects_again_the_characters_this_tab_had_connected()

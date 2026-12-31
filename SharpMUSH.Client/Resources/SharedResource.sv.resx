@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>En ny flik loggar in med den stjärnmärkta karaktären; utan stjärna med din första. En flik som redan spelar en karaktär behåller den.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Utelämna {0} från karaktärslistorna</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Visa {0} i karaktärslistorna</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Inte i listorna</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Ögat utelämnar en karaktär från karaktärsväxlaren och listorna på spelsidan och i klienten. Den finns kvar på ditt konto och på den här sidan, där du kan visa den igen.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

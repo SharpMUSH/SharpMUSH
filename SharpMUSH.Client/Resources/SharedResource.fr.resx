@@ -10044,6 +10044,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Un nouvel onglet se connecte avec le personnage marqué d’une étoile ; sans étoile, avec votre premier. Un onglet qui joue déjà un personnage le garde.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Retirer {0} des listes de personnages</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Afficher {0} dans les listes de personnages</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Hors des listes</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>L’œil retire un personnage du sélecteur de personnages et des listes de la page de jeu et du client. Il reste sur votre compte et sur cette page, où vous pouvez l’afficher de nouveau.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alpha</value>
     <comment>MT</comment>

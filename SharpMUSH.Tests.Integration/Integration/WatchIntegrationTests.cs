@@ -535,6 +535,9 @@ public class WatchIntegrationTests
 			var bo = await Player("PaBo");
 			var loner = await Player("PaLoner");
 			await Account(ann, brand, cass);
+			// Public lists show approved characters unless the game says otherwise.
+			foreach (var character in new[] { ann, brand, cass })
+				await God($"@role/assign #{character.DbRef.Number}=approved");
 
 			await Assert.That(await As(bo, $"+watch/alts {ann.Name}")).Contains("+watch has no /alts switch.");
 			await ApplyAsync("alts");

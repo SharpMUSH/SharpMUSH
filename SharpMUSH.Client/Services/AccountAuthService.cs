@@ -45,9 +45,10 @@ public class AccountAuthService(
 	/// <param name="Vision">The player's colour vision (<see cref="SharpMUSH.Library.Models.Portal.ThemeVision"/>), or null for typical.</param>
 	/// <param name="ImageFilters">Whether pictures take the theme's picture tone (<see cref="CharacterAppearance.ImageFilters"/>).</param>
 	/// <param name="ReduceMotion">Whether the portal holds still (<see cref="CharacterAppearance.ReduceMotion"/>).</param>
+	/// <param name="Unlisted">Whether the player keeps it out of the character lists (<see cref="ListedCharacters"/>).</param>
 	public record CharacterSummary(int DbrefNumber, long CreationTime, string Name, string Flags, bool IsActing = false,
 		string? ThemeId = null, string? Accent = null, string? Vision = null, string? Locale = null, bool ImageFilters = true,
-		bool ReduceMotion = false)
+		bool ReduceMotion = false, bool Unlisted = false)
 	{
 		/// <summary>The character's object id, <c>#dbref:creation-time</c>: a recycled dbref is a different character.</summary>
 		public string Objid => $"#{DbrefNumber}:{CreationTime}";
@@ -74,6 +75,12 @@ public class AccountAuthService(
 	public string? AccountSessionToken { get; private set; }
 	public string? Username { get; private set; }
 	public IReadOnlyList<CharacterSummary> Characters => _roster.Characters;
+
+	/// <inheritdoc cref="ActiveCharacterState.Listed"/>
+	public IReadOnlyList<CharacterSummary> ListedCharacters => _roster.Listed;
+
+	/// <inheritdoc cref="ActiveCharacterState.SetUnlisted"/>
+	public void SetUnlisted(IReadOnlySet<string> objids) => _roster.SetUnlisted(objids);
 	public bool MustChangePassword { get; private set; }
 	public bool IsLoggedIn => AccountSessionToken is not null;
 	public string? Role { get; private set; }

@@ -19,6 +19,8 @@ Output: `[ALTS] Wren's alts are private.`
 
 The choice is for your whole account, so you can make it from any of your characters, and a character you add to the account later is listed too.
 
+A public list shows only the characters the game allows on it: approved characters and staff, unless staff chose otherwise. `+alts` marks any other as `not shown`, and someone who asks about it is told its alts are private. It is listed once it is approved.
+
 ## Keeping one alt off it
 
 - `+alts/hide <name>` keeps one of your characters off your public list.

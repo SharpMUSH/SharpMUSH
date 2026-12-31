@@ -40,10 +40,10 @@ public sealed class ClientCharacters
 	}
 
 	/// <summary>
-	/// The characters the rail shows, in the account's order: the first <see cref="CharacterSessionRegistry.Limit"/>.
+	/// The characters the rail shows, in the account's order, without those the player unlisted: the first <see cref="CharacterSessionRegistry.Limit"/>.
 	/// </summary>
 	public IReadOnlyList<AccountAuthService.CharacterSummary> Shown =>
-		_accountAuth.IsLoggedIn ? _accountAuth.Characters.Take(CharacterSessionRegistry.Limit).ToList() : [];
+		_accountAuth.IsLoggedIn ? _accountAuth.ListedCharacters.Take(CharacterSessionRegistry.Limit).ToList() : [];
 
 	/// <summary>Whether a shown character has no session yet, and the tab has room for one, so Connect all has work.</summary>
 	public bool HasUnconnected => _accountAuth.IsLoggedIn && _sessions.CanOpen && Shown.Any(character =>

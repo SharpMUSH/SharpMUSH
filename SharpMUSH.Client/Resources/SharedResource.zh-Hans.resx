@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>新标签页以加星标的角色登录；没有星标时以您的第一个角色登录。已在扮演角色的标签页保持不变。</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>不在角色列表中显示 {0}</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>在角色列表中显示 {0}</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>未列出</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>眼睛图标会让角色不再出现在角色切换菜单以及游戏页面和客户端的列表中。角色仍保留在您的账户和本页面中，您可以在此重新显示。</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>透明度</value>
     <comment>MT</comment>

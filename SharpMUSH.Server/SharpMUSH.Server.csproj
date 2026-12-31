@@ -935,6 +935,10 @@
       <Link>BundledPackages\alts.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.alts.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\alts-config\package.yaml">
+      <Link>BundledPackages\alts-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.alts-config.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\alts-help\package.yaml">
       <Link>BundledPackages\alts-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.alts-help.package.yaml</LogicalName>
