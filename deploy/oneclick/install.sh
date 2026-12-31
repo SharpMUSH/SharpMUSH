@@ -14,6 +14,9 @@
 #                             and none behind a tunnel, whose domain points at Cloudflare.
 #   SHARPMUSH_IMAGE_TAG       Image tag to run (default DEFAULT_IMAGE_TAG below). A later run keeps
 #                             the tag the game already runs.
+#   SHARPMUSH_WATCHTOWER      "yes" installs new versions of the game server and the renderer by itself, with
+#                             Watchtower; "no" leaves every update to the portal. Default: no, or yes
+#                             when SHARPMUSH_IMAGE_TAG is dev.
 #   SHARPMUSH_GUARD           "off" serves the portal and telnet to everyone before /setup is done.
 #   RESTIC_REPOSITORY, RESTIC_PASSWORD, B2_ACCOUNT_ID, B2_ACCOUNT_KEY, AWS_ACCESS_KEY_ID,
 #   AWS_SECRET_ACCESS_KEY     Nightly encrypted backups (deploy/README.md, "Backups").
@@ -100,7 +103,9 @@ ConditionPathExists=$SHARPMUSH_DIR/.env
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=$SHARPMUSH_DIR
-ExecStartPre=-/usr/bin/docker compose pull --quiet
+# With Watchtower on, a boot also fetches what was published while the server was down. Otherwise a boot
+# keeps the installed version.
+ExecStartPre=-/bin/sh -c 'grep -qx SHARPMUSH_WATCHTOWER=1 .env && exec /usr/bin/docker compose pull --quiet'
 ExecStart=/usr/bin/docker compose up -d --remove-orphans
 ExecStop=/usr/bin/docker compose down
 TimeoutStartSec=0
@@ -181,11 +186,17 @@ load_previous() {
 	[ -z "${PREVIOUS_LOADED:-}" ] || return 0
 	PREVIOUS_LOADED=1
 	[ -f "$SHARPMUSH_DIR/.env" ] || return 0
-	local key value
+	local key value tag=${SHARPMUSH_IMAGE_TAG:-} watchtower=${SHARPMUSH_WATCHTOWER:-} old_tag
+	old_tag=$(sed -n 's/^SHARPMUSH_IMAGE_TAG=//p' "$SHARPMUSH_DIR/.env")
 	while IFS='=' read -r key value; do
 		case "$key" in ''|\#*) continue ;; esac
 		[ -n "${!key:-}" ] || export "$key=$value"
 	done < "$SHARPMUSH_DIR/.env"
+	# Moving between dev and the releases goes back to that tag's default, unless this run gives an answer.
+	if [ -z "$watchtower" ] && [ -n "$tag" ] && [ "$tag" != "$old_tag" ] \
+		&& { [ "$tag" = dev ] || [ "$old_tag" = dev ]; }; then
+		unset SHARPMUSH_WATCHTOWER
+	fi
 }
 
 ask() { # ask <variable> <question> [secret]
@@ -213,6 +224,24 @@ ask_all() {
 			ask CLOUDFLARE_TUNNEL_TOKEN "Existing Cloudflare tunnel token (Enter to skip and use Let's Encrypt)" secret
 		fi
 	fi
+	watchtower_choice
+	if [ "$SHARPMUSH_WATCHTOWER" = 1 ]; then SHARPMUSH_WATCHTOWER=yes; else SHARPMUSH_WATCHTOWER=no; fi
+	echo "You install updates from the portal's Server page. Watchtower can install them by itself instead."
+	ask SHARPMUSH_WATCHTOWER "Install new versions automatically, yes or no"
+	watchtower_choice
+}
+
+# Turns the answer into the 1 or 0 compose.yml reads. No answer: on for dev, off for releases.
+watchtower_choice() {
+	case "${SHARPMUSH_WATCHTOWER:-}" in
+		1|[Yy]|[Yy][Ee][Ss]) SHARPMUSH_WATCHTOWER=1 ;;
+		0|[Nn]|[Nn][Oo]) SHARPMUSH_WATCHTOWER=0 ;;
+		'')
+			SHARPMUSH_WATCHTOWER=0
+			[ "${SHARPMUSH_IMAGE_TAG:-$DEFAULT_IMAGE_TAG}" != dev ] || SHARPMUSH_WATCHTOWER=1 ;;
+		*) die "SHARPMUSH_WATCHTOWER is \"$SHARPMUSH_WATCHTOWER\". Use yes or no." ;;
+	esac
+	export SHARPMUSH_WATCHTOWER
 }
 
 public_ip() {
@@ -433,6 +462,7 @@ SHARPMUSH_TELNET_BIND=${SHARPMUSH_TELNET_BIND}
 SHARPMUSH_TELNET_HOST=${SHARPMUSH_TELNET_HOST:-}
 SHARPMUSH_TELNET_TLS_HOST=${SHARPMUSH_TELNET_TLS_HOST}
 SHARPMUSH_IMAGE_TAG=${SHARPMUSH_IMAGE_TAG:-$DEFAULT_IMAGE_TAG}
+SHARPMUSH_WATCHTOWER=${SHARPMUSH_WATCHTOWER}
 SHARPMUSH_SERVER_MEMORY=${SHARPMUSH_SERVER_MEMORY}
 SHARPMUSH_DIR=${SHARPMUSH_DIR}
 SHARPMUSH_UPDATE_AGENT_TOKEN=${SHARPMUSH_UPDATE_AGENT_TOKEN:-$(openssl rand -hex 32)}
@@ -553,6 +583,7 @@ configure() {
 	telnet_tls
 	arm_guard
 	server_memory
+	watchtower_choice
 	write_env
 	write_summary
 	log "Starting SharpMUSH"

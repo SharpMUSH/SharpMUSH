@@ -33,7 +33,7 @@ public class ComponentUpdateCoordinatorTests
 	{
 		var clock = new Clock();
 		var broadcast = Substitute.For<IGameBroadcastService>();
-		return (new ComponentUpdateCoordinator(token, clock, broadcast), clock, broadcast);
+		return (new ComponentUpdateCoordinator(new UpdateAgentToken(token, null), clock, broadcast), clock, broadcast);
 	}
 
 	private static AdminUpdateRequest Request(params string[] components) => new(components, null, 0);
@@ -48,6 +48,26 @@ public class ComponentUpdateCoordinatorTests
 		await Assert.That(configured.Authenticates(Token)).IsTrue();
 		await Assert.That(configured.Authenticates(Token + "x")).IsFalse();
 		await Assert.That(configured.Authenticates(null)).IsFalse();
+	}
+
+	[Test]
+	public async Task TheTokenTheAgentWritesAfterTheServerStartsIsRead()
+	{
+		var file = Path.Combine(Path.GetTempPath(), $"update-agent-token-{Guid.NewGuid():N}");
+		var coordinator = new ComponentUpdateCoordinator(new UpdateAgentToken("", file), new Clock(), Substitute.For<IGameBroadcastService>());
+		await Assert.That(coordinator.Configured).IsFalse();
+		try
+		{
+			await File.WriteAllTextAsync(file, Token + "\n");
+			await Assert.That(coordinator.Configured).IsTrue();
+			await Assert.That(coordinator.Authenticates(Token)).IsTrue();
+			await Assert.That(coordinator.Authenticates(Token + "x")).IsFalse();
+			await Assert.That(new UpdateAgentToken(new string('e', 40), file).Read()).IsEqualTo(new string('e', 40));
+		}
+		finally
+		{
+			File.Delete(file);
+		}
 	}
 
 	[Test]

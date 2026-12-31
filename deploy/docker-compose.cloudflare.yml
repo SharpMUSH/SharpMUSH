@@ -169,8 +169,12 @@ services:
       # cloudflared's IP instead of the real client. cloudflared is pinned to a static address on
       # sharpmush-net (below) so this stays valid across container recreates.
       ForwardedHeaders__KnownProxies__0: *cloudflared-ip
+      # The token the update agent presents: this one, or the one the agent wrote to the file.
+      SHARPMUSH_UPDATE_AGENT_TOKEN: ${SHARPMUSH_UPDATE_AGENT_TOKEN:-}
+      SHARPMUSH_UPDATE_AGENT_TOKEN_FILE: /run/update-agent/token
     volumes:
       - app-data:/app/data
+      - update-agent-token:/run/update-agent:ro
     # The web side is reachable only via the tunnel and the internal network. The one published port is
     # /metrics (plain HTTP, nothing else on it), on the host's loopback only, for a scraper on the host
     # or an ssh tunnel to it.
@@ -211,16 +215,47 @@ services:
     restart: unless-stopped
     logging: *default-logging
 
+  # Installs the updates an administrator asks for on the portal's Server page (README.md, "Updating from
+  # the portal"), so sharpmush-server never holds the Docker socket. It replaces only the renderer,
+  # sharpmush-server and socketserver. SHARPMUSH_UPDATE_AGENT=0 in .env leaves it out.
+  update-agent:
+    image: sharpmush/sharpmush-update-agent:${SHARPMUSH_IMAGE_TAG:-dev}
+    container_name: sharpmush-update-agent
+    scale: ${SHARPMUSH_UPDATE_AGENT:-1}
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    environment:
+      SHARPMUSH_UPDATE_AGENT_URL: http://sharpmush-server:8080
+      SHARPMUSH_UPDATE_AGENT_TOKEN: ${SHARPMUSH_UPDATE_AGENT_TOKEN:-}
+      # Without a token in .env, the agent writes a random one here, and the server reads it.
+      SHARPMUSH_UPDATE_AGENT_TOKEN_FILE: /run/update-agent/token
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The Compose files and .env, which the agent runs Compose with.
+      - ./:/deploy
+      - update-agent-state:/agent-state
+      - update-agent-token:/run/update-agent
+    depends_on:
+      - sharpmush-server
+    networks:
+      - sharpmush-net
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+    logging: *default-logging
+
   # Auto-deploy: polls Docker Hub and recreates the engine and renderer when their :dev tag moves
   # (pushed by docker-dev.yml after the full test suite passes on main). Both of those updates
   # keep live client sockets, which is why they are the two carrying enable=true; the socket owner
   # is enable=false and replaced by hand. WATCHTOWER_LABEL_ENABLE means anything not labelled true
   # is skipped, so nats/cloudflared/backup are never touched either; CLEANUP prunes superseded
   # images so unattended updates cannot fill the disk. No inbound access needed — fits the
-  # tunnel-only posture.
+  # tunnel-only posture. On by default because this file follows dev by default. When .env sets
+  # SHARPMUSH_IMAGE_TAG to a release or latest, set SHARPMUSH_WATCHTOWER=0 too and update from the portal.
   watchtower:
     image: containrrr/watchtower:1.7.1   # pinned (not :latest) for reproducible deploys
     container_name: sharpmush-watchtower
+    scale: ${SHARPMUSH_WATCHTOWER:-1}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
@@ -289,6 +324,8 @@ volumes:
   render-socket: # Private Unix socket shared only by socket owner and rendering worker
   app-data:
   nats-data:
+  update-agent-state:
+  update-agent-token:  # The token sharpmush-server and update-agent share
 
 networks:
   renderer-egress:

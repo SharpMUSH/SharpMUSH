@@ -68,13 +68,19 @@ Server and connection server metrics (`/metrics` on 9092 and 9091) are published
 loopback only. Scrape them from the host, or from elsewhere through
 `ssh -N -L 19092:127.0.0.1:9092 -L 19091:127.0.0.1:9091 root@<server>`.
 
-Updates: watchtower replaces the game server and the renderer when their image tag moves; both keep
-players connected. The socket server is replaced from the portal (Admin > Server > Updates), which
-also updates everything at once or moves the game to another release. The `update-agent` container
+Updates: an administrator installs them from the portal (Admin > Server > Updates), one component at a
+time or all at once, or moves the game to another release. The `update-agent` container
 does that work: it holds the Docker socket, polls the server with the `SHARPMUSH_UPDATE_AGENT_TOKEN`
 the installer writes to `.env`, and only replaces those three components. Its image,
-`sharpmush/sharpmush-update-agent`, follows the same tag as the others, and watchtower replaces it when
-that tag moves. To add the agent to an install from before it existed, run the `curl … | sudo bash` line
+`sharpmush/sharpmush-update-agent`, follows the same tag as the others.
+
+`SHARPMUSH_WATCHTOWER=yes` also installs new versions of the game server, the renderer and the agent by
+itself, within 5 minutes of their release; `no` turns that off. It is off for a game that follows
+releases and on for one that follows `dev`, unless you answer. `sharpmush-configure` asks. Watchtower
+never replaces the socket server, because that disconnects every player: update it from the portal soon
+after the others. A reboot fetches new images only where Watchtower is on.
+
+To add the agent to an install from before it existed, run the `curl … | sudo bash` line
 above again: it writes the new stack files and keeps every earlier answer. `sharpmush-configure` alone
 runs the box's own older copy of the script and does not.
 

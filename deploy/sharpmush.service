@@ -29,6 +29,7 @@ WorkingDirectory=/opt/SharpMUSH/deploy
 # Pull first so a boot also picks up any image the box missed while it was down; `|| true` because
 # a transient registry outage must never keep the game offline — compose will just start the images
 # already on disk. (watchtower still handles steady-state updates while the box is up.)
+# Delete this line on a game that is updated from the portal: it would install a new release at boot.
 ExecStartPre=-/usr/bin/docker compose -f docker-compose.cloudflare.yml pull --quiet
 
 # --remove-orphans so a service deleted from the compose file also disappears from the box, rather

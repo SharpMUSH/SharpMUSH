@@ -50,7 +50,7 @@ public sealed record UpdateAgentJob(Guid Id, IReadOnlyList<string> Components, s
 /// the server is one of the things an update replaces, and the agent reports the update it is running
 /// when the new server first hears from it.
 /// </summary>
-public sealed partial class ComponentUpdateCoordinator(string? token, TimeProvider time, IGameBroadcastService broadcast)
+public sealed partial class ComponentUpdateCoordinator(UpdateAgentToken token, TimeProvider time, IGameBroadcastService broadcast)
 {
 	/// <summary>The agent protocol this server speaks.</summary>
 	public const int Protocol = 1;
@@ -65,7 +65,6 @@ public sealed partial class ComponentUpdateCoordinator(string? token, TimeProvid
 	public const int MaxSocketDelaySeconds = 1800;
 
 	private readonly Lock _gate = new();
-	private readonly byte[]? _tokenHash = token is { Length: >= 32 } ? SHA256.HashData(Encoding.UTF8.GetBytes(token)) : null;
 	private UpdateAgentReport? _report;
 	private DateTimeOffset? _seenAt;
 	private UpdateJobStatus? _job;
@@ -73,12 +72,12 @@ public sealed partial class ComponentUpdateCoordinator(string? token, TimeProvid
 	private Guid? _warning;
 
 	/// <summary>Whether this server was given an agent token.</summary>
-	public bool Configured => _tokenHash is not null;
+	public bool Configured => token.Read() is not null;
 
 	/// <summary>Whether <paramref name="presented"/> is the agent's token, compared in constant time.</summary>
 	public bool Authenticates(string? presented) =>
-		_tokenHash is not null && presented is { Length: > 0 and <= 512 }
-			&& CryptographicOperations.FixedTimeEquals(_tokenHash, SHA256.HashData(Encoding.UTF8.GetBytes(presented)));
+		presented is { Length: > 0 and <= 512 } && token.Read() is { } expected
+			&& CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(expected)), SHA256.HashData(Encoding.UTF8.GetBytes(presented)));
 
 	/// <summary>The panel's view of the agent and the current update.</summary>
 	public AdminUpdatesStatus Status(int connections, int players)

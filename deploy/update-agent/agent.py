@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import re
+import secrets
 import subprocess
 import threading
 import time
@@ -20,6 +21,10 @@ PROTOCOL = 1
 PULL_STEP = 'pull'  # ServerComponents.PullStep
 SERVER = os.environ.get('SHARPMUSH_UPDATE_AGENT_URL', 'http://sharpmush-server:8080').rstrip('/')
 TOKEN = os.environ.get('SHARPMUSH_UPDATE_AGENT_TOKEN', '')
+TOKEN_FILE = os.environ.get('SHARPMUSH_UPDATE_AGENT_TOKEN_FILE', '')
+MIN_TOKEN = 32  # UpdateAgentToken.MinLength
+# Where the supplied Compose files mount the folder they are in.
+DEPLOY_MOUNT = Path('/deploy')
 STATE = Path(os.environ.get('UPDATE_AGENT_STATE', '/agent-state'))
 POLL_SECONDS = max(5, int(os.environ.get('UPDATE_AGENT_POLL_SECONDS', '10')))
 REGISTRY_SECONDS = max(300, int(os.environ.get('UPDATE_AGENT_REGISTRY_SECONDS', '900')))
@@ -89,6 +94,36 @@ def present(kind, names):
         raise RuntimeError(result.stderr.strip() or f'docker {kind} inspect failed')
 
 
+def shared_token(token, file):
+    """The token from the environment, or else the one in file, written here the first time; '' without either."""
+    if len(token) >= MIN_TOKEN or not file:
+        return token
+    path = Path(file)
+    try:
+        written = path.read_text().strip()
+        if len(written) >= MIN_TOKEN:
+            return written
+    except FileNotFoundError:
+        pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    written = secrets.token_hex(32)
+    temporary = path.with_name('.token')
+    temporary.write_text(written + '\n')
+    # Only the server's container has this volume too, and it may not run as root.
+    temporary.chmod(0o644)
+    os.replace(temporary, path)
+    return written
+
+
+def link_directory(directory):
+    """Makes the mounted folder reachable at the path it has on the host. Compose turns ./ paths into absolute
+    ones and hands them to the Docker daemon, so it must see the folder where the daemon does."""
+    if directory.exists() or not directory.is_absolute() or not DEPLOY_MOUNT.is_dir():
+        return
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    directory.symlink_to(DEPLOY_MOUNT, target_is_directory=True)
+
+
 # --- the Compose project ---------------------------------------------------------------------------
 
 class Project:
@@ -101,6 +136,7 @@ class Project:
         self.files = [path for path in files.split(',') if path]
         if not self.name or not self.directory or not self.files:
             raise RuntimeError('This container was not started by docker compose.')
+        link_directory(Path(self.directory))
         missing = [path for path in [self.directory, *self.files] if not Path(path).exists()]
         if missing:
             raise RuntimeError('The project directory is not mounted at its own path: ' + ', '.join(missing))
@@ -354,6 +390,10 @@ class Agent:
     def pull(self, project, services, found):
         """Moves .env to the job's tag and pulls every image before anything is replaced; on a failure .env goes back."""
         tag = self.job['tag']
+        built = [name for name in services if not found[name].get('revision')]
+        if built and (tag is None or tag == project.tag_from_env()):
+            raise RuntimeError(f"The running {', '.join(built)} was built on this host, and the published version may be "
+                               'older. Update it the way it was built.')
         original = project.env_file.read_text() if project.env_file.exists() else None
         previous = project.tag_from_env() if tag is not None else None
         if tag is not None:
@@ -508,10 +548,12 @@ def poll(body):
 
 
 def main():
-    if len(TOKEN) < 32:
-        # Idle rather than exit, so `restart: unless-stopped` does not loop on a game set up before the
-        # token existed. Running the installer's configure step again writes one.
-        log('SHARPMUSH_UPDATE_AGENT_TOKEN is not set (at least 32 characters); portal updates are off.')
+    global TOKEN
+    TOKEN = shared_token(TOKEN, TOKEN_FILE)
+    if len(TOKEN) < MIN_TOKEN:
+        # Idle rather than exit, so `restart: unless-stopped` does not loop.
+        log('SHARPMUSH_UPDATE_AGENT_TOKEN is not set (at least 32 characters), nor SHARPMUSH_UPDATE_AGENT_TOKEN_FILE; '
+            'portal updates are off.')
         while True:
             time.sleep(3600)
     agent = Agent()

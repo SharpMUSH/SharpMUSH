@@ -7,8 +7,8 @@ from pathlib import Path
 import agent
 
 JOB_ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
-FOUND = {'renderer': {'service': 'renderer'}, 'server': {'service': 'sharpmush-server'},
-         'socketserver': {'service': 'socketserver'}}
+FOUND = {'renderer': {'service': 'renderer', 'revision': 'abc'}, 'server': {'service': 'sharpmush-server', 'revision': 'abc'},
+         'socketserver': {'service': 'socketserver', 'revision': 'abc'}}
 
 
 class TagTests(unittest.TestCase):
@@ -98,6 +98,36 @@ class EnvFileTests(unittest.TestCase):
             })
 
 
+class TokenAndFolderTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
+    def test_a_token_is_written_once_and_read_after_that(self):
+        file = self.root / 'run' / 'token'
+        token = agent.shared_token('', str(file))
+        self.assertGreaterEqual(len(token), agent.MIN_TOKEN)
+        self.assertEqual(file.read_text().strip(), token)
+        self.assertEqual(agent.shared_token('', str(file)), token)
+
+    def test_a_token_from_the_environment_wins(self):
+        file = self.root / 'token'
+        self.assertEqual(agent.shared_token('e' * 40, str(file)), 'e' * 40)
+        self.assertFalse(file.exists())
+        self.assertEqual(agent.shared_token('', ''), '')
+
+    def test_the_mounted_folder_is_linked_at_its_path_on_the_host(self):
+        mount = self.root / 'mount'
+        mount.mkdir()
+        (mount / 'compose.yml').write_text('')
+        host = self.root / 'srv' / 'game' / 'deploy'
+        with mock.patch.object(agent, 'DEPLOY_MOUNT', mount):
+            agent.link_directory(host)
+            agent.link_directory(host)
+        self.assertTrue((host / 'compose.yml').exists())
+
+
 class AcceptTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -152,7 +182,7 @@ class AcceptTests(unittest.TestCase):
         self.accept({'id': JOB_ID, 'components': ['renderer', 'server'], 'tag': None})
         project = mock.Mock()
         project.compose.return_value = mock.Mock(returncode=0, stderr='')
-        found = {'renderer': {'service': 'renderer'}, 'server': {'service': 'sharpmush-server'}}
+        found = {name: FOUND[name] for name in ('renderer', 'server')}
         with mock.patch.object(agent, 'own_project', return_value=project), \
                 mock.patch.object(agent, 'components', return_value=found), \
                 mock.patch.object(self.agent, 'wait_ready') as wait_ready:
@@ -170,7 +200,7 @@ class AcceptTests(unittest.TestCase):
         self.accept({'id': JOB_ID, 'components': ['renderer', 'server'], 'tag': None})
         project = mock.Mock()
         project.compose.return_value = mock.Mock(returncode=1, stderr='pull access denied\n')
-        found = {'renderer': {'service': 'renderer'}, 'server': {'service': 'sharpmush-server'}}
+        found = {name: FOUND[name] for name in ('renderer', 'server')}
         with mock.patch.object(agent, 'own_project', return_value=project), \
                 mock.patch.object(agent, 'components', return_value=found):
             self.agent.run(None)
@@ -200,6 +230,13 @@ class AcceptTests(unittest.TestCase):
                 mock.patch.object(self.agent, 'wait_ready', side_effect=wait_ready) as waited:
             self.agent.run(None)
         return waited
+
+    def test_a_component_built_on_the_host_is_not_replaced_by_the_published_one(self):
+        self.accept({'id': JOB_ID, 'components': ['renderer', 'server'], 'tag': None})
+        project = mock.Mock()
+        self.run_with(project, found={**FOUND, 'server': {'service': 'sharpmush-server', 'revision': None}})
+        project.compose.assert_not_called()
+        self.assertIn('running server was built on this host', self.agent.job['message'])
 
     def test_a_failed_pull_replaces_nothing_and_puts_the_tag_back(self):
         self.accept({'id': JOB_ID, 'components': ['renderer', 'server', 'socketserver'], 'tag': '1.1.0'})

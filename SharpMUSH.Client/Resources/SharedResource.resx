@@ -14589,7 +14589,7 @@
     <value>Updates</value>
   </data>
   <data name="AdmUpdNoAgent" xml:space="preserve">
-    <value>This game has no update agent, so its components are updated on the host. One-click installs include the agent; other Docker Compose stacks add it with docker-compose.update-agent.yml.</value>
+    <value>This game has no update agent, so its components are updated on the host. One-click installs and the supplied Docker Compose files include the agent.</value>
   </data>
   <data name="AdmUpdAgentMissing" xml:space="preserve">
     <value>The update agent has not been heard from in the last minute. Check that the update-agent container is running.</value>
