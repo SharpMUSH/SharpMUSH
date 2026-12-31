@@ -10,11 +10,22 @@ Wizards use these, and so does anyone with the BBoard Admin role.
 - `+bbcategory/create <name>` makes a category at the top, and `+bbcategory/create <board>/<name>` one inside a board.
 - `+bbcategory <board>=<category>` puts a board in a category, and `+bbcategory <board>=none` takes it out.
 - `+bbcategory/rename <name>=<new name>`, `+bbcategory/order <name>=<number>` and `+bbcategory/delete <name>` change a category at the top. For one inside a board, write `<board>/<name>`.
-- `+bbcategory/info <name>`: a category's boards and locks.
+- `+bbcategory/prefix <name>=<letters>`: put letters before the numbers of a category's boards. See Numbers with a prefix.
+- `+bbcategory/info <name>`: a category's boards, prefix and locks.
 - `+bbinfo <board>`, or `+bbexamine <board>`: a board's settings and locks.
 - `+bbconfig`: the defaults. `+bbconfig all`: every board's settings and locks. `+bbconfig all <board>` starts from one board.
-- `+bbconfig <board>/<option>=<value>`: set `description`, `color`, `timeout` (days, 0 for never), `pins` (0 to `max-pins`), `comments` (1 to `max-comments`), `anonymous` (a name shown in place of the poster's) or `name`.
+- `+bbconfig <board>/<option>=<value>`: set `description`, `color`, `prefix` (letters before its number), `timeout` (days, 0 for never), `pins` (0 to `max-pins`), `comments` (1 to `max-comments`), `anonymous` (a name shown in place of the poster's) or `name`.
 - `+config bboards`: the game-wide settings, for staff who change the game's configuration. `+config bboards/<setting>=<value>` changes one: `default-timeout`, `default-pins` and `default-comments` for boards that set none, `max-pins` and `max-comments` (the most `pins` and `comments` may be set to; 10 and 200 to start), `title-length` (120), `thread-page` (comments on a page of `+bbread`, 10), `cleanup-every` (how often timed-out posts are removed, a day) and `read-store` (where what each player has read is kept: `account`, the default, shared by every character on their account, or `character`, apart for each character; marks are not moved when it changes: the marks already kept the other way wait, and count again if it is changed back).
+
+## Numbers with a prefix
+
+A board at the top can have letters before its number, such as `MED1`. Boards with the same prefix are counted on their own, from 1, and the boards with no prefix are counted without them.
+
+- `+bbcategory/prefix Medics=MED` numbers the boards in the category Medics `MED1`, `MED2` and so on.
+- `+bbconfig <board>/prefix=CoS` gives one board a prefix. It is used in place of its category's.
+- Leave out what follows the `=` to take a prefix away: `+bbcategory/prefix Medics=`.
+
+A prefix is 1 to 8 letters. Type the number with it, in capitals or not: `+bbread med1` opens the first of them and `+bbread med1/3` its item 3. Boards inside a board have plain numbers, as in `MED1/2`.
 
 ## Locks
 
@@ -29,7 +40,7 @@ For example, `+bblock 5/post=role^approved` lets only approved players post on b
 
 A category can have the same four locks, set with `+bbcategory/lock <name>/<read, post, comment or moderate>=<lock>`. `+bbcategory/lock Official/post=role^staff` sets who may post on every board in Official.
 
-On the web portal, Category locks in the sidebar of the Boards page lists every category with its locks. Open one to change them.
+On the web portal, Categories in the sidebar of the Boards page lists every category with its prefix and locks. Open one to change them.
 
 A board with no lock of a kind takes it from its category, and then from the board it is in and that board's category. A board that sets its own lock uses that one instead of the category's.
 

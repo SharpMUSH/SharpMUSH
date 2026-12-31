@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups
 title: "Groups"
-version: 1.6.2
+version: 1.7.0
 authors: [SharpMUSH]
 description: "Groups for guilds, factions, crews and clubs: +group. Members have ranks and titles, a leader gives them permissions such as inviting players or moderating, and a group can have subgroups and chat channels only its members can join. Every group is a role, and what its members may do are permissions of the game, so any lock can ask for them."
 license: MIT
@@ -117,6 +117,12 @@ slots:
     object: groups
     attribute: SLOT`ON`RENAME
     description: "Runs when a group's name has changed. The contribution is a command attribute, triggered at once with group (the group's key, which stays the same) and name (the new name) as named arguments."
+  - name: on-abbreviation
+    kind: listener
+    since: 1.7.0
+    object: groups
+    attribute: SLOT`ON`ABBREVIATION
+    description: "Runs when a group's abbreviation has changed. The contribution is a command attribute, triggered at once with group (the group's key) and abbreviation (the new one without colours, or nothing when it was taken away) as named arguments."
   - name: on-delete
     kind: listener
     since: 1.0.0
@@ -1789,7 +1795,7 @@ objects:
       # Stores setting_value. A new parent takes in the members who are not in it.
       INC`SETTING`WRITE:
         value: |-
-          @break strmatch(%q<setting_name>,name)={@include/args/nobreak %!/INC`GROUP`RENAME=key,%q<group_key>,name,%q<setting_value>}; @break cand(strmatch(%q<setting_name>,description),u(%!/FUN`DESCRIPTIONS`ONWIKI))={@include/nobreak %!/INC`PAGE`DESCRIBE}; @if strlen(%q<setting_value>)={&GROUP`%q<group_key>`%q<setting_leaf> {{store}}=%q<setting_value>},{&GROUP`%q<group_key>`%q<setting_leaf> {{store}}}; @if member(parent independent,%q<setting_name>)={@include/args/nobreak %!/INC`GROUP`RELOCK=key,%q<group_key>}; @if member(parent hidden,%q<setting_name>)={@dolist/inline %q<group_key> [u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>)]={@include/args/nobreak %!/INC`PAGE`HIDE=key,##}}; @break not(cand(strmatch(%q<setting_name>,parent),strlen(%q<setting_value>))); @dolist/inline setdiff(u(%!/FUN`MEMBER`LIST,%q<group_key>),u(%!/FUN`MEMBER`LIST,%q<setting_value>))={@include/args/nobreak %!/INC`MEMBER`JOIN=player,##,key,%q<setting_value>,actor,%:}
+          @break strmatch(%q<setting_name>,name)={@include/args/nobreak %!/INC`GROUP`RENAME=key,%q<group_key>,name,%q<setting_value>}; @break cand(strmatch(%q<setting_name>,description),u(%!/FUN`DESCRIPTIONS`ONWIKI))={@include/nobreak %!/INC`PAGE`DESCRIBE}; @if strlen(%q<setting_value>)={&GROUP`%q<group_key>`%q<setting_leaf> {{store}}=%q<setting_value>},{&GROUP`%q<group_key>`%q<setting_leaf> {{store}}}; @if strmatch(%q<setting_name>,abbreviation)={@dolist/inline v(SLOT`ON`ABBREVIATION)={@trigger/inline/nobreak/localize/args ##=group,%q<group_key>,abbreviation,stripansi(%q<setting_value>)}}; @if member(parent independent,%q<setting_name>)={@include/args/nobreak %!/INC`GROUP`RELOCK=key,%q<group_key>}; @if member(parent hidden,%q<setting_name>)={@dolist/inline %q<group_key> [u(%!/FUN`GROUP`DESCENDANTS,%q<group_key>)]={@include/args/nobreak %!/INC`PAGE`HIDE=key,##}}; @break not(cand(strmatch(%q<setting_name>,parent),strlen(%q<setting_value>))); @dolist/inline setdiff(u(%!/FUN`MEMBER`LIST,%q<group_key>),u(%!/FUN`MEMBER`LIST,%q<setting_value>))={@include/args/nobreak %!/INC`MEMBER`JOIN=player,##,key,%q<setting_value>,actor,%:}
         flags: [cmdsyntax]
       # A single line break, which Markdown needs marked; an empty line starts a paragraph by itself.
       DATA`PATTERN`LINEBREAK: |-

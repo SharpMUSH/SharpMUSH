@@ -567,6 +567,64 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
+	/// A category or a board can put letters before its boards' numbers. Boards with the same prefix are counted apart
+	/// from the rest, and the number works with its letters wherever a board's number does.
+	/// </summary>
+	[Test]
+	public async Task BoardsWithAPrefixAreNumberedApart()
+	{
+		var admin = await Player("BbPreA", "bboard-admin");
+		var mira = await Player("BbPreM");
+		var prefix = string.Concat("Qz", string.Concat(TestIsolationHelpers.GenerateUniqueName("x").Where(char.IsAsciiDigit).Select(c => (char)('a' + c - '0')).TakeLast(6)));
+		var category = TestIsolationHelpers.GenerateUniqueName("BbPreCat");
+		var (one, two, three) = (await Board(admin, "BbPreOne"), await Board(admin, "BbPreTwo"), await Board(admin, "BbPreThree"));
+		var plain = await Board(admin, "BbPrePlain");
+		await As(admin, $"+bbcategory/create {category}");
+		foreach (var board in (string[])[one, two, three]) await As(admin, $"+bbcategory {board}={category}");
+		string Info(string said) => said.Split('\n').First(l => l.Contains(" Bb"));
+		var plainBefore = Info(await As(admin, $"+bbinfo {plain}"));
+
+		await Assert.That(await As(mira, $"+bbcategory/prefix {category}={prefix}")).Contains("Only board admins may do that.");
+		foreach (var bad in (string[])["MED1", "M D", "Toolongaprefix", "*"])
+			await Assert.That(await As(admin, $"+bbcategory/prefix {category}={bad}")).Contains("A prefix is 1 to 8 letters");
+		await Assert.That(await As(admin, $"+bbcategory/prefix {category}={prefix}"))
+			.Contains($"The boards in {category} are numbered with {prefix}, as in {prefix}1.");
+
+		await Assert.That(await As(admin, $"+bbinfo {plain}")).DoesNotContain(prefix)
+			.And.DoesNotContain(plainBefore.Trim('=', '-', ' ')).Because("the boards before it that have a prefix no longer count");
+		await Assert.That(await As(mira, "+bbread")).Contains($"{prefix}1").And.Contains($"{prefix}3").And.DoesNotContain($"{prefix}4");
+		await Assert.That(await As(admin, "+bbread/all")).Contains($"{prefix}2");
+		await Assert.That(await As(admin, $"+bbinfo {prefix}2")).Contains($"{prefix}2 {two}").And.Contains($"from the category {category}");
+
+		await Assert.That(await As(mira, $"+bbpost {prefix.ToLowerInvariant()}2/Hello=A line.")).Contains($"Posted {prefix}2/1");
+		await Assert.That(await As(mira, $"+bbread {prefix}2/1")).Contains("A line.");
+		await Assert.That(await As(mira, "+bbread ..")).Contains(two);
+		await Assert.That(await As(mira, $"+bbread {prefix}4")).Contains($"There is no board {prefix}4 you can read.");
+		await Assert.That(await As(admin, $"+bbcreate {prefix}4=Extra")).Contains("A new board gets the next number");
+		await Assert.That(await As(admin, $"+bbnewgroup {prefix}2")).Contains("is the number of a board there");
+
+		await Assert.That(await As(admin, $"+bbnewgroup {prefix}9")).Contains($"Names such as {prefix}9 are kept for the boards numbered with {prefix}.");
+		await As(admin, $"+bbnewgroup {prefix[..5]}7");
+		await Assert.That(await As(admin, $"+bbcategory/prefix {category}={prefix[..5]}")).Contains($"{prefix[..5]}7 is the name of a board.")
+			.Because("the number a prefix makes never hides a board of that name");
+
+		await Assert.That(await As(admin, $"+bborder {prefix}3=1")).Contains($"{prefix}3 {three} is now {prefix}1; {prefix}1-{prefix}3 each moved down one.");
+		await Assert.That(await As(admin, $"+bborder {three}=down")).Contains($"{prefix}1 {three} is now {prefix}2; {prefix}2 {one} is now {prefix}1.");
+		await Assert.That(await As(admin, $"+bborder {three}=9")).Contains($"Boards {prefix}1-{prefix}3 share its category");
+
+		await As(admin, $"+bbconfig {two}/prefix={prefix[..4]}");
+		await Assert.That(await As(admin, $"+bbinfo {two}")).Contains($"{prefix[..4]}1 {two}").Because("a board's own prefix is used in place of its category's");
+		await As(admin, $"+bbnewgroup {two}/Inner");
+		await Assert.That(await As(admin, $"+bbread {prefix[..4]}1/1")).Contains($"{prefix[..4]}1/1");
+		await Assert.That(await As(admin, $"+bbconfig {two}/Inner/prefix=ABC")).Contains("Only a board at the top level can have a prefix.");
+		await As(admin, $"+bbconfig {two}/prefix=");
+		await Assert.That(await As(admin, $"+bbinfo {two}")).Contains($"{prefix}3 {two}");
+
+		await Assert.That(await As(admin, $"+bbcategory/prefix {category}=")).Contains($"The boards in {category} have no prefix.");
+		await Assert.That(await As(admin, $"+bbinfo {plain}")).Contains(plainBefore.Trim('=', '-', ' '));
+	}
+
+	/// <summary>
 	/// A refusal says what the board's lock asks for, and a draft is refused before it starts, not when
 	/// it is posted.
 	/// </summary>

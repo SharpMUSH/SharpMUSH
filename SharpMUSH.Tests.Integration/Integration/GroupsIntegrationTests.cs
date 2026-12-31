@@ -637,6 +637,14 @@ public class GroupsIntegrationTests
 			await Assert.That(HeadingOf(await As(leader, "+bbread"), news)).IsEqualTo(renamed);
 			await God($"+group/set {renamed}/name={group}");
 
+			var letters = string.Concat(group.Where(char.IsAsciiDigit).Select(c => (char)('a' + c - '0')).TakeLast(5));
+			await God($"+group/set {group}/abbreviation=Q{letters}");
+			await Assert.That(await As(leader, "+bbread")).Contains($"Q{letters}1").And.Contains($"Q{letters}2");
+			await God($"+group/board {group}={group} notes");
+			await Assert.That(await As(leader, $"+bbread q{letters}3")).Contains($"{group} notes");
+			await God($"+group/set {group}/abbreviation=");
+			await Assert.That(await As(leader, "+bbread")).DoesNotContain($"Q{letters}");
+
 			await God($"+group/noboard {group}={news}");
 			await Assert.That(HeadingOf(await As(staff, "+bbread"), news)).IsEqualTo("Other boards");
 			await Assert.That(HeadingOf(await As(staff, "+bbread"), plans)).IsEqualTo(group);
