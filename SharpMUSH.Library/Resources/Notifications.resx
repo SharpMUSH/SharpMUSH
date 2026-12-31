@@ -1113,6 +1113,9 @@
   <data name="MonikerSet" xml:space="preserve">
     <value>Moniker set.</value>
   </data>
+  <data name="MonikerNeedsAnsi" xml:space="preserve">
+    <value>You need to specify a moniker with some ANSI.</value>
+  </data>
   <data name="ThemeSet" xml:space="preserve">
     <value>Theme set.</value>
   </data>

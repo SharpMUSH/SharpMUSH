@@ -1030,15 +1030,26 @@ public partial class Commands
 					return await NotifyService.PermissionDenied(executor, refused);
 				}
 
+				// MONIKER is a wizard's attribute, and whoever controls the object may still set it with this command:
+				// PennMUSH writes it as God too.
+				if (await Mediator.Send(new GetObjectNodeQuery(new DBRef(1))) is not AnySharpObject god)
+					throw new InvalidOperationException("God (#1) must exist.");
+
 				if (!args.ContainsKey("1") || string.IsNullOrWhiteSpace(args["1"].Message.ToPlainText()))
 				{
-					await AttributeService.SetAttributeAsync(executor, obj, "MONIKER", MarkupText.Plain(""));
+					await AttributeService.SetAttributeAsync(god, obj, "MONIKER", MarkupText.Plain(""));
 					await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.MonikerCleared), executor);
 					return CallState.Empty;
 				}
 
 				var moniker = args["1"].Message;
-				await AttributeService.SetAttributeAsync(executor, obj, "MONIKER", moniker);
+				if (moniker.Runs.Length == 0)
+				{
+					await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.MonikerNeedsAnsi), executor);
+					return CallState.Empty;
+				}
+
+				await AttributeService.SetAttributeAsync(god, obj, "MONIKER", moniker);
 				await NotifyService.NotifyLocalized(executor, nameof(ErrorMessages.Notifications.MonikerSet), executor);
 				return CallState.Empty;
 			}
