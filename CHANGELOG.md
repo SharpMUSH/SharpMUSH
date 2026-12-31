@@ -16,6 +16,11 @@ Two version numbers matter:
 - `+config alts/show-lock` is a lock that says which characters the public lists of `+alts` show: approved characters and
   staff by default (new bundled package `alts-config`, `alts` 1.9.0). A character it leaves out is marked `not shown` for its
   owner and staff. `#true` shows every character, as before.
+- A bulletin board's number can start with letters, such as `CoS1` or `MED4`. `+bbcategory/prefix <category>=<letters>` numbers
+  a category's boards that way, from 1, and `+bbconfig <board>/prefix=<letters>` sets one board's. The website's
+  Categories page has the prefix too (`bboards` 1.21.0). The boards of a group with an abbreviation start with it when the
+  group gets its first board or a new abbreviation (`groups-bboards` 1.1.0, `groups` 1.7.0 with the slot
+  `groups/on-abbreviation`).
 - `+config scene/edit-changes=yes`: the message about an edited pose shows the text before and after the edit, as in
   `Pose 34 edited: "teh" to "the".`, to its editor and to those told about it. Undo, redo and the website's Edit show it too
   (`scene` 1.40.0). It is off by default.
