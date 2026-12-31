@@ -113,6 +113,18 @@ public static class SceneLogger
 		|| await WordsAsync(services, logger, "DATA`CONFIG`PRIVATE-SCENES") is not ["0"];
 
 	/// <summary>
+	/// How out-of-character lines are written: the scene package's settings, each its default when the package or the
+	/// setting is missing.
+	/// </summary>
+	public static async ValueTask<OocStyle> OocStyleAsync(IServiceProvider services) =>
+		await FindAsync(services) is { } logger
+			? new OocStyle(
+				await TextAsync(services, logger, "DATA`CONFIG`OOC-MARK") ?? OocStyle.Default.Mark,
+				await TextAsync(services, logger, "DATA`CONFIG`OOC-SCENE-MARK") ?? OocStyle.Default.SceneMark,
+				await TextAsync(services, logger, "DATA`CONFIG`OOC-SAYS") is "1")
+			: OocStyle.Default;
+
+	/// <summary>
 	/// The route that answers when players are free, for the portal's scheduling form: the first contribution to the scene
 	/// package's <c>scene/free-times</c> slot that is a route on the HTTP handler. Null when no package fills the slot.
 	/// </summary>
@@ -222,11 +234,15 @@ public static class SceneLogger
 
 	private static async ValueTask<string[]> WordsAsync(IServiceProvider services, AnySharpObject character, string attribute,
 		bool lower = true) =>
-		await services.GetRequiredService<IAttributeService>()
-				.GetAttributeAsync(character, character, attribute, IAttributeService.AttributeMode.Read, parent: false)
-			is SharpAttribute[] { Length: > 0 } chain
-			? (lower ? chain[^1].Value.ToPlainText().ToLowerInvariant() : chain[^1].Value.ToPlainText())
-				.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+		await TextAsync(services, character, attribute) is { } text
+			? (lower ? text.ToLowerInvariant() : text).Split(' ', StringSplitOptions.RemoveEmptyEntries)
 			: [];
 
+	/// <summary>An attribute's own text on <paramref name="holder"/>, or null when it has none.</summary>
+	private static async ValueTask<string?> TextAsync(IServiceProvider services, AnySharpObject holder, string attribute) =>
+		await services.GetRequiredService<IAttributeService>()
+				.GetAttributeAsync(holder, holder, attribute, IAttributeService.AttributeMode.Read, parent: false)
+			is SharpAttribute[] { Length: > 0 } chain
+			? chain[^1].Value.ToPlainText()
+			: null;
 }

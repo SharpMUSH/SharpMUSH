@@ -1,5 +1,6 @@
 using MarkupString;
 using SharpMUSH.Plugins.Scene.Commands;
+using SharpMUSH.Plugins.Scene.Common;
 
 namespace SharpMUSH.Tests.ScenePlugin;
 
@@ -60,6 +61,25 @@ public class OocCommandTests
 		await Assert.That(OocCommand.Band(line).ToPlainText()).IsEqualTo("<OOC> Tomas waves.");
 		await Assert.That(OocCommand.Band(line, "12").ToPlainText()).IsEqualTo("<OOC · 12> Tomas waves.");
 	}
+
+	[Test]
+	[Arguments("hi", null, "-<OOC>- Tomas says, \"hi\"")]
+	[Arguments("hi", "12", "-<OOC: 12>- Tomas says, \"hi\"")]
+	[Arguments(":waves.", "12", "-<OOC: 12>- Tomas waves.")]
+	[Arguments(";'s back.", null, "-<OOC>- Tomas's back.")]
+	public async Task A_game_can_choose_the_marks_and_the_wording(string message, string? scene, string expected)
+	{
+		var style = new OocStyle("-<OOC>-", "-<OOC: %0>-", Says: true);
+		var (token, words) = OocCommand.Split(MarkupText.Plain(message));
+		var line = OocCommand.Line(MarkupText.Plain("Tomas"), token, words, style);
+
+		await Assert.That(OocCommand.Band(line, scene, style).ToPlainText()).IsEqualTo(expected);
+	}
+
+	[Test]
+	public async Task A_game_can_have_no_mark_at_all() =>
+		await Assert.That(OocCommand.Band(MarkupText.Plain("Tomas waves."), null, new OocStyle("", "", Says: false)).ToPlainText())
+			.IsEqualTo("Tomas waves.");
 
 	[Test]
 	[Arguments("")]
