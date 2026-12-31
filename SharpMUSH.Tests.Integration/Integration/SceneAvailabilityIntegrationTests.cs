@@ -627,4 +627,85 @@ public class SceneAvailabilityIntegrationTests
 			await UninstallAsync();
 		}
 	}
+
+	/// <summary>
+	/// The web app keeps the same entries as +avail: it adds one from ticked days or from words, leaves out a date and
+	/// takes it back, removes one, and refuses what the command refuses.
+	/// </summary>
+	[Test]
+	public async Task TheWebApp_KeepsTheEntriesTheCommandDoes()
+	{
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("AvLea");
+			var bob = await Player("AvMax");
+			var annKey = await KeyOf(ann);
+			var bobName = await Think($"name(#{bob.DbRef.Number})");
+			var dispatcher = WebAppFactoryArg.Services.GetRequiredService<IHttpHandlerCommandDispatcher>();
+
+			async Task<JsonElement> Call(TestIsolationHelpers.TestPlayer? viewer, string method, string route, string body = "")
+			{
+				var response = (await dispatcher.DispatchAsync(method, $"/availability/{route}", body, [], IHttpHandlerCommandDispatcher.UnknownAddress,
+					viewer is null ? null : DBRef.Parse(await Think($"objid(#{viewer.DbRef.Number})")))).Expect<HttpHandlerResult>();
+				await Assert.That(response.Status).IsEqualTo(viewer is null ? 403 : 200).Because(response.Body);
+				await WebAppFactoryArg.QueueBarrierAsync();
+				return viewer is null ? default : JsonDocument.Parse(response.Body).RootElement.Clone();
+			}
+			Task<JsonElement> Act(TestIsolationHelpers.TestPlayer viewer, object posted) => Call(viewer, "POST", "act", JsonSerializer.Serialize(posted));
+			static JsonElement[] Rows(JsonElement data, string field) =>
+				[.. data.GetProperty("fields").GetProperty(field).GetProperty("value").EnumerateArray()];
+			static string Error(JsonElement answer, string field) => answer.GetProperty("errors").GetProperty(field).GetString()!;
+
+			await Call(null, "GET", "data");
+			var schema = await Call(ann, "GET", "schema");
+			await Assert.That(schema.GetProperty("kind").GetString()).IsEqualTo("form");
+			await Assert.That(schema.ToString()).Contains("Times are in **");
+			var empty = await Call(ann, "GET", "data");
+			await Assert.That(Rows(empty, "entries")).IsEmpty();
+			await Assert.That(Rows(empty, "week").Length).IsEqualTo(7);
+			await Assert.That(Rows(empty, "week")[1].GetProperty("free").GetString()).IsEqualTo("all day");
+
+			// Every day of the week, so tomorrow is one of them.
+			var added = await Act(ann, new { op = "add", kind = "busy", mon = true, tue = true, wed = true, thu = true, fri = true, sat = true, sun = true, from = "9:00", until = "5pm", when = "", note = "Work, [add(1,2)] *odd* {hours}" });
+			await Assert.That(added.GetProperty("ok").GetBoolean()).IsTrue().Because(added.ToString());
+			var entry = Rows(added.GetProperty("data_merge"), "entries").Single();
+			await Assert.That(entry.GetProperty("author").GetString()).Contains("9:00-17:00");
+			await Assert.That(entry.GetProperty("tag").GetString()).IsEqualTo("Busy");
+			await Assert.That(entry.GetProperty("body").ToString()).Contains("Work, [add(1,2)] *odd* {hours}");
+			await Assert.That(Rows(added.GetProperty("data_merge"), "week")[1].GetProperty("busy").GetString()).StartsWith("09:00-17:00");
+			await Assert.That(await As(ann, "+avail")).Contains("09:00-17:00");
+
+			var skip = entry.GetProperty("actions").EnumerateArray().First();
+			await Assert.That(skip.GetProperty("label").GetString()).StartsWith("Leave out ");
+			var skipped = await Act(ann, skip.GetProperty("values"));
+			await Assert.That(skipped.GetProperty("ok").GetBoolean()).IsTrue().Because(skipped.ToString());
+			await Assert.That(await Think($"get({Calendar}/PLAYER`{annKey}`1`SKIP)")).IsEqualTo(skip.GetProperty("values").GetProperty("date").GetString());
+			var back = Rows(skipped.GetProperty("data_merge"), "entries").Single().GetProperty("actions").EnumerateArray()
+				.Single(action => action.GetProperty("label").GetString()!.StartsWith("Take back ", StringComparison.Ordinal));
+			await Act(ann, back.GetProperty("values"));
+			await Assert.That(await Think($"hasattr({Calendar},PLAYER`{annKey}`1`SKIP)")).IsEqualTo("0");
+
+			await Assert.That(Error(await Act(ann, new { op = "add", kind = "free" }), "_global")).IsEqualTo("Tick a day, or say when in words.");
+			await Assert.That(Error(await Act(ann, new { op = "add", kind = "free", mon = true, from = "19:00" }), "until")).StartsWith("Give both times");
+			await Assert.That(Error(await Act(ann, new { op = "add", kind = "free", when = "whenever" }), "when")).IsNotEmpty();
+			await Assert.That(Error(await Act(ann, new { op = "add", kind = "free", when = "2001-01-01 19:00-20:00" }), "when")).IsEqualTo("That date has passed.");
+
+			// Another player sees the times without the note, and cannot touch the entry.
+			var seen = await Act(bob, new { op = "look", player = await Think($"name(#{ann.DbRef.Number})") });
+			await Assert.That(Rows(seen.GetProperty("data_merge"), "other")[1].GetProperty("busy").GetString()).IsEqualTo("09:00-17:00");
+			await Assert.That(Error(await Act(ann, new { op = "look", player = bobName }), "player")).Contains("has set no times");
+			await Assert.That(Error(await Act(bob, new { op = "remove", entry = $"{annKey}`1" }), "_global")).IsEqualTo("That time is no longer there.");
+			await Assert.That(await Think($"hasattr({Calendar},PLAYER`{annKey}`1)")).IsEqualTo("1");
+
+			var words = await Act(ann, new { op = "add", kind = "free", when = "every 2 weeks fri 8pm-11pm", note = "" });
+			await Assert.That(words.GetProperty("message").GetString()).Contains("Every 2 weeks on Fri, 20:00-23:00");
+			await Assert.That((await Act(ann, new { op = "remove", entry = $"{annKey}`1" })).GetProperty("message").GetString()).StartsWith("Removed: ");
+			await Assert.That(await Think($"hasattr({Calendar},PLAYER`{annKey}`1)")).IsEqualTo("0");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
 }

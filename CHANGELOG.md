@@ -32,6 +32,9 @@ Two version numbers matter:
   of hours, each with how many of the invited players, or of everyone, can play a whole scene from then. Choosing an
   hour sets the scene's time (`scene-availability` 2.2.0, `+config avail/form-players` and `avail/form-days`). Packages
   can answer it through the new slot `scene/free-times` (`scene` 1.39.0).
+- `+avail` has a web app, the new bundled package `availability-app`: your week, your times with buttons that remove one
+  or leave out its next date, a form that adds more, and another player's week. It shows under the scene schedule and at
+  `/apps/availability` (`availability` 1.10.0). A package puts its own app there with `scope: schedule`.
 
 ### Changed
 

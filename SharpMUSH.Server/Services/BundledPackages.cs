@@ -294,11 +294,13 @@ public static class BundledPackages
 		new("roster-jobs-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +avail builds on time, which a game chooses first. availability keeps when
 		// characters are free and knows nothing of scenes; scene-availability is the bridge that adds +avail/scene
-		// and the scene card's free list where both it and scene are installed.
-		new("availability", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		// and the scene card's free list where both it and scene are installed. availability-app is its portal page and
+		// the card under the scene schedule.
+		new("availability", BundledPackageHandler.Http, InstallAtFirstBoot: false),
+		new("availability-app", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("availability-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("availability-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
-		new("scene-availability", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		new("scene-availability", BundledPackageHandler.Http, InstallAtFirstBoot: false),
 		// Available, not installed: gmcp sends MUD clients such as Mudlet the standard GMCP modules they draw maps,
 		// gauges, inventories and chat windows from; its modules setting turns each on or off. gmcp-mudlet adds what is
 		// Mudlet's own (its interface, map and Discord presence). Event handlers on the configured event_handler, as

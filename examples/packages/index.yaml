@@ -647,8 +647,13 @@ packages:
   - path: availability/
     name: Availability
     package: availability
-    version: 1.9.3
+    version: 1.10.0
     description: +avail — when each character is busy or free, as dates and repeating patterns, and the times a group are all free
+  - path: availability-app/
+    name: Availability on the portal
+    package: availability-app
+    version: 1.0.0
+    description: +avail as a portal page and as a card under the scene schedule — your week, your times and a form that adds more (requires availability)
   - path: availability-help/
     name: Availability help
     package: availability-help
@@ -854,7 +859,7 @@ packages:
   - path: availability-help-wiki/
     name: "Availability help on the wiki"
     package: availability-help-wiki
-    version: 1.1.0
+    version: 1.1.1
     description: The availability topics of +help as wiki pages (requires availability-help and plus-help-wiki)
   - path: bboards-help-wiki/
     name: "Bulletin boards help on the wiki"

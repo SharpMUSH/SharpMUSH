@@ -12335,6 +12335,9 @@
   <data name="LayBldScopeProfile" xml:space="preserve">
     <value>Character profiles</value>
   </data>
+  <data name="LayBldScopeSchedule" xml:space="preserve">
+    <value>The scene schedule</value>
+  </data>
   <data name="LayBldScopeCard" xml:space="preserve">
     <value>Name cards</value>
   </data>

@@ -314,7 +314,7 @@ RegisteredApplication {
   allowedRoles[],     // Guest|Player|Royalty|Wizard|God (architectural-decisions.md:77-100)
   navPlacement?,      // where the nav entry appears (Page kind)
   zones[]?,           // allowed widget zones (Widget kind)
-  scope?,             // layout scope the widget belongs to, e.g. "play" (package key `scope`)
+  scope?,             // layout scope the widget belongs to, play, profile, card or schedule (package key `scope`)
   oobPackage?,        // OOB package whose latest push is the data, in place of dataUrl (package key `oob_package`)
   permission?,        // permission scope the viewer must also hold (package key `permission`)
   navUrl?,            // GET → the page app's own sidebar links for the viewer (package key `nav_url`)

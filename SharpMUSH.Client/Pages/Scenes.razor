@@ -231,6 +231,11 @@
             }
         </div>
     }
+
+    @if (_filter == ScenesFilter.Scheduled)
+    {
+        <ScheduleApplications />
+    }
 </div>
 
 @code {

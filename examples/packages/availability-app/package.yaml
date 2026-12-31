@@ -1,0 +1,36 @@
+format: "1.28"
+package: availability-app
+title: "Availability on the portal"
+version: 1.0.0
+kind: application
+authors: [SharpMUSH]
+description: "Puts +avail on the portal: your week, the times you set, a form that adds more, and another player's week, under the scene schedule and at /apps/availability."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [portal, application, availability, schedule, calendar]
+category: Community
+requires_server: ">=1.1.2"
+
+# An application package owns no objects. The availability package serves the routes it points at:
+# GET /http/availability/schema, GET /http/availability/data and POST /http/availability/act, which run the checks and
+# writes +avail does.
+depends:
+  - package: availability
+    version: ">=1.10"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/availability/
+      branch: main
+
+# A widget for the schedule scope: the portal's scene schedule shows it under the list or the calendar.
+application:
+  slug: availability
+  display_name: Your availability
+  icon: event_available
+  type: widget
+  schema_url: http/availability/schema
+  data_url: http/availability/data
+  minimum_role: player
+  zones: [MainContent]
+  scope: schedule
+  order: 10
