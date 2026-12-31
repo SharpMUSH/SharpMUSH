@@ -588,7 +588,7 @@ public partial class BBoardsIntegrationTests
 		foreach (var bad in (string[])["MED1", "M D", "Toolongaprefix", "*"])
 			await Assert.That(await As(admin, $"+bbcategory/prefix {category}={bad}")).Contains("A prefix is 1 to 8 letters");
 		await Assert.That(await As(admin, $"+bbcategory/prefix {category}={prefix}"))
-			.Contains($"Category {category}: its boards are numbered with {prefix}, as in {prefix}1.");
+			.Contains($"The boards in {category} are numbered with {prefix}, as in {prefix}1.");
 
 		await Assert.That(await As(admin, $"+bbinfo {plain}")).DoesNotContain(prefix)
 			.And.DoesNotContain(plainBefore.Trim('=', '-', ' ')).Because("the boards before it that have a prefix no longer count");
@@ -615,7 +615,7 @@ public partial class BBoardsIntegrationTests
 		await As(admin, $"+bbconfig {two}/prefix=");
 		await Assert.That(await As(admin, $"+bbinfo {two}")).Contains($"{prefix}3 {two}");
 
-		await Assert.That(await As(admin, $"+bbcategory/prefix {category}=")).Contains("numbered without a prefix");
+		await Assert.That(await As(admin, $"+bbcategory/prefix {category}=")).Contains($"The boards in {category} have no prefix.");
 		await Assert.That(await As(admin, $"+bbinfo {plain}")).Contains(plainBefore.Trim('=', '-', ' '));
 	}
 
