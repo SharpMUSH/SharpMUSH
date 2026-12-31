@@ -95,9 +95,11 @@ public class SoftcodeDialectAttributeTests : ServerTestBase
 		await Cmd($"@set {thing}=WIZARD");
 		var viaAmpersand = ValueFor(alias.Target, thing, name, TestIsolationHelpers.GenerateUniqueName("dialectamp"));
 		var viaCommand = ValueFor(alias.Target, DBRef.Parse("#1"), name.ToUpperInvariant(), TestIsolationHelpers.GenerateUniqueName("dialectcmd"));
+		// @ansiname is the @moniker command, which refuses a name without a colour.
+		var typed = alias.Target == "MONIKER" ? $"[ansi(r,{viaCommand})]" : viaCommand;
 		await Cmd($"&AMPERSAND {thing}=&{alias.Name} me={viaAmpersand}");
 		await Cmd($"@set {thing}/AMPERSAND={alias.Dialect}");
-		await Cmd($"&COMMAND {thing}=@{alias.Name.ToLowerInvariant()} me={viaCommand}");
+		await Cmd($"&COMMAND {thing}=@{alias.Name.ToLowerInvariant()} me={typed}");
 		await Cmd($"@set {thing}/COMMAND={alias.Dialect}");
 
 		await Cmd($"@trigger {thing}/AMPERSAND");
