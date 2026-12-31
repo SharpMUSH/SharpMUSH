@@ -72,6 +72,38 @@ public partial class SpeechTransformationTests
 		await Assert.That(Factory.Notifications.For(actor.DbRef).Contains($"{actor.Name}  hello")).IsTrue();
 	}
 
+	/// <summary>A player colours their own name, and nobody else's; a moniker without a colour is refused.</summary>
+	[Test]
+	[Arguments("@moniker", "")]
+	[Arguments("@ansiname", "rhost")]
+	public async Task APlayerColoursTheirOwnName(string command, string dialect)
+	{
+		using var game = TestOptionsOverride.Scope(options => options with
+		{
+			Compatibility = options.Compatibility with { Dialect = dialect }
+		});
+		var actor = await Player();
+		var other = await Player();
+		await Room(actor, other);
+		async Task<string> Moniker(DBRef who)
+			=> (await Factory.CommandParserFor(actor.DbRef, actor.Handle).FunctionParse(MarkupText.Plain($"[moniker({who})]")))!
+				.Message.Render(global::MarkupString.MarkupFormat.Ansi);
+
+		await Command(actor, $"{command} me=[ansi(hg,{actor.Name})]");
+		await Assert.That(await Moniker(actor.DbRef)).IsNotEqualTo(actor.Name).And.Contains(actor.Name);
+		await Assert.That(Factory.Notifications.For(actor.DbRef)).Contains("Moniker set.");
+
+		await Command(actor, $"{command} me=plain");
+		await Assert.That(Factory.Notifications.For(actor.DbRef)).Contains("You need to specify a moniker with some ANSI.");
+		await Assert.That(await Moniker(actor.DbRef)).IsNotEqualTo(actor.Name);
+
+		await Command(actor, $"{command} me=");
+		await Assert.That(await Moniker(actor.DbRef)).IsEqualTo(actor.Name);
+
+		await Command(actor, $"{command} {other.DbRef}=[ansi(hg,{other.Name})]");
+		await Assert.That(await Moniker(other.DbRef)).IsEqualTo(other.Name);
+	}
+
 	[Test]
 	public async Task ExplicitAccentAndMonikerUseTheActualName()
 	{

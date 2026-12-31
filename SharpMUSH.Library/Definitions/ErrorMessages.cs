@@ -1211,6 +1211,7 @@ public static partial class ErrorMessages
 		public const string ClonedRoom = "Cloned: Room {0}.";
 		public const string MonikerCleared = "Moniker cleared.";
 		public const string MonikerSet = "Moniker set.";
+		public const string MonikerNeedsAnsi = "You need to specify a moniker with some ANSI.";
 		public const string ThemeSet = "Theme set.";
 		public const string ThemeCleared = "Theme cleared.";
 		public const string ThemeUnreadableFormat = "Your @theme does not read ({0}), so layouts use the game's theme. @theme me=<theme> sets another; @theme me= clears it.";
