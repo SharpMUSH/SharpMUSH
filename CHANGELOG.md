@@ -9,6 +9,16 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- Traefik can serve the website in place of Caddy: `docker-compose.traefik.yml` after `docker-compose.prod.yml`. Caddy
+  stays the default.
+- `SHARPMUSH_WEB_EDGE=cloudflare` in `.env` is for a website behind Cloudflare's proxy (the orange cloud), with Caddy or
+  Traefik. The server uses a Cloudflare origin certificate, and the game sees each visitor's own address instead of
+  Cloudflare's.
+- The nightly backup takes the key pair of an S3 service (Amazon S3, Cloudflare R2, DigitalOcean Spaces) from `.env`:
+  `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+
 ## [1.4.1] - 2026-12-31
 
 The world stays at format 6, the same as in 1.4.0.
