@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.39.0
+version: 1.40.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -271,6 +271,18 @@ objects:
         Name marks
       DATA`CONFIG`NAME-MARKS`EXAMPLE: |-
         off
+      DATA`CONFIG`EDIT-CHANGES: |-
+        0
+      DATA`CONFIG`EDIT-CHANGES`TYPE: |-
+        boolean
+      DATA`CONFIG`EDIT-CHANGES`DEFAULT: |-
+        0
+      DATA`CONFIG`EDIT-CHANGES`DESCRIPTION: |-
+        Whether the message about an edited pose shows the text before and after the edit, to its editor and to those told about it. An edit that is undone or redone shows them too.
+      DATA`CONFIG`EDIT-CHANGES`LABEL: |-
+        Show what an edit changed
+      DATA`CONFIG`EDIT-CHANGES`EXAMPLE: |-
+        yes
 
       # ---- owner / manager guard ------------------------------------------------
       # 1 when %0 may change any scene or pose: the scene.manage permission, or control.all, which every wizard
@@ -542,13 +554,25 @@ objects:
         [name(%2)] %1 scene %0[if(strlen(setr(announce_title,scene(%0,title))),: %q<announce_title>)][if(cand(match(started resumed,%1),not(strmatch(scene(%0,joinpolicy),invite-only))),%b·%b[if(v(DATA`CONFIG`JOIN-BY-POSING),pose here to join,+scene/join %0 to join)])]
       # Triggered when %1 edits pose %0 (%2 empty), or undoes or redoes an edit to it (%2 `undid` or `redid`): those
       # who hear about its running scene (FUN`ANNOUNCE`HEARERS) are told, under the same setting as the
-      # announcements above.
+      # announcements above. %3 is what changed (FUN`EDIT`WORDS), or nothing.
       TRIG`EDITED: |-
-        @assert v(DATA`CONFIG`ANNOUNCE); @assert strmatch(scene(setr(edited_scene,scenepose(,%0,scene)),status),active); @assert words(setr(edited_hear,u(%!/FUN`ANNOUNCE`HEARERS,%q<edited_scene>,scene(%q<edited_scene>,room),%1))); @pemit/list %q<edited_hear>=notice(SCENE,u(%!/FUN`EDITED`TEXT,%q<edited_scene>,%0,%1,%2),info)
+        @assert v(DATA`CONFIG`ANNOUNCE); @assert strmatch(scene(setr(edited_scene,scenepose(,%0,scene)),status),active); @assert words(setr(edited_hear,u(%!/FUN`ANNOUNCE`HEARERS,%q<edited_scene>,scene(%q<edited_scene>,room),%1))); @pemit/list %q<edited_hear>=notice(SCENE,u(%!/FUN`EDITED`TEXT,%q<edited_scene>,%0,%1,%2,%3),info)
       # %2 edited pose %1 of scene %0 (or, with %3 `undid` or `redid`, undid or redid an edit to it): their own pose,
-      # or the author's, named.
+      # or the author's, named. %4 is what changed, or nothing.
       FUN`EDITED`TEXT: |-
-        [name(%2)] [if(strlen(%3),%3 an edit to,edited)] [if(strmatch(scenepose(,%1,author),num(%2)),their pose,[scenepose(,%1,authorname)]'s pose)] %1 in scene %0.
+        [name(%2)] [if(strlen(%3),%3 an edit to,edited)] [if(strmatch(scenepose(,%1,author),num(%2)),their pose,[scenepose(,%1,authorname)]'s pose)] %1 in scene %0%4.
+      # What an edit changed, to end a message about it: `: "teh" to "the"`. %0 is the text before and %1 the text after.
+      # Nothing while the setting is off.
+      FUN`EDIT`WORDS: |-
+        if(cand(v(DATA`CONFIG`EDIT-CHANGES),cor(strlen(%0),strlen(%1))),: [if(strlen(%0),if(strlen(%1),"[tone(error,%0)]" to "[tone(success,%1)]",removed "[tone(error,%0)]"),added "[tone(success,%1)]")])
+      # The same for whole poses, %0 before and %1 after: the words they start and end with in common are left out.
+      FUN`EDIT`CHANGE: |-
+        if(v(DATA`CONFIG`EDIT-CHANGES),[setq(edit_same,u(%!/FUN`EDIT`SAME,%0,%1))][setq(edit_from,extract(%0,inc(%q<edit_same>),words(%0)),edit_to,extract(%1,inc(%q<edit_same>),words(%1)))][setq(edit_same,u(%!/FUN`EDIT`SAME,revwords(%q<edit_from>),revwords(%q<edit_to>)))][u(%!/FUN`EDIT`WORDS,extract(%q<edit_from>,1,sub(words(%q<edit_from>),%q<edit_same>)),extract(%q<edit_to>,1,sub(words(%q<edit_to>),%q<edit_same>)))])
+      # How many words %0 and %1 start with in common.
+      FUN`EDIT`SAME: |-
+        if(setr(edit_differs,match(mix(%!/FUN`EDIT`DIFFERS,%0,%1),1)),dec(%q<edit_differs>),words(%0))
+      FUN`EDIT`DIFFERS: |-
+        t(comp(%0,%1))
       PALETTE`LIST: |-
         {"label":"Scenes running now","line":"+scene","always":true,"icon":"Theaters","keywords":"rp scenes list"}
       PALETTE`ABOUT: |-
@@ -1186,7 +1210,7 @@ objects:
         cor(strmatch(scenepose(,%1,author),num(%0)),u(%!/FUN`MANAGES,%0))
       CMD`EDIT:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/ed(?\:i(?\:t)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert cand(pos(chr(61),%1),strlen(setr(pose_id,trim(before(%1,chr(61))))),pos(^^^,after(%1,chr(61))),strlen(setr(edit_old,before(after(%1,chr(61)),^^^))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`EDIT),warn); @assert not(strmatch(scenepose(,%q<pose_id>,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %q<pose_id>,warn); @assert u(%!/FUN`CAN`EDIT,%#,%q<pose_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); @assert pos(%q<edit_old>,scenepose(,%q<pose_id>,content))=@pemit %#=notice(SCENE,Pose %q<pose_id> has no "%q<edit_old>" in it.,warn); think setq(edit_new,edit(scenepose(,%q<pose_id>,content),%q<edit_old>,after(after(%1,chr(61)),^^^))); @assert not(u(%!/FUN`BARE,%q<pose_id>,%q<edit_new>))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`EMPTY),warn); @scene/editpose %q<pose_id>=%#,%q<edit_new>; @trigger %!/TRIG`EDITED=%q<pose_id>,%#; @pemit %#=notice(SCENE,Pose %q<pose_id> edited.,ok)
+          $(?is)^\+(?\:scene|event)s?/ed(?\:i(?\:t)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert cand(pos(chr(61),%1),strlen(setr(pose_id,trim(before(%1,chr(61))))),pos(^^^,after(%1,chr(61))),strlen(setr(edit_old,before(after(%1,chr(61)),^^^))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`EDIT),warn); @assert not(strmatch(scenepose(,%q<pose_id>,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %q<pose_id>,warn); @assert u(%!/FUN`CAN`EDIT,%#,%q<pose_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); @assert pos(%q<edit_old>,scenepose(,%q<pose_id>,content))=@pemit %#=notice(SCENE,Pose %q<pose_id> has no "%q<edit_old>" in it.,warn); think setq(edit_new,edit(scenepose(,%q<pose_id>,content),%q<edit_old>,after(after(%1,chr(61)),^^^))); @assert not(u(%!/FUN`BARE,%q<pose_id>,%q<edit_new>))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`EMPTY),warn); @scene/editpose %q<pose_id>=%#,%q<edit_new>; think setq(edit_change,u(%!/FUN`EDIT`WORDS,%q<edit_old>,after(after(%1,chr(61)),^^^))); @trigger %!/TRIG`EDITED=%q<pose_id>,%#,,%q<edit_change>; @pemit %#=notice(SCENE,Pose %q<pose_id> edited%q<edit_change>.,ok)
         flags: [REGEXP]
 
       # The whole text at once: the portal's Edit on a pose sends this. Its author or a scene manager, as for CMD`EDIT. The
@@ -1197,19 +1221,19 @@ objects:
       # is, commas and all (it splits off one field); a substitution is not parsed again.
       CMD`REWRITE:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/rew(?\:r(?\:i(?\:t(?\:e)?)?)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert cand(pos(chr(61),%1),strlen(setr(pose_id,trim(before(%1,chr(61))))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`REWRITE),warn); @assert not(strmatch(scenepose(,%q<pose_id>,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %q<pose_id>,warn); @assert u(%!/FUN`CAN`EDIT,%#,%q<pose_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); @assert not(u(%!/FUN`BARE,%q<pose_id>,setr(edit_new,after(%1,chr(61)))))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`EMPTY),warn); @scene/editpose %q<pose_id>=%#,%q<edit_new>; @trigger %!/TRIG`EDITED=%q<pose_id>,%#; @pemit %#=notice(SCENE,Pose %q<pose_id> rewritten.,ok)
+          $(?is)^\+(?\:scene|event)s?/rew(?\:r(?\:i(?\:t(?\:e)?)?)?)?(?\: +(.*))?$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert cand(pos(chr(61),%1),strlen(setr(pose_id,trim(before(%1,chr(61))))))=@pemit %#=notice(SCENE,get(%!/DATA`USAGE`REWRITE),warn); @assert not(strmatch(scenepose(,%q<pose_id>,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %q<pose_id>,warn); @assert u(%!/FUN`CAN`EDIT,%#,%q<pose_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); @assert not(u(%!/FUN`BARE,%q<pose_id>,setr(edit_new,after(%1,chr(61)))))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`EMPTY),warn); think setq(edit_change,u(%!/FUN`EDIT`CHANGE,scenepose(,%q<pose_id>,content),%q<edit_new>)); @scene/editpose %q<pose_id>=%#,%q<edit_new>; @trigger %!/TRIG`EDITED=%q<pose_id>,%#,,%q<edit_change>; @pemit %#=notice(SCENE,Pose %q<pose_id> rewritten%q<edit_change>.,ok)
         flags: [REGEXP]
 
       # Undo, redo and delete check the pose exists and is the player's (a scene manager may act on anyone's), then
       # call the function, whose answer is the pose id or why it could not: @scene/undo tells only the Logger.
       CMD`UNDO:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/und(?\:o)? (.*?)$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert not(strmatch(scenepose(,%1,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %1,warn); @assert u(%!/FUN`CAN`EDIT,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); @pemit %#=if(isint(setr(pose_result,sceneundo(%1))),notice(SCENE,Pose %1 undone.,ok),notice(SCENE,%q<pose_result>,warn)); @if isint(%q<pose_result>)={@trigger %!/TRIG`EDITED=%1,%#,undid}
+          $(?is)^\+(?\:scene|event)s?/und(?\:o)? (.*?)$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert not(strmatch(scenepose(,%1,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %1,warn); @assert u(%!/FUN`CAN`EDIT,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); think setq(edit_old,scenepose(,%1,content)); @pemit %#=if(isint(setr(pose_result,sceneundo(%1))),notice(SCENE,Pose %1 undone[setr(edit_change,u(%!/FUN`EDIT`CHANGE,%q<edit_old>,scenepose(,%1,content)))].,ok),notice(SCENE,%q<pose_result>,warn)); @if isint(%q<pose_result>)={@trigger %!/TRIG`EDITED=%1,%#,undid,%q<edit_change>}
         flags: [REGEXP]
 
       CMD`REDO:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/red(?\:o)? (.*?)$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert not(strmatch(scenepose(,%1,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %1,warn); @assert u(%!/FUN`CAN`EDIT,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); @pemit %#=if(isint(setr(pose_result,sceneredo(%1))),notice(SCENE,Pose %1 redone.,ok),notice(SCENE,%q<pose_result>,warn)); @if isint(%q<pose_result>)={@trigger %!/TRIG`EDITED=%1,%#,redid}
+          $(?is)^\+(?\:scene|event)s?/red(?\:o)? (.*?)$: @assert u(%!/FUN`MAY,%#,scene.pose)=@pemit %#=notice(SCENE,u(%!/FUN`DENY,scene.pose),error); @assert not(strmatch(scenepose(,%1,author),#-1*))=@pemit %#=notice(SCENE,No such pose: %1,warn); @assert u(%!/FUN`CAN`EDIT,%#,%1)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTPOSER),error); think setq(edit_old,scenepose(,%1,content)); @pemit %#=if(isint(setr(pose_result,sceneredo(%1))),notice(SCENE,Pose %1 redone[setr(edit_change,u(%!/FUN`EDIT`CHANGE,%q<edit_old>,scenepose(,%1,content)))].,ok),notice(SCENE,%q<pose_result>,warn)); @if isint(%q<pose_result>)={@trigger %!/TRIG`EDITED=%1,%#,redid,%q<edit_change>}
         flags: [REGEXP]
 
       CMD`DELETE:
@@ -2043,7 +2067,10 @@ objects:
         `\[SCENE\] Alice edited their pose 34 in scene 12.`
         `\[SCENE\] Alice undid an edit to their pose 34 in scene 12.`
 
-        Staff turn this off with `+config scene/announce=no`.
+        Staff turn this off with `+config scene/announce=no`, or add the text before and after the edit, for its
+        editor too, with `+config scene/edit-changes=yes`:
+
+        `\[SCENE\] Alice edited their pose 34 in scene 12: "teh" to "the".`
 
         Wizards, and anyone holding the `scene.manage` permission, can do all of these on any scene.
       HELP`SCENE`POLICY: |-

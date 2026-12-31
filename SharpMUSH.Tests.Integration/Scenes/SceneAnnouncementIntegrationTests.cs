@@ -182,6 +182,42 @@ public class SceneAnnouncementIntegrationTests
 	}
 
 	[Test]
+	public async Task A_setting_shows_the_text_before_and_after_an_edit()
+	{
+		var logger = await LoggerAsync();
+		var room = await RoomAsync("AnnDiffRoom");
+		var owner = await PlayerAsync("AnnDiffOwner", room);
+		var watcher = await PlayerAsync("AnnDiffWatch", room);
+		await As(owner, $"+scene/create {TestIsolationHelpers.GenerateUniqueName("AnnDiff")}");
+		await As(owner, "@emit A lamp, a chair and teh door.");
+		var pose = await Eval($"last(sceneposes(scenefocus(#{owner.DbRef.Number})))");
+		await God($"&DATA`CONFIG`EDIT-CHANGES {logger}=1");
+		try
+		{
+			// What each command does to the pose, and what its message ends with.
+			foreach (var (command, change) in new[]
+			{
+				($"+scene/edit {pose}=teh^^^the", "\"teh\" to \"the\""),
+				($"+scene/edit {pose}=, a chair^^^, two chairs, a \\[rug\\]", "\", a chair\" to \", two chairs, a [rug]\""),
+				($"+scene/undo {pose}", "\"two chairs, a [rug]\" to \"a chair\""),
+				($"+scene/redo {pose}", "\"a chair\" to \"two chairs, a [rug]\""),
+				($"+scene/rewrite {pose}=A lamp, two chairs and the red door.", "\"chairs, a [rug] and the\" to \"chairs and the red\""),
+				($"+scene/edit {pose}= red^^^", "removed \" red\""),
+				($"+scene/rewrite {pose}=A lamp, two chairs and the door. Rain.", "added \"Rain.\""),
+			})
+			{
+				var before = Notifications.CountFor(watcher.DbRef);
+				await Assert.That(await As(owner, command)).Contains($": {change}.");
+				await Assert.That(Heard(watcher, before)).Contains($": {change}.");
+			}
+		}
+		finally
+		{
+			await God($"&DATA`CONFIG`EDIT-CHANGES {logger}=0");
+		}
+	}
+
+	[Test]
 	public async Task The_setting_turns_announcements_off()
 	{
 		var logger = await LoggerAsync();
