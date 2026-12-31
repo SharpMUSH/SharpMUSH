@@ -152,7 +152,7 @@ public class ColorsIntegrationTests
 		var line = $"<OOC> {bo.Name} says to {ann.Name}, \"Hello.\"";
 
 		await Assert.That(await Sees(ann, line, bo))
-			.IsEqualTo($"{{pink:&lt;OOC&gt;}} {{green:{bo.Name}}} says to {{red:{ann.Name}}}, {{cyan:\"Hello.\"}}");
+			.IsEqualTo($"{{subtle:&lt;}}{{pink:OOC}}{{subtle:&gt;}} {{green:{bo.Name}}} says to {{red:{ann.Name}}}, {{cyan:\"Hello.\"}}");
 		await As(ann, "+color/speaker blue");
 		await Assert.That(await As(ann, "+color/quotes none")).Contains("Words in quotes: no colour now.");
 		await As(ann, "+color/ooc none");
@@ -160,6 +160,29 @@ public class ColorsIntegrationTests
 			.IsEqualTo($"&lt;OOC&gt; {{blue:{bo.Name}}} says to {{red:{ann.Name}}}, \"Hello.\"");
 		await Assert.That(await As(ann, "+color/quotes default")).Contains("Words in quotes: the game's own colour again.");
 		await Assert.That(await Sees(ann, line, bo)).EndsWith("{cyan:\"Hello.\"}");
+	});
+
+	[Test]
+	public Task AScenesNumberHasAColourOfItsOwnInAnOocLine() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		var colors = (await Get<IPackageRegistryService>().GetPackageObjectsAsync("colors")).First(o => o.Ref == "colors").Objid;
+		foreach (var (setting, value) in (ReadOnlySpan<(string, string)>)[("SPEAKER", "green"), ("QUOTES", "cyan"), ("OOC", "red")])
+			await God($"&DATA`CONFIG`{setting} {colors}={value}");
+		var line = $"<OOC · 12> {bo.Name} says, \"Hello.\"";
+
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle: · }}{{red:12}}{{subtle:&gt;}} {{green:{bo.Name}}} says, {{cyan:\"Hello.\"}}");
+		await God($"&DATA`CONFIG`OOC-NUMBER {colors}=green");
+		await God($"&DATA`CONFIG`OOC-NAMES {colors}=0");
+		await Assert.That(await Sees(ann, line, bo))
+			.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle: · }}{{green:12}}{{subtle:&gt;}} {bo.Name} says, \"Hello.\"");
+		await Assert.That(await Sees(ann, "<OOC · 12 > Hi.", bo))
+			.IsEqualTo("{subtle:&lt;}{red:OOC}{subtle: · }{green:12} {subtle:&gt;} Hi.");
+		await Assert.That(await Sees(ann, $"{bo.Name} says, \"Hello.\"", bo))
+			.IsEqualTo($"{{green:{bo.Name}}} says, {{cyan:\"Hello.\"}}");
 	});
 
 	[Test]

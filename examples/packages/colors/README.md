@@ -28,6 +28,9 @@ A person's own colour comes first, then `/me`, `/speaker` and `/others`.
 A player who has chosen no colour sees the game's. Staff set those with `+config colors/me=red`, and `speaker`, `others`,
 `quotes` and `ooc` the same way. They start at `none`.
 
+Out-of-character lines have two more settings. `+config colors/ooc-number=green` gives the scene's number in `<OOC · 12>` a
+colour of its own, for everybody who sees OOC in a colour, and `+config colors/ooc-names=no` leaves the names and quoted words after it plain.
+
 ## How it works
 
 The package sets `@hearformat` on the Ancestor Player. A player who sets an `@hearformat` of their own sees that
