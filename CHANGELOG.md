@@ -37,6 +37,7 @@ Two version numbers matter:
   kept a plain name. A moniker without a colour is refused, as in PennMUSH.
 - On a game imported from RhostMUSH, `@ansiname me=<coloured name>` sets the coloured name itself instead of storing the
   code it was typed with.
+- On Play, the "Who is online" button in the Here card is no longer cut off in a window about 1300 pixels wide or narrower.
 
 ## [1.4.1] - 2026-12-31
 
