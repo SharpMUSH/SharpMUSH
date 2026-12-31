@@ -11,6 +11,9 @@ Two version numbers matter:
 
 ### Added
 
+- `+config scene/edit-changes=yes`: the message about an edited pose shows the text before and after the edit, as in
+  `Pose 34 edited: "teh" to "the".`, to its editor and to those told about it. Undo, redo and the website's Edit show it too
+  (`scene` 1.40.0). It is off by default.
 - `grid()`, `datatable()`, `ldatatable()` and `datacolumns()` take `"fill":false`, for columns only as wide as their text.
 - `@dig/quiet` and `@open/quiet` say nothing unless something goes wrong.
 - `+config who-where/who-columns` chooses the columns of `+who`, their order and headings, and packages can add their own
