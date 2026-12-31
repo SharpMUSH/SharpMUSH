@@ -31,6 +31,8 @@ A player who has chosen no colour sees the game's. Staff set those with `+config
 Out-of-character lines have two more settings. `+config colors/ooc-number=green` gives the scene's number in `<OOC · 12>` a
 colour of its own, for everybody who sees OOC in a colour, and `+config colors/ooc-names=no` leaves the names and quoted words after it plain.
 
+The marks may be the game's own, as in `-<OOC: 12>-`, set with `+config scene/ooc-mark` and `+config scene/ooc-scene-mark`.
+
 ## How it works
 
 The package sets `@hearformat` on the Ancestor Player. A player who sets an `@hearformat` of their own sees that

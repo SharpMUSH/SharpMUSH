@@ -24,6 +24,9 @@ Two version numbers matter:
 - "Check for updates" on the Packages page also finds newer versions of the packages that come with SharpMUSH, when one
   is published for the release a game runs. An administrator reviews and applies them as usual.
   `SHARPMUSH_BUNDLED_UPDATES_URL=false` turns the look off.
+- A game can write out-of-character lines its own way. `+config scene/ooc-mark` and `scene/ooc-scene-mark` set what stands
+  before them, such as `-<OOC>-` and `-<OOC: 12>-`, and `+config scene/ooc-says=yes` writes `Ann says, "Hello."` in place of
+  `Ann: Hello.` (`scene` 1.41.0, `colors` 1.3.0).
 
 ### Changed
 

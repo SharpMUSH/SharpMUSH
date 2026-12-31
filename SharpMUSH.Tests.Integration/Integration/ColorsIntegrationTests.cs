@@ -183,6 +183,13 @@ public class ColorsIntegrationTests
 			.IsEqualTo("{subtle:&lt;}{red:OOC}{subtle: · }{green:12} {subtle:&gt;} Hi.");
 		await Assert.That(await Sees(ann, $"{bo.Name} says, \"Hello.\"", bo))
 			.IsEqualTo($"{{green:{bo.Name}}} says, {{cyan:\"Hello.\"}}");
+
+		// A game's own marks (+config scene/ooc-mark), and words that only mention one.
+		await Assert.That(await Sees(ann, $"-<OOC: 12>- {bo.Name} waves.", bo))
+			.IsEqualTo($"{{subtle:-&lt;}}{{red:OOC}}{{subtle:: }}{{green:12}}{{subtle:&gt;-}} {bo.Name} waves.");
+		await Assert.That(await Sees(ann, "-<OOC>- Hi. <3 -<x>-", bo)).IsEqualTo("{subtle:-&lt;}{red:OOC}{subtle:&gt;-} Hi. &lt;3 -&lt;x&gt;-");
+		await Assert.That(await Sees(ann, "<OOC>Hi.", bo)).IsEqualTo("{subtle:&lt;}{red:OOC}{subtle:&gt;}Hi.");
+		await Assert.That(await Sees(ann, "The sign reads -<OOC>- today.", bo)).IsEqualTo("The sign reads -&lt;OOC&gt;- today.");
 	});
 
 	[Test]
