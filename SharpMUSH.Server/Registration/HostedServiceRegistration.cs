@@ -68,7 +68,9 @@ internal static class HostedServiceRegistration
 		services.AddSingleton(Services.RemoteBackupCoordinator.AccountKey);
 		services.AddHostedService<Services.RemoteBackupScheduleService>();
 		services.AddSingleton(provider => new Services.ComponentUpdateCoordinator(
-			provider.GetRequiredService<IConfiguration>()["SHARPMUSH_UPDATE_AGENT_TOKEN"],
+			new Services.UpdateAgentToken(
+				provider.GetRequiredService<IConfiguration>()["SHARPMUSH_UPDATE_AGENT_TOKEN"],
+				provider.GetRequiredService<IConfiguration>()["SHARPMUSH_UPDATE_AGENT_TOKEN_FILE"]),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System,
 			provider.GetRequiredService<IGameBroadcastService>()));
 		services.AddHostedService<Services.InactivityCheckService>();

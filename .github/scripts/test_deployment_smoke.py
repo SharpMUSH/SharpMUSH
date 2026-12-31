@@ -33,6 +33,9 @@ class DeploymentSmokeTests(unittest.TestCase):
         services["socketserver"]["environment"]["ConnectionServer__TelnetSslPort"] = "4203"
         services["socketserver"]["volumes"] = [{"type": "bind", "source": "/tmp/fixture/certificates",
                                                     "target": "/run/sharpmush-tls", "read_only": True}]
+        for name in ("update-agent", "watchtower"):
+            services[name] = {"image": "original", "volumes": [
+                {"type": "bind", "source": "/var/run/docker.sock", "target": "/var/run/docker.sock"}]}
         return {"services": services, "volumes": {"app-data": {"name": "production-data"}},
                 "networks": {"sharpmush-net": {"name": "production-net"}, "renderer-egress": {}}}
 
@@ -70,6 +73,14 @@ class DeploymentSmokeTests(unittest.TestCase):
         source = self.model()
         source["services"]["unexpected-egress"] = {}
         with self.assertRaises(AssertionError):
+            self.isolate(source)
+
+    def test_nothing_in_the_fixture_reaches_the_docker_socket(self):
+        source = self.model()
+        self.assertEqual(set(self.isolate(source)["services"]),
+                         {"nats", "renderer", "socketserver", "sharpmush-server", "caddy", "backup"})
+        source["services"]["caddy"]["volumes"] += source["services"]["watchtower"]["volumes"]
+        with self.assertRaisesRegex(AssertionError, "Docker socket"):
             self.isolate(source)
 
     def test_images_are_local_and_cannot_be_pulled(self):

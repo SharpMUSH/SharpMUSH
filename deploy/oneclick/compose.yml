@@ -198,7 +198,7 @@ services:
   # Carries out updates an administrator asks for on the portal's Server page, so the game server never
   # holds the Docker socket. It polls sharpmush-server with SHARPMUSH_UPDATE_AGENT_TOKEN and replaces
   # only the renderer, sharpmush-server and socketserver (`docker compose pull` + `up -d --no-deps`).
-  # Follows the same tag as the other SharpMUSH images; watchtower replaces it when that tag moves.
+  # Follows the same tag as the other SharpMUSH images.
   update-agent:
     image: sharpmush/sharpmush-update-agent:${SHARPMUSH_IMAGE_TAG:-latest}
     container_name: sharpmush-update-agent
@@ -221,9 +221,12 @@ services:
     restart: unless-stopped
     logging: *default-logging
 
+  # Replaces sharpmush-server, the renderer and the update agent within 5 minutes of a new image. install.sh
+  # turns it on for a game on dev, and for one whose owner asked for it (SHARPMUSH_WATCHTOWER=1 in .env).
   watchtower:
     image: containrrr/watchtower:1.7.1
     container_name: sharpmush-watchtower
+    scale: ${SHARPMUSH_WATCHTOWER:-0}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:

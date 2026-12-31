@@ -17,8 +17,8 @@ separate, optional overlay for either stack:
 | `docker-compose.prod.yml` | The stack: nats, socketserver, sharpmush-server, backup, and **Caddy** for TLS. Use this if the box faces the internet directly. |
 | `docker-compose.traefik.yml` | Optional: **Traefik** in place of Caddy, after `docker-compose.prod.yml`. See [Traefik instead of Caddy](#traefik-instead-of-caddy). |
 | `docker-compose.cloudflare.yml` | Same stack but fronted by a **Cloudflare Tunnel** instead of Caddy (no open web ports). Native clients still connect directly. See the Cloudflare section below. |
-| `docker-compose.update-agent.yml` | Opt-in update agent, so an administrator can update the renderer, server and socket server from the portal. See [Updating from the portal](#updating-from-the-portal). |
-| `update-agent/` | The update agent's source, published as `sharpmush/sharpmush-update-agent` |
+| `docker-compose.update-agent.yml` | Only for stacks whose `COMPOSE_FILE` already names it. The update agent is part of both stacks above. |
+| `update-agent/` | The source of the update agent, which installs the updates an administrator asks for in the portal. Published as `sharpmush/sharpmush-update-agent`. See [Updating from the portal](#updating-from-the-portal). |
 | `docker-compose.telnet-tls.yml` | Opt-in native-client TLS on 4203 with an operator-supplied certificate. See [Native-client TLS](native-client-tls.md). |
 | `Caddyfile` | Automatic-HTTPS reverse proxy config used by `docker-compose.prod.yml` |
 | `Caddyfile.cloudflare` | The one it uses when Cloudflare's proxy stands in front. See [Behind Cloudflare's proxy](#behind-cloudflares-proxy) |
@@ -44,8 +44,8 @@ cp .env.example .env
 # creates the encrypted repository in your bucket when it first starts.
 #   openssl rand -base64 32   # for RESTIC_PASSWORD  (SAVE THIS — losing it makes backups unrecoverable)
 
-# Build and start everything:
-docker compose -f docker-compose.prod.yml up -d --build
+# Download and start everything:
+docker compose -f docker-compose.prod.yml up -d
 ```
 
 The web portal comes up on `https://<your-domain>` (via Caddy) and plaintext telnet on port `4201`.
@@ -443,7 +443,7 @@ The following commands use that persisted selection. Do not add a base-only `-f`
 that would override the selection and remove TLS from a TLS-enabled deployment.
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 Check the tunnel is healthy with `docker compose logs -f cloudflared`
@@ -480,7 +480,8 @@ systemctl enable --now sharpmush.service
 It pulls before starting (so a boot also picks up an image the box missed while it was
 down) and tolerates a registry outage rather than keeping the game offline. Edit the
 `WorkingDirectory` and the compose filename in the unit if your checkout is not at
-`/opt/SharpMUSH` or you deploy the Caddy stack.
+`/opt/SharpMUSH` or you deploy the Caddy stack. On a game you update from the portal, delete the unit's
+`ExecStartPre` line, so that a reboot does not install a new release.
 
 Note this does not replace watchtower, which handles updates while the box is *up*.
 
@@ -887,10 +888,31 @@ one, upgrading as it starts; it refuses a world written by a newer server and na
 the log. Rolling an image back after an upgrade that moved the format therefore stops at startup. Run
 the newer image again, or restore a backup taken before the upgrade.
 
-The Caddy `docker-compose.prod.yml` runs the `latest` images unless `SHARPMUSH_IMAGE_TAG` names another tag, includes local build definitions and does not run Watchtower. From `deploy/`, a reviewed source update uses `docker compose -f docker-compose.prod.yml up -d --build`; schedule it because recreating the socket owner disconnects players. Labels alone do not install Watchtower. Include any analysis overlay in recreations. The Cloudflare behavior below applies only to `docker-compose.cloudflare.yml`.
+How a game gets new versions depends on the tag it follows (`SHARPMUSH_IMAGE_TAG`):
 
+| The game follows | Updates |
+|---|---|
+| `latest` or a release | An administrator installs them from the portal. See [Updating from the portal](#updating-from-the-portal). |
+| `dev` | Watchtower installs each new build of the game server and the renderer within 5 minutes. |
 
-**The Cloudflare stack updates itself.** Every merge to `main` runs the full test suite and then
+`SHARPMUSH_WATCHTOWER` in `.env` changes this: `1` turns Watchtower on and `0` turns it off. Run
+`docker compose up -d` with your usual files after changing it. When it is not set, Watchtower is off in
+`docker-compose.prod.yml`, which follows `latest`, and on in `docker-compose.cloudflare.yml`, which
+follows `dev`. If you set `SHARPMUSH_IMAGE_TAG` to `latest` or a release in the Cloudflare stack, set
+`SHARPMUSH_WATCHTOWER=0` too. The one-click installer asks, and writes the setting itself.
+
+Watchtower never replaces the socket server, because that disconnects every player. Update it from the
+portal soon after the others: a renderer and a socket server from different versions can disagree about
+what a client supports.
+
+To run images built from your checkout, use `docker compose -f docker-compose.prod.yml up -d --build`,
+and the same command after each `git pull`. It recreates the socket server, which disconnects players.
+Leave Watchtower off, because it would replace your images with the published ones. The portal refuses
+to do that.
+
+The rest of this section describes the Cloudflare stack on `dev`.
+
+**On `dev`, the Cloudflare stack updates itself.** Every merge to `main` runs the full test suite and then
 publishes changed images to Docker Hub (`.github/workflows/docker-dev.yml`):
 `sharpmush/sharpmush-server:dev` for the engine, `sharpmush/sharpmush-renderer:dev`
 for the renderer, and `sharpmush/sharpmush-socketserver:dev` for the socket owner. The
@@ -933,8 +955,7 @@ get a broadcast and a warning period you choose (none, 1, 5, 10 or 30 minutes), 
 drops every connection. Each update is recorded in the audit log as `server.update`.
 
 The work is done by the update agent, a small container that holds the Docker socket so
-`sharpmush-server` never does. It polls the server with `SHARPMUSH_UPDATE_AGENT_TOKEN` over the
-Compose network; the server answers 404 to a poll that came through a proxy, so the endpoint is not
+`sharpmush-server` never does. It polls the server over the Compose network, with a token the two share; the server answers 404 to a poll that came through a proxy, so the endpoint is not
 reachable from outside. The agent runs `docker compose pull` for every service first, then
 `docker compose up -d --no-deps <service>` for each in turn, with the same Compose files the stack was
 started with. A failed pull replaces nothing. After each replacement it waits, up to
@@ -946,25 +967,21 @@ only release tags (`1.2.3`, `1.2.3-rc.1`), `latest` or `dev`. Moving to another 
 from that variable, as every supplied file does. Only newer releases are offered: an older game server
 refuses a world a newer one wrote, so a move never goes back, and a game on `dev` stays on `dev`.
 
-One-click installs run the agent already. For `docker-compose.prod.yml` or
-`docker-compose.cloudflare.yml`, add to `.env`:
+Every stack here and every one-click install runs the agent, with nothing to set. When it first starts,
+it writes a random token to a volume that only it and the server have. `SHARPMUSH_UPDATE_AGENT_TOKEN` in
+`.env`, from 32 to 512 characters, is used instead when it is set.
 
-```bash
-SHARPMUSH_UPDATE_AGENT_TOKEN=$(openssl rand -hex 32)   # write the value, not the command
-SHARPMUSH_DEPLOY_DIR=/opt/SharpMUSH/deploy             # this folder's absolute path
-```
+The agent refuses to replace a component that was built on this host with the published image of the same
+tag, which may be older.
 
-and include the overlay every time you run Compose:
-
-```bash
-docker compose -f docker-compose.cloudflare.yml -f docker-compose.update-agent.yml up -d
-```
+To run without the agent, and so without a container that has access to Docker on this host, set
+`SHARPMUSH_UPDATE_AGENT=0` in `.env` and run `docker compose up -d` with your usual files.
 
 The agent's image, `sharpmush/sharpmush-update-agent`, follows `SHARPMUSH_IMAGE_TAG` like the other
-SharpMUSH images (`latest` when it is unset), and watchtower replaces it when that tag moves.
+SharpMUSH images. The agent does not replace itself. Watchtower replaces it where it is on; elsewhere
+`docker compose pull update-agent` and `docker compose up -d update-agent`, with your usual files, do.
 
-The agent mounts this folder at its own path, because Compose hands `./` paths to the Docker daemon
-as they are written. Anything that can use the agent's token can ask for these updates, so keep
+Anything that can use the agent's token can ask for these updates, so keep
 `.env` readable by root only. Hosts without Docker Compose (Fly.io, Railway, the all-in-one image
 under `docker run`, a bare `dotnet` install) show the panel without the agent; update them as their
 own guides describe.

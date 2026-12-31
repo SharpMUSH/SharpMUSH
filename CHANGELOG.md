@@ -9,6 +9,22 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- Every Docker Compose setup has the update agent, with nothing to set, so an administrator can update the game from the
+  portal (Admin > Server > Updates). `SHARPMUSH_UPDATE_AGENT=0` in `.env` leaves it out. A setup that uses
+  `docker-compose.update-agent.yml` keeps working.
+- A game that follows releases updates only when an administrator asks. `SHARPMUSH_WATCHTOWER=1` in `.env` makes Watchtower
+  install new versions of the game server and the renderer by itself, and `docker-compose.prod.yml` has that choice too. It
+  is on for games on `dev`. A one-click game that follows releases switches to this when the installer runs again;
+  `sharpmush-configure` asks whether to keep automatic updates.
+- With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
+- A one-click server fetches new images at boot only when Watchtower is on.
+
+### Fixed
+
+- The portal's update no longer replaces a game built from source with an older published version.
+
 ## [1.4.2] - 2026-12-31
 
 The world stays at format 6, the same as in 1.4.0 and 1.4.1.

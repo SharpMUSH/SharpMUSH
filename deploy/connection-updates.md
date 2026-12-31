@@ -49,7 +49,7 @@ Replay uses durable JetStream sequence numbers, including across SocketServer re
 
 The summary of a pull request's `checks` job reports three image closures and explicitly answers **SocketServer restart / live connection drops: YES or NO**. Dev publishing uses the same analyzer, including old and new project references, Docker inputs, linked resources and global build files. Rendering-worker-only changes deploy without closing telnet or WebSocket sockets; changes to SocketServer or its shared dependencies require socket-owner replacement. This is conservative source-impact analysis, not comparison of remote image digests. Forced publishing and release publishing can also replace unchanged services.
 
-The Cloudflare stack continues automatic updates for all three images. Watchtower uses `WATCHTOWER_TIMEOUT=60s`; Compose uses `stop_grace_period: 60s` for engine, socket owner and worker. Rendering requests retry across worker replacement while the stable process retains sockets and pending output. A prolonged rendering outage delays output; it does not reconstruct sockets after loss of the owner process. The worker has no public TCP listener and shares its Unix socket volume only with SocketServer.
+Watchtower, where it is on, updates the engine and the worker. It uses `WATCHTOWER_TIMEOUT=60s`; Compose uses `stop_grace_period: 60s` for engine, socket owner and worker. Rendering requests retry across worker replacement while the stable process retains sockets and pending output. A prolonged rendering outage delays output; it does not reconstruct sockets after loss of the owner process. The worker has no public TCP listener and shares its Unix socket volume only with SocketServer.
 
 The supplied Compose files therefore label the `socketserver` service (the SocketServer image) `com.centurylinklabs.watchtower.enable=false`, and the engine and renderer `true`. Watchtower carries the two updates that keep sockets; the socket owner is replaced deliberately, during an announced window:
 
@@ -58,7 +58,7 @@ docker compose -f docker-compose.cloudflare.yml pull socketserver
 docker compose -f docker-compose.cloudflare.yml up -d socketserver
 ```
 
-Where the update agent runs (every one-click install, or `docker-compose.update-agent.yml`), Admin > Server > Updates does the same from the portal, after broadcasting a warning and waiting the period chosen there. See [Updating from the portal](README.md#updating-from-the-portal).
+Where the update agent runs (every one-click install and the Compose files in this folder), Admin > Server > Updates does the same from the portal, after broadcasting a warning and waiting the period chosen there. See [Updating from the portal](README.md#updating-from-the-portal).
 
 Leaving that label at `true` is what makes a routine image publish disconnect every logged-in player without warning — the notices for the engine restart arrive, and then the socket dies when Watchtower reaches the owner in the same cycle. Set it to `true` only where unattended socket-owner updates are worth that. Watchtower's [stop timeout](https://containrrr.dev/watchtower/arguments/#stop-timeout) controls forced termination; optional [lifecycle hooks](https://containrrr.dev/watchtower/lifecycle-hooks/) can add countdowns, but container startup alone does not establish game readiness. These repository changes do not deploy production automatically until merged, images published, and the Compose migration applied.
 

@@ -73,7 +73,7 @@ dotnet test
 
 The main entrypoint to set as a Startup Project is [`SharpMUSH.Server`](./SharpMUSH.Server).
 
-For full integration, run [`SharpMUSH.SocketServer`](./SharpMUSH.SocketServer), which owns client sockets, and [`SharpMUSH.RenderingWorker`](./SharpMUSH.RenderingWorker), which renders output over a shared Unix socket. To run all three in Docker, with NATS, use the Compose files in [`deploy/`](./deploy/README.md). They build the images from your checkout:
+For full integration, run [`SharpMUSH.SocketServer`](./SharpMUSH.SocketServer), which owns client sockets, and [`SharpMUSH.RenderingWorker`](./SharpMUSH.RenderingWorker), which renders output over a shared Unix socket. To run all three in Docker, with NATS, use the Compose files in [`deploy/`](./deploy/README.md). With `--build` they build the images from your checkout:
 
 ```bash
 cd deploy
