@@ -589,6 +589,14 @@ public partial class BBoardsIntegrationTests
 			await Assert.That(await As(admin, $"+bbcategory/prefix {category}={bad}")).Contains("A prefix is 1 to 8 letters");
 		await Assert.That(await As(admin, $"+bbcategory/prefix {category}={prefix}"))
 			.Contains($"The boards in {category} are numbered with {prefix}, as in {prefix}1.");
+		var package = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards")).Single(o => o.Ref == "bboards").Objid;
+		Task<string> Shown(string path) => God($"think decompose(u({package}/FUN`API`NUMBER,u({package}/FUN`API`FIND,{path})))");
+		await Assert.That(await Shown($"{prefix}1")).IsEqualTo($"{prefix}1");
+		await As(admin, $"+bbcategory/prefix {category}=[ansi(hr,{prefix})]");
+		await Assert.That(await Shown($"{prefix}1")).Contains("ansi(").And.EndsWith("1").Because("the letters keep the colours they were given");
+		await Assert.That(await Shown(plain)).DoesNotContain("ansi(");
+		await As(admin, $"+bbcategory/prefix {category}={prefix}");
+		await Assert.That(await Shown($"{prefix}1")).IsEqualTo($"{prefix}1").Because("letters typed without colours take the old ones away");
 
 		await Assert.That(await As(admin, $"+bbinfo {plain}")).DoesNotContain(prefix)
 			.And.DoesNotContain(plainBefore.Trim('=', '-', ' ')).Because("the boards before it that have a prefix no longer count");

@@ -1,7 +1,7 @@
 format: "1.28"
 package: groups-bboards
 title: "Groups: bulletin boards"
-version: 1.1.0
+version: 1.1.1
 authors: [SharpMUSH]
 description: "Gives groups their own bulletin boards: +group/board makes a board only the group's members can read and post on, moderated by the members with the moderate permission."
 license: MIT
@@ -77,7 +77,7 @@ objects:
       # of its boards.
       INC`CLAIM:
         value: |-
-          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CATEGORY=board,%<board>,owner,groups/%<group>,name,u({{groups/groups}}/FUN`API`NAME,%<group>),prefix,stripansi(u({{groups/groups}}/FUN`GROUP`GET,%<group>,ABBREVIATION))
+          @trigger/inline/nobreak/spoof/args {{groups/groups}}/INC`API`FORGET=lock,lock(%<board>/bbread),keep,%<group>; @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`LOCK=board,%<board>,read,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),post,u({{groups/groups}}/FUN`API`LOCK,%<group>,members,lock(%<board>/bbread)),moderate,u({{groups/groups}}/FUN`API`LOCK,%<group>,moderators); @trigger/inline/nobreak/spoof/args {{bboards/bboards}}/INC`API`CATEGORY=board,%<board>,owner,groups/%<group>,name,u({{groups/groups}}/FUN`API`NAME,%<group>),prefix,u({{groups/groups}}/FUN`GROUP`GET,%<group>,ABBREVIATION)
         flags: [cmdsyntax]
       # Locks board %<board> to board admins, and takes it out from under the group's name.
       INC`RELEASE:
@@ -136,7 +136,7 @@ objects:
       # The line on a group's screen: %0 the group.
       CARD`BOARDS:
         value: |-
-          Boards|[itemize(iter(sortkey({{bboards/bboards}}/FUN`API`PATH,u(%!/FUN`BOARDS,%0),m),setr(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0)) [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
+          Boards|[itemize(iter(sortkey({{bboards/bboards}}/FUN`API`PATH,u(%!/FUN`BOARDS,%0),m),setq(card_path,u({{bboards/bboards}}/FUN`API`PATH,%i0))[u({{bboards/bboards}}/FUN`API`NUMBER,%i0)] [cmdlink(name(%i0),+bbread %q<card_path>)],,~),~)]
         flags: [funsyntax]
       # Group %<group> is called %<name> now.
       ON`RENAME:

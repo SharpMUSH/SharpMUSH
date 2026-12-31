@@ -638,7 +638,7 @@ public class GroupsIntegrationTests
 			await God($"+group/set {renamed}/name={group}");
 
 			var letters = string.Concat(group.Where(char.IsAsciiDigit).Select(c => (char)('a' + c - '0')).TakeLast(5));
-			await God($"+group/set {group}/abbreviation=Q{letters}");
+			await God($"+group/set {group}/abbreviation=[ansi(hr,Q{letters})]");
 			await Assert.That(await As(leader, "+bbread")).Contains($"Q{letters}1").And.Contains($"Q{letters}2");
 			await God($"+group/board {group}={group} notes");
 			await Assert.That(await As(leader, $"+bbread q{letters}3")).Contains($"{group} notes");
