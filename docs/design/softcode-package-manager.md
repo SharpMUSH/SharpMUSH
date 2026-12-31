@@ -427,6 +427,16 @@ git diff --name-only a3f8c1d..HEAD -- bbs/
 If files changed in the package's path since installed commit → "update
 available." Changes in sibling packages (e.g., jobs/) don't trigger.
 
+### Bundled packages between releases
+
+`BundledPackageUpdates` downloads `bundled-packages.zip` from the server's own release: a folder for each package, and
+`catalogue.json` with the server version and commit it was made for. A package is offered when it is one the server
+ships, is not a plugin, accepts this server's version and is newer than the embedded copy. The update check, browse,
+README and `PackageManifestResolver` all read the newer of the two. First boot, the setup wizard and the upgrade at
+start use only the embedded copies, so they need no network. A failed look keeps what was found before and is
+reported once on the Packages page (`PackageUpdateInfo.SourceProblem`). `newer-versions.yaml` in `examples/packages`
+says which versions are published.
+
 ### Repo Cache
 
 Repos cloned to a temp/cache directory. Pulled on browse/check-for-updates.

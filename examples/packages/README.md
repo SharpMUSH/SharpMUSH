@@ -1681,6 +1681,14 @@ catalogue package — otherwise its offline install would need the network after
 all. Anything installed from the catalogue records `bundled:sharpmush` as its
 source repo and is upgraded in place when a later build ships a newer version.
 
+**A fix between two releases.** To give games on the last release a newer version of a bundled package, add its
+name and version to [`newer-versions.yaml`](newer-versions.yaml) once the package's change is on `main`. The
+"Newer bundled packages" workflow puts every listed version into that release's code, runs the release's integration
+tests, and attaches the packages to the release as `bundled-packages.zip`. A game's "Check for updates" then offers
+them (`BundledPackageUpdates`). List a version only when it works on that release: one that calls a function or a
+plugin the release lacks waits for the next release. The version listed is taken from history, so the package may
+move on afterwards. After a release, `server:` names the new version and the list is emptied.
+
 **Releases are git tags** named `<package-dir>/v<version>` — e.g.
 `who-where/v1.2.0` (the Go-modules monorepo convention). The version list in
 the browser is the tag list; installing a version checks out its tag; HEAD is

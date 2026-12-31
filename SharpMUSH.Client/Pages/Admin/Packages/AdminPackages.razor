@@ -53,6 +53,11 @@
                    Value="@(_installed?.Sum(p => p.ObjectCount).ToString() ?? "—")" />
     </AdminStats>
 
+    @if (_checking == 0 && _updates.Values.Select(u => u.SourceProblem).FirstOrDefault(p => p is not null) is { } problem)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="pkg-source-problem mb-4">@Loc["PkgBundledNotLookedUp", problem]</MudAlert>
+    }
+
     <KitCard>
         @if (_installed is not null || _installedFailure is not null || _plugins is not null)
         {

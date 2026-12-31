@@ -249,6 +249,15 @@ internal static class EngineRegistration
 		services.AddSingleton<Services.PluginAdministrationService>();
 		services.AddSingleton<IPluginAdministration>(sp => sp.GetRequiredService<Services.PluginAdministrationService>());
 		services.AddSingleton<Services.PluginUploadStore>();
+		// Newer versions of the bundled packages, published beside this server's release (SHARPMUSH_BUNDLED_UPDATES_URL).
+		services.AddHttpClient(Services.BundledPackageUpdates.HttpClientName, client =>
+		{
+			client.Timeout = TimeSpan.FromSeconds(10);
+			client.DefaultRequestHeaders.UserAgent.ParseAdd($"SharpMUSH/{SharpMUSH.Implementation.Generated.VersionInfo.SharpMUSHVersion}");
+		});
+		services.AddSingleton(sp => Services.BundledPackageUpdateOptions.Parse(
+			Environment.GetEnvironmentVariable(Services.BundledPackageUpdateOptions.Variable), sp.GetRequiredService<EngineVersion>()));
+		services.AddSingleton<Services.BundledPackageUpdates>();
 		services.AddSingleton<Services.PackageManifestResolver>();
 		services.AddSingleton<Services.PackageBatchRunRegistry>();
 		services.AddScoped<Services.PackageBatchService>();

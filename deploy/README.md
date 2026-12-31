@@ -133,6 +133,17 @@ Plugins tab's Restart button and `@shutdown/reboot` stop the server process and 
 compose file's `restart: unless-stopped` to start it again; client connections stay open, because
 the connection server holds them.
 
+### Newer versions of the packages that come with the server
+
+A fix to a bundled package can be published between two releases, for games on the last release. When an administrator
+opens the Packages page or presses "Check for updates", the server downloads one file from its own GitHub release
+and offers what is newer. The administrator reviews and applies an update as usual; nothing is installed by itself.
+Without a connection the server offers the versions inside it, and the page says why.
+
+| Variable on `sharpmush-server` | Default | What it does |
+|---|---|---|
+| `SHARPMUSH_BUNDLED_UPDATES_URL` | `bundled-packages.zip` on the server's GitHub release | Another address to download from, with `{version}` where the server's version goes. `false` turns the look off. |
+
 ### Pointing the in-browser terminal at the right place
 
 The portal's web terminal connects to a **WebSocket** endpoint, `/ws`, which is served by the

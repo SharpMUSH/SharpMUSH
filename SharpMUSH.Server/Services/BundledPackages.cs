@@ -474,6 +474,10 @@ public static class BundledPackages
 			NotFound => DescribedReadme(descriptor, manifest)
 		};
 
+	/// <summary>The README of <paramref name="copy"/>, whose manifest is <paramref name="manifest"/>: its own, or one written from the manifest.</summary>
+	public static string Readme(Descriptor descriptor, PackageManifest manifest, BundledPackageCopy copy) =>
+		copy.Readme ?? DescribedReadme(descriptor, manifest);
+
 	/// <summary>The <c>README.md</c> embedded beside a bundled package's manifest, or <see cref="NotFound"/>.</summary>
 	public static Found<string> EmbeddedReadme(string packageId)
 	{

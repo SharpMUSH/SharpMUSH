@@ -1559,6 +1559,9 @@
   <data name="PkgUpdatesNotChecked" xml:space="preserve">
     <value>{0} could not be checked</value>
   </data>
+  <data name="PkgBundledNotLookedUp" xml:space="preserve">
+    <value>Newer versions of the packages that come with SharpMUSH could not be looked up. {0} The versions inside this server are still offered.</value>
+  </data>
   <data name="PkgUpdateCheckFailed" xml:space="preserve">
     <value>Update check failed — is the source repo reachable?</value>
   </data>

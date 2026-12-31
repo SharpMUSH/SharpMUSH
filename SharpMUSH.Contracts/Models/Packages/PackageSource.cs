@@ -83,4 +83,11 @@ public sealed record PackageUpdateInfo(
 	string? LatestCommit,
 	bool UpdateAvailable,
 	bool PathChangedAtHead,
-	bool InstalledTagMoved);
+	bool InstalledTagMoved)
+{
+	/// <summary>
+	/// Why newer versions could not be looked up where this package comes from, when <see cref="LatestVersion"/> is then
+	/// only what the server itself holds; null when they could.
+	/// </summary>
+	public string? SourceProblem { get; init; }
+}

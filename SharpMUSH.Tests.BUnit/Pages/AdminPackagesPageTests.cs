@@ -427,6 +427,19 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 	}
 
 	[TUnit.Core.Test]
+	public async Task Says_once_why_newer_bundled_versions_could_not_be_looked_up()
+	{
+		api.Updates["who-where"] = new("1.2.0", "1.2.0", null, false, false, false) { SourceProblem = "github.com answered 502." };
+		api.Updates["plus-help"] = new("1.0.0", "1.0.0", null, false, false, false) { SourceProblem = "github.com answered 502." };
+
+		var host = Render<MudHarness>(p => p.AddChildContent<SharpMUSH.Client.Pages.Admin.Packages.AdminPackages>());
+		host.WaitForAssertion(() => host.Find(".pkg-source-problem"));
+
+		await Assert.That(host.FindAll(".pkg-source-problem").Count).IsEqualTo(1);
+		await Assert.That(host.Find(".pkg-source-problem").TextContent).Contains("github.com answered 502.");
+	}
+
+	[TUnit.Core.Test]
 	public async Task RendersInstalledVersion_NotTheLiteralExpressionText()
 	{
 		var host = Render<MudHarness>(p => p

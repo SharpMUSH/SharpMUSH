@@ -38,7 +38,7 @@ public class PackagesControllerInstalledTests
 		var uploads = new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance);
 		var controller = new PackagesController(registry, source, manifests, Substitute.For<IPackageInstallService>(),
 			Substitute.For<IPackageAuthoringService>(), Substitute.For<IPackageOperationRunner>(), uploads,
-			new PackageManifestResolver(registry, source, manifests, uploads),
+			new PackageManifestResolver(registry, source, manifests, uploads, BundledArchives.Off),
 			Substitute.For<IAuditLog>(), new EngineVersion(new PackageVersion(2, 0, 0)),
 			Substitute.For<SharpMUSH.Library.Services.Interfaces.IBundledPackageBootstrap>());
 
@@ -75,7 +75,7 @@ public class PackagesControllerInstalledTests
 		var uploads = new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance);
 		var controller = new PackagesController(registry, source, manifests, Substitute.For<IPackageInstallService>(),
 			Substitute.For<IPackageAuthoringService>(), Substitute.For<IPackageOperationRunner>(), uploads,
-			new PackageManifestResolver(registry, source, manifests, uploads), Substitute.For<IAuditLog>(), new(new(2, 0, 0)),
+			new PackageManifestResolver(registry, source, manifests, uploads, BundledArchives.Off), Substitute.For<IAuditLog>(), new(new(2, 0, 0)),
 			Substitute.For<IBundledPackageBootstrap>());
 
 		var result = (IReadOnlyList<InstalledPackageDto>)((OkObjectResult)(await controller.GetInstalled()).Result!).Value!;
@@ -89,6 +89,35 @@ public class PackagesControllerInstalledTests
 		await Assert.That(byId["census-finger"].Bridge).IsFalse().Because("only a bundled install reads the bundled manifest");
 	}
 
+	/// <summary>The update check, the browse list and the README all show a version published after this server came out.</summary>
+	[Test]
+	public async Task ANewerBundledVersionIsShownEverywhere()
+	{
+		const string id = "wiki-reader";
+		var registry = Substitute.For<IPackageRegistryService>();
+		registry.GetInstalledPackageAsync(id).Returns(Package(id) with { SourceRepo = BundledPackageSource.SourceRepo, Version = "0.1.0" });
+		var source = Substitute.For<IPackageSourceService>();
+		var manifests = new SharpMUSH.Library.Services.PackageManifestService();
+		var directories = PluginPackageFixture.ScratchDirectories();
+		var uploads = new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance);
+		var site = BundledArchives.Site.With(BundledArchives.Zip("1.5.0",
+			(id + "/package.yaml", BundledArchives.Manifest(id, "99.0.0")), (id + "/README.md", "# Newer text")));
+		var controller = new PackagesController(registry, source, manifests, Substitute.For<IPackageInstallService>(),
+			Substitute.For<IPackageAuthoringService>(), Substitute.For<IPackageOperationRunner>(), uploads,
+			new PackageManifestResolver(registry, source, manifests, uploads, BundledArchives.From(site)), Substitute.For<IAuditLog>(),
+			new(new(2, 0, 0)), Substitute.For<IBundledPackageBootstrap>());
+
+		var update = (PackageUpdateInfo)((OkObjectResult)(await controller.CheckForUpdate(id, CancellationToken.None)).Result!).Value!;
+		var browse = (PackageRepoSnapshot)((OkObjectResult)(await controller.Browse("bundled", CancellationToken.None)).Result!).Value!;
+		var readme = (ReadmeResponse)((OkObjectResult)(await controller.GetRemoteReadme("bundled", id, null, CancellationToken.None)).Result!).Value!;
+		PluginPackageFixture.Delete(directories);
+
+		await Assert.That(update).IsEqualTo(new PackageUpdateInfo("0.1.0", "99.0.0", "abc123", true, false, false));
+		await Assert.That(browse.Packages.Count).IsEqualTo(BundledPackages.All.Count);
+		await Assert.That(browse.Packages.Single(p => p.PackageId == id).Version).IsEqualTo("99.0.0");
+		await Assert.That(readme.Html).Contains("Newer text");
+	}
+
 	[Test]
 	public async Task RemoteTrustAndRemovalWaitForThePackageOperationGate()
 	{
@@ -99,7 +128,7 @@ public class PackagesControllerInstalledTests
 		var uploads = new PluginUploadStore(directories, manifests, NullLogger<PluginUploadStore>.Instance);
 		var controller = new PackagesController(registry, source, manifests, Substitute.For<IPackageInstallService>(),
 			Substitute.For<IPackageAuthoringService>(), Substitute.For<IPackageOperationRunner>(), uploads,
-			new PackageManifestResolver(registry, source, manifests, uploads), Substitute.For<IAuditLog>(), new(new(2, 0, 0)),
+			new PackageManifestResolver(registry, source, manifests, uploads, BundledArchives.Off), Substitute.For<IAuditLog>(), new(new(2, 0, 0)),
 			Substitute.For<IBundledPackageBootstrap>());
 		var gate = new SharpMUSH.Library.Services.PackageOperationGate();
 		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
