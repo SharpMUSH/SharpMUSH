@@ -66,6 +66,8 @@ objects:
         flags: [no_command]
       DATA`CONFIG`LABEL: |-
         Alts
+      DATA`CONFIG`SHOW-LOCK: |-
+        role^approved|perm^players.view
       DATA`CONFIG`SHOW-LOCK`TYPE: |-
         lock
       DATA`CONFIG`SHOW-LOCK`DEFAULT: |-

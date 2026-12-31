@@ -244,6 +244,7 @@ public class AltsIntegrationTests
 			await Assert.That(await As(ann, "+alts")).DoesNotContain("ot shown");
 
 			// Staff choose another lock with +config.
+			await Assert.That(await God($"think comp(get({Alts}/DATA`CONFIG`SHOW-LOCK),get({Alts}/DATA`CONFIG`SHOW-LOCK`DEFAULT))")).IsEqualTo("0");
 			await God("+config alts/show-lock=role^approved");
 			await Assert.That(await As(bo, $"+alts {ann.Name}")).Contains(approved.Name).And.DoesNotContain(helper.Name);
 			await God("+config alts/show-lock=#true");
