@@ -31,8 +31,9 @@ game that doesn't approve characters should set `+config alts/show-lock=#true`. 
   owner and staff. `#true` shows every character, as before.
 - A bulletin board's number can start with letters, such as `CoS1` or `MED4`. `+bbcategory/prefix <category>=<letters>` numbers
   a category's boards that way, from 1, and `+bbconfig <board>/prefix=<letters>` sets one board's. The website's
-  Categories page has the prefix too (`bboards` 1.21.0). The boards of a group with an abbreviation start with it when the
-  group gets its first board or a new abbreviation (`groups-bboards` 1.1.0, `groups` 1.7.0 with the slot
+  Categories page has the prefix too. The letters can have colours, which every number that starts with them shows
+  (`bboards` 1.21.1). The boards of a group with an abbreviation start with it, in its colours, when the
+  group gets its first board or a new abbreviation (`groups-bboards` 1.1.1, `groups` 1.7.1 with the slot
   `groups/on-abbreviation`).
 - `+config scene/edit-changes=yes`: the message about an edited pose shows the text before and after the edit, as in
   `Pose 34 edited: "teh" to "the".`, to its editor and to those told about it. Undo, redo and the website's Edit show it too
