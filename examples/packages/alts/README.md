@@ -28,6 +28,13 @@ same answer, that their alts are private, so it never says how many alts there a
 Staff with the `players.view` permission see every character on an account, hidden ones marked. A character
 shows as online only when the reader could already see it connected in `WHO`.
 
+## Which characters a public list shows
+
+Approved characters and staff, by default. Staff change that with a lock: `+config alts/show-lock`, which the
+`alts-config` bridge registers (`role^approved|perm^players.view` by default, `#true` for every character). A
+character that fails it is marked `not shown` for its owner and staff, and asking about it gets the same answer as
+a private list. It never makes a private list public.
+
 ## How it is built
 
 - **Alts** (master room, `WIZARD`) holds the command. It reads `account()` and `accountchars()`, which need

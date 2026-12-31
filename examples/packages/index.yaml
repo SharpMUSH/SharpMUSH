@@ -737,8 +737,13 @@ packages:
   - path: alts/
     name: Alts
     package: alts
-    version: 1.8.2
+    version: 1.9.0
     description: +alts — the characters on your account, private until you make the list public, with any one kept off it, and groups that are not linked to each other
+  - path: alts-config/
+    name: Alts settings
+    package: alts-config
+    version: 1.0.0
+    description: Registers the settings of +alts with +config (requires alts and plus-config)
   - path: alts-help/
     name: Alts help
     package: alts-help
@@ -849,7 +854,7 @@ packages:
   - path: alts-help-wiki/
     name: "Alts help on the wiki"
     package: alts-help-wiki
-    version: 1.1.0
+    version: 1.2.0
     description: The alts topics of +help as wiki pages (requires alts-help and plus-help-wiki)
   - path: autoset-help-wiki/
     name: "Roles on game events help on the wiki"

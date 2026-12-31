@@ -324,6 +324,7 @@ public static class BundledPackages
 		// Available, not installed: +alts is a name a game may already use for its own code. It hears PLAYER`UNLINK
 		// on the event handler, so an account forgets a hidden character that leaves it.
 		new("alts", BundledPackageHandler.Event, InstallAtFirstBoot: false),
+		new("alts-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("alts-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Joins watch and alts: +watch/alts follows the alts on someone's public list. Listed after both, which it needs.
 		new("watch-alts", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
