@@ -15,11 +15,14 @@ separate, optional overlay for either stack:
 | File | Purpose |
 |------|---------|
 | `docker-compose.prod.yml` | The stack: nats, socketserver, sharpmush-server, backup, and **Caddy** for TLS. Use this if the box faces the internet directly. |
+| `docker-compose.traefik.yml` | Optional: **Traefik** in place of Caddy, after `docker-compose.prod.yml`. See [Traefik instead of Caddy](#traefik-instead-of-caddy). |
 | `docker-compose.cloudflare.yml` | Same stack but fronted by a **Cloudflare Tunnel** instead of Caddy (no open web ports). Native clients still connect directly. See the Cloudflare section below. |
 | `docker-compose.update-agent.yml` | Opt-in update agent, so an administrator can update the renderer, server and socket server from the portal. See [Updating from the portal](#updating-from-the-portal). |
 | `update-agent/` | The update agent's source, published as `sharpmush/sharpmush-update-agent` |
 | `docker-compose.telnet-tls.yml` | Opt-in native-client TLS on 4203 with an operator-supplied certificate. See [Native-client TLS](native-client-tls.md). |
 | `Caddyfile` | Automatic-HTTPS reverse proxy config used by `docker-compose.prod.yml` |
+| `Caddyfile.cloudflare` | The one it uses when Cloudflare's proxy stands in front. See [Behind Cloudflare's proxy](#behind-cloudflares-proxy) |
+| `traefik/` | The same two for Traefik (`direct.yml`, `cloudflare.yml`) and the routes both share (`routes.yml`) |
 | `grafana/sharpmush-invocations.json` | Optional Grafana dashboard for function and command timings (see [Function and command timings](#function-and-command-timings)) |
 | `oneclick/` | One-click servers: an installer for any VPS, cloud-init, a Linode StackScript and a DigitalOcean 1-Click image. See [oneclick/README.md](oneclick/README.md) |
 | `fly/` | SharpMUSH in one container for Fly.io. See [fly/README.md](fly/README.md) |
@@ -209,7 +212,7 @@ terminal's `/ws` endpoint lives on the connection server (`:4202`), not the main
 connects to `/ws` on the portal's own address, so your proxy must route that path to `4202`, in
 addition to publishing `8080`.
 
-If you want to front the app with **Cloudflare** instead of Caddy, don't edit this file —
+If you want to front the app with a **Cloudflare Tunnel** instead of Caddy, don't edit this file —
 use `docker-compose.cloudflare.yml` and follow the section below.
 
 ## Function and command timings
@@ -254,6 +257,75 @@ topk(10, sum by (command_name) (rate(sharpmush_command_invocation_duration_milli
 `grafana/sharpmush-invocations.json` is a dashboard with these and the call and failure rates for
 both. Import it in Grafana (Dashboards, New, Import) and pick the Prometheus data source that
 scrapes the server.
+
+## Traefik instead of Caddy
+
+Caddy is the default. To use Traefik, put this in `.env`:
+
+```bash
+COMPOSE_FILE=docker-compose.prod.yml:docker-compose.traefik.yml
+```
+
+If that line already names other files, such as `docker-compose.telnet-tls.yml`, keep them after these two.
+
+Then leave `-f docker-compose.prod.yml` out of every command in this guide, because `-f` overrides
+`COMPOSE_FILE`:
+
+```bash
+docker compose up -d
+```
+
+If Caddy already runs on this server, remove it first. Both use the same address and ports:
+
+```bash
+docker compose rm -sf caddy
+docker compose up -d
+```
+
+Traefik serves the same addresses as Caddy, gets and renews a Let's Encrypt certificate for
+`SHARPMUSH_DOMAIN`, and sends `http://` on to `https://`. It does not serve HTTP/3. It reads its
+routes from `traefik/routes.yml`, not from Docker labels, so it needs no access to the Docker socket.
+
+If `sharpmush.service` starts the game (see [Starting on boot](#starting-on-boot)), take
+`-f docker-compose.cloudflare.yml` out of its three `Exec` lines, so it reads `COMPOSE_FILE` too, and
+type `systemctl daemon-reload`.
+
+To go back to Caddy, type `docker compose rm -sf traefik`, take `docker-compose.traefik.yml` out of
+`COMPOSE_FILE`, and type `docker compose up -d`.
+
+## Behind Cloudflare's proxy
+
+Use this when the domain's DNS record at Cloudflare is proxied (the orange cloud) and points at this
+server. It works with Caddy and with Traefik. The other way to use Cloudflare is a tunnel, described
+[below](#fronting-with-cloudflare-docker-composecloudflareyml).
+
+1. In the Cloudflare dashboard, open the domain, then **SSL/TLS > Origin Server**, and select
+   **Create Certificate**. Keep the proposed host names (the domain and `*.` the domain).
+2. Save the certificate as `origin.pem` and the private key as `origin.key` in a folder outside the
+   checkout, such as `/etc/sharpmush/web-tls`:
+   ```bash
+   sudo install -d -m 0700 /etc/sharpmush/web-tls
+   sudo nano /etc/sharpmush/web-tls/origin.pem
+   sudo nano /etc/sharpmush/web-tls/origin.key
+   ```
+3. Put these in `.env`, and start the game:
+   ```bash
+   SHARPMUSH_WEB_EDGE=cloudflare
+   SHARPMUSH_WEB_CERT_DIR=/etc/sharpmush/web-tls
+   ```
+4. Under **SSL/TLS > Overview**, set the encryption mode to **Full (strict)**.
+
+`SHARPMUSH_WEB_EDGE=cloudflare` does two things. The server shows Cloudflare the origin certificate,
+which only Cloudflare trusts. And the game sees each visitor's own address, not Cloudflare's, so
+`WHO`, sitelock, bans and rate limits work for web players. Without it every web player shares
+Cloudflare's addresses. With Traefik, a visitor who goes to the server around Cloudflare gets a 404.
+
+Use an `A` record only. Docker gives IPv6 connections to this stack the address of its own network,
+so with an `AAAA` record the game could not see who connects.
+
+Only Cloudflare needs to reach ports 80 and 443, so a firewall can limit them to
+[Cloudflare's addresses](https://www.cloudflare.com/ips-v4). Telnet does not go through the proxy: give
+it a DNS-only record, as in [Part B](#part-b--the-telnet-side-plain-dns-no-zero-trust-involved).
 
 ## Fronting with Cloudflare (`docker-compose.cloudflare.yml`)
 

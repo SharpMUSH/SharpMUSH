@@ -1,0 +1,48 @@
+# The same routes as the Caddyfile. Traefik fills in the env parts from its environment.
+#
+# Behind Cloudflare, Traefik keeps X-Forwarded-For only on requests that come from Cloudflare. A visitor
+# who goes around Cloudflare has none, so the game could not tell who that is: such a request gets a 404.
+{{ $rule := printf "Host(`%s`)" (env "SHARPMUSH_DOMAIN") }}
+{{ if eq (env "SHARPMUSH_WEB_EDGE") "cloudflare" }}{{ $rule = printf "%s && HeaderRegexp(`X-Forwarded-For`, `.`)" $rule }}{{ end }}
+http:
+  routers:
+    # The web terminal (/ws) and telnet over WebSocket for MUD clients (/telnet).
+    sockets:
+      rule: {{ $rule }} && (Path(`/ws`) || PathPrefix(`/ws/`) || Path(`/telnet`))
+      entryPoints: [websecure]
+      service: socketserver
+      middlewares: [secure]
+    # The portal, the REST API and the SignalR hubs.
+    portal:
+      rule: {{ $rule }}
+      entryPoints: [websecure]
+      service: sharpmush-server
+      middlewares: [secure, compress]
+
+  middlewares:
+    compress:
+      compress: {}
+    # Traefik says `wss` for a WebSocket. The game counts only `https` as an encrypted connection.
+    secure:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: https
+
+  services:
+    socketserver:
+      loadBalancer:
+        servers:
+          - url: http://socketserver:4202
+    sharpmush-server:
+      loadBalancer:
+        servers:
+          - url: http://sharpmush-server:8080
+
+{{ if eq (env "SHARPMUSH_WEB_EDGE") "cloudflare" }}
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certs/origin.pem
+        keyFile: /certs/origin.key
+{{ end }}

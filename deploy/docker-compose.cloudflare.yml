@@ -273,6 +273,9 @@ services:
       - RESTIC_FORGET_ARGS=--keep-daily 7 --keep-weekly 4 --prune
       - B2_ACCOUNT_ID=${B2_ACCOUNT_ID:-}
       - B2_ACCOUNT_KEY=${B2_ACCOUNT_KEY:-}
+      # The key pair of an S3 service (Amazon S3, Cloudflare R2, DigitalOcean Spaces) instead of B2.
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
     volumes:
       - app-data:/data:ro
     networks:

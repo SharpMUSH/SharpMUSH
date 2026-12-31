@@ -1,2 +1,4 @@
 # Real secrets live here — never commit them.
 .env
+# The default SHARPMUSH_WEB_CERT_DIR: certificates and their keys.
+web-certs/

@@ -5,7 +5,8 @@
 #   socketserver      — telnet :4201 + websocket gateway
 #   sharpmush-server  — ASP.NET Core: REST + SignalR + Blazor portal, LMDB embedded (one directory on disk)
 #   backup            — restic sidecar: nightly encrypted snapshot of the game data to your bucket
-#   caddy             — OPTIONAL reverse proxy giving the web portal automatic HTTPS (Let's Encrypt)
+#   caddy             — reverse proxy giving the web portal automatic HTTPS (Let's Encrypt).
+#                       docker-compose.traefik.yml puts Traefik in its place.
 #
 # All game state lives in ONE named volume (app-data) so a single restic target covers everything.
 # Copy .env.example -> .env and fill it in before `docker compose -f deploy/docker-compose.prod.yml up -d`.
@@ -212,10 +213,12 @@ services:
       - RESTIC_BACKUP_ARGS=--tag sharpmush --host sharpmush --exclude /data/backup/.incoming-*
       # Retention: keep a week of dailies + a month of weeklies, prune the rest.
       - RESTIC_FORGET_ARGS=--keep-daily 7 --keep-weekly 4 --prune
-      # Credentials for the storage backend. These are for Backblaze B2; swap for
-      # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY if you use S3 or Cloudflare R2.
+      # Credentials for the storage: the B2 pair for Backblaze B2, the AWS pair for every S3 service
+      # (Amazon S3, Cloudflare R2, DigitalOcean Spaces).
       - B2_ACCOUNT_ID=${B2_ACCOUNT_ID:-}
       - B2_ACCOUNT_KEY=${B2_ACCOUNT_KEY:-}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
     volumes:
       - app-data:/data:ro          # read-only: the backup can never corrupt live data
     networks:
@@ -230,6 +233,9 @@ services:
   caddy:
     image: caddy:2-alpine
     container_name: sharpmush-caddy
+    # SHARPMUSH_WEB_EDGE picks the configuration: `direct` (Caddyfile) when browsers reach this host
+    # themselves, `cloudflare` (Caddyfile.cloudflare) when Cloudflare's proxy stands in front.
+    command: ["caddy", "run", "--adapter", "caddyfile", "--config", "/etc/caddy/${SHARPMUSH_WEB_EDGE:-direct}"]
     environment:
       # Required: Caddy can't render a valid site block without it. Fail fast if unset.
       - SHARPMUSH_DOMAIN=${SHARPMUSH_DOMAIN:?set SHARPMUSH_DOMAIN in deploy/.env}
@@ -240,7 +246,10 @@ services:
       # without the UDP mapping the browser's attempt never arrives and it stays on HTTP/2.
       - "443:443/udp"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/direct:ro
+      - ./Caddyfile.cloudflare:/etc/caddy/cloudflare:ro
+      # origin.pem and origin.key, read only with SHARPMUSH_WEB_EDGE=cloudflare.
+      - ${SHARPMUSH_WEB_CERT_DIR:-./web-certs}:/certs:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
