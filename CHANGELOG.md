@@ -34,6 +34,10 @@ Two version numbers matter:
 
 ### Fixed
 
+- A telnet client that shows no pictures gets the address of a picture once. A picture with a long description, such as a
+  room's, had its address on every line that the description would have taken.
+- The backup and restore commands in `deploy/README.md` run as written. They named `restic` once too often, which stopped
+  a restore after the game had been stopped.
 - The Packages page no longer warns that a release tag moved, or withholds the update, for a package that was installed
   from a repository's branch and has the same files as its release.
 - Players can colour their own names with `@moniker`. Only wizards could, and everybody else was told "Moniker set." and
