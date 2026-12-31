@@ -729,16 +729,17 @@ objects:
         setq(level_place,match(%q<level_categories>,firstof(get(%0/CATEGORY),none)))[if(%q<level_place>,%q<level_place>,9999)]
       # The prefix of the number of board %1 at level %0: its own, else its category's, else nothing.
       FUN`STORE`PREFIX: |-
-        firstof(get(%1/PREFIX),get(%0/CAT`[u(%!/FUN`STORE`CATEGORYOF,%0,%1)]`PREFIX))
+        firstof(get(%1/PREFIX),get(%0/CAT`[get(%1/CATEGORY)]`PREFIX),)
       # The numbers of the boards FUN`STORE`BOARDS lists at level %0, in the same order. At the top a board with a prefix is
       # counted among the boards with that prefix (MED1, MED2), and the others are counted without them. Inside a board
       # each number is the board's place.
       FUN`STORE`LABELS: |-
         if(u(%!/FUN`IS`TOP,%0),memo(%!/FUN`STORE`LABELS`TOP,%0),if(words(u(%!/FUN`STORE`BOARDS,%0)),lnum(1,words(u(%!/FUN`STORE`BOARDS,%0)))))
       # The same at the top, %0. A - stands for no prefix in %q<labels_prefixes>. graball() ignores case, so cos and CoS count on
-      # from each other. memo() keeps the answer until a prefix or the order changes.
+      # from each other. FUN`STORE`PREFIX is written out here, since this runs once for every board. memo() keeps the answer until a
+      # prefix or the order changes.
       FUN`STORE`LABELS`TOP: |-
-        setq(labels_prefixes,iter(u(%!/FUN`STORE`BOARDS,%0),firstof(u(%!/FUN`STORE`PREFIX,%0,%i0),-)))[iter(%q<labels_prefixes>,if(comp(%i0,-),%i0)[words(graball(extract(%q<labels_prefixes>,1,inum(0)),%i0))])]
+        setq(labels_prefixes,iter(u(%!/FUN`STORE`BOARDS,%0),firstof(get(%i0/PREFIX),get(%0/CAT`[get(%i0/CATEGORY)]`PREFIX),-)))[if(comp(unique(%q<labels_prefixes>),-),iter(%q<labels_prefixes>,if(comp(%i0,-),%i0)[words(graball(extract(%q<labels_prefixes>,1,inum(0)),%i0))]),lnum(1,words(%q<labels_prefixes>)))]
       # The number of board %1 at level %0, such as 5 or MED1.
       FUN`STORE`LABELOF: |-
         extract(u(%!/FUN`STORE`LABELS,%0),match(u(%!/FUN`STORE`BOARDS,%0),%1),1)
