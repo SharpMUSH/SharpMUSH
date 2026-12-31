@@ -5570,6 +5570,98 @@
   <data name="RolScheduleTomorrow" xml:space="preserve">
     <value>Demain</value>
   </data>
+  <data name="RolFreeTimes" xml:space="preserve">
+    <value>Disponibilités</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesOpen" xml:space="preserve">
+    <value>Voir qui est disponible</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEarlier" xml:space="preserve">
+    <value>Semaine précédente</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesLater" xml:space="preserve">
+    <value>Semaine suivante</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvited" xml:space="preserve">
+    <value>Joueurs invités</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEveryone" xml:space="preserve">
+    <value>Tout le monde</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHint" xml:space="preserve">
+    <value>Une scène est censée durer {0}. Chaque heure indique combien de joueurs sont disponibles pendant toute la scène si elle commence alors. Choisissez une heure pour fixer l'horaire.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesFree" xml:space="preserve">
+    <value>Disponible</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesBusy" xml:space="preserve">
+    <value>Indisponible</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNobody" xml:space="preserve">
+    <value>personne</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvite" xml:space="preserve">
+    <value>Inviter</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHour" xml:space="preserve">
+    <value>{0} : {1} sur {2} disponibles</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesCountsAll" xml:space="preserve">
+    <value>Joueurs comptés, ceux qui ont indiqué leurs horaires avec +avail et se sont connectés récemment : {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMore" xml:space="preserve">
+    <value>Non comptés, au-delà de la limite du jeu : {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNoneSet" xml:space="preserve">
+    <value>Aucun joueur connecté récemment n'a indiqué ses horaires avec +avail.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesUnset" xml:space="preserve">
+    <value>Aucun horaire indiqué avec +avail, donc non comptés : {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMissing" xml:space="preserve">
+    <value>Aucun joueur ne porte ce nom : {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViews" xml:space="preserve">
+    <value>Affichage du programme</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewList" xml:space="preserve">
+    <value>Liste</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewCalendar" xml:space="preserve">
+    <value>Calendrier</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarPrevMonth" xml:space="preserve">
+    <value>Mois précédent</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarNextMonth" xml:space="preserve">
+    <value>Mois suivant</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarScheduleOn" xml:space="preserve">
+    <value>Programmer une scène le {0}</value>
+    <comment>MT</comment>
+  </data>
   <data name="RolScheduleCapped" xml:space="preserve">
     <value>Affichage des {0} prochaines scènes.</value>
   </data>

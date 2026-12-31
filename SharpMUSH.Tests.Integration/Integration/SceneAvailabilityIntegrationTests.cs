@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -549,6 +550,77 @@ public class SceneAvailabilityIntegrationTests
 			var staff = await Player("AvSceneCfg");
 			await God($"@role/assign #{staff.DbRef.Number}=wizard");
 			await Assert.That(await As(staff, "+config avail/scene-length=3h")).Contains("avail/scene-length is now 3h");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>
+	/// The portal's scheduling form asks which half hours players are free in: the ones it names and the one asking, or
+	/// everyone who set times and was on lately.
+	/// </summary>
+	[Test]
+	public async Task WithScenes_TheSchedulingFormAsksWhoIsFree()
+	{
+		try
+		{
+			await InstallAsync(withScenes: true);
+			var ann = await Player("AvIda");
+			var bob = await Player("AvJon");
+			var cleo = await Player("AvKit");
+			var annName = await Think($"name(#{ann.DbRef.Number})");
+			var bobName = await Think($"name(#{bob.DbRef.Number})");
+			var cleoName = await Think($"name(#{cleo.DbRef.Number})");
+			var annObjid = await Think($"objid(#{ann.DbRef.Number})");
+			foreach (var player in new[] { ann, bob })
+			{
+				await God($"&PLAYER`{await KeyOf(player)} {Calendar}={await Think($"objid(#{player.DbRef.Number})")}");
+			}
+
+			// From Monday 5 January 2099 at 00:00 UTC: Ann is busy 17:00 to 19:00, Bob free 17:00 to 22:00, Cleo set nothing.
+			const long from = 4071254400;
+			await EntryAsync(await KeyOf(ann), 1, "busy", ("REPEAT", "weekly"), ("DAYS", "mon"), ("DATE", "2098-12-29"),
+				("TIME", "17:00"), ("MINUTES", "120"), ("ZONE", "UTC"));
+			await EntryAsync(await KeyOf(bob), 1, "free", ("REPEAT", "weekly"), ("DAYS", "mon"), ("DATE", "2098-12-29"),
+				("TIME", "17:00"), ("MINUTES", "300"), ("ZONE", "UTC"));
+
+			var logger = (await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("scene"))
+				.Single(o => o.Ref == "logger").Objid;
+			await Assert.That(await Think($"iter(get({logger}/SLOT`FREE`TIMES),u(%i0))")).IsEqualTo("http/availability/scene");
+
+			var dispatcher = WebAppFactoryArg.Services.GetRequiredService<IHttpHandlerCommandDispatcher>();
+			async Task<JsonElement> Ask(string names, DBRef? viewer)
+			{
+				var response = (await dispatcher.DispatchAsync("GET",
+					$"/availability/scene?names={Uri.EscapeDataString(names)}&from={from}", "", [],
+					IHttpHandlerCommandDispatcher.UnknownAddress, viewer)).Expect<HttpHandlerResult>();
+				await Assert.That(response.Status).IsEqualTo(200).Because(response.Body);
+				return JsonDocument.Parse(response.Body).RootElement.Clone();
+			}
+			static string[] Strings(JsonElement answer, string name) =>
+				[.. answer.GetProperty(name).EnumerateArray().Select(value => value.GetString()!)];
+			static Dictionary<string, string> Free(JsonElement answer) => answer.GetProperty("people").EnumerateArray()
+				.ToDictionary(person => person.GetProperty("name").GetString()!, person => person.GetProperty("free").GetString()!);
+
+			var viewer = DBRef.Parse(annObjid);
+			var asked = await Ask($"{bobName}|{cleoName}|No Such Player", viewer);
+			await Assert.That(asked.GetProperty("error").GetString()).IsEqualTo("");
+			await Assert.That(asked.GetProperty("from").GetInt64()).IsEqualTo(from);
+			await Assert.That(asked.GetProperty("step").GetInt32()).IsEqualTo(1800);
+			await Assert.That(asked.GetProperty("length").GetInt32()).IsEqualTo(7200);
+			await Assert.That(Strings(asked, "unset")).IsEquivalentTo(new[] { cleoName });
+			await Assert.That(Strings(asked, "missing")).IsEquivalentTo(new[] { "No Such Player" });
+			var free = Free(asked);
+			await Assert.That(free.Keys).IsEquivalentTo(new[] { annName, bobName }).Because("the one asking is counted too");
+			await Assert.That(free[annName][33..39]).IsEqualTo("100001");
+			await Assert.That(free[bobName][33..45]).IsEqualTo("011111111110");
+
+			var everyone = Free(await Ask("", viewer));
+			await Assert.That(everyone.Keys).Contains(annName).And.Contains(bobName).And.DoesNotContain(cleoName);
+
+			await Assert.That((await Ask(bobName, null)).GetProperty("error").GetString()).Contains("Sign in");
 		}
 		finally
 		{

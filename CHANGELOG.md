@@ -26,6 +26,12 @@ Two version numbers matter:
 - A theme can draw boxes without sides, with `"look":{"side":""}`, and give table headings a colour of their own, with
   `"colors":{"heading":2}` (`help layout themes`).
 - `dateparse()`, and so `+scene/schedule`, reads a date with the year last, such as `Jan 20 19:00 2027`.
+- The website's schedule page switches between a list and a calendar. The calendar shows a month with every day in it,
+  so days without a scene stand out, and each coming day has a button that schedules a scene on it.
+- The website's form that schedules a scene shows when players are free, from the times they set with `+avail`: a week
+  of hours, each with how many of the invited players, or of everyone, can play a whole scene from then. Choosing an
+  hour sets the scene's time (`scene-availability` 2.2.0, `+config avail/form-players` and `avail/form-days`). Packages
+  can answer it through the new slot `scene/free-times` (`scene` 1.39.0).
 
 ### Changed
 

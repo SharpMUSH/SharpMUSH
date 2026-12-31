@@ -1,9 +1,9 @@
 format: "1.28"
 package: scene-availability
 title: "Availability in scenes"
-version: 2.1.1
+version: 2.2.0
 authors: [SharpMUSH]
-description: "Availability in scenes: +avail/scene finds a time a scene's cast is all free, a scheduled scene's card shows who of its cast is free at its time, and +avail/find offers to book the first time as a scene."
+description: "Availability in scenes: +avail/scene finds a time a scene's cast is all free, a scheduled scene's card shows who of its cast is free at its time, +avail/find offers to book the first time as a scene, and the portal's form that schedules a scene shows when players are free."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [scene, availability, calendar, schedule, bridge]
@@ -18,7 +18,8 @@ plugins: [scene]
 # A bridge: it joins two packages that do not know about each other. The availability package keeps when each
 # character is busy or free and finds times a group is all free; the scene package keeps scenes. This one attaches
 # the scene parts to both: a /scene route, a setting and a footer filter on the Availability object, a card filter
-# on the Scene Logger, and a help topic. Uninstalling it takes them all away and leaves +avail as it was.
+# on the Scene Logger, a route the portal's scheduling form asks who is free, and a help topic. Uninstalling it takes
+# them all away and leaves +avail as it was.
 depends:
   - package: availability
     version: ">=1.9"
@@ -27,10 +28,16 @@ depends:
       path: examples/packages/availability/
       branch: main
   - package: scene
-    version: ">=1.31"
+    version: ">=1.39"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/scene/
+      branch: main
+  - package: http-handler
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/http-handler/
       branch: main
 
 contributes:
@@ -40,6 +47,9 @@ contributes:
   - slot: scene/card
     object: scene_card
     attribute: TRANSFORM`CARD`AVAILABILITY
+  - slot: scene/free-times
+    object: scene_card
+    attribute: FREETIMES`AVAILABILITY
   - slot: availability/topics
     object: availability_help_scene
     attribute: TOPICS
@@ -79,6 +89,103 @@ objects:
       DATA`CONFIG`SCENE-LENGTH`MAX: |-
         43200
 
+      # How many players the portal's scheduling form counts when it is asked about everyone who set times, and how
+      # lately they must have been on.
+      DATA`CONFIG`FORM-PLAYERS: |-
+        60
+      DATA`CONFIG`FORM-PLAYERS`DESCRIPTION: |-
+        How many players the website's scheduling form counts when nobody is named: those who set times and were on most recently.
+      DATA`CONFIG`FORM-PLAYERS`TYPE: |-
+        integer
+      DATA`CONFIG`FORM-PLAYERS`DEFAULT: |-
+        60
+      DATA`CONFIG`FORM-PLAYERS`LABEL: |-
+        Players the scheduling form counts
+      DATA`CONFIG`FORM-PLAYERS`EXAMPLE: |-
+        100
+      DATA`CONFIG`FORM-PLAYERS`MIN: |-
+        1
+      DATA`CONFIG`FORM-PLAYERS`MAX: |-
+        200
+      DATA`CONFIG`FORM-DAYS: |-
+        30
+      DATA`CONFIG`FORM-DAYS`DESCRIPTION: |-
+        When nobody is named, the website's scheduling form counts only players who were on in the last this many days. 0 counts everyone who set times.
+      DATA`CONFIG`FORM-DAYS`TYPE: |-
+        integer
+      DATA`CONFIG`FORM-DAYS`DEFAULT: |-
+        30
+      DATA`CONFIG`FORM-DAYS`LABEL: |-
+        Days since a counted player was on
+      DATA`CONFIG`FORM-DAYS`EXAMPLE: |-
+        14
+      DATA`CONFIG`FORM-DAYS`MIN: |-
+        0
+      DATA`CONFIG`FORM-DAYS`MAX: |-
+        365
+
+      # ---- the portal's scheduling form ------------------------------------------------------
+      # %<viewer> the character asking, %<names> player names split by |, or nothing for everyone who set times, and
+      # %<from> the instant the first slot starts: a week and an hour of slots, and one scene's length more, as JSON.
+      # people are those who set times, each with a 1 for every slot they are free in and a 0 for the others; unset are
+      # the named players who set none, missing the names nobody has, and more the players left out by the limit. The
+      # character asking is counted with the players they name, and is free only when every character on their account
+      # is.
+      WEB`SCENE`TIMES:
+        value: |-
+          cond(not(strlen(%<viewer>)),u(%!/WEB`SCENE`TIMES`ERROR,Sign in with a character to see when players are free.),not(isint(%<from>)),u(%!/WEB`SCENE`TIMES`ERROR,Say which day to start from.),cand(strlen(%<names>),gt(words(%<names>,|),dec(u(%!/FUN`CONFIG,FIND-PLAYERS)))),u(%!/WEB`SCENE`TIMES`ERROR,{Name [dec(u(%!/FUN`CONFIG,FIND-PLAYERS))] players at most.}),u(%!/WEB`SCENE`TIMES`ANSWER,%<viewer>,%<names>,%<from>))
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`TIMES`ERROR: |-
+        {"error":""}
+      WEB`SCENE`TIMES`ERROR:
+        value: |-
+          json_fill(v(DATA`TEMPLATE`WEB`TIMES`ERROR),/error,%0)
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`TIMES: |-
+        {"from":0,"step":0,"length":0,"people":[],"unset":[],"missing":[],"more":0,"error":""}
+      # %0 the character asking, %1 the names and %2 the instant. times_found holds a player's objid or - for each name.
+      WEB`SCENE`TIMES`ANSWER:
+        value: |-
+          setqm(times_step,u(%!/FUN`CONFIG`STEP),
+          times_length,u(%!/FUN`CONFIG,SCENE-LENGTH),
+          times_slots,div(add(608400,%q<times_length>,dec(%q<times_step>)),%q<times_step>),
+          times_own,accountchars(%0),
+          times_found,iter(%1,firstof(u(%!/FUN`PLAYER,%i0),-),|),
+          times_all,if(strlen(%1),setunion(%0,remove(%q<times_found>,-),,keep),u(%!/FUN`SCENE`TIMES`EVERYONE)),
+          times_players,if(strlen(%1),%q<times_all>,extract(%q<times_all>,1,u(%!/FUN`CONFIG,FORM-PLAYERS))),
+          times_unset,squish(iter(%q<times_players>,if(not(words(u(%!/FUN`KEYS`ENTRIES,u(%!/FUN`KEYS`OF,%i0,%q<times_own>)))),%i0))))[json_fill(v(DATA`TEMPLATE`WEB`TIMES),/from,%2,/step,%q<times_step>,/length,%q<times_length>,/people,u(%!/WEB`SCENE`TIMES`LIST,WEB`SCENE`TIMES`PERSON,setdiff(%q<times_players>,%q<times_unset>,,keep),%2),/unset,u(%!/WEB`SCENE`TIMES`LIST,WEB`SCENE`TIMES`NAME,%q<times_unset>),/missing,u(%!/WEB`SCENE`TIMES`MISSING,%1),/more,sub(words(%q<times_all>),words(%q<times_players>)))]
+        flags: [funsyntax]
+      # %0 an attribute here that writes one player as JSON, %1 the players and %2 the instant: a JSON array.
+      WEB`SCENE`TIMES`LIST:
+        value: |-
+          if(words(%1),json_array(iter(%1,u(%!/%0,%i0,%2),,%r),%r),json_array())
+        flags: [funsyntax]
+      WEB`SCENE`TIMES`NAME:
+        value: |-
+          json(string,name(%0))
+        flags: [funsyntax]
+      DATA`TEMPLATE`WEB`TIMES`PERSON: |-
+        {"name":"","free":""}
+      WEB`SCENE`TIMES`PERSON:
+        value: |-
+          json_fill(v(DATA`TEMPLATE`WEB`TIMES`PERSON),/name,name(%0),/free,u(%!/FUN`MASK`PLAYER,u(%!/FUN`KEYS`OF,%0,%q<times_own>),%1,%q<times_slots>,%q<times_step>))
+        flags: [funsyntax]
+      # %0 the names: the ones no player has, as a JSON array.
+      WEB`SCENE`TIMES`MISSING:
+        value: |-
+          if(strlen(setr(times_missing,squish(iter(%0,if(strmatch(extract(%q<times_found>,inum(0),1),-),%i0),|,|),|))),json_array(iter(%q<times_missing>,json(string,%i0),|,%r),%r),json_array())
+        flags: [funsyntax]
+      # Everyone who set times and was on in the last FORM-DAYS days, the most recently on first.
+      FUN`SCENE`TIMES`EVERYONE:
+        value: |-
+          setq(times_since,if(u(%!/FUN`CONFIG,FORM-DAYS),sub(secs(),mul(u(%!/FUN`CONFIG,FORM-DAYS),86400)),0))[sortkey(%!/FUN`SCENE`TIMES`LASTON,squish(iter(lattr({{availability/calendar}}/PLAYER`*),if(cand(hastype(setr(times_player,get({{availability/calendar}}/%i0)),PLAYER),words(u(%!/FUN`KEYS`ENTRIES,after(%i0,`))),gte(u(%!/FUN`SCENE`TIMES`LASTON,%q<times_player>),%q<times_since>)),%q<times_player>))),-n)]
+        flags: [funsyntax]
+      # %0 a player: when they were last on, now when they are.
+      FUN`SCENE`TIMES`LASTON:
+        value: |-
+          if(hasflag(%0,CONNECTED),secs(),max(0,firstof(convtime(get(%0/LASTLOGOUT)),0),firstof(convtime(get(%0/LAST)),0)))
+        flags: [funsyntax]
+
       # %0 a scene: who of its cast is free at its time, for its card. Nothing when it has no time to come, or no
       # cast.
       FUN`SCENE`CARD:
@@ -102,6 +209,15 @@ objects:
     attributes:
       TRANSFORM`CARD`AVAILABILITY: |-
         %0[u({{availability/availability}}/FUN`SCENE`CARD,%1)]
+      # The route the portal's scheduling form asks who is free (the scene package's scene/free-times slot).
+      FREETIMES`AVAILABILITY: |-
+        http/availability/scene
+
+  - ref: scene_routes
+    target: "{{$http_handler}}"
+    attributes:
+      GET`AVAILABILITY`SCENE: |-
+        @respond/type application/json; think uargs({{availability/availability}}/WEB`SCENE`TIMES,viewer,%<viewer>,names,%q<form.names>,from,%q<form.from>)
 
   # The help topic joins +help avail as a subtopic. Bodies are evaluated, so brackets, parentheses and percent
   # signs are escaped.
@@ -121,5 +237,7 @@ objects:
         - `+avail/scene <id>\[=<length>\]` lists the times a scene's cast is all free: its owner and everyone who joined it, and you. It reads like `+avail/find`.
         - `+avail/find` and `+avail/scene` end with a line that books the first time as a scene, the time written in seconds, which `+scene/schedule` reads.
         - `+scene <id>` for a scene scheduled for a time still to come shows, under its cast, who is free at its time, who is busy, and who has set no times.
+
+        On the website, the form that schedules a scene has a `See who is free` button. It counts, for each hour of a week, the players you invite who are free, or everyone who set times with `+avail` when you invite nobody. Choosing an hour sets the scene's time.
 
         A scene is taken to last two hours, or as long as the `scene-length` setting says: `+config avail/scene-length=3h`.

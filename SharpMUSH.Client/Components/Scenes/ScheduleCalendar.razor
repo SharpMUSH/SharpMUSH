@@ -1,0 +1,105 @@
+@using System.Globalization
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The schedule as a month: a cell for every day, so the days with nothing on them show as well as the ones with
+   scenes. Each scene is its time and title, a link to its page. A day still to come offers a button that opens the
+   scheduling form on it, when the reader may schedule. Days and times are the reader's own, and the week starts on the
+   day their locale starts it. Scenes with no time go in a line under the month. On a narrow page the weeks turn into a list of days
+   (the style sheet does it), and the days outside the month are left out. *@
+<div class="schedule-calendar">
+    <div class="schedule-calendar-bar">
+        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronLeft" Class="schedule-calendar-prev" AriaLabel="@Loc["RolCalendarPrevMonth"]"
+                       Disabled="@(_month <= FirstOfMonth(Today))" OnClick="() => Move(-1)" />
+        <h2 class="schedule-calendar-month" aria-live="polite">@_month.ToString("Y", CultureInfo.CurrentCulture)</h2>
+        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronRight" Class="schedule-calendar-next" AriaLabel="@Loc["RolCalendarNextMonth"]"
+                       OnClick="() => Move(1)" />
+    </div>
+    <div class="schedule-calendar-head" aria-hidden="true">
+        @foreach (var day in Weeks().First())
+        {
+            <span>@day.ToString("ddd", CultureInfo.CurrentCulture)</span>
+        }
+    </div>
+    <ol class="schedule-calendar-days">
+        @foreach (var day in Weeks().SelectMany(week => week))
+        {
+            var scenes = _byDay.GetValueOrDefault(day) ?? [];
+            <li @key="day" class="@DayCss(day, scenes.Count)" aria-current="@(day == Today ? "date" : null)">
+                <div class="schedule-calendar-day-head">
+                    <span class="schedule-calendar-date" aria-hidden="true">@day.Day.ToString(CultureInfo.CurrentCulture)</span>
+                    <span class="schedule-calendar-date-long">@day.ToString("D", CultureInfo.CurrentCulture)</span>
+                    @if (OnPickDay.HasDelegate && day >= Today)
+                    {
+                        <button type="button" class="schedule-calendar-add" title="@Loc["RolScheduleScene"]"
+                                aria-label="@string.Format(Loc["RolCalendarScheduleOn"], day.ToString("D", CultureInfo.CurrentCulture))"
+                                @onclick="() => OnPickDay.InvokeAsync(day)">
+                            <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
+                        </button>
+                    }
+                </div>
+                @foreach (var scene in scenes)
+                {
+                    <a @key="scene.Id" class="schedule-calendar-scene" href="@Href(scene)" title="@Loc.Title(scene)">
+                        <span class="schedule-calendar-time">@scene.ScheduledForUtc!.Value.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
+                        <span class="schedule-calendar-title">@Loc.Title(scene)</span>
+                    </a>
+                }
+            </li>
+        }
+    </ol>
+    @if (Untimed is { Count: > 0 } untimed)
+    {
+        <p class="schedule-calendar-untimed">
+            @Loc["RolScheduleNoTime"]:
+            @foreach (var scene in untimed)
+            {
+                <a @key="scene.Id" href="@Href(scene)">@Loc.Title(scene)</a>
+            }
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required IReadOnlyList<SceneSummary> Scenes { get; set; }
+
+    /// <summary>Asked to schedule a scene on a day. Without it, the days offer no button.</summary>
+    [Parameter] public EventCallback<DateOnly> OnPickDay { get; set; }
+
+    private DateOnly _month = FirstOfMonth(Today);
+    private Dictionary<DateOnly, List<SceneSummary>> _byDay = [];
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    private IReadOnlyList<SceneSummary> Untimed => [.. Scenes.Where(scene => scene.ScheduledForUtc is null)];
+
+    protected override void OnParametersSet() =>
+        _byDay = Scenes
+            .Where(scene => scene.ScheduledForUtc is not null)
+            .GroupBy(scene => DateOnly.FromDateTime(scene.ScheduledForUtc!.Value.ToLocalTime().DateTime))
+            .ToDictionary(day => day.Key, day => day.OrderBy(scene => scene.ScheduledForUtc).ToList());
+
+    private void Move(int months) => _month = _month.AddMonths(months);
+
+    private static DateOnly FirstOfMonth(DateOnly day) => new(day.Year, day.Month, 1);
+
+    /// <summary>The weeks the month touches, whole, from the locale's first day of the week.</summary>
+    private IEnumerable<DateOnly[]> Weeks()
+    {
+        var into = ((int)_month.DayOfWeek - (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek + 7) % 7;
+        for (var week = _month.AddDays(-into); week < _month.AddMonths(1); week = week.AddDays(7))
+        {
+            yield return [.. Enumerable.Range(0, 7).Select(week.AddDays)];
+        }
+    }
+
+    private string DayCss(DateOnly day, int scenes) => string.Join(' ', new[]
+    {
+        "schedule-calendar-day",
+        day == Today ? "schedule-calendar-day--today" : null,
+        day < Today ? "schedule-calendar-day--past" : null,
+        FirstOfMonth(day) != _month ? "schedule-calendar-day--outside" : null,
+        scenes == 0 ? "schedule-calendar-day--empty" : null,
+    }.OfType<string>());
+
+    private static string Href(SceneSummary scene) => $"/scenes/{Uri.EscapeDataString(scene.Id)}";
+}

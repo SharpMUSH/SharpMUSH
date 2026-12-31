@@ -48,6 +48,9 @@ public sealed record SceneDetailCatalogue(IReadOnlyList<SceneDetailInfo> Details
 	/// <summary>Whether an owner may make a scene private (<c>+config scene/private-scenes</c>).</summary>
 	public bool PrivateScenes { get; init; } = true;
 
+	/// <summary>The route that answers when players are free, or null when the game has nothing that does.</summary>
+	public string? FreeTimes { get; init; }
+
 	/// <summary>The first detail that orders scenes by a key of its own, such as the IC date, or null when none does.</summary>
 	public SceneDetailInfo? Chronology => Details.FirstOrDefault(d => !d.Hidden && d.Sort.Length > 0);
 

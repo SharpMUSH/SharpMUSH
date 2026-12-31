@@ -36,6 +36,15 @@ public class SceneDetailService(IHttpClientFactory httpClientFactory, ServerInfo
 		return Catalogue;
 	}
 
+	/// <summary>
+	/// When players are free, from <paramref name="route"/> (<see cref="SceneDetailCatalogue.FreeTimes"/>): the players
+	/// <paramref name="names"/> lists and the one asking, or everyone who set times when it lists none, for a week from
+	/// <paramref name="from"/>.
+	/// </summary>
+	public Task<ApiResult<FreeTimes>> FreeTimesAsync(string route, IReadOnlyList<string> names, DateTimeOffset from) =>
+		Client.GetApiAsync<FreeTimes>($"{route}?names={Uri.EscapeDataString(string.Join('|', names))}&from={from.ToUnixTimeSeconds()}",
+			"The game did not say when players are free.");
+
 	private async Task<ApiResult<SceneDetailCatalogue>> FetchAsync()
 	{
 		var result = await Client.GetFeatureApiAsync<SceneDetailCatalogue>(serverInfo, GameFeatures.Scenes, "api/scenes/details", "The server returned no scene details.");

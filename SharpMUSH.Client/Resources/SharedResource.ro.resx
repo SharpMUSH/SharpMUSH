@@ -6256,6 +6256,98 @@
   <data name="RolScheduleTomorrow" xml:space="preserve">
     <value>Mâine</value>
   </data>
+  <data name="RolFreeTimes" xml:space="preserve">
+    <value>Ore libere</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesOpen" xml:space="preserve">
+    <value>Vezi cine este liber</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEarlier" xml:space="preserve">
+    <value>Săptămâna anterioară</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesLater" xml:space="preserve">
+    <value>Săptămâna următoare</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvited" xml:space="preserve">
+    <value>Jucători invitați</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEveryone" xml:space="preserve">
+    <value>Toți</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHint" xml:space="preserve">
+    <value>Se consideră că o scenă durează {0}. Fiecare oră arată câți jucători sunt liberi pe toată durata scenei dacă începe atunci. Alege o oră pentru a stabili momentul.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesFree" xml:space="preserve">
+    <value>Liberi</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesBusy" xml:space="preserve">
+    <value>Ocupați</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNobody" xml:space="preserve">
+    <value>nimeni</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvite" xml:space="preserve">
+    <value>Invită</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHour" xml:space="preserve">
+    <value>{0}: {1} din {2} liberi</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesCountsAll" xml:space="preserve">
+    <value>Se numără jucătorii care și-au indicat orele cu +avail și s-au conectat recent: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMore" xml:space="preserve">
+    <value>Nenumărați, peste limita jocului: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNoneSet" xml:space="preserve">
+    <value>Niciun jucător conectat recent nu și-a indicat orele cu +avail.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesUnset" xml:space="preserve">
+    <value>Fără ore indicate cu +avail, deci nenumărați: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMissing" xml:space="preserve">
+    <value>Niciun jucător nu are acest nume: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViews" xml:space="preserve">
+    <value>Afișarea programului</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewList" xml:space="preserve">
+    <value>Listă</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewCalendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarPrevMonth" xml:space="preserve">
+    <value>Luna anterioară</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarNextMonth" xml:space="preserve">
+    <value>Luna următoare</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarScheduleOn" xml:space="preserve">
+    <value>Programează o scenă pe {0}</value>
+    <comment>MT</comment>
+  </data>
   <data name="RolScheduleCapped" xml:space="preserve">
     <value>Se afișează următoarele {0} scene.</value>
   </data>

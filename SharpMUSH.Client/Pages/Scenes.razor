@@ -13,17 +13,17 @@
 
 @* The scene archive in the D1 kit: the plain header with Schedule and Start scene, and the scenes as cards. Which
    scenes is the address the sidebar links to (ScenesFilter): every scene, the acting character's
-   (?mine=1), the scheduled ones (as an agenda by day and time) or the finished ones. On "Your scenes", a card for a scene
+   (?mine=1), the scheduled ones (as an agenda by day and time, or as a month with &view=calendar) or the finished ones. On "Your scenes", a card for a scene
    waiting to start that the acting character runs (its owner, or a holder of scene.manage) starts it in place. The live list is its own page, /scenes/active.
    ?detail=<key>&value=<value>, where a detail's value on a card or in the sidebar links, keeps only the scenes giving
    that detail that value, and says so above the list with a way back to every scene. *@
-<div class="scenes-page">
+<div class="scenes-page" @ref="_top" tabindex="-1">
     <PageHeader Kicker="@Loc["SceneArchive"]" Title="@Heading" Description="@Description">
         <Actions>
             @* The schedule in a calendar app: open to anyone, since the public feed needs no sign-in. *@
             @if (_filter == ScenesFilter.Scheduled && !_calendar)
             {
-                <CapsuleButton Icon="@Icons.Material.Outlined.CalendarMonth" Class="scene-calendar-open"
+                <CapsuleButton Icon="@Icons.Material.Outlined.EventAvailable" Class="scene-calendar-open"
                                OnClick="@(() => _calendar = true)">@Loc["RolCalendarOpen"]</CapsuleButton>
             }
             @* Starting a scene runs +scene/create as the character this tab acts as (POST api/commands),
@@ -106,6 +106,19 @@
                 <MudTextField T="string" @bind-Value="_schedInvite" Immediate="true" Label="@Loc["RolSceneInvitePlayers"]"
                               HelperText="@Loc["RolSceneInvitePlayersHint"]" Placeholder="Alice, Bob"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Class="scene-schedule-invite" />
+                @if (SceneDetails.Catalogue.FreeTimes is { } freeTimes)
+                {
+                    <div>
+                        <CapsuleButton Icon="@Icons.Material.Outlined.Groups" Class="scene-schedule-free" Expanded="@_freeTimes"
+                                       OnClick="@(() => _freeTimes = !_freeTimes)">@Loc["RolFreeTimesOpen"]</CapsuleButton>
+                    </div>
+                    @if (_freeTimes)
+                    {
+                        <FreeTimesPanel Route="@freeTimes" Names="@SceneInvites.Names(_schedInvite)"
+                                        Selected="@(_schedDate is { } date && _schedTime is { } time ? date.Date + time : null)"
+                                        OnPick="PickTime" OnInvite="AddInvite" />
+                    }
+                }
                 @if (_schedInviteOnly && !_schedPublic)
                 {
                     <p class="scene-schedule-hint scene-schedule-hidden">@Loc["RolSceneInviteHidden"]</p>
@@ -145,6 +158,18 @@
                   Class="scene-scheduled-note">@_scheduledNote</MudAlert>
     }
 
+    @if (_filter == ScenesFilter.Scheduled)
+    {
+        <nav class="scenes-views" aria-label="@Loc["RolScheduleViews"]">
+            <a class="scenes-view" href="@ScenesFilter.ScheduleHref(_match)" aria-current="@(_month ? null : "page")">
+                <MudIcon Icon="@Icons.Material.Outlined.ViewAgenda" Size="Size.Small" />@Loc["RolScheduleViewList"]
+            </a>
+            <a class="scenes-view" href="@ScenesFilter.CalendarHref(_match)" aria-current="@(_month ? "page" : null)">
+                <MudIcon Icon="@Icons.Material.Outlined.CalendarMonth" Size="Size.Small" />@Loc["RolScheduleViewCalendar"]
+            </a>
+        </nav>
+    }
+
     @if (_loading)
     {
         <div class="scenes-list" aria-busy="true">
@@ -161,6 +186,14 @@
     else if (_error is not null)
     {
         <MudAlert Severity="Severity.Error" Dense="true" Class="scene-list-error">@_error</MudAlert>
+    }
+    else if (_filter == ScenesFilter.Scheduled && _month)
+    {
+        <ScheduleCalendar Scenes="_scenes ?? []" OnPickDay="@(_acting is not null && _mayCreate != false ? EventCallback.Factory.Create<DateOnly>(this, ScheduleOnAsync) : default)" />
+        @if (_scenes is { Count: >= ScenesFilter.CalendarSize })
+        {
+            <p class="scenes-list-capped">@string.Format(Loc["RolScheduleCapped"], _scenes.Count)</p>
+        }
     }
     else if (_scenes is null || _scenes.Count == 0)
     {
@@ -224,6 +257,9 @@
     /// <summary>The detail value the address narrows the list to, or null for every scene the filter lists.</summary>
     private SceneDetailMatch? _match;
 
+    /// <summary>The schedule shows as a calendar, a month at a time, rather than a list.</summary>
+    private bool _month;
+
     private IReadOnlyList<SceneSummary>? _scenes;
     private string? _error;
 
@@ -270,6 +306,7 @@
         AccountAuth.ActiveCharacterChanged += OnActingChanged;
         _filter = ScenesFilter.FromUri(Nav.Uri);
         _match = ScenesFilter.MatchFromUri(Nav.Uri);
+        _month = ScenesFilter.IsCalendar(Nav.Uri);
         _ = LoadCatalogueAsync();
         await AccountAuth.InitAsync();
         _acting = ActingCharacter();
@@ -290,8 +327,9 @@
     {
         var filter = ScenesFilter.FromUri(e.Location);
         var match = ScenesFilter.MatchFromUri(e.Location);
-        if (filter == _filter && match == _match) return;
-        (_filter, _match) = (filter, match);
+        var month = ScenesFilter.IsCalendar(e.Location);
+        if (filter == _filter && match == _match && month == _month) return;
+        (_filter, _match, _month) = (filter, match, month);
         _ = InvokeAsync(async () =>
         {
             await LoadAsync();
@@ -350,7 +388,7 @@
             ScenesFilter.Mine when _acting is { } acting => Listed(await SceneService.GetParticipantScenesAsync($"#{acting.DbrefNumber}", ScenesFilter.PageSize, match: match)),
             ScenesFilter.Mine => (null, null),
             // The schedule leaves out a scene whose time passed (an hour's grace for a late start) and that never ran.
-            ScenesFilter.Scheduled => Listed(await SceneService.ListScenesAsync(ScenesFilter.Upcoming, ScenesFilter.PageSize, match)),
+            ScenesFilter.Scheduled => Listed(await SceneService.ListScenesAsync(ScenesFilter.Upcoming, _month ? ScenesFilter.CalendarSize : ScenesFilter.PageSize, match)),
             ScenesFilter.Finished => Listed(await SceneService.ListScenesAsync(filter, ScenesFilter.PageSize, match)),
             _ => Listed(await SceneService.GetRecentScenesAsync(ScenesFilter.PageSize, match)),
         };
@@ -516,6 +554,26 @@
     /// <summary>The evening slot most scenes are planned for; the reader changes it.</summary>
     private static readonly TimeSpan DefaultScheduleTime = new(20, 0, 0);
 
+    /// <summary>The form shows when players are free.</summary>
+    private bool _freeTimes;
+
+    /// <summary>The page's top, where the scheduling form opens.</summary>
+    private ElementReference _top;
+
+    /// <summary>A day's button on the calendar: the form opens on that day, in view.</summary>
+    private async Task ScheduleOnAsync(DateOnly day)
+    {
+        _starting = false;
+        OpenSchedule();
+        _schedDate = day.ToDateTime(TimeOnly.MinValue);
+        await _top.FocusAsync();
+    }
+
+    private void PickTime(DateTime at) => (_schedDate, _schedTime) = (at.Date, at.TimeOfDay);
+
+    private void AddInvite(string name) =>
+        _schedInvite = string.Join(", ", SceneInvites.Names(_schedInvite).Append(name));
+
     private void OpenSchedule()
     {
         _scheduling = true;
@@ -527,6 +585,7 @@
     private void CloseSchedule()
     {
         _scheduling = false;
+        _freeTimes = false;
         _scheduleError = null;
         _schedTitle = string.Empty;
         _schedPitch = string.Empty;

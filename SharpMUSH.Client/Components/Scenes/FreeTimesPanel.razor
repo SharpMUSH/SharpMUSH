@@ -1,0 +1,262 @@
+@using System.Globalization
+@inject IStringLocalizer<SharedResource> Loc
+@inject SceneDetailService SceneDetails
+@implements IDisposable
+
+@* When players are free, under the scheduling form's players to invite: a week, a row a day and a column an hour. Each
+   hour shows how many of the players counted can play a whole scene that starts then, and choosing one sets the form's
+   date and time. The players counted are the ones the form invites, with the character scheduling, or everyone who set
+   times. The hours are radio buttons, so the week is one stop for the Tab key and the arrow keys move through it. The
+   times come from a package (SceneDetailCatalogue.FreeTimes); a game without one never draws this. *@
+<section class="free-times" aria-label="@Loc["RolFreeTimes"]">
+    <div class="free-times-bar">
+        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronLeft" Class="free-times-prev" AriaLabel="@Loc["RolFreeTimesEarlier"]"
+                       Disabled="@(_start <= Today)" OnClick="() => MoveAsync(-7)" />
+        <span class="free-times-week" aria-live="polite">@Short(_start) – @Short(_start.AddDays(6))</span>
+        <CapsuleButton Icon="@Icons.Material.Outlined.ChevronRight" Class="free-times-next" AriaLabel="@Loc["RolFreeTimesLater"]"
+                       OnClick="() => MoveAsync(7)" />
+        @if (Names.Count > 0)
+        {
+            <CapsuleButton Class="free-times-invited" Primary="@(!_everyone)" Pressed="@(!_everyone)"
+                           OnClick="() => CountAsync(false)">@Loc["RolFreeTimesInvited"]</CapsuleButton>
+            <CapsuleButton Class="free-times-everyone" Primary="@_everyone" Pressed="@_everyone"
+                           OnClick="() => CountAsync(true)">@Loc["RolFreeTimesEveryone"]</CapsuleButton>
+        }
+    </div>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="free-times-error">@_error</MudAlert>
+    }
+    else if (_times is not { } times)
+    {
+        <SkeletonCard Height="220" />
+    }
+    else
+    {
+        @foreach (var line in Notes(times))
+        {
+            <p class="free-times-note">@line</p>
+        }
+        @if (times.People is { Count: > 0 } people)
+        {
+            <p class="free-times-note">@string.Format(Loc["RolFreeTimesHint"], LengthText(times.Length))</p>
+            <div class="free-times-scroll">
+                <table class="free-times-table" aria-busy="@(_loading ? "true" : null)">
+                    <thead>
+                        <tr>
+                            <td></td>
+                            @for (var hour = 0; hour < 24; hour++)
+                            {
+                                <th scope="col">@hour.ToString("00", CultureInfo.InvariantCulture)</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var day in Enumerable.Range(0, 7).Select(_shown.AddDays))
+                        {
+                            <tr @key="day">
+                                <th scope="row">@Short(day)</th>
+                                @for (var hour = 0; hour < 24; hour++)
+                                {
+                                    var at = day.ToDateTime(new TimeOnly(hour, 0));
+                                    <td>@Hour(times, people.Count, at)</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Selected is { } selected && Covers(selected))
+            {
+                <dl class="free-times-who">
+                    <dt>@selected.ToString("f", CultureInfo.CurrentCulture)</dt>
+                    <dd class="free-times-free">
+                        @Loc["RolFreeTimesFree"]:
+                        @foreach (var person in people.Where(person => times.IsFree(person, Instant(selected))))
+                        {
+                            @if (_counted.Count == 0 && !Names.Contains(person.Name, StringComparer.OrdinalIgnoreCase))
+                            {
+                                <button type="button" class="free-times-invite" @key="person.Name" title="@Loc["RolFreeTimesInvite"]"
+                                        aria-label="@($"{Loc["RolFreeTimesInvite"]}: {person.Name}")"
+                                        @onclick="() => InviteAsync(person.Name)">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />@person.Name
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="free-times-name" @key="person.Name">@person.Name</span>
+                            }
+                        }
+                        @if (times.CountFree(Instant(selected)) == 0)
+                        {
+                            <span>@Loc["RolFreeTimesNobody"]</span>
+                        }
+                    </dd>
+                    @if (people.Where(person => !times.IsFree(person, Instant(selected))).Select(person => person.Name).ToList() is { Count: > 0 } busy)
+                    {
+                        <dd class="free-times-busy">@Loc["RolFreeTimesBusy"]: @string.Join(", ", busy)</dd>
+                    }
+                </dl>
+            }
+        }
+    }
+</section>
+
+@code {
+    /// <summary>The route that answers when players are free.</summary>
+    [Parameter, EditorRequired] public required string Route { get; set; }
+
+    /// <summary>The players the form invites.</summary>
+    [Parameter] public IReadOnlyList<string> Names { get; set; } = [];
+
+    /// <summary>The form's date and time, or null while it has none.</summary>
+    [Parameter] public DateTime? Selected { get; set; }
+
+    /// <summary>An hour was chosen, in the reader's own time.</summary>
+    [Parameter] public EventCallback<DateTime> OnPick { get; set; }
+
+    /// <summary>A free player was chosen to be invited.</summary>
+    [Parameter] public EventCallback<string> OnInvite { get; set; }
+
+    /// <summary>How long the names must stay as they are before the game is asked again: they arrive letter by letter.</summary>
+    [Parameter] public TimeSpan Settle { get; set; } = TimeSpan.FromMilliseconds(600);
+
+    private DateOnly _start = Today;
+    private bool _everyone;
+
+    private FreeTimes? _times;
+    private string? _error;
+    private bool _loading;
+
+    /// <summary>The names <see cref="_times"/> was asked for: none when it counts everyone.</summary>
+    private IReadOnlyList<string> _counted = [];
+
+    /// <summary>The first day <see cref="_times"/> covers.</summary>
+    private DateOnly _shown = Today;
+
+    private string? _asked;
+    private CancellationTokenSource? _pending;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    protected override void OnInitialized()
+    {
+        // Open on the week of the date the form already has.
+        if (Selected is { } selected && DateOnly.FromDateTime(selected) >= Today.AddDays(7)) _start = DateOnly.FromDateTime(selected);
+    }
+
+    protected override Task OnParametersSetAsync() => AskAsync(_asked is null ? TimeSpan.Zero : Settle);
+
+    public void Dispose()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+    }
+
+    private Task MoveAsync(int days)
+    {
+        _start = _start.AddDays(days);
+        if (_start < Today) _start = Today;
+        return AskAsync(TimeSpan.Zero);
+    }
+
+    private Task CountAsync(bool everyone)
+    {
+        _everyone = everyone;
+        return AskAsync(TimeSpan.Zero);
+    }
+
+    private Task InviteAsync(string name)
+    {
+        // Naming the first player would otherwise turn the count from everyone to that one player.
+        _everyone = true;
+        return OnInvite.InvokeAsync(name);
+    }
+
+    /// <summary>Asks the game for the week and the players now chosen, unless that is what it was asked last.</summary>
+    private async Task AskAsync(TimeSpan wait)
+    {
+        IReadOnlyList<string> names = _everyone ? [] : Names;
+        var start = _start;
+        var question = $"{Route} {start:O} {string.Join('|', names)}";
+        if (question == _asked) return;
+
+        _asked = question;
+        _pending?.Cancel();
+        _pending?.Dispose();
+        var pending = _pending = new CancellationTokenSource();
+        var cancelled = pending.Token;
+        try
+        {
+            if (wait > TimeSpan.Zero) await Task.Delay(wait, cancelled);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        _loading = true;
+        var answer = await SceneDetails.FreeTimesAsync(Route, names, Instant(start.ToDateTime(TimeOnly.MinValue)));
+        if (cancelled.IsCancellationRequested) return;
+        _loading = false;
+        _times = answer is FreeTimes { Error: null or "" } times ? times : null;
+        _error = answer switch
+        {
+            FreeTimes { Error: { Length: > 0 } refused } => refused,
+            FreeTimes => null,
+            ApiFailure failure => failure.Message,
+        };
+        (_counted, _shown) = (names, start);
+        StateHasChanged();
+    }
+
+    private static DateTimeOffset Instant(DateTime local) => new(DateTime.SpecifyKind(local, DateTimeKind.Local));
+
+    private bool Covers(DateTime at) => DateOnly.FromDateTime(at) is var day && day >= _shown && day < _shown.AddDays(7);
+
+    /// <summary>What the count leaves out or takes in, a line each.</summary>
+    private IEnumerable<string> Notes(FreeTimes times)
+    {
+        var people = times.People?.Count ?? 0;
+        if (times.Missing is { Count: > 0 } missing) yield return string.Format(Loc["RolFreeTimesMissing"], string.Join(", ", missing));
+        if (_counted.Count == 0)
+        {
+            yield return people == 0 ? Loc["RolFreeTimesNoneSet"] : string.Format(Loc["RolFreeTimesCountsAll"], people);
+            if (times.More > 0) yield return string.Format(Loc["RolFreeTimesMore"], times.More);
+        }
+        if (times.Unset is { Count: > 0 } unset) yield return string.Format(Loc["RolFreeTimesUnset"], string.Join(", ", unset));
+    }
+
+    private RenderFragment Hour(FreeTimes times, int people, DateTime at) => __builder =>
+    {
+        @if (at <= DateTime.Now)
+        {
+            <span class="free-times-hour free-times-hour--past"></span>
+        }
+        else
+        {
+            var free = times.CountFree(Instant(at));
+            <label class="free-times-hour @(free == people ? "free-times-hour--all" : null)"
+                   style="@($"--share:{100 * free / people}%")" title="@HourLabel(at, free, people)">
+                <input type="radio" name="free-times-hour" class="free-times-input" aria-label="@HourLabel(at, free, people)"
+                       checked="@(Selected is { } selected && selected.Date == at.Date && selected.Hour == at.Hour)"
+                       @onchange="() => OnPick.InvokeAsync(at)" />
+                <span aria-hidden="true">@(free > 0 ? free.ToString(CultureInfo.CurrentCulture) : "")</span>
+            </label>
+        }
+    };
+
+    private string HourLabel(DateTime at, int free, int people) =>
+        string.Format(Loc["RolFreeTimesHour"], at.ToString("f", CultureInfo.CurrentCulture), free, people);
+
+    private static string Short(DateOnly day) => day.ToString("ddd d MMM", CultureInfo.CurrentCulture);
+
+    /// <summary>A length as hours and minutes: 2 h, 1 h 30 min.</summary>
+    private static string LengthText(int seconds) => (seconds / 3600, seconds % 3600 / 60) switch
+    {
+        (0, var minutes) => $"{minutes} min",
+        (var hours, 0) => $"{hours} h",
+        var (hours, minutes) => $"{hours} h {minutes} min",
+    };
+}

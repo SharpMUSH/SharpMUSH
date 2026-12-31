@@ -6256,6 +6256,98 @@
   <data name="RolScheduleTomorrow" xml:space="preserve">
     <value>Holnap</value>
   </data>
+  <data name="RolFreeTimes" xml:space="preserve">
+    <value>Szabad időpontok</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesOpen" xml:space="preserve">
+    <value>Ki ér rá?</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEarlier" xml:space="preserve">
+    <value>Korábbi hét</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesLater" xml:space="preserve">
+    <value>Későbbi hét</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvited" xml:space="preserve">
+    <value>Meghívott játékosok</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesEveryone" xml:space="preserve">
+    <value>Mindenki</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHint" xml:space="preserve">
+    <value>Egy jelenet becsült hossza {0}. Minden óra azt mutatja, hány játékos ér rá a teljes jelenetre, ha akkor kezdődik. Válasszon egy órát az időpont beállításához.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesFree" xml:space="preserve">
+    <value>Ráér</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesBusy" xml:space="preserve">
+    <value>Nem ér rá</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNobody" xml:space="preserve">
+    <value>senki</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesInvite" xml:space="preserve">
+    <value>Meghívás</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesHour" xml:space="preserve">
+    <value>{0}: {2} játékosból {1} ér rá</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesCountsAll" xml:space="preserve">
+    <value>Azok a játékosok számítanak, akik a +avail paranccsal megadták az idejüket, és nemrég bent voltak: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMore" xml:space="preserve">
+    <value>Nem számítanak, mert a játék korlátja felett vannak: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesNoneSet" xml:space="preserve">
+    <value>A nemrég bent járt játékosok közül senki sem adta meg az idejét a +avail paranccsal.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesUnset" xml:space="preserve">
+    <value>Nem adtak meg időt a +avail paranccsal, ezért nem számítanak: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolFreeTimesMissing" xml:space="preserve">
+    <value>Nincs ilyen nevű játékos: {0}.</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViews" xml:space="preserve">
+    <value>Az ütemterv nézete</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewList" xml:space="preserve">
+    <value>Lista</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolScheduleViewCalendar" xml:space="preserve">
+    <value>Naptár</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarPrevMonth" xml:space="preserve">
+    <value>Előző hónap</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarNextMonth" xml:space="preserve">
+    <value>Következő hónap</value>
+    <comment>MT</comment>
+  </data>
+  <data name="RolCalendarScheduleOn" xml:space="preserve">
+    <value>Jelenet ütemezése: {0}</value>
+    <comment>MT</comment>
+  </data>
   <data name="RolScheduleCapped" xml:space="preserve">
     <value>A következő {0} jelenet látható.</value>
   </data>

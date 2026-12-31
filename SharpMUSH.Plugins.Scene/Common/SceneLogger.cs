@@ -19,6 +19,8 @@ public static class SceneLogger
 	private const string DetailSlot = "SLOT`DETAILS";
 	private const string ActionPrefix = "ACTION`";
 	private const string ActionSlot = "SLOT`POSE`ACTIONS";
+	private const string FreeTimesPrefix = "FREETIMES`";
+	private const string FreeTimesSlot = "SLOT`FREE`TIMES";
 
 	/// <summary>The Scene Logger, or null when the scene package is not installed.</summary>
 	public static async ValueTask<AnySharpObject?> FindAsync(IServiceProvider services)
@@ -109,6 +111,17 @@ public static class SceneLogger
 	public static async ValueTask<bool> PrivateScenesAsync(IServiceProvider services) =>
 		await FindAsync(services) is not { } logger
 		|| await WordsAsync(services, logger, "DATA`CONFIG`PRIVATE-SCENES") is not ["0"];
+
+	/// <summary>
+	/// The route that answers when players are free, for the portal's scheduling form: the first contribution to the scene
+	/// package's <c>scene/free-times</c> slot that is a route on the HTTP handler. Null when no package fills the slot.
+	/// </summary>
+	public static async ValueTask<string?> FreeTimesRouteAsync(IServiceProvider services) =>
+		await FindAsync(services) is { } logger
+			? (await SlotAttributesAsync(services, logger, FreeTimesSlot, FreeTimesPrefix))
+				.Select(attribute => attribute.Value.ToPlainText().Trim())
+				.FirstOrDefault(PoseActions.IsRoute)
+			: null;
 
 	/// <summary>
 	/// Every pose action the scene package's <c>scene/pose-actions</c> slot holds, in the slot's order, and the

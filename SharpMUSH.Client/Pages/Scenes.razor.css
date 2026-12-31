@@ -97,3 +97,46 @@
 .scene-schedule-hidden {
 	color: var(--text-dim);
 }
+
+/* The page takes focus when the calendar opens the form above it, which needs no ring of its own. */
+.scenes-page:focus {
+	outline: none;
+}
+
+/* List or Calendar, over the schedule: two links in one pill, the one shown filled. */
+.scenes-views {
+	display: inline-flex;
+	align-self: flex-start;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--border);
+	border-radius: 18px;
+	background: var(--surface);
+}
+
+.scenes-view {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 0 14px;
+	border-radius: 16px;
+	font-size: var(--text-sm);
+	font-weight: 600;
+	color: var(--text-dim);
+	text-decoration: none;
+}
+
+.scenes-view:hover {
+	color: var(--text);
+}
+
+.scenes-view[aria-current="page"] {
+	background: var(--accent);
+	color: var(--accent-on);
+}
+
+.scenes-view:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}

@@ -20,6 +20,24 @@ public static class ScenesFilter
 	/// <summary>How many scenes a list asks for; the API's own default.</summary>
 	public const int PageSize = 50;
 
+	/// <summary>How many scenes the calendar asks for: the most the API gives.</summary>
+	public const int CalendarSize = 200;
+
+	/// <summary>The part of the schedule's address that shows it as a calendar.</summary>
+	private const string CalendarQuery = "view=calendar";
+
+	/// <summary>The schedule as a calendar: <c>/scenes?scheduled=1&amp;view=calendar</c>.</summary>
+	public static string CalendarHref(SceneDetailMatch? match) => ScheduleHref(match) + "&" + CalendarQuery;
+
+	/// <summary>The schedule as a list, still narrowed to <paramref name="match"/>.</summary>
+	public static string ScheduleHref(SceneDetailMatch? match) =>
+		Href(Scheduled) + (match is null ? "" : "&" + match.Query);
+
+	/// <summary>Whether <paramref name="uri"/> asks for the schedule as a calendar.</summary>
+	public static bool IsCalendar(string uri) =>
+		FromUri(uri) == Scheduled
+		&& new Uri(uri).Query.TrimStart('?').Split('&').Contains(CalendarQuery, StringComparer.Ordinal);
+
 	public static string Href(string filter) => filter == All ? "/scenes" : $"/scenes?{filter}=1";
 
 	/// <summary>Every scene giving a detail one value: what a detail's value on a card links to.</summary>
