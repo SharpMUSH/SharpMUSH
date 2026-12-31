@@ -458,13 +458,16 @@ public sealed partial class TileSet
 				if (StandardTypes.DrawnAs(word, near => set.GroundAt(own.GetValueOrDefault(near, -1)) is not null, own.ContainsKey) is { } drawn) set._codes[word] = own[drawn];
 		}
 
+		/// <summary>The most tiles a picture may be wide and high. A landmark stands alone, so it may be a mountain or a tower that rises over the places behind it.</summary>
+		private static (int Wide, int High) Largest(TileCoverSpec cover) => cover.Landmark ? (10, 18) : (4, 5);
+
 		private Cover Cover(TileCoverSpec cover)
 		{
 			var art = Drawn(cover.File);
 			if (art.Width % cover.Variants != 0 || art.Height % cover.Frames != 0)
 				Problems.Add($"{cover.File} does not divide into {cover.Variants} across and {cover.Frames} down.");
-			else if (art.Width / cover.Variants > 4 * _side || art.Height / cover.Frames > 5 * _side)
-				Problems.Add($"{cover.File}: each picture may be at most {4 * _side} by {5 * _side} pixels.");
+			else if (Largest(cover) is var (wide, high) && (art.Width / cover.Variants > wide * _side || art.Height / cover.Frames > high * _side))
+				Problems.Add($"{cover.File}: each picture may be at most {wide * _side} by {high * _side} pixels.");
 			if (Problems.Count > 0) return new(cover, art);
 			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) is { } back ? Grounded(back, cover, art.Height / cover.Frames) : null }, _side);
 		}
