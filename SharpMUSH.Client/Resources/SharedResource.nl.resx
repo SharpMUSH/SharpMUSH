@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Een nieuw tabblad meldt zich aan met het personage met de ster; zonder ster met je eerste. Een tabblad dat al een personage speelt, houdt het.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>{0} weglaten uit personagelijsten</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>{0} tonen in personagelijsten</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Niet in lijsten</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Het oog laat een personage weg uit de personagewisselaar en de lijsten op de speelpagina en in de client. Het blijft op je account en op deze pagina, waar je het weer kunt tonen.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

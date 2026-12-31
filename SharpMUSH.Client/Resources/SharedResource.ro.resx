@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>O filă nouă se conectează cu personajul marcat cu stea; fără stea, cu primul dvs. personaj. O filă care joacă deja un personaj îl păstrează.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Scoate {0} din listele de personaje</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Arată {0} în listele de personaje</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>În afara listelor</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Ochiul scoate un personaj din selectorul de personaje și din listele de pe pagina de joc și din client. Rămâne în contul dvs. și pe această pagină, unde îl puteți arăta din nou.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

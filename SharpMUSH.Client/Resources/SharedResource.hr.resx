@@ -10730,6 +10730,18 @@
   <data name="AuthSignInStarNote" xml:space="preserve">
     <value>Nova kartica prijavljuje se likom označenim zvjezdicom; bez zvjezdice vašim prvim. Kartica koja već igra lik zadržava ga.</value>
   </data>
+  <data name="AuthUnlistCharacter" xml:space="preserve">
+    <value>Izostavi lika {0} s popisa likova</value>
+  </data>
+  <data name="AuthListCharacter" xml:space="preserve">
+    <value>Prikaži lika {0} na popisima likova</value>
+  </data>
+  <data name="AuthUnlisted" xml:space="preserve">
+    <value>Izvan popisa</value>
+  </data>
+  <data name="AuthUnlistNote" xml:space="preserve">
+    <value>Oko izostavlja lika iz izbornika likova i s popisa na stranici igre i u klijentu. Lik ostaje na vašem računu i na ovoj stranici, gdje ga možete ponovno prikazati.</value>
+  </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>
     <comment>MT</comment>

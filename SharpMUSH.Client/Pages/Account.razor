@@ -115,6 +115,7 @@
         {
             <AccountCharacterTable Characters="AccountAuth.Characters" Loading="_loadingChars" Busy="_busy"
                                    OnRefresh="RefreshCharactersAsync"
+                                   OnListed="StateHasChanged"
                                    OnUnlink="@(character => UnlinkCharacterAsync(character.DbrefNumber, character.Name))" />
 
             <PasskeyList State="_passkeyList" @bind-Busy="_busy" />

@@ -94,6 +94,15 @@
     opacity: 0.5;
 }
 
+/* Beside the name of a character the player leaves out of the character lists. */
+.acct-page ::deep .acct-unlisted {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: var(--text-xs);
+    color: var(--text-dim);
+}
+
 .acct-page ::deep .acct-star-note {
     margin: 0;
     font-size: var(--text-sm);

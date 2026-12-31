@@ -11,6 +11,8 @@ Two version numbers matter:
 
 ### Added
 
+- The account page can leave a character out of the character switcher and the lists on Play and in the client: the eye
+  beside it hides it, and shows it again. The character stays on the account and on that page.
 - `+config alts/show-lock` is a lock that says which characters the public lists of `+alts` show: approved characters and
   staff by default (new bundled package `alts-config`, `alts` 1.9.0). A character it leaves out is marked `not shown` for its
   owner and staff. `#true` shows every character, as before.

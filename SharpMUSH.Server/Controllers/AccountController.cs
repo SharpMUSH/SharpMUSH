@@ -36,7 +36,8 @@ public class AccountController(
 	IPortalThemeService themes,
 	BearerAccountResolver bearer,
 	ILogger<AccountController> logger,
-	AccountSecurityService? security = null, AccountSecurityCeremonyStore? securityCeremonies = null) : ControllerBase
+	AccountSecurityService? security = null, AccountSecurityCeremonyStore? securityCeremonies = null,
+	SignInCharacter? signInCharacter = null) : ControllerBase
 {
 	private AccountSecurityService Security => security ?? HttpContext.RequestServices.GetRequiredService<AccountSecurityService>();
 	private AccountSecurityCeremonyStore Ceremonies => securityCeremonies ?? HttpContext.RequestServices.GetRequiredService<AccountSecurityCeremonyStore>();
@@ -78,7 +79,8 @@ public class AccountController(
 					: null
 				: ActingCharacterResolver.Resolve(await SessionAsync(), characters);
 			var summaries = await CharacterSummaryMapper.BuildSummariesAsync(characters,
-				actingKey: acting?.Object.Key, actingCreationTime: acting?.Object.CreationTime, themes: themes, mediator: mediator);
+				actingKey: acting?.Object.Key, actingCreationTime: acting?.Object.CreationTime, themes: themes, mediator: mediator,
+				unlisted: signInCharacter is null ? null : await signInCharacter.UnlistedAsync(accountId));
 			return Ok(summaries);
 		});
 
