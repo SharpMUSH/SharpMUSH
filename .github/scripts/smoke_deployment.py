@@ -29,6 +29,8 @@ IMAGES = {
     "renderer": "SharpMUSH.RenderingWorker/Dockerfile",
 }
 SERVICES = ("nats", "renderer", "socketserver", "sharpmush-server", "caddy", "backup")
+# Both hold the runner's Docker socket and replace images from Docker Hub, so the fixture leaves them out.
+DOCKER_SOCKET_SERVICES = ("update-agent", "watchtower")
 
 
 def run(command, *, capture=False, timeout=120, check=True):
@@ -73,8 +75,13 @@ def isolated_model(source, *, project, workdir, image_tags, ports):
     """Make the permitted isolation changes explicit and unit-testable."""
     model = copy.deepcopy(source)
     model["name"] = project
-    if set(model["services"]) != set(SERVICES):
+    if set(model["services"]) != {*SERVICES, *DOCKER_SOCKET_SERVICES}:
         raise AssertionError("Review isolation before adding/removing production services")
+    for name in DOCKER_SOCKET_SERVICES:
+        del model["services"][name]
+    if any("docker.sock" in str(volume.get("source")) for service in model["services"].values()
+           for volume in service.get("volumes", [])):
+        raise AssertionError("No service in the fixture may reach the Docker socket")
     for name, service in model["services"].items():
         service.pop("container_name", None)
         service.pop("ports", None)
