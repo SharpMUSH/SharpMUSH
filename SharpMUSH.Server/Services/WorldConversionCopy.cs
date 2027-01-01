@@ -12,7 +12,10 @@ namespace SharpMUSH.Server.Services;
 /// </summary>
 public static class WorldConversionCopy
 {
-	/// <summary>A copy this recent, taken when the portal started the update, is the one to go back to.</summary>
+	/// <summary>
+	/// A copy this recent of a world in the same format, taken when the portal started the update, is the one to go back
+	/// to. One of another format is from before an earlier conversion, and does not hold what happened since.
+	/// </summary>
 	public static readonly TimeSpan RecentEnough = TimeSpan.FromHours(1);
 
 	/// <summary>
@@ -22,7 +25,7 @@ public static class WorldConversionCopy
 	public static async ValueTask TakeAsync(LightningDatabase world, IUpdateBackupService backups, TimeProvider time, ILogger logger)
 	{
 		if (backups.UpdateKeep == 0 || !world.ConvertsWorld()) return;
-		if (HasRecentCopy(backups, time, logger)) return;
+		if (HasRecentCopy(world.StoredWorldFormat(), backups, time, logger)) return;
 		switch (await backups.CreateBeforeUpdateAsync(new BackupProvenance("pre-update", Operation: "world conversion")))
 		{
 			case WorldBackup copy:
@@ -34,12 +37,17 @@ public static class WorldConversionCopy
 		}
 	}
 
-	/// <summary>A backup folder that cannot be read counts as holding no copy, so that it does not stop the server.</summary>
-	private static bool HasRecentCopy(IUpdateBackupService backups, TimeProvider time, ILogger logger)
+	/// <summary>
+	/// A copy that does not say its format does not count. Nor does a backup folder that cannot be read, which must not
+	/// stop the server.
+	/// </summary>
+	private static bool HasRecentCopy(int? format, IUpdateBackupService backups, TimeProvider time, ILogger logger)
 	{
 		try
 		{
-			return backups.ListUpdateBackups().Any(copy => copy.IsRecoverable && time.GetUtcNow() - copy.CreatedAt <= RecentEnough);
+			return backups.ListUpdateBackups().Any(copy => copy.IsRecoverable
+				&& copy.Provenance?.WorldFormat is { } copied && copied == format
+				&& time.GetUtcNow() - copy.CreatedAt <= RecentEnough);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

@@ -174,9 +174,11 @@ public partial class LightningDatabase
 	/// Whether <see cref="Migrate"/> is about to bring an existing world to a newer format, after which the server that
 	/// wrote it refuses it. False for a new world, and for one a newer server wrote, which is refused instead.
 	/// </summary>
-	public bool ConvertsWorld() => Store.Read(tx => ReadWorldFormat(tx) is { } format
-		? format < WorldFormat
-		: MigrationMarks.IsApplied(tx, InitialMigrationId));
+	public bool ConvertsWorld() => StoredWorldFormat() < WorldFormat;
+
+	/// <summary>The format the world on disk is in: 0 for one written before worlds were stamped, null for a new one.</summary>
+	public int? StoredWorldFormat() => Store.Read(tx =>
+		ReadWorldFormat(tx) ?? (MigrationMarks.IsApplied(tx, InitialMigrationId) ? 0 : (int?)null));
 
 	/// <summary>
 	/// Stops before anything is written when the world was stamped by a newer server: this one would read

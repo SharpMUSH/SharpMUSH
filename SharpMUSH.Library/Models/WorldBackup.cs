@@ -17,7 +17,11 @@ public sealed record WorldBackup(string Name, string Path, DateTimeOffset Create
 }
 
 /// <summary>Captured by the initiating operation, never inferred from a backup directory name.</summary>
-public sealed record BackupProvenance(string Trigger, string? Initiator = null, string? Operation = null, string? Package = null);
+public sealed record BackupProvenance(string Trigger, string? Initiator = null, string? Operation = null, string? Package = null)
+{
+	/// <summary>The format of the world that was copied, or null where it was not recorded.</summary>
+	public int? WorldFormat { get; init; }
+}
 
 /// <summary>Written alongside the payload before its directory is promoted.</summary>
 public sealed record WorldBackupMetadata(int Version, DateTimeOffset CreatedAt, BackupProvenance Provenance, bool Complete);

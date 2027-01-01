@@ -956,8 +956,8 @@ are recorded in the database and re-applied only when new, so unattended restart
 The world is copied into `pre-update/<timestamp>` under the backup path at two moments:
 
 - before an update from the portal that replaces the game server. If the copy fails, nothing is updated.
-- before a new game server converts the world to a newer format, unless there is a copy from the last hour. This covers
-  updates by Watchtower or by hand. If this copy fails, the log says so and the server starts all the same.
+- before a new game server converts the world to a newer format, unless there is a copy from the last hour in
+  the same format. This covers updates by Watchtower or by hand. If this copy fails, the log says so and the server starts all the same.
 
 `@backup/list` shows these copies. To go back to one, you lose whatever happened in the game after it was taken. A copy
 holds the world only: an installed plugin's folder is not in it. In `.env`, set `SHARPMUSH_IMAGE_TAG` to the release you ran

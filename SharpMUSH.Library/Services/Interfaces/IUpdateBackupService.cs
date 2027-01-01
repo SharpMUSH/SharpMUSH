@@ -16,7 +16,10 @@ public interface IUpdateBackupService
 	/// </summary>
 	int UpdateKeep { get; }
 
-	/// <summary>Copies the world into the pre-update directory. Reports a failure rather than throwing, apart from cancellation.</summary>
+	/// <summary>
+	/// Copies the world into the pre-update directory and records its format (<see cref="BackupProvenance.WorldFormat"/>).
+	/// Reports a failure rather than throwing, apart from cancellation.
+	/// </summary>
 	ValueTask<Result<WorldBackup>> CreateBeforeUpdateAsync(BackupProvenance provenance, CancellationToken ct = default);
 
 	/// <summary>The pre-update copies on disk, newest first.</summary>

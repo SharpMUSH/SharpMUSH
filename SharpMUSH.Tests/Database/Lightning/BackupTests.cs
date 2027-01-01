@@ -409,6 +409,54 @@ public class BackupTests
 		}
 	}
 
+	[Test]
+	public async Task ASecondConversionWithinTheHourGetsACopyOfItsOwn()
+	{
+		var path = TempPath();
+		var root = TempPath();
+		var (db, backups) = Fixture(path, root);
+		try
+		{
+			ValueTask Take() => WorldConversionCopy.TakeAsync(db, backups, TimeProvider.System, NullLogger.Instance);
+			int?[] Formats() => [.. backups.ListUpdateBackups().Select(copy => copy.Provenance!.WorldFormat)];
+			var (older, old) = (LightningDatabase.WorldFormat - 2, LightningDatabase.WorldFormat - 1);
+			await db.Migrate();
+
+			// The copy the portal took is the one to go back to, so the server it started takes no other.
+			await StampFormatAsync(db, older);
+			(await backups.CreateBeforeUpdateAsync(new BackupProvenance("pre-update", "admin", "component update"))).Expect<WorldBackup>();
+			await Take();
+			await Assert.That(Formats()).IsEquivalentTo(new int?[] { older });
+
+			// The next server converts the world the first one left, which that copy does not hold.
+			await StampFormatAsync(db, old);
+			await Take();
+			await Take();
+			await Assert.That(Formats()).IsEquivalentTo(new int?[] { old, older });
+			var newest = backups.ListUpdateBackups()[0];
+			await Assert.That(newest.IsRecoverable).IsTrue();
+			var (copied, _) = Fixture(newest.Path, root);
+			await using (copied)
+			{
+				await Assert.That(copied.StoredWorldFormat()).IsEqualTo(old);
+			}
+
+			// A copy that does not say its format is not taken for a match.
+			foreach (var copy in backups.ListUpdateBackups())
+				await File.WriteAllTextAsync(Path.Join(copy.Path, "backup.json"), System.Text.Json.JsonSerializer.Serialize(
+					new WorldBackupMetadata(1, copy.CreatedAt, copy.Provenance! with { WorldFormat = null }, true)));
+			await Take();
+			await Assert.That(backups.ListUpdateBackups()[0].Provenance!.WorldFormat).IsEqualTo(old);
+			await Assert.That(backups.ListUpdateBackups()[0].Name).IsNotEqualTo(newest.Name);
+		}
+		finally
+		{
+			await db.DisposeAsync();
+			Delete(path);
+			Delete(root);
+		}
+	}
+
 	private static async ValueTask StampFormatAsync(LightningDatabase db, int format)
 	{
 		var value = new byte[sizeof(int)];

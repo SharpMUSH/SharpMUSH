@@ -40,6 +40,9 @@ public sealed class LightningWorldBackupService : IWorldBackupService, IUpdateBa
 	/// <summary>Lists the copies taken before an update, and takes them while <see cref="UpdateKeep"/> is not zero.</summary>
 	private readonly WorldBackupWriter _updateWriter;
 
+	/// <summary>Reads the format of the live world, which a copy taken before an update records.</summary>
+	private readonly Func<int?> _worldFormat;
+
 	/// <param name="compact">
 	/// Whether the copy omits free pages. A compacted copy is smaller — often much smaller on a world
 	/// that has seen a lot of deletion — and slower to produce, because every page is rewritten rather
@@ -75,6 +78,7 @@ public sealed class LightningWorldBackupService : IWorldBackupService, IUpdateBa
 		{ EstimateCopyBytes = estimate };
 		_packageOperationWriter = options.PackageOperationKeep > 0 ? _packageInventoryWriter : null;
 		UpdateKeep = options.UpdateKeep;
+		_worldFormat = () => (accessor as LightningDatabase)?.StoredWorldFormat();
 		_updateWriter = new WorldBackupWriter(options with
 		{
 			Root = options.UpdateRoot,
@@ -131,7 +135,7 @@ public sealed class LightningWorldBackupService : IWorldBackupService, IUpdateBa
 
 	public ValueTask<Result<WorldBackup>> CreateBeforeUpdateAsync(BackupProvenance provenance, CancellationToken ct = default)
 		=> UpdateKeep > 0
-			? _updateWriter.CreateAsync(provenance, ct)
+			? _updateWriter.CreateAsync(provenance with { WorldFormat = _worldFormat() }, ct)
 			: ValueTask.FromResult<Result<WorldBackup>>(new Error<string>("automatic backups before updates are turned off"));
 
 	public IReadOnlyList<WorldBackup> ListUpdateBackups() => _updateWriter.List();
