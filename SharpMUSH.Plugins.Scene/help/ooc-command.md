@@ -45,13 +45,11 @@ Output: the room sees `<OOC> Alice has to leave in five minutes.`
 
 ## A line of your game's own
 
-One attribute writes the line: ``OOC`LINE`` on the Scene Logger, the object of the `scene` package. Without it, the line is the one `help ooc` shows. It is used for `ooc`, for an out-of-character line sent from a scene's page on the portal, and for the line in `+scene/recall` and `+scene/log`. Setting it takes control of the Scene Logger.
+``OOC`LINE`` on the Scene Logger, the `scene` package's object, writes the line: for `ooc`, for one sent from a scene's page on the portal, and in `+scene/recall` and `+scene/log`. You must control the Scene Logger to set it. It returns the whole line from these arguments:
 
-It is given these arguments and returns the whole line:
-
-- `%<mark>` - 1 when the line needs its mark. 0 for the text the scene keeps, which has none.
-- `%<scene>` - the scene's number. Empty outside a scene, and in a list whose heading names the scene.
-- `%<tone>` - the colour the reader has for the mark, for [tone()]. Empty when they have none. With the `colors` package it is what they chose with `+color/ooc`, or the game's `+config colors/ooc`.
+- `%<mark>` - 1 when the line needs its mark, 0 for the text a scene keeps.
+- `%<scene>` - the scene's number, or empty when there is none to show.
+- `%<tone>` - the reader's colour for the mark, for [tone()], or empty. The `colors` package gives it, from `+color/ooc` or `+config colors/ooc`.
 - `%<name>` - who speaks.
 - `%<words>` - what they said, without the `:` or `;` in front.
 - `%<how>` - `say`, `pose` or `semipose`. `recorded` for a line that a scene kept: `%<words>` is then the whole line and `%<name>` is empty.
