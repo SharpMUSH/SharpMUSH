@@ -336,6 +336,7 @@
     font-size: 0.85em;
     color: var(--text-faint);
 }
+.roleadmin ::deep .ra-field-help--error { color: var(--danger); }
 .roleadmin ::deep .ra-limits-note {
     margin: 0 0 var(--space-4);
     font-size: var(--text-sm);

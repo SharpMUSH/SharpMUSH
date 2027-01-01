@@ -722,6 +722,8 @@ public sealed partial class RoleManagementService(
 				$"Priority {draft.Priority} is not below your highest role ({me.TopPriority}).");
 		var unheld = RoleHierarchy.UnheldGrants(existing?.Permissions ?? new Dictionary<string, PermissionState>(), permissions,
 			HeldAmong(me, permissions.Keys));
+		if (unheld.FirstOrDefault(CustomPermissions.IsValidPattern) is { } pattern)
+			return Refuse<SharpRole>(RoleRefusalKind.Forbidden, $"Only a wizard can allow {pattern}, because it covers permissions added later too.");
 		if (unheld.Count > 0)
 			return Refuse<SharpRole>(RoleRefusalKind.Forbidden, $"You cannot grant what you do not hold: {string.Join(", ", unheld)}.");
 		if (await WidenedReachAsync(me, slug, existing?.Priority ?? int.MinValue, draft.Priority, ct) is { } widened) return widened;

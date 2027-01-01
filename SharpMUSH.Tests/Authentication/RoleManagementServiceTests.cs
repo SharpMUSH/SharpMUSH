@@ -523,7 +523,8 @@ public class RoleManagementServiceTests
 		await world.Service.DefinePermissionAsync(A("mod"), "group.ravens.invite", "Staff", "");
 		await Accepted(world.Service.SetOverridesAsync(A("wiz"), "mod", ["group.ravens.invite"], PermissionState.Allow));
 		await Accepted(world.Service.SaveRoleAsync(A("mod"), Draft("ravens", 2, "group.ravens.invite")));
-		await Refused(world.Service.SaveRoleAsync(A("mod"), Draft("heads", 2, "group.*")), RoleRefusalKind.Forbidden);
+		var refusal = await Refused(world.Service.SaveRoleAsync(A("mod"), Draft("heads", 2, "group.*")), RoleRefusalKind.Forbidden);
+		await Assert.That(refusal.Message).Contains("Only a wizard can allow group.*");
 
 		await Accepted(world.Service.SaveRoleAsync(A("wiz"), Draft("heads", 2, "Group.*")));
 		await Assert.That((await world.Registry.GetRoleAsync("heads")).Expect<SharpRole>().Permissions.Keys).IsEquivalentTo(["group.*"]);

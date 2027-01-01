@@ -95,7 +95,7 @@
     </form>
     @if (PatternProblem is { } problem)
     {
-        <div class="ra-field-help" id="role-pattern-problem" role="alert">@problem</div>
+        <div class="ra-field-help ra-field-help--error" id="role-pattern-problem" role="alert">@problem</div>
     }
     @if (Draft.Patterns is { Count: > 0 } patterns)
     {
