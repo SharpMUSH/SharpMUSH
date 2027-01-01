@@ -2884,6 +2884,30 @@
     <value>添加权限组</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>按模式设置权限</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>添加</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>目前涵盖的自定义权限：{0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>由 {0} 允许</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>由 {0} 拒绝</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>一个模式可以同时设置许多自定义权限：group.* 涵盖名称以 group. 开头的每个权限，包括以后添加的。您在下方为单个权限所做的选择优先于模式。只有巫师可以允许模式。</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>模式由自定义权限名称的开头、一个点和一个星号组成，例如 group.* 或 group.ravens.*。它不能涵盖游戏内置的权限。</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>受保护的权限组</value>
   </data>

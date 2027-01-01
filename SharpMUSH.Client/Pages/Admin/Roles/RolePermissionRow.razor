@@ -12,6 +12,10 @@
             {
                 <code class="ra-perm-scope">@Scope</code>
             }
+            @if (State == "Inherit" && ByPattern is (var pattern, var allowed))
+            {
+                <span class="ra-perm-scope">@Loc[allowed ? "RolPatternAllows" : "RolPatternDenies", pattern]</span>
+            }
             @if (Effective.TryGetValue(Scope, out var decision) && !RoleAccessBadge.IsGlobalReason(decision.Reason))
             {
                 <RoleAccessBadge Decision="decision" Roles="Roles" />
@@ -39,6 +43,9 @@
 
     /// <summary>The game's roles, to name the ones that decided the viewer's access.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<PortalRoleModel> Roles { get; set; } = [];
+
+    /// <summary>The pattern on the role that decides the scope while it is on Inherit, and whether that allows it.</summary>
+    [Parameter] public (string Pattern, bool Allowed)? ByPattern { get; set; }
 
     /// <summary>The role's state for the scope: Inherit, Allow or Deny.</summary>
     [Parameter] public string State { get; set; } = "Inherit";

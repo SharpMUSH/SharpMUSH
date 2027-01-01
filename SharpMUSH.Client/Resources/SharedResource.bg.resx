@@ -2884,6 +2884,30 @@
     <value>Добави роля</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Разрешения по шаблон</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Шаблон</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Добави</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Обхванати собствени разрешения в момента: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Позволено от {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Отказано от {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Един шаблон задава много собствени разрешения наведнъж: group.* обхваща всяко, чието име започва с group., включително добавените по-късно. Изборът за отделно разрешение по-долу има предимство пред шаблона. Само магьосници могат да разрешат шаблон.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Шаблонът е началото на името на собствено разрешение, точка и звездичка, например group.* или group.ravens.*. Не може да обхваща вградените в играта разрешения.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Защитени роли</value>
   </data>

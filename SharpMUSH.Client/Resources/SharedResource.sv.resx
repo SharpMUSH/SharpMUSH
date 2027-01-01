@@ -2884,6 +2884,30 @@
     <value>Lägg till roll</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Behörigheter efter mönster</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Mönster</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Lägg till</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Egna behörigheter som omfattas nu: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Tillåts av {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Nekas av {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Ett mönster ställer in många egna behörigheter på en gång: group.* omfattar alla vars namn börjar med group., även dem som läggs till senare. Det du väljer för en enskild behörighet nedan går före ett mönster. Bara trollkarlar kan tillåta ett mönster.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Ett mönster är början på namnet på en egen behörighet, en punkt och en stjärna, till exempel group.* eller group.ravens.*. Det kan inte omfatta behörigheterna som är inbyggda i spelet.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Skyddade roller</value>
   </data>

@@ -2884,6 +2884,30 @@
     <value>Добавить роль</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Разрешения по шаблону</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Шаблон</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Сейчас охвачено пользовательских разрешений: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Разрешено шаблоном {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Запрещено шаблоном {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Шаблон задаёт сразу много пользовательских разрешений: group.* охватывает каждое, имя которого начинается с group., включая добавленные позже. Выбор для отдельного разрешения ниже важнее шаблона. Разрешить шаблон могут только волшебники.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Шаблон — это начало имени пользовательского разрешения, точка и звёздочка, например group.* или group.ravens.*. Он не может охватывать встроенные разрешения игры.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Защищённые роли</value>
   </data>

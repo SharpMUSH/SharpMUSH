@@ -82,7 +82,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only, 1.36 a shared wiki collection)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only, 1.36 a shared wiki collection, 1.37 patterns in grants)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -418,6 +418,27 @@ lists each grant before the apply.
   installed gets its grants then, and one the game clears stays cleared.
 - **Dropped grants and uninstall.** The permission is cleared from the role if
   the role still allows it, so the permission itself can go with the package.
+
+#### Patterns (format 1.37)
+
+A package whose softcode defines permissions while the game runs can't list them
+in the manifest. It can grant a pattern instead: the start of the permissions'
+names, and `.*`.
+
+```yaml
+format: "1.37"
+grants:
+  wizard: [softcode.groups.admin, group.*]
+```
+
+`group.*` allows the role every custom permission whose name starts with
+`group.`, those defined later included. Such a permission must still be defined
+with `@permission/define`, and a role that sets one by name keeps that setting.
+
+Use a start that only your package uses. An install stops when the pattern would
+cover a permission another installed package declares, and so does one of a
+package declaring a permission that an installed package's pattern covers. A
+pattern that would cover a built-in permission, such as `wiki.*`, is an error.
 
 ## Configuration options (format 1.3)
 

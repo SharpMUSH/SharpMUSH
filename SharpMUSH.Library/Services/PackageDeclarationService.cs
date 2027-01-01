@@ -1,4 +1,5 @@
 using Mediator;
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Commands.Database.Wiki;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -119,6 +120,8 @@ public sealed class PackageDeclarationService(
 		{
 			foreach (var permission in package.Owned?.Permissions ?? []) otherOwners[(PackageDeclarationKind.Permission, permission.Name)] = package.Id;
 			foreach (var role in package.Owned?.Roles ?? []) otherOwners[(PackageDeclarationKind.Role, role.Slug)] = package.Id;
+			foreach (var grant in (package.Owned?.RoleGrants ?? []).Where(grant => CustomPermissions.IsValidPattern(grant.Permission)))
+				otherOwners[(PackageDeclarationKind.Grant, grant.Permission)] = package.Id;
 			foreach (var entry in package.Owned?.AttributeEntries ?? []) otherOwners[(PackageDeclarationKind.Attribute, entry.Name)] = package.Id;
 			foreach (var property in package.Owned?.WikiFactProperties ?? []) otherOwners[(PackageDeclarationKind.WikiProperty, property.Id)] = package.Id;
 		}

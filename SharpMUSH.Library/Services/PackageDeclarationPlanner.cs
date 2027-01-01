@@ -13,7 +13,7 @@ namespace SharpMUSH.Library.Services;
 /// <param name="HeldRoles">The slugs, among the roles the package owns, that an account or object holds.</param>
 /// <param name="OtherOwners">
 /// Items other installed packages own, keyed by kind and name (lowercase, or upper case for an attribute entry), to
-/// the owning package.
+/// the owning package. A grant is keyed by its pattern, and only patterns are listed.
 /// </param>
 /// <param name="AttributeEntries">The game's standard attribute table.</param>
 /// <param name="AttributeFlags">The attribute flags the game has, lowercase; null to take every flag as known.</param>
@@ -149,6 +149,13 @@ public static partial class PackageDeclarationPlanner
 				continue;
 			}
 
+			if (baseline is null && PatternOver(spec.Name, live) is (var over, var granting))
+			{
+				changes.Add(new(PackageDeclarationKind.Permission, spec.Name, PackageDeclarationAction.Blocked,
+					$"The {granting} package allows a role {over}, which would allow this too."));
+				continue;
+			}
+
 			var category = baseline is null || current is null ? spec.Category : Merge(spec.Category, baseline.Category, current.Category);
 			if (!CategoryExists(CategoryKind.Permission, category))
 			{
@@ -271,7 +278,7 @@ public static partial class PackageDeclarationPlanner
 		var permissionRemovals = new List<string>();
 		foreach (var baseline in owned.Permissions.Where(b => declared.Permissions.All(d => d.Name != b.Name) && live.Permissions.Any(p => p.Scope == b.Name)))
 		{
-			var setters = rolesAfter.Where(r => PermissionResolver.StateOf(r.Permissions, baseline.Name) != PermissionState.Inherit).Select(r => r.Slug).ToArray();
+			var setters = rolesAfter.Where(r => r.Permissions.GetValueOrDefault(baseline.Name) != PermissionState.Inherit).Select(r => r.Slug).ToArray();
 			if (setters.Length > 0)
 			{
 				changes.Add(new(PackageDeclarationKind.Permission, baseline.Name, PackageDeclarationAction.Release,
