@@ -18,6 +18,12 @@ public class AdaptiveBenchmarkConfig : ManualConfig
 	public static bool IsCi() =>
 		string.Equals(Environment.GetEnvironmentVariable("SHARPMUSH_CI_BENCHMARK"), "true", StringComparison.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// How long BenchmarkDotNet may take to build the project it generates for a class. That build compiles the engine
+	/// again, which on a GitHub runner takes about as long as the library's default limit of two minutes.
+	/// </summary>
+	private static readonly TimeSpan BuildLimit = TimeSpan.FromMinutes(10);
+
 	public AdaptiveBenchmarkConfig() : this(job => job)
 	{
 	}
@@ -28,6 +34,8 @@ public class AdaptiveBenchmarkConfig : ManualConfig
 		AddJob(adjust(IsCi()
 			? Job.ShortRun.WithId("CI")
 			: Job.Default.WithId("Nightly")));
+
+		WithBuildTimeout(BuildLimit);
 
 		AddDiagnoser(MemoryDiagnoser.Default);
 		AddDiagnoser(ThreadingDiagnoser.Default);
