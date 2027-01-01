@@ -113,18 +113,6 @@ public static class SceneLogger
 		|| await WordsAsync(services, logger, "DATA`CONFIG`PRIVATE-SCENES") is not ["0"];
 
 	/// <summary>
-	/// How out-of-character lines are written: the scene package's settings, each its default when the package or the
-	/// setting is missing.
-	/// </summary>
-	public static async ValueTask<OocStyle> OocStyleAsync(IServiceProvider services) =>
-		await FindAsync(services) is { } logger
-			? new OocStyle(
-				await TextAsync(services, logger, "DATA`CONFIG`OOC-MARK") ?? OocStyle.Default.Mark,
-				await TextAsync(services, logger, "DATA`CONFIG`OOC-SCENE-MARK") ?? OocStyle.Default.SceneMark,
-				await TextAsync(services, logger, "DATA`CONFIG`OOC-SAYS") is "1")
-			: OocStyle.Default;
-
-	/// <summary>
 	/// The route that answers when players are free, for the portal's scheduling form: the first contribution to the scene
 	/// package's <c>scene/free-times</c> slot that is a route on the HTTP handler. Null when no package fills the slot.
 	/// </summary>

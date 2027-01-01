@@ -5,8 +5,7 @@ using SharpMUSH.Plugins.Scene.Common;
 namespace SharpMUSH.Tests.ScenePlugin;
 
 /// <summary>
-/// The text the <c>ooc</c> command writes. The recorded pose is <see cref="OocCommand.Line"/> — the tag
-/// carries the OOC marker — and the room hears <see cref="OocCommand.Band"/>, the same line with it.
+/// The text the <c>ooc</c> command writes when no package does (<see cref="OocLine.Default"/>).
 /// The command itself (speech, record, broadcast) is covered end to end in
 /// <c>SharpMUSH.Tests.Integration/Scenes/SceneOocIntegrationTests.cs</c>.
 /// </summary>
@@ -15,7 +14,7 @@ public class OocCommandTests
 	private static string Said(string message)
 	{
 		var (token, words) = OocCommand.Split(MarkupText.Plain(message));
-		return OocCommand.Line(MarkupText.Plain("Tomas"), token, words).ToPlainText();
+		return OocLine.Default(MarkupText.Plain("Tomas"), token, words, marked: false, sceneId: "12").ToPlainText();
 	}
 
 	[Test]
@@ -54,32 +53,11 @@ public class OocCommandTests
 	}
 
 	[Test]
-	public async Task The_band_marks_the_line_as_ooc()
-	{
-		var line = OocCommand.Line(MarkupText.Plain("Tomas"), ":", MarkupText.Plain("waves."));
-
-		await Assert.That(OocCommand.Band(line).ToPlainText()).IsEqualTo("<OOC> Tomas waves.");
-		await Assert.That(OocCommand.Band(line, "12").ToPlainText()).IsEqualTo("<OOC · 12> Tomas waves.");
-	}
-
-	[Test]
-	[Arguments("hi", null, "-<OOC>- Tomas says, \"hi\"")]
-	[Arguments("hi", "12", "-<OOC: 12>- Tomas says, \"hi\"")]
-	[Arguments(":waves.", "12", "-<OOC: 12>- Tomas waves.")]
-	[Arguments(";'s back.", null, "-<OOC>- Tomas's back.")]
-	public async Task A_game_can_choose_the_marks_and_the_wording(string message, string? scene, string expected)
-	{
-		var style = new OocStyle("-<OOC>-", "-<OOC: %0>-", Says: true);
-		var (token, words) = OocCommand.Split(MarkupText.Plain(message));
-		var line = OocCommand.Line(MarkupText.Plain("Tomas"), token, words, style);
-
-		await Assert.That(OocCommand.Band(line, scene, style).ToPlainText()).IsEqualTo(expected);
-	}
-
-	[Test]
-	public async Task A_game_can_have_no_mark_at_all() =>
-		await Assert.That(OocCommand.Band(MarkupText.Plain("Tomas waves."), null, new OocStyle("", "", Says: false)).ToPlainText())
-			.IsEqualTo("Tomas waves.");
+	[Arguments(null, "<OOC> Tomas waves.")]
+	[Arguments("12", "<OOC · 12> Tomas waves.")]
+	public async Task The_room_hears_the_line_with_its_mark(string? scene, string expected) =>
+		await Assert.That(OocLine.Default(MarkupText.Plain("Tomas"), ":", MarkupText.Plain("waves."), marked: true, scene).ToPlainText())
+			.IsEqualTo(expected);
 
 	[Test]
 	[Arguments("")]

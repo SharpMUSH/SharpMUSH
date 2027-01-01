@@ -169,6 +169,7 @@ public static class BundledPackages
 		new("colors", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("colors-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("colors-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("colors-scene", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +status is a name a game may already use for its own code. A status shows in
 		// who-where's +who.
 		new("status", BundledPackageHandler.None, InstallAtFirstBoot: false),

@@ -72,7 +72,7 @@ gh workflow run parity.yml --ref <branch>   # the PennMUSH comparison
 
 ## Plugin Contract
 
-The public surface of the `SharpMUSH.Library` package is the plugin contract, `PluginContractVersion.Current` (4.3.0). Within a major it may only grow: CI's `checks` job (`tools/plugin-contract/check.sh`) fails a PR that removes or changes a public member, or adds a member to a public interface, without bumping the major. Keep the old member beside the new one instead. See `tools/plugin-contract/README.md`.
+The public surface of the `SharpMUSH.Library` package is the plugin contract, `PluginContractVersion.Current` (4.4.0). Within a major it may only grow: CI's `checks` job (`tools/plugin-contract/check.sh`) fails a PR that removes or changes a public member, or adds a member to a public interface, without bumping the major. Keep the old member beside the new one instead. See `tools/plugin-contract/README.md`.
 
 ## Running the Server
 

@@ -321,16 +321,18 @@ the name is the speech name (`NAMEACCENT`, `MONIKER`, `Someone` for the
 invisible), and a gagged player cannot use it. `ooc` with nothing to say (a
 prefix alone included) says nothing.
 
-A game changes the line with three settings on the Scene Logger, read by the
-command and by the package's `+scene/ooc` alike (`OocStyle`): `ooc-mark` and
-`ooc-scene-mark` (`%0` is the scene's number) are the markers outside and in a
-scene, and `ooc-says` writes `Name says, "text"`. The `colors` package colours
-any marker with `<OOC` and a `>` in it.
+One attribute writes the line, for the command, for the package's `+scene/ooc`
+and for recall: the Scene Logger's ``FUN`OOC`LINE``, or a game's own ``OOC`LINE``
+beside it. It gets the mark, scene number, colour, name and words apart
+(`help ooc format`). The colour is the reader's: ``FUN`OOC`TONE`` asks the
+`scene/ooc-tone` slot, which the `colors-scene` bridge fills from `+color/ooc`.
+`OocLine` calls it once for each colour in the room. Without the package, or
+when the attribute fails, the command writes the line itself.
 
 It records under the capture rule above — the speaker is focused on the active
 scene in the room they stand in — through `ISceneService.AddPoseAsync` with
 source `ooc` and tags `[ooc]`, and broadcasts like any pose. The stored text is
-exactly the line the room heard **without** the `<OOC>` marker (the tag carries
+the line the room heard **without** the `<OOC>` mark (the tag carries
 it), so it has the speech name, not the `showas` persona. Anywhere else it is
 only said.
 The speaker must also hold `scene.pose`, re-checked on every line as the capture

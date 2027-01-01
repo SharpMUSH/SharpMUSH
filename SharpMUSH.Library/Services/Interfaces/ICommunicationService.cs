@@ -37,6 +37,15 @@ public interface ICommunicationService
 		Func<MString, MString, MString> frame);
 
 	/// <summary>
+	/// <see cref="FramedSpeechAsync(IMUSHCodeParser, MString, string, Func{MString, MString, MString})"/> with a line for
+	/// each hearer: <paramref name="frame"/>(name, transformed message, hearer) is called once for the location and for
+	/// each player and thing in it that can hear the speaker, and gives the line that one hears.
+	/// </summary>
+	ValueTask<SpeechOutcome> FramedSpeechAsync(IMUSHCodeParser parser, MString message, string token,
+		Func<MString, MString, AnySharpObject, ValueTask<MString>> frame)
+		=> throw new NotSupportedException("This communication service does not write a line for each hearer.");
+
+	/// <summary>
 	/// Delivers private/prompt, immediate, outermost, named-location, omission or zone output.
 	/// The executor resolves targets and authorizes Spoof; the selected speaker owns Speech/Page
 	/// admission and hearing. NoSpoof independently suppresses recipient tagging.

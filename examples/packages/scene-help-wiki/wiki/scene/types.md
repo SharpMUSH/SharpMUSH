@@ -57,10 +57,10 @@ only someone controlling the logger can set. It is given the pose id as `%0`, th
 `%1`, the line as `%2` and the scene id as `%3`, and returns the line that reader sees, or
 nothing to hide it from them. Use `tone()` for colour, so readers get their own theme's:
 
-`` &TYPE`OOC`FORMAT <logger>=tone(muted,<OOC %3> %2) ``
+`` &TYPE`NARRATION`FORMAT <logger>=tone(primary,%2) ``
 
 A `prose` or `aside` type is shown under a line naming who posed, the pose and the scene. A
 `band`, `message` or `notice` type has no line: it is one line of its own, so its format
-should say the scene, as the shipped `ooc` one does with the mark `+config scene/ooc-scene-mark`
-sets. In `+scene/last`, `/recall` and `/log` the heading names the scene, so `%4` is 1 there and
-the shipped `ooc` format leaves the scene out. A type with no format is shown that way too, with its name.
+should say the scene, as the shipped `ooc` one does. In `+scene/last`, `/recall` and `/log` the
+heading names the scene, so `%4` is 1 there and the shipped `ooc` format leaves the scene out. A
+type with no format is shown that way too, with its name.

@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene
 title: "Scene System"
-version: 1.41.0
+version: 1.42.0
 authors: [SharpMUSH]
 description: "Scene Logger: pose/say/semipose capture into the Scene System, plus the +scene/* player verbs. Ships the game policy the C# engine deliberately omits, including who may be associated with a scene."
 license: MIT
@@ -154,6 +154,12 @@ slots:
     object: logger
     attribute: SLOT`FREE`TIMES
     description: "Who is free, for the portal's form that schedules a scene. The contribution is FREETIMES`<NAME>, whose value is a route on the HTTP handler (http/...). The form asks it with names (player names split by |, or none for everyone who set times) and from (seconds since 1970). It answers a JSON object: from, step, length, people, unset, missing, more and error. The first contribution is used."
+  - name: ooc-tone
+    kind: exclusive
+    since: 1.42.0
+    object: logger
+    attribute: SLOT`OOC`TONE
+    description: "The colour of the mark before an out-of-character line, for one reader. %0 the reader; returns a tone() colour, or nothing for a mark with no colour."
   - name: topics
     kind: list
     since: 1.31.0
@@ -283,42 +289,6 @@ objects:
         Show what an edit changed
       DATA`CONFIG`EDIT-CHANGES`EXAMPLE: |-
         yes
-      DATA`CONFIG`OOC-MARK: |-
-        <OOC>
-      DATA`CONFIG`OOC-MARK`TYPE: |-
-        text
-      DATA`CONFIG`OOC-MARK`DEFAULT: |-
-        <OOC>
-      DATA`CONFIG`OOC-MARK`DESCRIPTION: |-
-        What stands before an out-of-character line said outside a scene. The +color colours for it need <OOC and a > in it.
-      DATA`CONFIG`OOC-MARK`LABEL: |-
-        Out-of-character mark
-      DATA`CONFIG`OOC-MARK`EXAMPLE: |-
-        -<OOC>-
-      DATA`CONFIG`OOC-SCENE-MARK: |-
-        <OOC · %0>
-      DATA`CONFIG`OOC-SCENE-MARK`TYPE: |-
-        text
-      DATA`CONFIG`OOC-SCENE-MARK`DEFAULT: |-
-        <OOC · %0>
-      DATA`CONFIG`OOC-SCENE-MARK`DESCRIPTION: |-
-        What stands before an out-of-character line said in a scene. Write \%0 where the scene's number goes.
-      DATA`CONFIG`OOC-SCENE-MARK`LABEL: |-
-        Out-of-character mark in a scene
-      DATA`CONFIG`OOC-SCENE-MARK`EXAMPLE: |-
-        -<OOC: \%0>-
-      DATA`CONFIG`OOC-SAYS: |-
-        0
-      DATA`CONFIG`OOC-SAYS`TYPE: |-
-        boolean
-      DATA`CONFIG`OOC-SAYS`DEFAULT: |-
-        0
-      DATA`CONFIG`OOC-SAYS`DESCRIPTION: |-
-        Whether out-of-character speech is written as Ann says, "Hello." With no, it is Ann: Hello.
-      DATA`CONFIG`OOC-SAYS`LABEL: |-
-        Write "says" in out-of-character speech
-      DATA`CONFIG`OOC-SAYS`EXAMPLE: |-
-        yes
 
       # ---- owner / manager guard ------------------------------------------------
       # 1 when %0 may change any scene or pose: the scene.manage permission, or control.all, which every wizard
@@ -426,7 +396,7 @@ objects:
       #                      sample), %1 the reader, %2 the line with its markup, %3 the scene id (empty for
       #                      a sample), %4 1 in a list whose heading names the scene already. Empty shows that reader nothing. Live lines (INC`CAPTURE`LINE), recall
       #                      and log all go through it.
-      # ooc's own mark is what the game set with +config scene/ooc-mark and scene/ooc-scene-mark.
+      # ooc's is the same line the room hears: see FUN`OOC`LINE.
       # A pose of a prose or aside type is drawn under a rule naming who posed it and the pose, and over a rule
       # naming the scene. A band, message or notice type has no rule: it is one line, tagged with the
       # scene its FORMAT is given, <OOC · 12>.
@@ -441,7 +411,7 @@ objects:
       TYPE`OOC: |-
         {"label":"Out of character","presentation":"band","tone":"secondary","hidden":"reading","order":20}
       TYPE`OOC`FORMAT: |-
-        [setq(ooc_mark,u(%!/FUN`OOC`MARK,if(not(%4),%3)))][tone(muted,[if(strlen(%q<ooc_mark>),%q<ooc_mark>%b)]%2)]
+        tone(muted,uargs(%!/FUN`OOC`DRAW,mark,1,scene,if(not(%4),%3),tone,,name,,words,%2,how,recorded))
       TYPE`NARRATION: |-
         {"label":"Narration","presentation":"aside","tone":"secondary","order":30}
       TYPE`NARRATION`FORMAT: |-
@@ -892,11 +862,11 @@ objects:
       # Logger (@include locates its target as the executor), so it works for a remote poser too, and reads the
       # pose id off last(sceneposes()), so it MUST run after @scene/addpose. The hook passes it, by name
       # (@include/args):
-      #   type    the pose type's key, upper case (IC, OOC, NARRATION)
-      #   verb    POSE, SAY, SEMIPOSE, EMIT or OOC: which FORMAT`<VERB> on the speaker would apply
+      #   type    the pose type's key, upper case (IC, NARRATION)
+      #   verb    POSE, SAY, SEMIPOSE or EMIT: which FORMAT`<VERB> on the speaker would apply
       #   words   what the speaker typed, the %0 a FORMAT`<VERB> is given
       #   line    the line as recorded, the %2 the type's FORMAT is given
-      #   heard   what is sent when there is no format: line, or for OOC the line with its <OOC>
+      #   heard   what is sent when there is no format
       #   speech  say, pose, semipose or emit when a typed line goes out as that speech, so a client can show who
       #           spoke it; empty for a line composed on the web, which may come from outside the room
       #   hearers who hears it; self, when set, is what the speaker hears instead (SAY's "You say")
@@ -1013,24 +983,42 @@ objects:
           $(?is)^\+(?\:scene|event)s?/sem(?\:i(?\:p(?\:o(?\:s(?\:e)?)?)?)?)? (.*?)=(.*?)$: @include/args %!/INC`WEB`CHECK=scene,%1; @include/args %!/INC`WEB`ENTER=scene,%1; @scene/addpose %q<scene_id>=%#,[scenemember(%q<scene_id>,%#,showas)],%q<room_id>,ic,semipose,,%q<poser_name>%2; @if strmatch(objid(loc(%#)),%q<room_id>)={@include/args %!/INC`CAPTURE`LINE=type,IC,verb,SEMIPOSE,self,,words,%2,line,%q<poser_name>%2,heard,%q<poser_name>%2,hearers,[lcon(%q<room_id>)],scene,%q<scene_id>,room,%q<room_id>}
         flags: [REGEXP]
 
+      # ---- the out-of-character line ----------------------------------------------
+      # One attribute writes it, for the `ooc` command, for +scene/ooc and when a scene is recalled: OOC`LINE on this
+      # object when the game or one of its packages has set it, else FUN`OOC`LINE below. It is given, by name:
+      #   mark   1 when the line needs its mark, or 0 for the line as the scene keeps it, whose type says it is
+      #          out of character
+      #   scene  the scene's number, or empty outside a scene and in a list whose heading names the scene
+      #   tone   the colour this reader has for the mark (the scene/ooc-tone slot), or empty
+      #   name   who speaks
+      #   words  what they said, without the : or ; in front
+      #   how    say, pose or semipose; or recorded, where words is a whole line a scene kept and name is empty
+      # One result may be sent to every reader with the same colour, so it must not depend on who reads it.
+      FUN`OOC`LINE: |-
+        [if(%<mark>,u(%!/FUN`OOC`MARK,%<scene>,%<tone>)%b)][switch(%<how>,say,%<name>: %<words>,pose,%<name> %<words>,%<name>%<words>)]
+      # %0 a scene's number or nothing, %1 a colour or nothing: <OOC> or <OOC · 12>. With a colour, the word and the
+      # number have it and the rest is grey.
+      FUN`OOC`MARK: |-
+        if(strlen(%1),[tone(subtle,<)][tone(%1,OOC)][if(strlen(%0),[tone(subtle,%b[chr(183)]%b)][tone(%1,%0)])][tone(subtle,>)],<OOC[if(strlen(%0),%b[chr(183)]%b%0)]>)
+      # The line, from the game's own format or, when that gives nothing or an error, the one above.
+      FUN`OOC`DRAW: |-
+        firstof(if(hasattrval(%!,OOC`LINE),uargs(%!/OOC`LINE,mark,%<mark>,scene,%<scene>,tone,%<tone>,name,%<name>,words,%<words>,how,%<how>)),uargs(%!/FUN`OOC`LINE,mark,%<mark>,scene,%<scene>,tone,%<tone>,name,%<name>,words,%<words>,how,%<how>))
+      # %0 a reader: the colour of the mark for them, from the package that fills scene/ooc-tone.
+      FUN`OOC`TONE: |-
+        if(strlen(v(SLOT`OOC`TONE)),u(v(SLOT`OOC`TONE),%0))
+      # What reader %4 hears: name %0, words %1, how %2, scene %3.
+      FUN`OOC`HEARD: |-
+        uargs(%!/FUN`OOC`DRAW,mark,1,scene,%3,tone,u(%!/FUN`OOC`TONE,%4),name,%0,words,%1,how,%2)
+
       # Out of character, into this scene. The room hears what the `ooc` command would have it hear
-      # (`<OOC> Name: words`; a leading `:` poses and a leading `;` semiposes), and the scene records
-      # the line less the marker as type and source `ooc`: TYPE`OOC`FORMAT puts the marker back for the
-      # room and recall, and the portal draws the type as its band. No persona: out of character is the player speaking. As with `ooc`, a gagged player is
-      # refused, so is a marker with nothing after it, and the room's Speech lock applies when the
-      # speaker is standing in it. The `;` is spelled chr(59) because a bare one ends the command.
-      # The settings are read by the `ooc` command too.
+      # (`<OOC · 12> Name: words`; a leading `:` poses and a leading `;` semiposes), and the scene records
+      # the line less the mark as type and source `ooc`. No persona: out of character is the player speaking. As with
+      # `ooc`, a gagged player is refused, so is a prefix with nothing after it, and the room's Speech lock applies
+      # when the speaker is standing in it. The `;` is spelled chr(59) because a bare one ends the command.
       CMD`WEB`OOC:
         value: |-
-          $(?is)^\+(?\:scene|event)s?/oo(?\:c)? (.*?)=(.*?)$: @include/args %!/INC`WEB`CHECK=scene,%1; @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SCENE,You cannot speak while gagged.,error); @assert cor(not(strmatch(objid(loc(%#)),scene(%1,room))),elock(scene(%1,room)/Speech,%#))=@pemit %#=notice(SCENE,You may not speak there!,error); @assert strlen(trim(switch(left(%2,1),:,delete(%2,0,1),chr(59),delete(%2,0,1),%2)))=@pemit %#=notice(SCENE,OOC: What do you want to say?,warn); @include/args %!/INC`WEB`ENTER=scene,%1; think setq(ooc_line,switch(left(%2,1),:,name(%#) [delete(%2,0,1)],chr(59),name(%#)[delete(%2,0,1)],u(%!/FUN`OOC`SPEECH,name(%#),%2))); @scene/addpose %q<scene_id>=%#,,%q<room_id>,ooc,ooc,,%q<ooc_line>; @if strmatch(objid(loc(%#)),%q<room_id>)={@include/args %!/INC`CAPTURE`LINE=type,OOC,verb,OOC,self,,words,%2,line,%q<ooc_line>,heard,trim(u(%!/FUN`OOC`MARK,%q<scene_id>) %q<ooc_line>),hearers,[lcon(%q<room_id>)],scene,%q<scene_id>,room,%q<room_id>}
+          $(?is)^\+(?\:scene|event)s?/oo(?\:c)? (.*?)=(.*?)$: @include/args %!/INC`WEB`CHECK=scene,%1; @assert not(hasflag(%#,GAGGED))=@pemit %#=notice(SCENE,You cannot speak while gagged.,error); @assert cor(not(strmatch(objid(loc(%#)),scene(%1,room))),elock(scene(%1,room)/Speech,%#))=@pemit %#=notice(SCENE,You may not speak there!,error); @assert strlen(trim(switch(left(%2,1),:,delete(%2,0,1),chr(59),delete(%2,0,1),%2)))=@pemit %#=notice(SCENE,OOC: What do you want to say?,warn); @include/args %!/INC`WEB`ENTER=scene,%1; think setq(ooc_how,switch(left(%2,1),:,pose,chr(59),semipose,say))[setq(ooc_words,if(strmatch(%q<ooc_how>,say),%2,delete(%2,0,1)))]; @scene/addpose %q<scene_id>=%#,,%q<room_id>,ooc,ooc,,[uargs(%!/FUN`OOC`DRAW,mark,0,scene,%q<scene_id>,tone,,name,name(%#),words,%q<ooc_words>,how,%q<ooc_how>)]; @if strmatch(objid(loc(%#)),%q<room_id>)={think message([lcon(%q<room_id>)],uargs(%!/FUN`OOC`LINE,mark,1,scene,%q<scene_id>,tone,,name,name(%#),words,%q<ooc_words>,how,%q<ooc_how>),%!/FUN`OOC`HEARD,name(%#),%q<ooc_words>,%q<ooc_how>,%q<scene_id>,##,,,,,,spoof %q<ooc_how>)}
         flags: [REGEXP]
-
-      # %0 a scene's id or nothing: what stands before an out-of-character line in that scene, or outside a scene.
-      FUN`OOC`MARK: |-
-        if(strlen(%0),edit(v(DATA`CONFIG`OOC-SCENE-MARK),%%0,%0),v(DATA`CONFIG`OOC-MARK))
-      # %0 a name, %1 what they say out of character.
-      FUN`OOC`SPEECH: |-
-        if(v(DATA`CONFIG`OOC-SAYS),%0 says\, "%1",%0: %1)
 
       # Narration: the scene's world speaking rather than a character, recorded as the narration type. It is an
       # emit as the room hears it; the type's FORMAT draws it.
@@ -2352,13 +2340,13 @@ objects:
         `%%1`, the line as `%%2` and the scene id as `%%3`, and returns the line that reader sees, or
         nothing to hide it from them. Use `tone\(\)` for colour, so readers get their own theme's:
 
-        `` &TYPE`OOC`FORMAT <logger>=tone\(muted,<OOC %%3> %%2\) ``
+        `` &TYPE`NARRATION`FORMAT <logger>=tone\(primary,%%2\) ``
 
         A `prose` or `aside` type is shown under a line naming who posed, the pose and the scene. A
         `band`, `message` or `notice` type has no line: it is one line of its own, so its format
-        should say the scene, as the shipped `ooc` one does with the mark `+config scene/ooc-scene-mark`
-        sets. In `+scene/last`, `/recall` and `/log` the heading names the scene, so `%%4` is 1 there and
-        the shipped `ooc` format leaves the scene out. A type with no format is shown that way too, with its name.
+        should say the scene, as the shipped `ooc` one does. In `+scene/last`, `/recall` and `/log` the
+        heading names the scene, so `%%4` is 1 there and the shipped `ooc` format leaves the scene out. A
+        type with no format is shown that way too, with its name.
       HELP`SCENE`DETAILS: |-
         A scene's **details** say what it is about beyond its title and pitch: the verse it is set in, the
         canon it draws on, a content warning, the era, anything its owner wants to note. They show on the

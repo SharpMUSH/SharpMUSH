@@ -579,6 +579,10 @@
       <Link>BundledPackages\colors-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.colors-config.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\colors-scene\package.yaml">
+      <Link>BundledPackages\colors-scene.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.colors-scene.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\multidescer\package.yaml">
       <Link>BundledPackages\multidescer.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.multidescer.package.yaml</LogicalName>

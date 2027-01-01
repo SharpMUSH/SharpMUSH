@@ -1,0 +1,42 @@
+format: "1.28"
+package: colors-scene
+title: "Name colours: out-of-character lines"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Gives the <OOC> before an out-of-character line the colour each player chose with +color/ooc, or the game's own from +config colors/ooc."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [color, scene, ooc, bridge]
+category: Community
+bridge: true
+requires_server: ">=1.3.1"
+
+# A bridge: it joins two packages that do not know about each other. scene writes the out-of-character line and asks
+# its scene/ooc-tone slot which colour a reader has for the mark. colors keeps the colours. This package is the one
+# attribute that answers.
+depends:
+  - package: colors
+    version: ">=1.4"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/colors/
+      branch: main
+  - package: scene
+    version: ">=1.42"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/scene/
+      branch: main
+
+contributes:
+  - slot: scene/ooc-tone
+    object: colors
+    attribute: OOC`TONE
+
+objects:
+  - ref: colors
+    target: "{{colors/colors}}"
+    attributes:
+      # %0 the reader: the colour they see OOC in, or nothing.
+      OOC`TONE: |-
+        u(%!/FUN`TONE`FOR,%0,OOC)
