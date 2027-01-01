@@ -1,0 +1,3 @@
+# The server's own texts are fixed, so without this a game renamed after its first boot would still greet
+# players as SharpMUSH.
+install: first-boot

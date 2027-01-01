@@ -1,0 +1,3 @@
+# A game chooses whether its +help topics are kept on the wiki. Each system's pages are a package of their own,
+# which staff also install by hand.
+install: by-hand

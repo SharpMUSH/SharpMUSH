@@ -22,11 +22,13 @@ Two version numbers matter:
 - A one-click server fetches new images at boot only when Watchtower is on.
 - For developers: the World map page's state and editing rules are in plain C# classes (`WorldMapState` and the classes it
   holds), which tests can use without drawing the page. The page looks and works as before.
+- For developers: reading World maps and drawing them with tile sets is in a project of its own, `SharpMUSH.Maps`, which builds
+  on the engine. The engine's map functions ask for maps through `IGameMaps`. Maps look and work as before.
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
-- For developers: reading World maps and drawing them with tile sets is in a project of its own, `SharpMUSH.Maps`, which builds
-  on the engine. The engine's map functions ask for maps through `IGameMaps`. Maps look and work as before.
+- Each bundled package's own files say when a game gets it, and the server's list is written from them, so adding or updating
+  a package no longer means editing three lists. Which packages a game gets is unchanged.
 
 ### Fixed
 
