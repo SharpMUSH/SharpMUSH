@@ -118,7 +118,7 @@ public sealed class SoundPackPackageHandler(SoundPackService packs, PackageMedia
 					{
 						Id = sound.Id,
 						Name = sound.Name,
-						Address = PackageMediaStore.Address(asset),
+						Address = PackageWikiImages.Address(asset.Id, asset.FileName),
 						Emoji = sound.Emoji,
 						Tags = sound.Tags is [] ? null : [.. sound.Tags]
 					});

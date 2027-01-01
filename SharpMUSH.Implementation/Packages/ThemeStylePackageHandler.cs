@@ -128,7 +128,7 @@ public sealed class ThemeStylePackageHandler(ThemeStyleChoiceService choices, Po
 			{
 				case WikiAsset asset:
 					ids.Add(asset.Id);
-					addresses[image.File] = PackageMediaStore.Address(asset);
+					addresses[image.File] = PackageWikiImages.Address(asset.Id, asset.FileName);
 					break;
 				case Error<string> error:
 					return new Error<string>($"{choice.Key}: {image.File} could not be stored: {error.Value}");

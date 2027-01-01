@@ -50,7 +50,4 @@ public sealed class PackageMediaStore(
 			}
 		}
 	}
-
-	/// <summary>Where the game serves <paramref name="asset"/>.</summary>
-	public static string Address(WikiAsset asset) => $"/api/wiki-assets/{asset.Id}/{asset.FileName}";
 }

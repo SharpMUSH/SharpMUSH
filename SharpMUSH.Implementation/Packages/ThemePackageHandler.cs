@@ -137,7 +137,7 @@ public sealed class ThemePackageHandler(PortalThemeService themes, PackageMediaS
 			{
 				case WikiAsset asset:
 					ids.Add(asset.Id);
-					addresses[image.File] = PackageMediaStore.Address(asset);
+					addresses[image.File] = PackageWikiImages.Address(asset.Id, asset.FileName);
 					break;
 				case Error<string> error:
 					return new Error<string>($"Theme {theme.Id}: {image.File} could not be stored: {error.Value}");
