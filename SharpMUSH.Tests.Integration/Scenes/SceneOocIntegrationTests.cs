@@ -271,6 +271,10 @@ public class SceneOocIntegrationTests
 				await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name} says, \"brb, phone\"");
 
 				before = HeardCount(witness);
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=it said #-1, help");
+				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"it said #-1, help\"");
+
+				before = HeardCount(witness);
 				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=back, sorry");
 				await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name} says, \"back, sorry\"");
 				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=:waves.");
@@ -295,6 +299,8 @@ public class SceneOocIntegrationTests
 	[Arguments("[null(x)]")]
 	[Arguments("[div(1,0)]")]
 	[Arguments("[nosuchfunction()]")]
+	[Arguments("-<OOC>- [div(1,0)]")]
+	[Arguments("%<name> [nosuchfunction()] %<words>")]
 	public async Task A_broken_format_still_lets_players_speak(string format)
 	{
 		var (sceneId, poser, witness) = await SceneRoomAsync("Brk");
