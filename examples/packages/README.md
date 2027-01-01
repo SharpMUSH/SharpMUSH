@@ -82,7 +82,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only, 1.36 a shared wiki collection)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 attribute entries that store object IDs only, 1.36 a shared wiki collection, 1.37 patterns in grants)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -418,6 +418,27 @@ lists each grant before the apply.
   installed gets its grants then, and one the game clears stays cleared.
 - **Dropped grants and uninstall.** The permission is cleared from the role if
   the role still allows it, so the permission itself can go with the package.
+
+#### Patterns (format 1.37)
+
+A package whose softcode defines permissions while the game runs can't list them
+in the manifest. It can grant a pattern instead: the start of the permissions'
+names, and `.*`.
+
+```yaml
+format: "1.37"
+grants:
+  wizard: [softcode.groups.admin, group.*]
+```
+
+`group.*` allows the role every custom permission whose name starts with
+`group.`, those defined later included. Such a permission must still be defined
+with `@permission/define`, and a role that sets one by name keeps that setting.
+
+Use a start that only your package uses. An install stops when the pattern would
+cover a permission another installed package declares, and so does one of a
+package declaring a permission that an installed package's pattern covers. A
+pattern that would cover a built-in permission, such as `wiki.*`, is an error.
 
 ## Configuration options (format 1.3)
 
@@ -1667,16 +1688,43 @@ network, no configured remote. Two different decisions live there:
   `plus-help`, `plus-config`, `scene`, `scene-help`, `scene-config` and
   `scene-here` are; `wiki-reader` ships
   available and unenabled, because it puts a `+wiki` object in the master room.
-- **A bridge** (`Bridge: true`), such as `jobs-help` or `jobs-config`, is not a
+- **Offered at setup**: the setup wizard lists it ticked, and it is installed
+  when the administrator finishes the wizard.
+- **A bridge**, such as `jobs-help` or `jobs-config`, is not a
   choice of its own: it is installed as soon as every package it joins is,
   whether by boot, the setup wizard or the packages page, unless the
   administrator removed it. A package under the same id from a remote or a
   fork does not get one, since it may not have the objects the bridge names.
 
-Both are declared in `SharpMUSH.Server/Services/BundledPackages.cs`, and adding
-a package to the catalogue also means adding its `EmbeddedResource` to
-`SharpMUSH.Server.csproj` — its `README.md` too, when it has one (a catalogue
-package without one gets a README written from its manifest). A catalogue package may only depend on another
+Every folder here with a `package.yaml` is in the catalogue. Its `bundle.yaml`
+says when a game gets it, with a comment that says why:
+
+```yaml
+# +who and +where are names a running game may already use, so it is not installed by itself.
+install: setup
+```
+
+| `install:` | When a game gets the package |
+| --- | --- |
+| `first-boot` | Every new game has it. |
+| `setup` | The setup wizard offers it ticked. |
+| `with-dependencies` | It is installed wherever everything it depends on is. |
+| `by-hand` | An administrator chooses it. |
+
+Without a `bundle.yaml`, a package whose manifest says `bridge: true` is
+`with-dependencies`, and any other is `by-hand`. Changing a `bundle.yaml` needs no
+new version.
+
+The server's list, `SharpMUSH.Server/Services/BundledPackages.List.cs`, is written
+from these files. After adding or removing a package, or changing its `bundle.yaml`,
+what it depends on or the handler it attaches to, run this (CI fails when the list is
+out of date):
+
+```bash
+python3 .github/scripts/bundled_packages.py write
+```
+
+A catalogue package without a `README.md` gets one written from its manifest. A catalogue package may only depend on another
 catalogue package — otherwise its offline install would need the network after
 all. Anything installed from the catalogue records `bundled:sharpmush` as its
 source repo and is upgraded in place when a later build ships a newer version.

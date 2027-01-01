@@ -2884,6 +2884,30 @@
     <value>Legg til rolle</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Tillatelser etter mønster</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Mønster</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Legg til</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Egne tillatelser som omfattes nå: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Tillatt av {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Nektet av {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Et mønster setter mange egne tillatelser på én gang: group.* omfatter alle som har et navn som begynner med group., også dem som legges til senere. Det du velger for en enkelt tillatelse nedenfor, går foran et mønster. Bare trollmenn kan tillate et mønster.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Et mønster er begynnelsen på navnet til en egen tillatelse, et punktum og en stjerne, for eksempel group.* eller group.ravens.*. Det kan ikke omfatte tillatelsene som er innebygd i spillet.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Beskyttede roller</value>
   </data>

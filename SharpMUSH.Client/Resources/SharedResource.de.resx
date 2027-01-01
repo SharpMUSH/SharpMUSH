@@ -2884,6 +2884,30 @@
     <value>Rolle hinzufügen</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Berechtigungen nach Muster</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Muster</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Hinzufügen</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Derzeit erfasste eigene Berechtigungen: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Erlaubt durch {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Verweigert durch {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Ein Muster setzt viele eigene Berechtigungen auf einmal: group.* erfasst jede, deren Name mit group. beginnt, auch später hinzugefügte. Was Sie unten für eine einzelne Berechtigung wählen, geht einem Muster vor. Nur Zauberer können ein Muster erlauben.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Ein Muster ist der Anfang des Namens einer eigenen Berechtigung, ein Punkt und ein Stern, etwa group.* oder group.ravens.*. Es kann die ins Spiel eingebauten Berechtigungen nicht erfassen.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Geschützte Rollen</value>
   </data>

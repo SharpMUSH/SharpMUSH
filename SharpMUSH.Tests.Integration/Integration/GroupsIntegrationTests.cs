@@ -187,9 +187,71 @@ public class GroupsIntegrationTests
 			foreach (var permission in new[] { invite, vault, "softcode.groups.admin" })
 				await Assert.That(await May(member, permission)).IsFalse().Because(permission);
 			await Assert.That(await May(other, vault)).IsFalse();
+
+			// A member who leaves while they are a wizard keeps nothing of it once they are one no longer.
+			await God($"@set #{member.DbRef.Number}=WIZARD");
+			await God($"+group/remove {group}/{member.Name}");
+			await Assert.That(await May(member, moderate)).IsTrue();
+			await God($"@set #{member.DbRef.Number}=!WIZARD");
+			await Assert.That(await May(member, moderate)).IsFalse();
+			await Assert.That(await God($"think hasattr(#{member.DbRef.Number},GROUPS`POSTPONED)")).IsEqualTo("0");
+
+			// Both can be changed by name, like any other permission.
+			await God($"@role/deny wizard={vault}");
+			await Assert.That(await May(early, vault)).IsFalse();
+			await Assert.That(await May(early, invite)).IsTrue();
 		}
 		finally
 		{
+			await DeleteAsync(groups);
+			await UninstallAsync("groups");
+		}
+		await Assert.That(await God("think strmatch(permission(#1,group.x.y),#-1*)")).IsEqualTo("1");
+		await Assert.That(await God("@role wizard")).DoesNotContain("group.*").Because("the pattern goes with the package");
+	}
+
+	/// <summary>
+	/// Before groups 1.8.0 wizards held a role of the package's, groups-wizards, which was allowed each group's permissions.
+	/// The update removes it, wizards keep every permission, and one who held it but is no wizard has only a member's.
+	/// </summary>
+	[Test]
+	public async Task AnUpdateRemovesTheRoleWizardsHeldBefore()
+	{
+		var groups = new List<string>();
+		try
+		{
+			await ApplyAsync("groups");
+			var leader = await Player("GrpLead");
+			var wizard = await Player("GrpWiz", role: "wizard");
+			var former = await Player("GrpFormer");
+			var group = await Group(leader);
+			groups.Add(group);
+			var (invite, moderate) = ($"group.{group}.invite", $"group.{group}.moderate");
+			await God($"+group/add {group}/{former.Name}");
+			await As(leader, $"+group/grant {group}/{former.Name}=invite");
+
+			await God("@role/create groups-wizards=Staff/Wizards in Groups");
+			await God($"@role/allow groups-wizards=softcode.groups.admin {invite} {moderate}");
+			foreach (var player in new[] { wizard, former }) await God($"@role/assign #{player.DbRef.Number}=groups-wizards");
+			// The state an older version leaves behind for someone it skipped as a wizard: no override of their own.
+			await God($"@permission/clear #{former.DbRef.Number}={invite}");
+			await Assert.That(await May(former, moderate)).IsTrue();
+
+			var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("groups");
+			await God($"@trigger {objects.Single(o => o.Ref == "groups").Objid}/AUPDATE");
+
+			await Assert.That(await God("think hasrole(#1,groups-wizards,1)")).StartsWith("#-1");
+			await Assert.That(await May(wizard, moderate)).IsTrue();
+			await Assert.That(await May(former, moderate)).IsFalse();
+			await Assert.That(await May(former, "softcode.groups.admin")).IsFalse();
+			await Assert.That(await May(former, invite)).IsTrue().Because("they were given it as a member");
+
+			await God($"@role/unassign #{wizard.DbRef.Number}=wizard");
+			await Assert.That(await May(wizard, moderate)).IsFalse();
+		}
+		finally
+		{
+			await God("@role/delete groups-wizards");
 			await DeleteAsync(groups);
 			await UninstallAsync("groups");
 		}

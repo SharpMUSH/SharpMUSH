@@ -1,0 +1,2 @@
+# A running game that never drew a map would show players an empty page, so it is not installed by itself.
+install: setup

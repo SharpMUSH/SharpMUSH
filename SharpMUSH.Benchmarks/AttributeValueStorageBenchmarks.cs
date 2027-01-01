@@ -1,4 +1,5 @@
 using BenchmarkDotNet.Configs;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using SharpMUSH.Database.Lightning;
 using SharpMUSH.Library.Models;
@@ -11,14 +12,16 @@ namespace SharpMUSH.Benchmarks;
 /// An attribute value between the store's bytes and a <see cref="MString"/>: decompressed with the bundled
 /// dictionary and read, and written and compressed. <c>Strings</c> is how the store did it through a string (decode
 /// the UTF-8, parse it to check its shape, parse it again to read it; serialise to a string and encode it), and
-/// <c>Bytes</c> how it does now (one parse of the UTF-8; JSON written as UTF-8). The values are the bundled packages'
-/// attributes, as <c>tools/BundledDictionaries</c> collects them, plain and with colour on every fourth word.
+/// <c>Bytes</c> how it does now (one parse of the UTF-8; JSON written as UTF-8). The values are drawn from
+/// the bundled packages' attributes, as <c>tools/BundledDictionaries</c> collects them, plain and with colour on every
+/// fourth word.
 /// </summary>
 [BenchmarkCategory("Database Read", "Lightning")]
 [Config(typeof(AdaptiveBenchmarkConfig))]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 public class AttributeValueStorageBenchmarks
 {
+	/// <summary>How many values are drawn. Fixed, so a package that gains or loses attributes does not change the amount of work.</summary>
 	private const int Values = 6714;
 
 	[Params("plain", "coloured")] public string Kind { get; set; } = "plain";
@@ -32,8 +35,9 @@ public class AttributeValueStorageBenchmarks
 	{
 		if (!MarkupRegistry.IsConfigured) MarkupRegistry.Default = MarkupRegistry.Empty.WithAnsi().WithHtml();
 		var strings = PackageAttributes();
-		if (strings.Count != Values) throw new InvalidOperationException($"Found {strings.Count} package attributes, not {Values}.");
-		_values = [.. strings.Select(value => Kind == "plain" ? MString.Plain(value) : Coloured(value))];
+		if (strings.Count < Values) throw new InvalidOperationException($"Found {strings.Count} package attributes, fewer than {Values}.");
+		new Random(20261104).Shuffle(CollectionsMarshal.AsSpan(strings));
+		_values = [.. strings.Take(Values).Select(value => Kind == "plain" ? MString.Plain(value) : Coloured(value))];
 		_codec = new DictionaryCodec(LightningDatabase.AttributeValues.Bundled);
 		_stored = [.. _values.Select(value => Store(LightningDatabase.AttributeValueJson(value)))];
 	}

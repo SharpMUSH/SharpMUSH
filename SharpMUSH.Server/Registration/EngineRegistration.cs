@@ -293,7 +293,7 @@ internal static class EngineRegistration
 		services.AddSingleton<IPackageKindHandler, ThemeStylePackageHandler>();
 		services.AddSingleton<IPackageKindHandler, LayoutStylePackageHandler>();
 		services.AddSingleton<IPackageKindHandler, SoundPackPackageHandler>();
-		services.AddSingleton<IPackageKindHandler, TileMapPackageHandler>();
+		services.AddSingleton<IPackageKindHandler, SharpMUSH.Maps.TileMapPackageHandler>();
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(
 			new PackageKindInstallService(
 				new Implementation.Services.WikiImagePackageInstallService(
@@ -334,14 +334,15 @@ internal static class EngineRegistration
 		services.AddSingleton<Implementation.Services.PortalLayoutStyleService>();
 		services.AddSingleton<IPortalLayoutStyleService>(sp => sp.GetRequiredService<Implementation.Services.PortalLayoutStyleService>());
 		services.AddSingleton<Implementation.Services.SoundPackService>();
-		services.AddSingleton<Implementation.TileMaps.ITilePictureCodec, Services.TilePictureCodec>();
-		services.AddSingleton<Implementation.Services.TileMapService>();
-		services.AddSingleton<Implementation.Services.MapPictureStore>();
-		services.AddSingleton<Implementation.Services.PluginMapEffectCatalog>();
-		services.AddSingleton<Implementation.Services.MapEffectCatalog>();
-		services.AddSingleton<Implementation.Services.MapSoftcode>();
-		services.AddSingleton<Implementation.Services.MapPictureService>();
-		services.AddSingleton<Implementation.Services.MapMarkService>();
+		services.AddSingleton<SharpMUSH.Maps.Tiles.ITilePictureCodec, Services.TilePictureCodec>();
+		services.AddSingleton<SharpMUSH.Maps.TileMapService>();
+		services.AddSingleton<SharpMUSH.Maps.MapPictureStore>();
+		services.AddSingleton<SharpMUSH.Maps.PluginMapEffectCatalog>();
+		services.AddSingleton<SharpMUSH.Maps.MapEffectCatalog>();
+		services.AddSingleton<SharpMUSH.Maps.MapSoftcode>();
+		services.AddSingleton<SharpMUSH.Maps.MapPictureService>();
+		services.AddSingleton<SharpMUSH.Maps.MapMarkService>();
+		services.AddSingleton<Implementation.Services.IGameMaps, SharpMUSH.Maps.GameMaps>();
 		services.AddSingleton<Implementation.Services.TimeOfDayService>();
 		services.AddSingleton<ILayoutThemeService, Implementation.Services.LayoutThemeService>();
 		services.AddSingleton<IHouseLookService, Implementation.Services.HouseLookService>();

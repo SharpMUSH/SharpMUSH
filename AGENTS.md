@@ -72,7 +72,7 @@ gh workflow run parity.yml --ref <branch>   # the PennMUSH comparison
 
 ## Plugin Contract
 
-The public surface of the `SharpMUSH.Library` package is the plugin contract, `PluginContractVersion.Current` (4.3.0). Within a major it may only grow: CI's `checks` job (`tools/plugin-contract/check.sh`) fails a PR that removes or changes a public member, or adds a member to a public interface, without bumping the major. Keep the old member beside the new one instead. See `tools/plugin-contract/README.md`.
+The public surface of the `SharpMUSH.Library` package is the plugin contract, `PluginContractVersion.Current` (4.4.0). Within a major it may only grow: CI's `checks` job (`tools/plugin-contract/check.sh`) fails a PR that removes or changes a public member, or adds a member to a public interface, without bumping the major. Keep the old member beside the new one instead. See `tools/plugin-contract/README.md`.
 
 ## Running the Server
 
@@ -144,6 +144,7 @@ Browser (Blazor WASM)
 | `SharpMUSH.RenderingWorker` | Renders markup for a connection's protocol; restarts without dropping sockets. Image `sharpmush-renderer`, compose service `renderer` |
 | `SharpMUSH.Library` | Core interfaces, models, service contracts (`ISharpDatabase`, all `I*Service`) |
 | `SharpMUSH.Implementation` | MUSH parser (ANTLR4), commands, functions, substitutions |
+| `SharpMUSH.Maps` | World maps: reading them for a viewer, and tile sets and the pictures they draw. Built on the engine, which never refers to it: `mapdraw()`, `mapinfo()` and `mapimage()` ask through `IGameMaps` |
 | `SharpMUSH.Database.Lightning` | LMDB embedded provider through Lightning.NET; one directory per world; writes run one at a time (on the caller's thread when nothing is queued, else group-committed on the writer thread), sync policy per `SHARPMUSH_LIGHTNING_SYNC` |
 | `SharpMUSH.Messaging` | NATS pub/sub abstraction; Testcontainer fallback for dev |
 | `SharpMUSH.Configuration` | Strongly-typed config options |

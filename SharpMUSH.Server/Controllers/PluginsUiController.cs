@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SharpMUSH.Configuration.Options;
-using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Maps;
 using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Server.Controllers;

@@ -85,21 +85,39 @@ public partial class Commands
 		var ct = ExecutionBudget.CurrentToken;
 		var registry = RoleRegistry(parser);
 		var scope = name.ToLowerInvariant();
-		var custom = (await registry.GetCustomPermissionsAsync(ct)).FirstOrDefault(p => p.Scope == scope);
-		if (custom is null && !PortalPermission.IsKnown(scope))
+		var defined = await registry.GetCustomPermissionsAsync(ct);
+		var custom = defined.FirstOrDefault(p => p.Scope == scope);
+		var pattern = IsPattern(scope);
+		if (custom is null && !pattern && !PortalPermission.IsKnown(scope))
 			return MarkupText.Plain($"No permission named '{scope}'. See @permission.");
 
 		var implied = PortalPermission.ImpliedScopes(scope);
 		var roles = await registry.GetRolesAsync(ct);
 		(string, MString)[] fields =
 		[
-			("Category", MarkupText.Plain(custom is null ? "Built in" : custom.Category)),
+			pattern
+				? ("Pattern", MarkupText.Plain($"Every custom permission that starts with {scope[..^1]}"))
+				: ("Category", MarkupText.Plain(custom is null ? "Built in" : custom.Category)),
 			.. custom is not { Description.Length: > 0 } ? [] : new[] { ("Description", MarkupText.Plain(custom.Description)) },
+			.. !pattern ? [] : new[] { ("Covers", MarkupText.Plain($"{Counted(defined.Count(p => CustomPermissions.Covers(scope, p.Scope)), "permission")} now, and any defined later")) },
 			.. implied.Count == 0 ? [] : new[] { ("Covers", MarkupText.Plain(Joined(implied))) },
-			("Allowed by", MarkupText.Plain(Joined(roles.Where(r => r.Permissions.GetValueOrDefault(scope) == PermissionState.Allow).Select(r => r.Slug)))),
-			("Denied by", MarkupText.Plain(Joined(roles.Where(r => r.Permissions.GetValueOrDefault(scope) == PermissionState.Deny).Select(r => r.Slug)))),
+			("Allowed by", MarkupText.Plain(RolesSetting(roles, scope, PermissionState.Allow))),
+			("Denied by", MarkupText.Plain(RolesSetting(roles, scope, PermissionState.Deny))),
 		];
 		return ServerLayout.Build(ServerLayout.Section(MarkupText.Plain($"Permission: {scope}"), ServerLayout.KeyValues(fields)), 78, parser.HouseLook());
+	}
+
+	/// <summary>The roles that set <paramref name="scope"/> to <paramref name="state"/>, by name or through a pattern, which is shown after the role.</summary>
+	private static string RolesSetting(IEnumerable<SharpRole> roles, string scope, PermissionState state)
+	{
+		var setting = roles.Select(role => role.Permissions.GetValueOrDefault(scope) switch
+			{
+				PermissionState.Inherit when CustomPermissions.PatternDeciding(role.Permissions, scope) is { } pattern
+					=> role.Permissions[pattern] == state ? $"{role.Slug} (by {pattern})" : null,
+				var named => named == state ? role.Slug : null
+			})
+			.OfType<string>().Order(StringComparer.Ordinal).ToArray();
+		return setting.Length == 0 ? "none" : string.Join(", ", setting);
 	}
 
 	private async ValueTask<string> PermissionChangeAsync(IMUSHCodeParser parser, AnySharpObject executor, string operation,
@@ -204,20 +222,30 @@ public partial class Commands
 		return (value[..slash].Trim(), reach.Length == 0 ? null : reach);
 	}
 
-	/// <summary>The space-separated permissions in <paramref name="value"/>, or null when one is not a permission the game has.</summary>
-	private static async ValueTask<string[]?> ScopesAsync(IMUSHCodeParser parser, string value)
+	/// <summary>
+	/// The space-separated permissions in <paramref name="value"/>, or null when one is not a permission the game has. With
+	/// <paramref name="patterns"/>, a pattern of custom permissions such as <c>group.*</c> will do too.
+	/// </summary>
+	private static async ValueTask<string[]?> ScopesAsync(IMUSHCodeParser parser, string value, bool patterns = false)
 	{
 		var scopes = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		if (scopes.Length == 0) return null;
 		var custom = (await RoleRegistry(parser).GetCustomPermissionsAsync(ExecutionBudget.CurrentToken)).Select(p => p.Scope).ToHashSet(StringComparer.OrdinalIgnoreCase);
-		return scopes.All(s => PortalPermission.IsKnown(s) || custom.Contains(s)) ? scopes : null;
+		return scopes.All(s => PortalPermission.IsKnown(s) || custom.Contains(s) || (patterns && IsPattern(s))) ? scopes : null;
 	}
 
+	private static bool IsPattern(string scope) => CustomPermissions.IsValidPattern(scope.ToLowerInvariant());
+
 	/// <summary>Why <see cref="ScopesAsync"/> refused <paramref name="value"/>.</summary>
-	private static async ValueTask<string> UnknownScopeAsync(IMUSHCodeParser parser, string value)
+	private static async ValueTask<string> UnknownScopeAsync(IMUSHCodeParser parser, string value, bool patterns = false)
 	{
+		var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		if (!patterns && words.FirstOrDefault(IsPattern) is { } pattern)
+			return $"'{pattern}' is a pattern, which only a role can set: @role/allow <role>={pattern}. An override names one permission.";
+		if (words.FirstOrDefault(s => s.Contains('*') && !IsPattern(s)) is { } refused)
+			return $"'{refused}' can't be used. A pattern is the start of a custom permission's name, a dot and a star, such as group.*, and can't cover the permissions built into the game.";
 		var custom = (await RoleRegistry(parser).GetCustomPermissionsAsync(ExecutionBudget.CurrentToken)).Select(p => p.Scope).ToHashSet(StringComparer.OrdinalIgnoreCase);
-		return value.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(s => !PortalPermission.IsKnown(s) && !custom.Contains(s)) is { } unknown
+		return words.FirstOrDefault(s => !PortalPermission.IsKnown(s) && !custom.Contains(s) && !(patterns && IsPattern(s))) is { } unknown
 			? $"Unknown permission '{unknown}'. See @permission."
 			: "Name at least one permission. See @permission.";
 	}

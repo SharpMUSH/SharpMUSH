@@ -277,4 +277,86 @@ public class PermissionResolverTests
 			.DoesNotContain(PortalPermission.PlayerPage);
 		await Assert.That(Resolver.Resolve(Context(everyone))).DoesNotContain(PortalPermission.WikiEdit);
 	}
+
+	[Test]
+	[Arguments("group.*", true)]
+	[Arguments("group.ravens.*", true)]
+	[Arguments("softcode.groups.*", true)]
+	[Arguments("*", false)]
+	[Arguments("group*", false)]
+	[Arguments("group.", false)]
+	[Arguments("group.*.invite", false)]
+	[Arguments("Group.*", false)]
+	[Arguments("game.*", false)]
+	[Arguments("game.custom.*", false)]
+	[Arguments("control.*", false)]
+	[Arguments("control.role.*", false)]
+	[Arguments("protect.*", false)]
+	public async ValueTask PatternNames(string pattern, bool valid)
+		=> await Assert.That(CustomPermissions.IsValidPattern(pattern)).IsEqualTo(valid);
+
+	/// <summary>No pattern a role can set reaches a built-in permission, whatever its name starts with.</summary>
+	[Test]
+	public async ValueTask NoPatternReachesABuiltInPermission()
+	{
+		foreach (var scope in PortalPermission.AllScopes)
+			for (var dot = scope.IndexOf('.'); dot >= 0; dot = scope.IndexOf('.', dot + 1))
+			{
+				var pattern = scope[..dot] + ".*";
+				await Assert.That(CustomPermissions.IsValidPattern(pattern)).IsFalse().Because(pattern);
+				await Assert.That(PermissionResolver.StateOf(new Dictionary<string, PermissionState> { [pattern] = PermissionState.Allow }, scope))
+					.IsEqualTo(PermissionState.Inherit).Because($"{pattern} stored by other means still gives no {scope}");
+			}
+	}
+
+	/// <summary>How <paramref name="scope"/> resolves where the game defines it; the full resolution has to agree.</summary>
+	private static PermissionExplanation Explain(PermissionContext context, string scope)
+	{
+		var defined = context with { CustomScopes = new HashSet<string>([scope], StringComparer.OrdinalIgnoreCase) };
+		var explanation = Resolver.Explain(defined, scope);
+		return Resolver.Resolve(defined).Contains(scope) == explanation.Allowed
+			? explanation
+			: throw new InvalidOperationException($"Resolve and Explain disagree on {scope}.");
+	}
+
+	[Test]
+	public async ValueTask APatternAllowsEveryCustomPermissionUnderIt()
+	{
+		var context = Context(Role("wizards", 30, Allow("group.*")));
+		foreach (var scope in new[] { "group.ravens.invite", "GROUP.Ravens.Invite", "group.vault" })
+			await Assert.That(Explain(context, scope).Allowed).IsTrue().Because(scope);
+		foreach (var scope in new[] { "group", "group.", "groups.invite", "softcode.group.invite" })
+			await Assert.That(Explain(context, scope).Allowed).IsFalse().Because(scope);
+	}
+
+	[Test]
+	public async ValueTask WithinARoleTheNameBeatsAPatternAndALongerPatternAShorter()
+	{
+		var role = Role("r", 5, Allow("group.*"), Deny("group.ravens.*"), Allow("group.ravens.invite"), Deny("group.wolves.manage"),
+			("group.wolves.*", PermissionState.Inherit));
+		var context = Context(role);
+		await Assert.That(Explain(context, "group.ravens.invite").Allowed).IsTrue();
+		await Assert.That(Explain(context, "group.ravens.manage").Allowed).IsFalse();
+		await Assert.That(Explain(context, "group.wolves.manage").Allowed).IsFalse();
+		await Assert.That(Explain(context, "group.wolves.invite").Allowed).IsTrue();
+	}
+
+	[Test]
+	public async ValueTask AnOverrideBeatsAPattern_AndRolesPoolTheirs()
+	{
+		var allows = Role("a", 5, Allow("group.*"));
+		var denies = Role("b", 20, Deny("group.*"));
+		await Assert.That(Explain(Context(allows, denies), "group.ravens.invite").Allowed).IsTrue();
+		await Assert.That(Explain(Context(denies), "group.ravens.invite").Allowed).IsFalse();
+		await Assert.That(Explain(Context(new Dictionary<string, PermissionState> { ["group.ravens.invite"] = PermissionState.Deny }, allows),
+			"group.ravens.invite").Allowed).IsFalse();
+	}
+
+	/// <summary>Neither can be saved, so this is a world written to by other means.</summary>
+	[Test]
+	public async ValueTask AStoredPatternGivesNothingReservedAndNothingAsAnOverride()
+	{
+		await Assert.That(Explain(Context(Role("r", 5, Allow("game.*"))), "Game.Custom").Allowed).IsFalse();
+		await Assert.That(Explain(Context(new Dictionary<string, PermissionState> { ["group.*"] = PermissionState.Allow }), "group.ravens.invite").Allowed).IsFalse();
+	}
 }

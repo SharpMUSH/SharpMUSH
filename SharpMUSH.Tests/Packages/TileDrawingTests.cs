@@ -1,7 +1,7 @@
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Maps.Tiles;
 using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests.Packages;

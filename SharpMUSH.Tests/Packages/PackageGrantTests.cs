@@ -248,4 +248,86 @@ public class PackageGrantTests
 
 		await Assert.That(again.Manifest.Declared.RoleGrants).IsEquivalentTo([WizardHandles]);
 	}
+
+	private static readonly PackageGrantSpec WizardHandlesAll = new("wizard", "requests.*");
+
+	[Test]
+	public async Task APatternIsGrantedWithItsGrowthSpelledOut()
+	{
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandlesAll), null, WithImmortal(Wizard(), permissionExists: false), 5);
+
+		await Assert.That(plan.IsBlocked).IsFalse();
+		await Assert.That(plan.Changes.First(c => c.Name == "wizard: requests.*").Detail!).Contains("those defined later too");
+		await Assert.That(plan.RoleWrites.Where(role => role.Permissions.GetValueOrDefault("requests.*") == PermissionState.Allow).Select(role => role.Slug))
+			.IsEquivalentTo(["wizard", "immortal"]);
+		await Assert.That(plan.Owned.RoleGrants).IsEquivalentTo([WizardHandlesAll, new PackageGrantSpec("immortal", "requests.*")]);
+	}
+
+	[Test]
+	public async Task APatternThatReachesAnotherPackagesPermissionBlocks()
+	{
+		var live = Live(Wizard()) with
+		{
+			OtherOwners = new Dictionary<(PackageDeclarationKind, string), string> { [(PackageDeclarationKind.Permission, "requests.audit")] = "auditor" }
+		};
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandlesAll), null, live, 5);
+
+		await Assert.That(plan.IsBlocked).IsTrue();
+		await Assert.That(GrantChange(plan).Detail!).Contains("requests.audit").And.Contains("auditor");
+	}
+
+	/// <summary>The pattern goes with the package, and its permissions do not stay behind for a pattern the game has made.</summary>
+	[Test]
+	public async Task UninstallClearsAPatternAndThenThePermissions()
+	{
+		var wizard = Wizard();
+		wizard.Permissions["requests.*"] = PermissionState.Allow;
+		var plan = PackageDeclarationPlanner.Plan(PackageDeclarations.None, Declared(WizardHandlesAll), Live(wizard, permissionExists: true), 5);
+
+		await Assert.That(plan.RoleWrites.Single().Permissions.ContainsKey("requests.*")).IsFalse();
+		await Assert.That(plan.PermissionRemovals).IsEquivalentTo(["requests.handle"]);
+	}
+
+	/// <summary>What later formats ask every package for.</summary>
+	private const string Titled = "title: Requests\ncategory: Characters\n";
+
+	[Test]
+	public async Task APatternNeedsFormat137()
+	{
+		const string grants = Titled + "grants:\n  wizard: [requests.*]";
+
+		await Assert.That(Errors(Parse(grants, "\"1.36\"")).Single()).Contains("needs format 1.37");
+		await Assert.That(Parse(grants, "\"1.37\"").Expect<ParsedPackageManifest>().Manifest.Declared.RoleGrants).IsEquivalentTo([WizardHandlesAll]);
+	}
+
+	[Test]
+	[Arguments("wiki.*")]
+	[Arguments("game.*")]
+	[Arguments("'*'")]
+	public async Task APatternOverBuiltInPermissionsIsRefused(string pattern)
+		=> await Assert.That(Errors(Parse($"{Titled}grants:\n  wizard: [{pattern}]", "\"1.37\"")).Single()).Contains("a package grants only its own permissions");
+
+	[Test]
+	public async Task APermissionUnderAnotherPackagesPatternBlocks()
+	{
+		var live = Live(Wizard()) with
+		{
+			OtherOwners = new Dictionary<(PackageDeclarationKind, string), string> { [(PackageDeclarationKind.Grant, "requests.*")] = "helpdesk" }
+		};
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), null, live, 5);
+
+		await Assert.That(plan.IsBlocked).IsTrue();
+		await Assert.That(plan.Changes.Single(c => c.Kind == PackageDeclarationKind.Permission).Detail!).Contains("requests.*").And.Contains("helpdesk");
+		await Assert.That(PackageDeclarationPlanner.Plan(Declared(WizardHandles), Declared(WizardHandles), live, 5).IsBlocked).IsFalse()
+			.Because("an update of a package that already has the permission goes on");
+	}
+
+	[Test]
+	public async Task APatternNamesWhatTheGameHasUnderIt()
+	{
+		var live = Live(Wizard()) with { Permissions = [new CustomPermission("requests.close", "Staff", "", 1)] };
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandlesAll), null, live, 5);
+
+		await Assert.That(GrantChange(plan).Detail!).Contains("The game has requests.close.");
+	}
 }

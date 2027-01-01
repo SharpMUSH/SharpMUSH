@@ -2884,6 +2884,30 @@
     <value>Adăugare rol</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Permisiuni după model</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Adaugă</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Permisiuni personalizate acoperite acum: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Permis de {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Refuzat de {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Un model setează multe permisiuni personalizate deodată: group.* le acoperă pe toate cele al căror nume începe cu group., inclusiv pe cele adăugate mai târziu. Ce alegeți mai jos pentru o singură permisiune are prioritate față de un model. Doar vrăjitorii pot permite un model.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Un model este începutul numelui unei permisiuni personalizate, un punct și un asterisc, de exemplu group.* sau group.ravens.*. Nu poate acoperi permisiunile incluse în joc.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Roluri protejate</value>
   </data>

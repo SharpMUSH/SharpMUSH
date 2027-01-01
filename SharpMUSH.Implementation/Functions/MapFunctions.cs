@@ -5,7 +5,6 @@ using MarkupString.Html;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Services;
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
@@ -154,11 +153,11 @@ public partial class Functions
 			}
 		}
 
-		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(parser.ServiceProvider);
+		var maps = parser.ServiceProvider.GetRequiredService<IGameMaps>();
 		var number = named.Map.Object().DBRef.Number;
-		if (await reader.ReadAsync(named.Target, number, ct, placesOnly: true, asked: named.Reality) is not MapDto read) return new CallState(MapNone);
+		if (await maps.ReadAsync(named.Target, number, named.Reality, ct) is not MapDto read) return new CallState(MapNone);
 		if (read.Space is null && read.Map.Kind == MapKinds.Graph) return new CallState(MapNoWorld);
-		if ((read.Space is null ? RoomPlan.Centre(read, named.Centre) : PlaceDrawing.Centre(read, named.Centre)) is not { } centre) return new CallState(MapNoPlace);
+		if (maps.Centre(read, named.Centre) is not { } centre) return new CallState(MapNoPlace);
 
 		var (errors, extra) = (new ListEvaluationErrors(), GraphExtraArguments(parser, 6));
 		var spec = new MapImageSpec(centre, width, height)
@@ -170,8 +169,7 @@ public partial class Functions
 			Change = drawnAs is null ? null : ChangedAsync,
 			ChangeRoom = drawnAs is null ? null : ChangedRoomAsync,
 		};
-		return await parser.ServiceProvider.GetRequiredService<MapPictureService>()
-			.ImageAsync(reader, named.Target, number, spec, read.Reality ?? named.Reality, ct) switch
+		return await maps.ImageAsync(named.Target, number, spec, read.Reality ?? named.Reality, ct) switch
 		{
 			string address => errors.Complete(new CallState(address)),
 			Error<string> error => new CallState(error.Value),
@@ -400,10 +398,9 @@ public partial class Functions
 	private static async ValueTask<DrawnMap> DrawMapAsync(IMUSHCodeParser parser, AnySharpObject viewer, AnySharpObject map, MapCentre centre,
 		MapSheet sheet, string? told, string? reality, CancellationToken ct)
 	{
-		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(parser.ServiceProvider);
+		var maps = parser.ServiceProvider.GetRequiredService<IGameMaps>();
 		var number = map.Object().DBRef.Number;
-		if (await reader.ReadAsync(viewer, number, ct, placesOnly: true, kind: MapKinds.Parse(told), unpublished: told is not null,
-			asked: reality) is not MapDto read) return new Error<string>(MapNone);
+		if (await maps.ReadAsync(viewer, number, reality, ct, kind: MapKinds.Parse(told), unpublished: told is not null) is not MapDto read) return new Error<string>(MapNone);
 
 		var place = PlaceDrawing.Centre(read, centre);
 		if (told == PlaceDrawing.Places || (told is null && read.Space is not null && place is not null))
@@ -411,7 +408,7 @@ public partial class Functions
 			if (read.Space is null) return new Error<string>(MapNoWorld);
 			if (place is not { } at) return new Error<string>(MapNoPlace);
 			var view = PlaceDrawing.View.Of(read.Space, at, sheet.Width, sheet.Height);
-			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null, asked: read.Reality ?? reality) is MapCellsDto window ? window.Cells : [];
+			var cells = !view.Empty && await maps.CellsAsync(viewer, number, view.Window, read.Reality ?? reality, ct, unpublished: told is not null) is MapCellsDto window ? window.Cells : [];
 			return Seen(PlaceDrawing.Of(read, view, cells, sheet.Mark));
 		}
 		return RoomDrawing.Of(read, centre, sheet.Width, sheet.Height, sheet.Mark) is { } drawing ? Seen(drawing) : new Error<string>(MapNoPlace);

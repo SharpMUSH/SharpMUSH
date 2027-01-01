@@ -3,7 +3,6 @@ using System.Text.Json;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SharpMUSH.Implementation.Services;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
@@ -13,6 +12,7 @@ using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Maps;
 using SharpMUSH.Server.Authentication;
 using SharpMUSH.Server.Services;
 

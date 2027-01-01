@@ -2884,6 +2884,30 @@
     <value>Dodaj ulogu</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Dopuštenja prema uzorku</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Uzorak</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Trenutačno obuhvaćena vlastita dopuštenja: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Dopušta {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Zabranjuje {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Uzorak postavlja mnogo vlastitih dopuštenja odjednom: group.* obuhvaća svako čije ime počinje s group., i ona dodana poslije. Ono što dolje odaberete za pojedino dopuštenje ima prednost pred uzorkom. Samo čarobnjaci mogu dopustiti uzorak.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Uzorak je početak imena vlastitog dopuštenja, točka i zvjezdica, npr. group.* ili group.ravens.*. Ne može obuhvatiti dopuštenja ugrađena u igru.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Zaštićene uloge</value>
   </data>

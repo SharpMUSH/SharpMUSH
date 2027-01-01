@@ -70,6 +70,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/release_preflight.py
 
+      - name: Check that the server's list of bundled packages matches their files
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/bundled_packages.py check
+
       - name: Check the list of newer bundled packages
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/newer_packages.py check

@@ -329,11 +329,14 @@
     max-width: 320px;
 }
 
+.roleadmin ::deep .ra-pattern-card { margin-top: var(--space-4); }
+
 .roleadmin ::deep .ra-field-help {
     margin-top: 6px;
     font-size: 0.85em;
     color: var(--text-faint);
 }
+.roleadmin ::deep .ra-field-help--error { color: var(--danger); }
 .roleadmin ::deep .ra-limits-note {
     margin: 0 0 var(--space-4);
     font-size: var(--text-sm);

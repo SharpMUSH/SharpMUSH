@@ -2884,6 +2884,30 @@
     <value>Rol toevoegen</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Rechten per patroon</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Patroon</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Toevoegen</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Eigen rechten die er nu onder vallen: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Toegestaan door {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Geweigerd door {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Een patroon stelt veel eigen rechten tegelijk in: onder group.* valt elk recht waarvan de naam met group. begint, ook rechten die later worden toegevoegd. Wat je hieronder voor één recht kiest, gaat voor een patroon. Alleen wizards kunnen een patroon toestaan.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Een patroon is het begin van de naam van een eigen recht, een punt en een sterretje, zoals group.* of group.ravens.*. De ingebouwde rechten van het spel kunnen er niet onder vallen.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Beschermde rollen</value>
   </data>

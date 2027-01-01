@@ -1,0 +1,2 @@
+# The Play page shows who in the room is typing. Each player chooses for themselves, and it is on by default.
+install: first-boot

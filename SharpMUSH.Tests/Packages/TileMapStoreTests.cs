@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using SharpMUSH.Implementation.Services;
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
+using SharpMUSH.Maps.Tiles;
+using SharpMUSH.Maps;
 using static SharpMUSH.Tests.Packages.TileMapFixture;
 
 namespace SharpMUSH.Tests.Packages;

@@ -254,46 +254,88 @@ public class SceneOocIntegrationTests
 	}
 
 	/// <summary>
-	/// The marks and the wording a game sets on the Scene Logger, for <c>ooc</c>, for the portal's
-	/// <c>+scene/ooc</c> and when the scene is recalled.
+	/// A game's own format, <c>OOC`LINE</c> on the Scene Logger, writes the line for <c>ooc</c>, for the portal's
+	/// <c>+scene/ooc</c>, for what the scene keeps and when the scene is recalled.
 	/// </summary>
 	[Test]
-	public async Task Ooc_is_written_with_the_games_own_marks_and_wording()
+	public async Task Ooc_is_written_by_the_games_own_format()
 	{
 		var (sceneId, poser, witness) = await SceneRoomAsync("Sty");
-		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
-		var logger = (await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid;
-		var shipped = await God1($"think get({logger}/DATA`CONFIG`OOC-SCENE-MARK)");
-		await God1($"&DATA`CONFIG`OOC-MARK {logger}=-<OOC>-");
-		await God1($"&DATA`CONFIG`OOC-SCENE-MARK {logger}=-<OOC: %0>-");
-		await God1($"&DATA`CONFIG`OOC-SAYS {logger}=1");
-		try
+		await WithOocLineAsync(
+			"[if(%<mark>,-<OOC[if(strlen(%<scene>),: %<scene>)]>-%b)][switch(%<how>,say,%<name> says\\, \"%<words>\",pose,%<name> %<words>,%<name>%<words>)]",
+			async () =>
+			{
+				var before = HeardCount(witness);
+				await RunAs(poser.Handle, "ooc brb, phone");
+				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"brb, phone\"");
+				await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name} says, \"brb, phone\"");
+
+				before = HeardCount(witness);
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=it said #-1, help");
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=#-1");
+				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"it said #-1, help\"")
+					.And.Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"#-1\"");
+
+				before = HeardCount(witness);
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=back, sorry");
+				await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name} says, \"back, sorry\"");
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=:waves.");
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=;'s back.");
+				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"back, sorry\"")
+					.And.Contains($"-<OOC: {sceneId}>- {poser.Name} waves.")
+					.And.Contains($"-<OOC: {sceneId}>- {poser.Name}'s back.");
+
+				before = HeardCount(poser.Dbref);
+				await RunAs(poser.Handle, $"+scene/recall {sceneId}");
+				await Assert.That(string.Join('\n', HeardBy(poser.Dbref, before))).Contains($"-<OOC>- {poser.Name} says, \"brb, phone\"");
+
+				await RunAs(poser.Handle, $"+scene/finish {sceneId}");
+				before = HeardCount(witness);
+				await RunAs(poser.Handle, "ooc done");
+				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC>- {poser.Name} says, \"done\"");
+			});
+	}
+
+	/// <summary>A format that gives nothing or an error leaves the line as the scene package writes it.</summary>
+	[Test]
+	[Arguments("[null(x)]")]
+	[Arguments("[div(1,0)]")]
+	[Arguments("[nosuchfunction()]")]
+	[Arguments("-<OOC>- [div(1,0)]")]
+	[Arguments("%<name> [nosuchfunction()] %<words>")]
+	public async Task A_broken_format_still_lets_players_speak(string format)
+	{
+		var (sceneId, poser, witness) = await SceneRoomAsync("Brk");
+		await WithOocLineAsync(format, async () =>
 		{
 			var before = HeardCount(witness);
-			await RunAs(poser.Handle, "ooc brb, phone");
-			await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"brb, phone\"");
-			await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name} says, \"brb, phone\"");
+			await RunAs(poser.Handle, "ooc hello");
+			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=again");
+			await Assert.That(HeardBy(witness, before)).Contains($"<OOC · {sceneId}> {poser.Name}: hello")
+				.And.Contains($"<OOC · {sceneId}> {poser.Name}: again");
+			await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name}: again");
 
-			before = HeardCount(witness);
-			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=back, sorry");
-			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=:waves.");
-			await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"back, sorry\"")
-				.And.Contains($"-<OOC: {sceneId}>- {poser.Name} waves.");
+			foreach (var words in (string[])["it said #-1, help", "#-1", "1", "-"])
+			{
+				before = HeardCount(witness);
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}={words}");
+				await Assert.That(HeardBy(witness, before)).Contains($"<OOC · {sceneId}> {poser.Name}: {words}");
+			}
+		});
+	}
 
-			before = HeardCount(poser.Dbref);
-			await RunAs(poser.Handle, $"+scene/recall {sceneId}");
-			await Assert.That(string.Join('\n', HeardBy(poser.Dbref, before))).Contains($"-<OOC>- {poser.Name} says, \"brb, phone\"");
-
-			await RunAs(poser.Handle, $"+scene/finish {sceneId}");
-			before = HeardCount(witness);
-			await RunAs(poser.Handle, "ooc done");
-			await Assert.That(HeardBy(witness, before)).Contains($"-<OOC>- {poser.Name} says, \"done\"");
+	private async Task WithOocLineAsync(string format, Func<Task> test)
+	{
+		var registry = (IPackageRegistryService)WebAppFactoryArg.Services.GetRequiredService<ISharpDatabase>();
+		var logger = (await registry.GetPackageObjectsAsync("scene")).Single(o => o.Ref == "logger").Objid;
+		await God1($"&OOC`LINE {logger}={format}");
+		try
+		{
+			await test();
 		}
 		finally
 		{
-			await God1($"&DATA`CONFIG`OOC-MARK {logger}=<OOC>");
-			await God1($"&DATA`CONFIG`OOC-SCENE-MARK {logger}={shipped.Message.ToPlainText()}");
-			await God1($"&DATA`CONFIG`OOC-SAYS {logger}=0");
+			await God1($"&OOC`LINE {logger}");
 		}
 	}
 

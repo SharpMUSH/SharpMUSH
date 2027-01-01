@@ -511,4 +511,60 @@ public class RoleManagementServiceTests
 		await Assert.That(refusal.Message).Contains("widens");
 		await Accepted(world.Service.SaveRoleAsync(A("owner"), Draft("cadet", 20)));
 	}
+
+	private static RoleDraft Setting(SharpRole role, string scope, PermissionState state)
+		=> new(role.Slug, role.Name, role.Category, role.Color, role.Priority, new Dictionary<string, PermissionState>(role.Permissions) { [scope] = state });
+
+	[Test]
+	public async Task OnlyWizardsAllowAPattern()
+	{
+		var world = Build();
+		// A moderator who was given a permission under the pattern still can't allow all of them.
+		await world.Service.DefinePermissionAsync(A("mod"), "group.ravens.invite", "Staff", "");
+		await Accepted(world.Service.SetOverridesAsync(A("wiz"), "mod", ["group.ravens.invite"], PermissionState.Allow));
+		await Accepted(world.Service.SaveRoleAsync(A("mod"), Draft("ravens", 2, "group.ravens.invite")));
+		var refusal = await Refused(world.Service.SaveRoleAsync(A("mod"), Draft("heads", 2, "group.*")), RoleRefusalKind.Forbidden);
+		await Assert.That(refusal.Message).Contains("Only a wizard can allow group.*");
+
+		await Accepted(world.Service.SaveRoleAsync(A("wiz"), Draft("heads", 2, "Group.*")));
+		await Assert.That((await world.Registry.GetRoleAsync("heads")).Expect<SharpRole>().Permissions.Keys).IsEquivalentTo(["group.*"]);
+		await Accepted(world.Service.EditRoleAsync(A("mod"), "heads", role => Setting(role, "group.*", PermissionState.Deny)));
+	}
+
+	/// <summary>Taking away what keeps a permission out of a pattern gives that permission, so it needs the right to give it.</summary>
+	[Test]
+	[Arguments("group.ravens.manage")]
+	[Arguments("group.ravens.*")]
+	public async Task ClearingADenyUnderAPatternIsAGrant(string denied)
+	{
+		var world = Build();
+		await world.Service.DefinePermissionAsync(A("mod"), "group.ravens.manage", "Staff", "");
+		await Accepted(world.Service.SaveRoleAsync(A("wiz"), Draft("heads", 2, "group.*") with
+		{
+			Permissions = new Dictionary<string, PermissionState> { ["group.*"] = PermissionState.Allow, [denied] = PermissionState.Deny }
+		}));
+
+		await Refused(world.Service.EditRoleAsync(A("mod"), "heads", role => Setting(role, denied, PermissionState.Inherit)), RoleRefusalKind.Forbidden);
+		await Refused(world.Service.EditRoleAsync(A("mod"), "heads", role => Draft("heads", 2, "group.*")), RoleRefusalKind.Forbidden);
+		await Accepted(world.Service.EditRoleAsync(A("wiz"), "heads", role => Setting(role, denied, PermissionState.Inherit)));
+	}
+
+	[Test]
+	[Arguments("game.*")]
+	[Arguments("control.*")]
+	[Arguments("wiki.*")]
+	[Arguments("*")]
+	public async Task APatternOverBuiltInPermissionsIsRefusedEvenToTheOwner(string pattern)
+	{
+		var world = Build();
+		await Refused(world.Service.SaveRoleAsync(A("owner"), Draft("ok", 1, pattern)), RoleRefusalKind.Invalid);
+	}
+
+	[Test]
+	public async Task AnOverrideCannotBeAPattern()
+	{
+		var world = Build();
+		var refusal = await Refused(world.Service.SetOverridesAsync(A("owner"), "pl", ["group.*"], PermissionState.Allow), RoleRefusalKind.Invalid);
+		await Assert.That(refusal.Message).Contains("only a role can set");
+	}
 }

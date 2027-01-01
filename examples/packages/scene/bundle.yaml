@@ -1,0 +1,2 @@
+# The portal's scene pages depend on it.
+install: first-boot

@@ -2884,6 +2884,30 @@
     <value>Dodaj rolę</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Uprawnienia według wzorca</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Wzorzec</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Własne uprawnienia objęte teraz: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Dozwolone przez {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Zabronione przez {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Wzorzec ustawia wiele własnych uprawnień naraz: group.* obejmuje każde, którego nazwa zaczyna się od group., także dodane później. Wybór dla pojedynczego uprawnienia poniżej ma pierwszeństwo przed wzorcem. Na wzorzec mogą zezwolić tylko czarodzieje.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Wzorzec to początek nazwy własnego uprawnienia, kropka i gwiazdka, np. group.* lub group.ravens.*. Nie może obejmować uprawnień wbudowanych w grę.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Chronione role</value>
   </data>

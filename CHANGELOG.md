@@ -10,8 +10,18 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- A role can set a pattern of custom permissions: `@role/allow <role>=group.*` covers every custom permission whose name
+  starts with `group.`, those defined later included. The portal's role editor has a field for it. See
+  `help @role patterns`.
+- A package can allow a pattern of its permissions on a role the game has, under `grants:` (package format 1.37).
+
 ### Changed
 
+- The `groups` package allows `group.*` on the wizard role, so wizards have every group's permissions without the role
+  `groups-wizards`, which the update removes (`groups` 1.8.0). Someone who is allowed `game.wizard` by another role or by
+  an override is given group permissions with `@role/allow <role>=softcode.groups.admin group.*`.
 - Every Docker Compose setup has the update agent, with nothing to set, so an administrator can update the game from the
   portal (Admin > Server > Updates). `SHARPMUSH_UPDATE_AGENT=0` in `.env` leaves it out. A setup that uses
   `docker-compose.update-agent.yml` keeps working.
@@ -28,11 +38,27 @@ Two version numbers matter:
   `sharpmush-configure` asks whether to keep automatic updates.
 - With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
 - A one-click server fetches new images at boot only when Watchtower is on.
+- A package file that gives the same key twice in one block is refused, with the line of the second one. Before, the
+  server kept the last value and dropped the others without saying so. The package tool and the package validator refuse
+  it too.
 - For developers: the World map page's state and editing rules are in plain C# classes (`WorldMapState` and the classes it
   holds), which tests can use without drawing the page. The page looks and works as before.
+- For developers: reading World maps and drawing them with tile sets is in a project of its own, `SharpMUSH.Maps`, which builds
+  on the engine. The engine's map functions ask for maps through `IGameMaps`. Maps look and work as before.
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
+- One attribute writes the out-of-character line, for `ooc`, for the portal and for `+scene/recall`: ``OOC`LINE`` on the
+  Scene Logger, which gets the mark, scene number, colour, name and words apart (`help ooc format`). It takes the place of
+  the settings `scene/ooc-mark`, `scene/ooc-scene-mark`, `scene/ooc-says`, `colors/ooc-number` and `colors/ooc-names`. A
+  game that set them sees the line the game comes with until it writes its own (`scene` 1.42.0, `colors` 1.4.0).
+- An out-of-character line sent from a scene's page on the portal looks the same in the room as one typed with `ooc`. It
+  was all grey, with the names underlined.
+- The colour of `<OOC>` (`+color/ooc`, `+config colors/ooc`) comes from the new package `colors-scene`, which installs by
+  itself where `colors` and `scene` are. Another package can give the colour through the new slot `scene/ooc-tone`.
+- Plugin contract 4.4.0: `ICommunicationService.FramedSpeechAsync` can write a line for each player who hears it.
+- Each bundled package's own files say when a game gets it, and the server's list is written from them, so adding or updating
+  a package no longer means editing three lists. Which packages a game gets is unchanged.
 
 ### Fixed
 

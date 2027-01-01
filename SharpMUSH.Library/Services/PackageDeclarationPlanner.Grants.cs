@@ -12,6 +12,8 @@ public static partial class PackageDeclarationPlanner
 	/// and the game has since cleared stays cleared. A grant the package drops is cleared where the role still allows it.
 	/// The edited roles join <paramref name="roleWrites"/>, so a permission the package drops in the same apply is judged
 	/// against the roles as they will stand.
+	/// <para>A grant may be a pattern (format 1.37), such as <c>group.*</c>. One that would reach a permission another
+	/// package declares is blocked when it is first made, and so is a new permission under another package's pattern.</para>
 	/// <para>On a game with RhostMUSH's staff levels, a grant on a system role goes to the level that has that role's
 	/// permissions too (<see cref="BuiltInRoles.StaffRoleBehind"/>), as long as the system role allows it: what a package
 	/// gives wizards, immortals have.</para>
@@ -44,7 +46,15 @@ public static partial class PackageDeclarationPlanner
 				return;
 			}
 
-			if (!usable.Contains(grant.Permission))
+			var pattern = CustomPermissions.IsValidPattern(grant.Permission);
+			if (pattern && !baseline && declared.RoleGrants.Contains(grant) && OwnerUnder(grant.Permission, live) is (var taken, var owner))
+			{
+				changes.Add(new(PackageDeclarationKind.Grant, name, PackageDeclarationAction.Blocked,
+					$"It would also allow {taken}, which belongs to the {owner} package."));
+				return;
+			}
+
+			if (!pattern && !usable.Contains(grant.Permission))
 			{
 				changes.Add(new(PackageDeclarationKind.Grant, name, PackageDeclarationAction.Blocked,
 					$"No permission named {grant.Permission}."));
@@ -56,7 +66,9 @@ public static partial class PackageDeclarationPlanner
 				case (PermissionState.Inherit, false):
 					Edit(role).Permissions[grant.Permission] = PermissionState.Allow;
 					ownedGrants.Add(grant);
-					changes.Add(new(PackageDeclarationKind.Grant, name, PackageDeclarationAction.Create, $"The {role.Name} role allows it."));
+					changes.Add(new(PackageDeclarationKind.Grant, name, PackageDeclarationAction.Create, pattern
+						? PatternDetail(role, grant.Permission, declared, live)
+						: $"The {role.Name} role allows it."));
 					break;
 				case (PermissionState.Inherit, true):
 					ownedGrants.Add(grant);
@@ -94,6 +106,37 @@ public static partial class PackageDeclarationPlanner
 		return ownedGrants;
 	}
 
+	/// <summary>A permission another package declares that <paramref name="pattern"/> covers, and that package, or null.</summary>
+	private static (string Permission, string Package)? OwnerUnder(string pattern, PackageDeclarationLiveState live)
+	{
+		foreach (var ((kind, name), package) in live.OtherOwners)
+			if (kind == PackageDeclarationKind.Permission && CustomPermissions.Covers(pattern, name)) return (name, package);
+		return null;
+	}
+
+	/// <summary>A pattern another package grants that covers <paramref name="permission"/>, and that package, or null.</summary>
+	private static (string Pattern, string Package)? PatternOver(string permission, PackageDeclarationLiveState live)
+	{
+		foreach (var ((kind, name), package) in live.OtherOwners)
+			if (kind == PackageDeclarationKind.Grant && CustomPermissions.Covers(name, permission)) return (name, package);
+		return null;
+	}
+
+	/// <summary>What a new pattern grant does, with the permissions it covers that the game has and the package does not declare.</summary>
+	private static string PatternDetail(SharpRole role, string pattern, PackageDeclarations declared, PackageDeclarationLiveState live)
+	{
+		var covered = live.Permissions.Select(p => p.Scope)
+			.Where(scope => CustomPermissions.Covers(pattern, scope) && declared.Permissions.All(p => p.Name != scope))
+			.Order(StringComparer.Ordinal).ToArray();
+		var already = covered.Length switch
+		{
+			0 => "",
+			<= 3 => $" The game has {string.Join(", ", covered)}.",
+			_ => $" The game has {covered.Length}, such as {string.Join(", ", covered.Take(3))}."
+		};
+		return $"The {role.Name} role allows every custom permission whose name starts with {pattern[..^1]}, those defined later too.{already}";
+	}
+
 	/// <summary>
 	/// The declared grants as they fall on the RhostMUSH levels the game has. One the package already made stays its own
 	/// even where the system role no longer allows it, so that change is the game's to make on each role.
@@ -104,7 +147,7 @@ public static partial class PackageDeclarationPlanner
 			let behind = live.Roles.FirstOrDefault(role => role.Slug == BuiltInRoles.StaffRoleBehind(level.Slug))
 			where behind is not null
 			from grant in declared.RoleGrants
-			where grant.Role == behind.Slug && usable.Contains(grant.Permission)
+			where grant.Role == behind.Slug && (usable.Contains(grant.Permission) || CustomPermissions.IsValidPattern(grant.Permission))
 			let onLevel = new PackageGrantSpec(level.Slug, grant.Permission)
 			where !declared.RoleGrants.Contains(onLevel)
 				&& (owned.RoleGrants.Contains(onLevel)

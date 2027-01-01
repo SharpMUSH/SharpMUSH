@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.19.1
+version: 1.19.2
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -54,8 +54,8 @@ tile_maps:
           - { file: tiles/middle-sea/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 14 }
           - { file: tiles/middle-sea/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.04, shadow: cast, stray: 13 }
           - { file: tiles/middle-sea/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.05, shadow: cast, stray: 13 }
-          - { file: tiles/middle-sea/trees.png, stray: 13, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
-          - { file: tiles/middle-sea/bush.png, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
+          - { file: tiles/middle-sea/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/middle-sea/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/middle-sea/hills.png, variants: 8, chance: 0.85, stray: 11, soft: 30, depth: tiles/middle-sea/hills-depth.png }, { file: tiles/middle-sea/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -235,8 +235,8 @@ tile_maps:
           - { file: tiles/steamworks/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 14 }
           - { file: tiles/steamworks/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.05, shadow: cast, stray: 13 }
           - { file: tiles/steamworks/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }
-          - { file: tiles/steamworks/trees.png, stray: 13, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
-          - { file: tiles/steamworks/bush.png, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
+          - { file: tiles/steamworks/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/steamworks/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/steamworks/hills.png, variants: 8, chance: 0.85, stray: 11, soft: 30, depth: tiles/steamworks/hills-depth.png }, { file: tiles/steamworks/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -409,8 +409,8 @@ tile_maps:
           - { file: tiles/front-line/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 14 }
           - { file: tiles/front-line/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.05, shadow: cast, stray: 13 }
           - { file: tiles/front-line/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }
-          - { file: tiles/front-line/trees.png, stray: 13, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
-          - { file: tiles/front-line/bush.png, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
+          - { file: tiles/front-line/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/front-line/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/front-line/hills.png, variants: 8, chance: 0.85, stray: 11, soft: 30, depth: tiles/front-line/hills-depth.png }, { file: tiles/front-line/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -538,7 +538,7 @@ tile_maps:
           - { file: tiles/air-age/wisps.png, depth: tiles/air-age/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
       - { id: water, types: [lake, river, pond, stream, pool, waterfall], category: water, tiles: tiles/air-age/water.png, texture: true, frames: 4, bank: tiles/air-age/fall.png }
       - { id: sand, types: [beach, sand, shore], category: ground, tiles: tiles/air-age/sand.png, texture: true, bank: tiles/air-age/cliff-sand.png, cliff: tiles/air-age/lip.png, scatter: [ { file: tiles/air-age/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/air-age/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
-      - { id: grass, types: [grass, plains, plain, grassland, meadow, pasture, farm], category: ground, tiles: tiles/air-age/grass.png, texture: true, patch: { tiles: tiles/air-age/grass-shade.png, size: 4, chance: 0.4 }, bank: tiles/air-age/cliff-grass.png, cliff: tiles/air-age/lip.png, rim: tiles/air-age/rim-grass.png, scatter: [ { file: tiles/air-age/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/air-age/blooms.png, variants: 18, kinds: 6, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/air-age/blooms.png, variants: 18, kinds: 6, count: 2, chance: 0.06 }, { file: tiles/air-age/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/air-age/bush.png, solid: false, variants: 10, kinds: 5, depth: tiles/air-age/bush-depth.png, category: plants, chance: 0.05, stray: 14 }, { file: tiles/air-age/trees.png, depth: tiles/air-age/trees-depth.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.05, shadow: cast, stray: 13 }, { file: tiles/air-age/goats.png, depth: tiles/air-age/goats-depth.png, category: objects, tags: [animals], chance: 0.04, shadow: cast, stray: 6 }, { file: tiles/air-age/boulders.png, solid: false, depth: tiles/air-age/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }, { file: tiles/air-age/trees.png, stray: 13, category: plants, tags: [trees], depth: tiles/air-age/trees-depth.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }, { file: tiles/air-age/bush.png, solid: false, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, depth: tiles/air-age/bush-depth.png, stray: 8 } ] }
+      - { id: grass, types: [grass, plains, plain, grassland, meadow, pasture, farm], category: ground, tiles: tiles/air-age/grass.png, texture: true, patch: { tiles: tiles/air-age/grass-shade.png, size: 4, chance: 0.4 }, bank: tiles/air-age/cliff-grass.png, cliff: tiles/air-age/lip.png, rim: tiles/air-age/rim-grass.png, scatter: [ { file: tiles/air-age/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/air-age/blooms.png, variants: 18, kinds: 6, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/air-age/blooms.png, variants: 18, kinds: 6, count: 2, chance: 0.06 }, { file: tiles/air-age/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/air-age/bush.png, solid: false, variants: 10, kinds: 5, depth: tiles/air-age/bush-depth.png, category: plants, chance: 0.05, stray: 14 }, { file: tiles/air-age/trees.png, depth: tiles/air-age/trees-depth.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.05, shadow: cast, stray: 13 }, { file: tiles/air-age/goats.png, depth: tiles/air-age/goats-depth.png, category: objects, tags: [animals], chance: 0.04, shadow: cast, stray: 6 }, { file: tiles/air-age/boulders.png, solid: false, depth: tiles/air-age/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }, { file: tiles/air-age/trees.png, category: plants, tags: [trees], depth: tiles/air-age/trees-depth.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }, { file: tiles/air-age/bush.png, solid: false, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, depth: tiles/air-age/bush-depth.png, stray: 8 } ] }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/air-age/hills.png, depth: tiles/air-age/hills-depth.png, variants: 8, chance: 0.85, stray: 11, soft: 30 }, { file: tiles/air-age/bush.png, solid: false, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - { id: mill, types: [mill, windmill], category: buildings, tags: [farm, food], on: grass, cover: [ { file: tiles/air-age/mill.png, depth: tiles/air-age/mill-depth.png, frames: 4, shadow: cast, light: [[0, -16, 30]] } ] }
       - { id: village, types: [village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/air-age/chalets.png, depth: tiles/air-age/chalets-depth.png, variants: 15, shadow: cast, stray: 2, light: [[0, -2, 44]] } ] }

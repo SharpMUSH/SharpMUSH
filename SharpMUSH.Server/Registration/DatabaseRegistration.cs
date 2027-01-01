@@ -53,9 +53,9 @@ internal static class DatabaseRegistration
 		services.AddSingleton(pluginDirectories);
 
 		// The World map's drawn pictures sit beside the world too, and can be deleted at any time: each is drawn again.
-		services.AddSingleton(sp => Implementation.Services.MapPictureOptions.ForWorld(sp.GetRequiredService<LightningWorldPath>().Value,
-			Environment.GetEnvironmentVariable(Implementation.Services.MapPictureOptions.PathVariable),
-			Environment.GetEnvironmentVariable(Implementation.Services.MapPictureOptions.SizeVariable)));
+		services.AddSingleton(sp => SharpMUSH.Maps.MapPictureOptions.ForWorld(sp.GetRequiredService<LightningWorldPath>().Value,
+			Environment.GetEnvironmentVariable(SharpMUSH.Maps.MapPictureOptions.PathVariable),
+			Environment.GetEnvironmentVariable(SharpMUSH.Maps.MapPictureOptions.SizeVariable)));
 		services.AddSingleton(sp =>
 		{
 			var world = sp.GetRequiredService<LightningWorldPath>().Value;

@@ -23,6 +23,7 @@ public sealed class RoleDraft
 		Color = role.Color;
 		Priority = role.Priority;
 		Permissions = new Dictionary<string, string>(role.Permissions);
+		Pattern = "";
 		Limits.Load(role.Limits);
 	}
 
@@ -31,6 +32,33 @@ public sealed class RoleDraft
 		Permissions.TryGetValue(scope, out var s) && !string.IsNullOrEmpty(s) ? s : "Inherit";
 
 	public void SetState(string scope, string state) => Permissions[scope] = state;
+
+	/// <summary>The pattern being typed, such as <c>group.*</c>.</summary>
+	public string Pattern { get; set; } = "";
+
+	/// <summary>The patterns of custom permissions the role sets, in order of name.</summary>
+	public IReadOnlyList<string> Patterns => [.. Permissions.Keys.Where(CustomPermissions.IsValidPattern).Order(StringComparer.Ordinal)];
+
+	/// <summary>
+	/// Allows <see cref="Pattern"/>, unless the role already sets it, and empties the field; or returns false when it is not
+	/// a pattern.
+	/// </summary>
+	public bool AddPattern()
+	{
+		var pattern = Pattern.Trim().ToLowerInvariant();
+		if (!CustomPermissions.IsValidPattern(pattern)) return false;
+		if (StateFor(pattern) == "Inherit") SetState(pattern, "Allow");
+		Pattern = "";
+		return true;
+	}
+
+	/// <summary>The pattern that decides the custom permission <paramref name="scope"/> where it is on Inherit, and whether it allows it.</summary>
+	public (string Pattern, bool Allowed)? DecidedBy(string scope)
+	{
+		var states = Permissions.Where(p => CustomPermissions.Covers(p.Key, scope))
+			.ToDictionary(p => p.Key, p => Enum.TryParse<PermissionState>(p.Value, out var state) ? state : PermissionState.Inherit);
+		return CustomPermissions.PatternDeciding(states, scope) is { } pattern ? (pattern, states[pattern] == PermissionState.Allow) : null;
+	}
 }
 
 /// <summary>A category's name and description as typed: the create form's, or a category row's unsaved edit.</summary>

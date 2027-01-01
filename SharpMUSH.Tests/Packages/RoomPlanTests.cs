@@ -1,10 +1,10 @@
 using System.Globalization;
 using SharpMUSH.Implementation.Common;
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Maps.Tiles;
 
 namespace SharpMUSH.Tests.Packages;
 

@@ -2884,6 +2884,30 @@
     <value>Añadir rol</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Permisos por patrón</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Patrón</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Permisos personalizados que abarca ahora: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Permitido por {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Denegado por {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Un patrón establece muchos permisos personalizados a la vez: group.* abarca todos los que empiezan por group., también los que se añadan después. Lo que elija abajo para un solo permiso tiene prioridad sobre un patrón. Solo los magos pueden permitir un patrón.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Un patrón es el comienzo del nombre de un permiso personalizado, un punto y un asterisco, como group.* o group.ravens.*. No puede abarcar los permisos propios del juego.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Roles protegidos</value>
   </data>

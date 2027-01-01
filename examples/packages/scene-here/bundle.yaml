@@ -1,0 +1,3 @@
+# It tells the command palette which scene is in the room. It is apart from scene because it needs the event
+# handler and scene does not.
+install: first-boot

@@ -7,6 +7,7 @@ using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Maps;
 using SharpMUSH.Server.Controllers;
 using SharpMUSH.Server.Services;
 using SharpMUSH.Tests.Server;
