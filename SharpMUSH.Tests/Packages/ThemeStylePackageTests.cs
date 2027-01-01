@@ -1,6 +1,7 @@
 using NSubstitute;
 using SharpMUSH.Configuration;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -403,7 +404,7 @@ public class ThemeStylePackageTests
 		public PortalThemeService Themes { get; }
 		public string AssetRoot { get; } = Path.Join(Path.GetTempPath(), "theme-style-tests-" + Guid.NewGuid().ToString("N"));
 		public FileSystemWikiAssetService Assets { get; }
-		public ThemeStylePackageInstallService Installer { get; }
+		public PackageKindInstallService Installer { get; }
 		public IPackageRegistryService Registry { get; } = Substitute.For<IPackageRegistryService>();
 
 		public World()
@@ -424,8 +425,8 @@ public class ThemeStylePackageTests
 			registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(call => Revisions.Add(call.Arg<PackageRevisionRecord>()));
 			var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 			options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
-			Installer = new ThemeStylePackageInstallService(Inner, registry, new PackageOperationGate(), Choices, Themes, Assets,
-				new EngineVersion(new PackageVersion(1, 3, 0)), options);
+			Installer = new PackageKindInstallService(Inner, registry, new PackageOperationGate(),
+				new EngineVersion(new PackageVersion(1, 3, 0)), [new ThemeStylePackageHandler(Choices, Themes, new PackageMediaStore(Assets, options))]);
 		}
 
 		public async Task<Result<PackageApplyResult>> ApplyAsync(string yaml, Files? files = null, string package = "gentle-motion")
@@ -531,8 +532,9 @@ public class ThemeStylePackageTests
 	public async Task AThemePackageNamingAMissingChoiceIsBlockedUntilItsPackageIsInstalled()
 	{
 		using var world = new World();
-		var themeInstaller = new ThemePackageInstallService(world.Inner, world.Registry, new PackageOperationGate(), world.Themes, world.Assets,
-			new EngineVersion(new PackageVersion(1, 3, 0)), Substitute.For<IOptionsWrapper<SharpMUSHOptions>>());
+		var themeInstaller = new PackageKindInstallService(world.Inner, world.Registry, new PackageOperationGate(),
+			new EngineVersion(new PackageVersion(1, 3, 0)),
+			[new ThemePackageHandler(world.Themes, new PackageMediaStore(world.Assets, Substitute.For<IOptionsWrapper<SharpMUSHOptions>>()))]);
 		var tokens = string.Join(", ", ThemeTokens.Editable.Select(name => $"{name}: \"{BuiltInThemes.Phosphor.Tokens[name]}\""));
 		var dusk = Parse($$"""
 			format: "1.32"

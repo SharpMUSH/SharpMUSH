@@ -19,6 +19,7 @@ using Serilog;
 using SharpMUSH.Configuration;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation;
+using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Implementation.Commands;
 using SharpMUSH.Implementation.Functions;
 using SharpMUSH.Library.Authorization;
@@ -284,53 +285,28 @@ internal static class EngineRegistration
 		services.AddSingleton<PackageInstallService>();
 		services.AddSingleton<IPackagePrivilegeService>(sp => sp.GetRequiredService<PackageInstallService>());
 		services.AddSingleton<IPackageSlotOrderService>(sp => sp.GetRequiredService<PackageInstallService>());
-		// Tile map packages (kind: tile_map) add the tile sets the World map is drawn with. Theme style packages (kind: theme_style) add choices to the theme editor's style settings. Sound pack packages (kind: sound_pack), layout style packages (kind: layout_style) and theme packages (kind: theme) install
-		// their sound packs, layout styles and themes beside the game's; every other kind goes on to the installer,
-		// through the step that stores the pictures a package's wiki pages show (images:).
+		// Packages that add portal content instead of game objects: one handler per kind, one installer for them all. Every
+		// other kind goes on to PackageInstallService, through the step that stores the pictures a package's wiki pages show
+		// (images:).
+		services.AddSingleton<PackageMediaStore>();
+		services.AddSingleton<IPackageKindHandler, ThemePackageHandler>();
+		services.AddSingleton<IPackageKindHandler, ThemeStylePackageHandler>();
+		services.AddSingleton<IPackageKindHandler, LayoutStylePackageHandler>();
+		services.AddSingleton<IPackageKindHandler, SoundPackPackageHandler>();
+		services.AddSingleton<IPackageKindHandler, TileMapPackageHandler>();
 		services.AddSingleton<IPackageInstallService>(sp => new PermissionNoticePackageInstallService(
-			new Implementation.Services.TileMapPackageInstallService(
-			new Implementation.Services.ThemeStylePackageInstallService(
-			new Implementation.Services.SoundPackPackageInstallService(
-			new Implementation.Services.LayoutPackageInstallService(
-			new Implementation.Services.ThemePackageInstallService(
+			new PackageKindInstallService(
 				new Implementation.Services.WikiImagePackageInstallService(
 					sp.GetRequiredService<PackageInstallService>(),
 					sp.GetRequiredService<IPackageRegistryService>(),
 					sp.GetRequiredService<IWikiAssetService>(),
 					sp.GetRequiredService<IWikiService>(),
-					sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
 					sp.GetRequiredService<IConfigOptionWriter>(),
-					sp.GetRequiredService<ILogger<Implementation.Services.WikiImagePackageInstallService>>()),
+					sp.GetRequiredService<PackageMediaStore>()),
 				sp.GetRequiredService<IPackageRegistryService>(),
 				sp.GetRequiredService<IPackageOperationGate>(),
-				sp.GetRequiredService<Implementation.Services.PortalThemeService>(),
-				sp.GetRequiredService<IWikiAssetService>(),
 				sp.GetRequiredService<EngineVersion>(),
-				sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
-				sp.GetRequiredService<ILogger<Implementation.Services.ThemePackageInstallService>>()),
-				sp.GetRequiredService<IPackageRegistryService>(),
-				sp.GetRequiredService<IPackageOperationGate>(),
-				sp.GetRequiredService<Implementation.Services.PortalLayoutStyleService>(),
-				sp.GetRequiredService<EngineVersion>()),
-				sp.GetRequiredService<IPackageRegistryService>(),
-				sp.GetRequiredService<IPackageOperationGate>(),
-				sp.GetRequiredService<Implementation.Services.SoundPackService>(),
-				sp.GetRequiredService<IWikiAssetService>(),
-				sp.GetRequiredService<EngineVersion>(),
-				sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
-				sp.GetRequiredService<ILogger<Implementation.Services.SoundPackPackageInstallService>>()),
-				sp.GetRequiredService<IPackageRegistryService>(),
-				sp.GetRequiredService<IPackageOperationGate>(),
-				sp.GetRequiredService<Implementation.Services.ThemeStyleChoiceService>(),
-				sp.GetRequiredService<Implementation.Services.PortalThemeService>(),
-				sp.GetRequiredService<IWikiAssetService>(),
-				sp.GetRequiredService<EngineVersion>(),
-				sp.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>(),
-				sp.GetRequiredService<ILogger<Implementation.Services.ThemeStylePackageInstallService>>()),
-				sp.GetRequiredService<IPackageRegistryService>(),
-				sp.GetRequiredService<IPackageOperationGate>(),
-				sp.GetRequiredService<Implementation.Services.TileMapService>(),
-				sp.GetRequiredService<EngineVersion>()),
+				sp.GetServices<IPackageKindHandler>()),
 			sp.GetRequiredService<PortalPermissionNotices>()));
 		// Portal package operations run as queue entries, after a pre-operation backup (#1332, #1333).
 		services.AddSingleton<IPackageOperationRunner, PackageOperationRunner>();

@@ -15,12 +15,6 @@ Two version numbers matter:
 - Every Docker Compose setup has the update agent, with nothing to set, so an administrator can update the game from the
   portal (Admin > Server > Updates). `SHARPMUSH_UPDATE_AGENT=0` in `.env` leaves it out. A setup that uses
   `docker-compose.update-agent.yml` keeps working.
-- A game that follows releases updates only when an administrator asks. `SHARPMUSH_WATCHTOWER=1` in `.env` makes Watchtower
-  install new versions of the game server and the renderer by itself, and `docker-compose.prod.yml` has that choice too. It
-  is on for games on `dev`. A one-click game that follows releases switches to this when the installer runs again;
-  `sharpmush-configure` asks whether to keep automatic updates.
-- With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
-- A one-click server fetches new images at boot only when Watchtower is on.
 - An update from the portal that replaces the game server copies the world first. If the copy fails, nothing is updated.
   The two newest of these copies stay in `pre-update/` under the backup path, apart from the scheduled ones, and
   `@backup/list` shows them. `SHARPMUSH_BACKUP_UPDATE_KEEP` sets how many stay, and `0` turns the copies off.
@@ -28,12 +22,23 @@ Two version numbers matter:
   such as by Watchtower. If that copy fails, the log says so and the game starts.
 - The Updates panel lists the update agent too, and shows the command that replaces it when a newer one is out. A game
   server now works with agents newer than itself, and says when one is too old.
+- A game that follows releases updates only when an administrator asks. `SHARPMUSH_WATCHTOWER=1` in `.env` makes Watchtower
+  install new versions of the game server and the renderer by itself, and `docker-compose.prod.yml` has that choice too. It
+  is on for games on `dev`. A one-click game that follows releases switches to this when the installer runs again;
+  `sharpmush-configure` asks whether to keep automatic updates.
+- With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
+- A one-click server fetches new images at boot only when Watchtower is on.
+- For developers: the World map page's state and editing rules are in plain C# classes (`WorldMapState` and the classes it
+  holds), which tests can use without drawing the page. The page looks and works as before.
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
 
 ### Fixed
 
+- Theme packages get checks that other packages already had: one whose dependencies lead back to itself is refused, and a
+  problem deleting its old history no longer undoes the install. Every package keeps its current version in its history,
+  even when asked to keep none.
 - The portal's update no longer replaces a game built from source with an older published version.
 
 ## [1.4.2] - 2026-12-31

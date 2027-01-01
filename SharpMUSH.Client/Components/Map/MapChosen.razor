@@ -1,0 +1,228 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+@* The room or place chosen on the map. Of a room: what it looks like, who is there, its exits, and the way to it from where the character stands. *@
+@if (Map.Selected is not null || Map.Place is not null)
+{
+    <div class="map-details @(Map.Details ? null : "map-details--waiting")">
+        @RoomPanel()
+        @PlacePanel()
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorldMapState Map { get; set; } = default!;
+
+    /// <summary>Another room was pressed, to go to on the map.</summary>
+    [Parameter] public EventCallback<string> OnRoom { get; set; }
+
+    /// <summary>The character walks a route: its command, and the room it leads to.</summary>
+    [Parameter] public EventCallback<(string Command, string To)> OnWalk { get; set; }
+
+    /// <summary>The character goes straight there, with this command.</summary>
+    [Parameter] public EventCallback<string> OnTeleport { get; set; }
+
+    /// <summary>The reader wants another marker over their own room.</summary>
+    [Parameter] public EventCallback OnMarker { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private RenderFragment CloseDetails => @<CapsuleButton Class="map-details-close" Icon="@Icons.Material.Outlined.Close" AriaLabel="@Loc["NavMapPaletteClose"]" OnClick="OnClose" />;
+
+    private RenderFragment RoomPanel() => __builder =>
+    {
+        if (Map.Selected is null || Map.Layout?.Rooms.TryGetValue(Map.Selected, out var room) != true) return;
+        var exits = Map.Layout.Map.Exits.Where(e => e.Source == Map.Selected).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        <KitCard Class="map-room-panel" Title="@room!.Room.Name"
+                 Sub="@(Map.Selected == Map.Layout.Map.Here ? Loc["NavMapYouAreHere"].Value : room.Placed ? null : Loc["NavMapUnplaced"].Value)" Controls="CloseDetails">
+            <div class="map-room-body">
+                @if (Map.Way.Description is { } description)
+                {
+                    <p class="map-room-desc">@description</p>
+                }
+                <MapRoomOffers Marks="@((Map.Presence ?? MapPresence.Of(Map.Layout.Map)).Marks(room.Room))" People="@((Map.Presence ?? MapPresence.Of(Map.Layout.Map)).People(room.Room.Id))" />
+                @if (room is { Placed: true, Room.OnPlace: true } && Map.Layout.Spot(room) is var (seenX, seenY, seenOn) && seenOn == Map.Level && Map.Remembered((int)seenX, (int)seenY))
+                {
+                    <p class="map-place-remembered">@Loc["NavMapRememberedHere"]</p>
+                }
+                @if (room.Placed && Map.Layout.Spot(room) is var (roomX, roomY, _) && Map.Elsewhere((int)roomX, (int)roomY) is { } differs)
+                {
+                    <p class="map-place-elsewhere">@Loc["NavMapElsewhere", differs]</p>
+                }
+                @if (exits.Count == 0)
+                {
+                    <EmptyState Compact="true" Icon="@Icons.Material.Outlined.DoorFront">@Loc["NavMapNoExits"]</EmptyState>
+                }
+                else
+                {
+                    <ul class="map-exits" aria-label="@Loc["NavMapExits"]">
+                        @foreach (var exit in exits)
+                        {
+                            <li>
+                                <span class="map-exit-name">@exit.Name</span>
+                                @if (exit.DestinationMap is { } other)
+                                {
+                                    <a class="map-exit-to" href="@($"/map/{other.Id[1..]}")">@Loc["NavMapToMap", other.Name]</a>
+                                }
+                                else if (exit.Destination is { } to && Map.Layout.Rooms.TryGetValue(to, out var target))
+                                {
+                                    <button type="button" class="map-exit-to" @onclick="() => OnRoom.InvokeAsync(to)">@target.Room.Name</button>
+                                }
+                                else if (exit.DestinationName is { } name)
+                                {
+                                    <span class="map-exit-to map-exit-to--off">@Loc["NavMapOffMap", name]</span>
+                                }
+                                else
+                                {
+                                    <span class="map-exit-to map-exit-to--unknown">@Loc["NavMapUnknown"]</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @GettingThere()
+                <div class="map-room-actions">
+                @if (Map.Way.Route?.Command is { } walk && Map.Selected is { } goal)
+                {
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.DirectionsWalk" Disabled="Map.Way.Walking" OnClick="() => OnWalk.InvokeAsync((walk, goal))">@Loc["NavMapWalkThere"]</CapsuleButton>
+                }
+                @if (Map.Selected == Map.Layout.Map.Here)
+                {
+                    <CapsuleButton Icon="@Icons.Material.Outlined.Diamond" OnClick="OnMarker">@Loc["NavMapMarkerChange"]</CapsuleButton>
+                }
+                @if (Map.Layout.Map.CanEdit && room.Room.Editable && Map.Selected != Map.Layout.Map.Here)
+                {
+                    @* A builder goes straight to a room of theirs, as @tel would take them, whether or not a way leads there. *@
+                    <CapsuleButton Icon="@Icons.Material.Outlined.NearMe" Disabled="Map.Way.Walking"
+                                   OnClick="@(() => OnTeleport.InvokeAsync($"@tel me={room.Room.Id}"))">@Loc["NavMapGoThere"]</CapsuleButton>
+                }
+                </div>
+                @if (Map.Way.Error is not null)
+                {
+                    <p class="map-route-error" role="alert">@Map.Way.Error</p>
+                }
+            </div>
+        </KitCard>
+    };
+
+    private RenderFragment GettingThere() => __builder =>
+    {
+        if (Map.Layout is null || Map.Selected is null || (!Map.Way.NoRoute && Map.Way.Route?.Steps is not { Count: > 0 })) return;
+        <section class="map-route" aria-labelledby="map-route-title">
+            <h3 id="map-route-title" class="map-route-title">@Loc["NavMapGettingThere"]</h3>
+            @if (Map.Way.Route is null)
+            {
+                <p class="map-note">@Loc["NavMapNoRoute"]</p>
+            }
+            else
+            {
+                <ol class="map-route-steps">
+                    @for (var i = 0; i < Map.Way.Route.Steps.Count; i++)
+                    {
+                        var step = Map.Way.Route.Steps[i];
+                        // A step onto another map than the one before it names that map, which opens it.
+                        var entered = step.Map is { } map && map.Id != (i == 0 ? null : Map.Way.Route.Steps[i - 1].Map?.Id) ? map : null;
+                        <li>
+                            @Loc["NavMapRouteStep", step.Name, step.DestinationName]
+                            @if (entered is not null && (i > 0 || entered.Id != Map.Layout.Map.Map.Id))
+                            {
+                                @(" ")
+                                <a class="map-route-map" href="@($"/map/{entered.Id[1..]}")">@Loc["NavMapRouteOnMap", entered.Name]</a>
+                            }
+                        </li>
+                    }
+                </ol>
+                @if (Map.Way.Route.Command is { } command)
+                {
+                    <div class="map-route-command">
+                        <code>@command</code>
+                        <CapsuleButton Icon="@Icons.Material.Outlined.ContentCopy" AriaLabel="@Loc["NavMapCopyRoute"]" OnClick="() => CopyAsync(command)" />
+                    </div>
+                }
+                else
+                {
+                    <p class="map-note">@Loc["NavMapRouteNoCommand"]</p>
+                }
+            }
+        </section>
+    };
+
+    private async Task CopyAsync(string command)
+    {
+        try
+        {
+            // Rejected outside a secure context, or when the browser withholds clipboard permission.
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", command);
+            Snackbar.Add(Loc["NavMapRouteCopied"], Severity.Info);
+        }
+        catch (JSException)
+        {
+            Snackbar.Add(Loc["WkCopyFailed"], Severity.Error);
+        }
+    }
+
+    /// <summary>
+    /// The chosen place: what it is called and its terrain, whether it may be entered, its picture and the values its
+    /// data gives, who is there, and the room standing on it when the map draws that room.
+    /// </summary>
+    private RenderFragment PlacePanel() => __builder =>
+    {
+        if (Map.Selected is not null || Map.Place is not var (x, y) || Map.Cells?.Level != Map.Level
+            || Map.Cells.Cells.FirstOrDefault(cell => cell.X == x && cell.Y == y) is not { } place) return;
+        var terrain = Map.Shown.Map.Legend.FirstOrDefault(entry => entry.Type == place.Type);
+        var name = place.Name ?? place.Label ?? terrain?.Label ?? place.Type;
+        <KitCard Class="map-room-panel" Title="@name" Sub="@(name == terrain?.Label ? null : terrain?.Label)" Controls="CloseDetails">
+            <div class="map-room-body">
+                @if (place.Closed)
+                {
+                    <p class="map-place-closed">@(place.Reason ?? Loc["NavMapClosed"].Value)</p>
+                }
+                @if (ImageUrlPolicy.IsRenderable(place.Image))
+                {
+                    <img class="map-place-image game-picture" src="@ApiUrl.Resolve(place.Image!)" alt="" loading="lazy" />
+                }
+                @if (place.Info.Count > 0)
+                {
+                    <dl class="map-place-info">
+                        @foreach (var info in place.Info)
+                        {
+                            <dt>@info.Label</dt>
+                            <dd>@info.Value</dd>
+                        }
+                    </dl>
+                }
+                @if (place.People > 0)
+                {
+                    <p class="map-room-people">@Loc["NavMapPeopleCount", place.People]</p>
+                }
+                @if (Map.Remembered(x, y))
+                {
+                    <p class="map-place-remembered">@Loc["NavMapRememberedHere"]</p>
+                }
+                @if (Map.Elsewhere(x, y) is { } elsewhere)
+                {
+                    <p class="map-place-elsewhere">@Loc["NavMapElsewhere", elsewhere]</p>
+                }
+                <div class="map-room-actions">
+                @if (place.Room is { } room && Map.Layout?.Rooms.ContainsKey(room) == true)
+                {
+                    <CapsuleButton OnClick="() => OnRoom.InvokeAsync(room)">@Loc["NavMapPlaceRoom"]</CapsuleButton>
+                }
+                @if (Map.Layout is { Map.CanEdit: true } && !place.Closed && (place.Room is null || place.Room != Map.Layout.Map.Here))
+                {
+                    @* Whoever controls the map may go to any place on it: the place is lent a room if it has none. *@
+                    <CapsuleButton Icon="@Icons.Material.Outlined.NearMe" Disabled="Map.Way.Walking"
+                                   OnClick="@(() => OnTeleport.InvokeAsync($"@tel me=[worldroom({Map.Layout!.Map.Map.Id},{x},{y},{Map.Level})]"))">@Loc["NavMapGoThere"]</CapsuleButton>
+                }
+                </div>
+                @if (Map.Way.Error is not null)
+                {
+                    <p class="map-route-error" role="alert">@Map.Way.Error</p>
+                }
+            </div>
+        </KitCard>
+    };
+}

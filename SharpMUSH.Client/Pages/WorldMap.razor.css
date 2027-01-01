@@ -95,89 +95,6 @@
 	font-weight: 600;
 }
 
-.map-room-body {
-	padding: var(--space-4) var(--space-5);
-}
-
-.map-exits {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	gap: var(--space-3);
-}
-
-.map-exits li {
-	display: flex;
-	gap: var(--space-4);
-	align-items: baseline;
-	flex-wrap: wrap;
-}
-
-.map-exit-name {
-	font-weight: 600;
-}
-
-.map-exit-to {
-	background: none;
-	border: 0;
-	padding: 0;
-	color: var(--accent);
-	font: inherit;
-	cursor: pointer;
-	text-decoration: underline;
-}
-
-.map-exit-to--unknown,
-.map-exit-to--off {
-	color: var(--text-faint);
-	text-decoration: none;
-	cursor: default;
-}
-
-.map-exit-to--off {
-	color: var(--text-dim);
-}
-
-/* A description keeps its own line breaks, as a client shows it. */
-.map-room-desc {
-	margin: 0 0 8px;
-	white-space: pre-line;
-}
-
-.map-room-people {
-	margin: 0 0 8px;
-	color: var(--text-dim);
-}
-
-.map-place-closed {
-	margin: 0 0 8px;
-	color: var(--text-dim);
-	font-style: italic;
-}
-
-.map-place-image {
-	display: block;
-	max-width: 100%;
-	margin: 0 0 8px;
-	border-radius: var(--radius);
-}
-
-.map-place-info {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	gap: var(--space-1) var(--space-4);
-	margin: 0 0 8px;
-}
-
-.map-place-info dt {
-	color: var(--text-dim);
-}
-
-.map-place-info dd {
-	margin: 0;
-}
-
 /* Edit map puts its controls beside the map. The list of maps is then below, so the two have the whole width. */
 .map-work--editing {
 	display: grid;
@@ -267,69 +184,11 @@
 	font: var(--text-sm)/1.2 var(--font-ui);
 }
 
-.map-place-elsewhere,
-.map-place-remembered {
-	margin: 0;
-	color: var(--text-dim);
-}
-
-.map-room-people--faded {
-	opacity: 0.75;
-}
-
 .map-levels {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-3);
 	align-items: center;
-}
-
-.map-route {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-3);
-	margin-top: 12px;
-	padding-top: var(--space-4);
-	border-top: 1px solid var(--border-soft);
-}
-
-.map-route-title {
-	margin: 0;
-	font: 600 var(--text-sm)/1.2 var(--font-ui);
-	color: var(--text-dim);
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-}
-
-.map-route-steps {
-	margin: 0;
-	padding-left: 1.5em;
-}
-
-.map-route-command {
-	display: flex;
-	gap: var(--space-3);
-	align-items: center;
-}
-
-.map-route-command code {
-	flex: 1;
-	min-width: 0;
-	padding: var(--space-3) var(--space-4);
-	border-radius: var(--radius);
-	background: var(--code-bg);
-	color: var(--code-text);
-	font-family: var(--font-mono);
-	overflow-wrap: anywhere;
-}
-
-.map-route-error {
-	margin: 0;
-	color: var(--danger);
-}
-
-.map-route-map {
-	color: var(--accent);
 }
 
 /* What is being edited and the way to apply it, in one row, in view however far the page scrolls. */
@@ -403,92 +262,6 @@
 	color: var(--text-faint);
 }
 
-.map-legend {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-3) var(--space-5);
-	margin: 8px 0 0;
-	padding: 0;
-	list-style: none;
-	color: var(--text-dim);
-	font: var(--text-sm)/1.2 var(--font-ui);
-}
-
-.map-legend li {
-	display: flex;
-	align-items: center;
-	gap: var(--space-3);
-}
-
-.map-legend-swatch {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 22px;
-	height: 22px;
-	border: 2px solid var(--border);
-	border-radius: 6px;
-	background: var(--surface);
-	font-weight: 600;
-}
-
-.map-credit {
-	margin: 6px 0 0;
-	color: var(--text-faint);
-	font: var(--text-xs)/1.3 var(--font-ui);
-}
-
-.map-credit a {
-	color: inherit;
-}
-
-.map-legend-swatch--toned {
-	border-color: var(--room-tone);
-	color: color-mix(in srgb, var(--room-tone) 70%, var(--text));
-	background: color-mix(in srgb, var(--room-tone) 22%, var(--surface));
-}
-
-.map-legend-swatch--unexplored {
-	border-color: var(--text-dim);
-	background: color-mix(in srgb, var(--bg) 92%, var(--text));
-}
-
-/* A colour beside the paler one the map gives it out of view. */
-.map-legend-swatch--remembered {
-	border-color: var(--text-dim);
-	background: linear-gradient(135deg, var(--accent) 50%, color-mix(in srgb, var(--accent) 40%, var(--surface-3)) 50%);
-}
-
-.map-legend-swatch--elsewhere {
-	border: 2px dashed var(--accent-2);
-}
-
-.map-new-form {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-3);
-	margin-top: 12px;
-	padding-top: var(--space-4);
-	border-top: 1px solid var(--border-soft);
-}
-
-.map-new-title {
-	margin: 0;
-	font: 600 var(--text-base)/1.3 var(--font-ui);
-}
-
-.map-new-error {
-	margin: 0;
-	color: var(--warn);
-}
-
-.map-new-actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	gap: var(--space-3);
-}
-
 /* The map with the wall tools over it. */
 .map-sheet {
 	display: flex;
@@ -518,49 +291,6 @@
 	background: var(--surface);
 }
 
-.map-details {
-	position: absolute;
-	inset-block-start: var(--space-4);
-	right: var(--space-4);
-	z-index: 3;
-	width: min(22rem, 45%);
-	max-height: calc(100% - 2 * var(--space-4));
-	overflow-y: auto;
-	border-radius: var(--radius-card);
-	background: var(--surface);
-	box-shadow: var(--shadow-pop);
-}
-
-.map-details[data-side="left"] {
-	right: auto;
-	left: var(--space-4);
-}
-
-/* Below the row of buttons that a view of a plugin starts with. */
-.map-stage--view > .map-details {
-	inset-block-start: calc(44px + var(--space-4));
-	max-height: calc(100% - 44px - 2 * var(--space-4));
-}
-
-.map-details--waiting {
-	display: none;
-}
-
-.map-room-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-3);
-	margin-top: var(--space-4);
-}
-
-.map-room-actions:first-child {
-	margin-top: 0;
-}
-
-.map-room-actions:empty {
-	display: none;
-}
-
 .map-sheet:focus,
 .map-stage:focus {
 	outline: none;
@@ -568,21 +298,6 @@
 
 /* Too narrow for both: the controls go below the map. */
 @container page (max-width: 64rem) {
-	/* There is no room over the map for the details of what is chosen: they are below it, and always there. */
-	.map-details,
-	.map-details--waiting {
-		position: static;
-		display: block;
-		width: auto;
-		max-height: none;
-		margin-top: var(--space-4);
-		box-shadow: none;
-	}
-
-	.map-details ::deep .map-details-close {
-		display: none;
-	}
-
 	/* The end of the map, not of the details below it. */
 	.map-zoom {
 		inset-block: 24px auto;
