@@ -13,7 +13,7 @@ namespace SharpMUSH.Library.Services;
 /// <param name="HeldRoles">The slugs, among the roles the package owns, that an account or object holds.</param>
 /// <param name="OtherOwners">
 /// Items other installed packages own, keyed by kind and name (lowercase, or upper case for an attribute entry), to
-/// the owning package.
+/// the owning package. A grant is keyed by its pattern, and only patterns are listed.
 /// </param>
 /// <param name="AttributeEntries">The game's standard attribute table.</param>
 /// <param name="AttributeFlags">The attribute flags the game has, lowercase; null to take every flag as known.</param>
@@ -146,6 +146,13 @@ public static partial class PackageDeclarationPlanner
 			if (current is not null && baseline is null)
 			{
 				changes.Add(new(PackageDeclarationKind.Permission, spec.Name, PackageDeclarationAction.Existing, "The game already defines it."));
+				continue;
+			}
+
+			if (baseline is null && PatternOver(spec.Name, live) is (var over, var granting))
+			{
+				changes.Add(new(PackageDeclarationKind.Permission, spec.Name, PackageDeclarationAction.Blocked,
+					$"The {granting} package allows a role {over}, which would allow this too."));
 				continue;
 			}
 

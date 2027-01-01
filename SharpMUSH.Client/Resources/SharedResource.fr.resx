@@ -1959,6 +1959,30 @@
   <data name="RolInherit" xml:space="preserve">
     <value>Hériter</value>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Permissions par motif</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Motif</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Permissions personnalisées couvertes actuellement : {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Autorisé par {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Refusé par {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Un motif règle plusieurs permissions personnalisées à la fois : group.* couvre toutes celles dont le nom commence par group., y compris celles ajoutées plus tard. Votre choix pour une permission précise ci-dessous passe avant un motif. Seuls les wizards peuvent autoriser un motif.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Un motif est le début du nom d’une permission personnalisée, un point et une étoile, comme group.* ou group.ravens.*. Il ne peut pas couvrir les permissions intégrées au jeu.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Rôles protégés</value>
   </data>

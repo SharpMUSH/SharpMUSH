@@ -2884,6 +2884,30 @@
     <value>Szerepkör hozzáadása</value>
     <comment>MT</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Jogosultságok minta szerint</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Minta</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Hozzáadás</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Jelenleg lefedett egyéni jogosultságok: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Engedélyezi: {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Tiltja: {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Egy minta egyszerre sok egyéni jogosultságot állít be: a group.* mindet lefedi, amelynek neve group. kezdetű, a később hozzáadottakat is. Amit alább egy adott jogosultságnál választ, az megelőzi a mintát. Mintát csak varázslók engedélyezhetnek.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>A minta egy egyéni jogosultság nevének eleje, egy pont és egy csillag, például group.* vagy group.ravens.*. Nem fedheti le a játékba épített jogosultságokat.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Védett szerepkörök</value>
   </data>

@@ -306,4 +306,28 @@ public class PackageGrantTests
 	[Arguments("'*'")]
 	public async Task APatternOverBuiltInPermissionsIsRefused(string pattern)
 		=> await Assert.That(Errors(Parse($"{Titled}grants:\n  wizard: [{pattern}]", "\"1.37\"")).Single()).Contains("a package grants only its own permissions");
+
+	[Test]
+	public async Task APermissionUnderAnotherPackagesPatternBlocks()
+	{
+		var live = Live(Wizard()) with
+		{
+			OtherOwners = new Dictionary<(PackageDeclarationKind, string), string> { [(PackageDeclarationKind.Grant, "requests.*")] = "helpdesk" }
+		};
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandles), null, live, 5);
+
+		await Assert.That(plan.IsBlocked).IsTrue();
+		await Assert.That(plan.Changes.Single(c => c.Kind == PackageDeclarationKind.Permission).Detail!).Contains("requests.*").And.Contains("helpdesk");
+		await Assert.That(PackageDeclarationPlanner.Plan(Declared(WizardHandles), Declared(WizardHandles), live, 5).IsBlocked).IsFalse()
+			.Because("an update of a package that already has the permission goes on");
+	}
+
+	[Test]
+	public async Task APatternNamesWhatTheGameHasUnderIt()
+	{
+		var live = Live(Wizard()) with { Permissions = [new CustomPermission("requests.close", "Staff", "", 1)] };
+		var plan = PackageDeclarationPlanner.Plan(Declared(WizardHandlesAll), null, live, 5);
+
+		await Assert.That(GrantChange(plan).Detail!).Contains("The game has requests.close.");
+	}
 }

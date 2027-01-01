@@ -131,7 +131,8 @@ permissions) and `roles:`. The reference is
   where the role still allows it, before the permission removals are judged.
 - **Patterns in grants (format 1.37).** A grant may be a pattern (`group.*`), for permissions the
   package's softcode defines while the game runs. It covers custom permissions only. The plan
-  blocks a new pattern grant that covers a permission another installed package declares. A
+  blocks a new pattern grant that covers a permission another installed package declares, and a
+  new permission that another installed package's pattern covers. A
   permission the package drops is judged by the roles that set it by name, not by a pattern.
 - **Wiki properties (format 1.17).** `wiki_properties:` maps a property key to its type,
   `multiple`, keyword `values`, `label` and `description`, checked as `@wiki/property` checks

@@ -285,37 +285,44 @@ public sealed class PermissionResolver : IPermissionResolver
 	}
 
 	/// <summary>
-	/// One layer's stance on <paramref name="scope"/>: its explicit Allow/Deny, else its stance on an
-	/// umbrella scope that implies it (Allow over Deny when two umbrellas disagree), else, for a custom permission, the
-	/// longest pattern that covers it (<see cref="CustomPermissions.PatternDeciding"/>), else Inherit.
+	/// A role's stance on <paramref name="scope"/>: what it sets by name (<see cref="NamedStateOf"/>), else, for a custom
+	/// permission, its longest pattern that covers it (<see cref="CustomPermissions.PatternDeciding"/>), else Inherit.
 	/// </summary>
 	public static PermissionState StateOf(IReadOnlyDictionary<string, PermissionState> permissions, string scope)
+		=> NamedStateOf(permissions, scope) is var named && named != PermissionState.Inherit
+			? named
+			: CustomPermissions.PatternDeciding(permissions, scope) is { } pattern ? permissions[pattern] : PermissionState.Inherit;
+
+	/// <summary>
+	/// What <paramref name="permissions"/> sets by name: the explicit Allow/Deny of <paramref name="scope"/>, else that of an
+	/// umbrella scope that implies it (Allow over Deny when two umbrellas disagree), else Inherit. Overrides go by this alone.
+	/// </summary>
+	private static PermissionState NamedStateOf(IReadOnlyDictionary<string, PermissionState> permissions, string scope)
 	{
 		var explicitState = ExplicitState(permissions, scope);
 		if (explicitState != PermissionState.Inherit) return explicitState;
 		var denied = false;
 		foreach (var parent in PortalPermission.ParentsOf(scope))
 		{
-			switch (StateOf(permissions, parent))
+			switch (NamedStateOf(permissions, parent))
 			{
 				case PermissionState.Allow: return PermissionState.Allow;
 				case PermissionState.Deny: denied = true; break;
 			}
 		}
 
-		if (denied) return PermissionState.Deny;
-		return CustomPermissions.PatternDeciding(permissions, scope) is { } pattern ? permissions[pattern] : PermissionState.Inherit;
+		return denied ? PermissionState.Deny : PermissionState.Inherit;
 	}
 
 	/// <summary>
 	/// An override layer's stance on <paramref name="scope"/> against a target ranked <paramref name="targetRank"/>:
-	/// <see cref="StateOf"/>, with an override whose reach (<paramref name="reaches"/>) leaves the target out read as
+	/// <see cref="NamedStateOf"/>, with an override whose reach (<paramref name="reaches"/>) leaves the target out read as
 	/// Inherit, so an umbrella override, or the next layer, decides instead.
 	/// </summary>
 	public static PermissionState OverrideStateOf(IReadOnlyDictionary<string, PermissionState> overrides,
 		IReadOnlyDictionary<string, OverrideReach> reaches, string scope, int targetRank)
 	{
-		if (reaches.Count == 0) return StateOf(overrides, scope);
+		if (reaches.Count == 0) return NamedStateOf(overrides, scope);
 		var explicitState = ExplicitState(overrides, scope);
 		if (explicitState != PermissionState.Inherit
 			&& (!reaches.TryGetValue(scope, out var reach) || reach.Covers(explicitState, targetRank)))

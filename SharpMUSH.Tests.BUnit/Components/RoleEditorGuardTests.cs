@@ -120,6 +120,12 @@ public class RoleEditorGuardTests : TrackingBunitContext
 		await Assert.That(draft.Permissions["group.*"]).IsEqualTo("Allow");
 		await Assert.That(draft.Pattern).IsEmpty();
 
+		draft.SetState("group.ravens.*", "Deny");
+		draft.Pattern = "group.ravens.*";
+		await Assert.That(draft.AddPattern()).IsTrue();
+		await Assert.That(draft.StateFor("group.ravens.*")).IsEqualTo("Deny").Because("adding one the role sets leaves it as it is");
+		draft.SetState("group.ravens.*", "Inherit");
+
 		draft.SetState("group.ravens.manage", "Deny");
 		editor.Render();
 		await Assert.That(draft.DecidedBy("group.ravens.invite")).IsEqualTo(("group.*", true));

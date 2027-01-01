@@ -1109,26 +1109,32 @@ objects:
         value: |-
           &GROUPS`POSTPONED %<player>=setunion(get(%<player>/GROUPS`POSTPONED),%<keys>)
         flags: [cmdsyntax]
-      # Sets the permissions of %<player> in each group noted on them, unless they still rank too high for it.
+      # Sets the permissions of %<player> in each group noted on them, unless they still rank too high for it. A group's note
+      # goes once its permissions are set, so a run that is cut short is finished at the next one.
       INC`MEMBER`CATCHUP:
         value: |-
-          think setq(catchup_keys,get(%<player>/GROUPS`POSTPONED)); @assert words(%q<catchup_keys>); @break hasrole(%<player>,wizard,1); &GROUPS`POSTPONED %<player>; @dolist/inline %q<catchup_keys>={@if u(%!/FUN`GROUP`EXISTS,##)={@include/args/nobreak %!/INC`MEMBER`RESET=player,%<player>,key,##}}
+          @assert hasattr(%<player>,GROUPS`POSTPONED); @break hasrole(%<player>,wizard,1); @dolist/inline get(%<player>/GROUPS`POSTPONED)={@if u(%!/FUN`GROUP`EXISTS,##)={@include/args/nobreak %!/INC`MEMBER`RESET=player,%<player>,key,##}; &GROUPS`POSTPONED %<player>=setdiff(get(%<player>/GROUPS`POSTPONED),##)}; @break words(get(%<player>/GROUPS`POSTPONED)); &GROUPS`POSTPONED %<player>
         flags: [cmdsyntax]
       # Allows %<player> the permissions they have themselves in group %<key>, and clears the others.
       INC`MEMBER`RESET:
         value: |-
           think setq(reset_own,u(%!/FUN`PERMISSION`OWN,%<player>,%<key>)); @dolist/inline u(%!/FUN`PERMISSION`LIST,%<key>)={@include/args/nobreak %!/INC`ROLE`[if(member(%q<reset_own>,##),ALLOW,CLEAR)]=player,%<player>,permission,group.%<key>.##}
         flags: [cmdsyntax]
-      # Every player with a group noted on them: after an update and at each start, for role changes made while nothing listened.
+      # Every player with a group noted on them, each in a queue entry of their own: after an install, an update and at each
+      # start, for role changes made while nothing listened.
       INC`MEMBER`CATCHUPALL:
         value: |-
-          @dolist/inline filterbool(%!/FUN`MEMBER`POSTPONED,lsearch(all,type,player))={@include/args/nobreak %!/INC`MEMBER`CATCHUP=player,##}
+          @dolist filterbool(%!/FUN`MEMBER`POSTPONED,lsearch(all,type,player))={@include/args/nobreak %!/INC`MEMBER`CATCHUP=player,##}
         flags: [cmdsyntax]
       # Games that had groups before 1.8.0 have a role groups-wizards, which each wizard held and which was allowed every
       # group's permissions. Whoever holds it gets every group noted, and the role goes.
       INC`WIZARD`RETIRE:
         value: |-
           @break strmatch(hasrole(%!,groups-wizards,1),#-1*); @dolist/inline lsearch(all,type,player,elock,role^groups-wizards)={@include/args/nobreak %!/INC`MEMBER`POSTPONE=player,##,keys,u(%!/FUN`GROUP`ALL)}; @role/delete groups-wizards
+        flags: [cmdsyntax]
+      AINSTALL:
+        value: |-
+          @include/nobreak %!/INC`WIZARD`RETIRE; @include %!/INC`MEMBER`CATCHUPALL
         flags: [cmdsyntax]
       AUPDATE:
         value: |-

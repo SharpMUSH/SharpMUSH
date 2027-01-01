@@ -39,12 +39,15 @@ public sealed class RoleDraft
 	/// <summary>The patterns of custom permissions the role sets, in order of name.</summary>
 	public IReadOnlyList<string> Patterns => [.. Permissions.Keys.Where(CustomPermissions.IsValidPattern).Order(StringComparer.Ordinal)];
 
-	/// <summary>Allows <see cref="Pattern"/> and empties the field, or returns false when it is not a pattern.</summary>
+	/// <summary>
+	/// Allows <see cref="Pattern"/>, unless the role already sets it, and empties the field; or returns false when it is not
+	/// a pattern.
+	/// </summary>
 	public bool AddPattern()
 	{
 		var pattern = Pattern.Trim().ToLowerInvariant();
 		if (!CustomPermissions.IsValidPattern(pattern)) return false;
-		SetState(pattern, "Allow");
+		if (StateFor(pattern) == "Inherit") SetState(pattern, "Allow");
 		Pattern = "";
 		return true;
 	}

@@ -14,6 +14,9 @@ public static partial class CustomPermissions
 	/// </summary>
 	public static readonly IReadOnlyList<string> ReservedPrefixes = ["game.", "control.", "protect."];
 
+	private static bool IsReserved(string scope)
+		=> ReservedPrefixes.Any(prefix => scope.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
 	[GeneratedRegex("^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$")]
 	private static partial Regex NamePattern();
 
@@ -26,7 +29,7 @@ public static partial class CustomPermissions
 		=> scope.Length <= MaxNameLength
 			&& NamePattern().IsMatch(scope)
 			&& !PortalPermission.IsKnown(scope)
-			&& !ReservedPrefixes.Any(prefix => scope.StartsWith(prefix, StringComparison.Ordinal));
+			&& !IsReserved(scope);
 
 	/// <summary>What a pattern ends with: everything before the <c>*</c> starts the name of each permission it covers.</summary>
 	private const string PatternEnd = ".*";
@@ -43,7 +46,7 @@ public static partial class CustomPermissions
 	public static bool IsValidPattern(string scope)
 		=> scope.Length <= MaxNameLength
 			&& PatternPattern().IsMatch(scope)
-			&& !ReservedPrefixes.Any(prefix => scope.StartsWith(prefix, StringComparison.Ordinal))
+			&& !IsReserved(scope)
 			&& !PortalPermission.AllScopes.Any(known => Covers(scope, known));
 
 	/// <summary>Whether <paramref name="pattern"/> is a pattern that <paramref name="scope"/>'s name falls under.</summary>
@@ -57,13 +60,14 @@ public static partial class CustomPermissions
 
 	/// <summary>
 	/// The pattern in <paramref name="permissions"/> that decides the custom permission <paramref name="scope"/> where it is
-	/// not set by name: the longest that covers it and is not on Inherit, or null for none.
+	/// not set by name: the longest that covers it and is not on Inherit, or null for none. A name in a reserved namespace is
+	/// decided by no pattern.
 	/// </summary>
 	public static string? PatternDeciding(IReadOnlyDictionary<string, PermissionState> permissions, string scope)
 	{
 		string? longest = null;
 		foreach (var (key, state) in permissions)
 			if (state != PermissionState.Inherit && key.Length > (longest?.Length ?? 0) && Covers(key, scope)) longest = key;
-		return longest is null || PortalPermission.IsKnown(scope) ? null : longest;
+		return longest is null || PortalPermission.IsKnown(scope) || IsReserved(scope) ? null : longest;
 	}
 }

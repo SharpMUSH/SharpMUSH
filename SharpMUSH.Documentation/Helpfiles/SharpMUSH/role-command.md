@@ -24,8 +24,7 @@
     {
       "id": "role-patterns",
       "heading": "Setting permissions by pattern",
-      "lookup": "@role patterns",
-      "since": "1.5.0"
+      "lookup": "@role patterns"
     },
     {
       "id": "role-limits",

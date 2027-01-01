@@ -351,4 +351,12 @@ public class PermissionResolverTests
 		await Assert.That(Explain(Context(new Dictionary<string, PermissionState> { ["group.ravens.invite"] = PermissionState.Deny }, allows),
 			"group.ravens.invite").Allowed).IsFalse();
 	}
+
+	/// <summary>Neither can be saved, so this is a world written to by other means.</summary>
+	[Test]
+	public async ValueTask AStoredPatternGivesNothingReservedAndNothingAsAnOverride()
+	{
+		await Assert.That(Explain(Context(Role("r", 5, Allow("game.*"))), "Game.Custom").Allowed).IsFalse();
+		await Assert.That(Explain(Context(new Dictionary<string, PermissionState> { ["group.*"] = PermissionState.Allow }), "group.ravens.invite").Allowed).IsFalse();
+	}
 }

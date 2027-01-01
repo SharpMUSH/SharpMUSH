@@ -436,8 +436,9 @@ grants:
 with `@permission/define`, and a role that sets one by name keeps that setting.
 
 Use a start that only your package uses. An install stops when the pattern would
-cover a permission another installed package declares, and a pattern that would
-cover a built-in permission, such as `wiki.*`, is an error.
+cover a permission another installed package declares, and so does one of a
+package declaring a permission that an installed package's pattern covers. A
+pattern that would cover a built-in permission, such as `wiki.*`, is an error.
 
 ## Configuration options (format 1.3)
 

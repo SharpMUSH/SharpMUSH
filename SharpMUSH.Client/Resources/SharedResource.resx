@@ -6000,7 +6000,7 @@
     <value>Pattern</value>
   </data>
   <data name="RolPatternAdd" xml:space="preserve">
-    <value>Allow pattern</value>
+    <value>Add</value>
   </data>
   <data name="RolPatternInvalid" xml:space="preserve">
     <value>A pattern is the start of a custom permission's name, a dot and a star, such as group.* or group.ravens.*. It can't cover the permissions built into the game.</value>

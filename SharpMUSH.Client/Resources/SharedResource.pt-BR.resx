@@ -2884,6 +2884,30 @@
     <value>Adicionar função</value>
     <comment>MT — "role" rendered as "função" consistently across the roles surface</comment>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Permissões por padrão de nome</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Padrão de nome</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Adicionar</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Permissões personalizadas abrangidas agora: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Permitido por {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Negado por {0}</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>Um padrão define muitas permissões personalizadas de uma vez: group.* abrange todas cujo nome começa com group., inclusive as adicionadas depois. O que você escolher abaixo para uma única permissão vem antes de um padrão. Só magos podem permitir um padrão.</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>Um padrão é o começo do nome de uma permissão personalizada, um ponto e um asterisco, como group.* ou group.ravens.*. Ele não pode abranger as permissões que já vêm no jogo.</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Funções protegidas</value>
   </data>
