@@ -7,6 +7,7 @@ using SharpMUSH.Library.Models.Portal.Widgets;
 using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services.Interfaces;
 using YamlDotNet.Core;
+using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
 namespace SharpMUSH.Library.Services;
@@ -20,8 +21,8 @@ namespace SharpMUSH.Library.Services;
 /// </summary>
 public partial class PackageManifestService : IPackageManifestService
 {
-	private static readonly IDeserializer Deserializer = new DeserializerBuilder().Build();
-	private static readonly IDeserializer TypedOptionDeserializer = new DeserializerBuilder().WithAttemptingUnquotedStringTypeDeserialization().Build();
+	private static readonly IDeserializer Deserializer = new DeserializerBuilder().WithDuplicateKeyChecking().Build();
+	private static readonly IDeserializer TypedOptionDeserializer = new DeserializerBuilder().WithDuplicateKeyChecking().WithAttemptingUnquotedStringTypeDeserialization().Build();
 
 	private static readonly IReadOnlySet<string> KnownManifestKeys = new HashSet<string>(StringComparer.Ordinal)
 	{
@@ -647,12 +648,36 @@ public partial class PackageManifestService : IPackageManifestService
 			root = (typedOptions ? TypedOptionDeserializer : Deserializer).Deserialize<object?>(yaml);
 			return true;
 		}
-		catch (YamlException ex)
+		catch (YamlException refused)
 		{
+			var ex = Located(yaml) ?? refused;
 			issues.Add(PackageManifestIssue.Error(
 				$"line {ex.Start.Line}, column {ex.Start.Column}",
 				ex.InnerException?.Message ?? ex.Message));
 			return false;
+		}
+	}
+
+	/// <summary>
+	/// The error for a document the deserializer refused, at the line it is on. For a key given twice the deserializer
+	/// names the line the whole block starts on; reading the document as nodes names the line of the second key.
+	/// Null when that reading gives no line, as for a list that is never closed.
+	/// </summary>
+	private static YamlException? Located(string yaml)
+	{
+		using var reader = new StringReader(yaml);
+		try
+		{
+			new YamlStream().Load(reader);
+			return null;
+		}
+		catch (YamlException ex)
+		{
+			return ex;
+		}
+		catch (InvalidOperationException)
+		{
+			return null;
 		}
 	}
 
