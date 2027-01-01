@@ -665,9 +665,10 @@ public partial class PackageManifestService : IPackageManifestService
 	/// </summary>
 	private static YamlException? Located(string yaml)
 	{
+		using var reader = new StringReader(yaml);
 		try
 		{
-			new YamlStream().Load(new StringReader(yaml));
+			new YamlStream().Load(reader);
 			return null;
 		}
 		catch (YamlException ex)
