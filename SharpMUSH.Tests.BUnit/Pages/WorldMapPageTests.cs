@@ -3039,6 +3039,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		var boxes = cut.FindAll("#map-make-body input[type=checkbox]").Count;
 		for (var box = 0; box < boxes; box++)
 			if (!cut.FindAll("#map-make-body input[type=checkbox]")[box].HasAttribute("checked")) await cut.FindAll("#map-make-body input[type=checkbox]")[box].ChangeAsync(true);
+		// The layout comes from the seed, which is random until it is set, and some layouts have no alley.
+		await cut.FindAll("#map-make-body input[inputmode=numeric]").Last().ChangeAsync("5");
 
 		await Click(cut, "NavMapMakeTown");
 		await Click(cut, "NavMapReview");
