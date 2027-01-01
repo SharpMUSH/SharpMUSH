@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
-using SharpMUSH.Configuration.Options;
+using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Wiki;
@@ -23,9 +22,8 @@ public sealed class WikiImagePackageInstallService(
 	IPackageRegistryService registry,
 	IWikiAssetService assets,
 	IWikiService wiki,
-	IOptionsWrapper<SharpMUSHOptions> configuration,
 	IConfigOptionWriter options,
-	ILogger<WikiImagePackageInstallService>? logger = null) : IPackageInstallService
+	PackageMediaStore media) : IPackageInstallService
 {
 	/// <summary>How many pages or translations one read of the wiki takes, when looking for pictures still shown.</summary>
 	private const int ScanBatch = 200;
@@ -96,15 +94,13 @@ public sealed class WikiImagePackageInstallService(
 				continue;
 			}
 
-			await using var content = new MemoryStream(image.Content!, writable: false);
-			switch (await assets.SaveAsync(Path.GetFileName(image.File), image.ContentType, content, Owner, isPrivate: true, cancellationToken))
+			switch (await media.SaveAsync(image.File, image.ContentType, image.Content!, saved, cancellationToken))
 			{
 				case WikiAsset asset:
-					saved.Add(asset.Id);
 					addresses[image.File] = PackageWikiImages.Address(asset.Id, asset.FileName);
 					break;
 				case Error<string> error:
-					await DeleteAsync(saved);
+					await media.DeleteAsync(saved);
 					return new Error<string>($"{image.File} could not be stored: {error.Value}");
 			}
 		}
@@ -175,9 +171,6 @@ public sealed class WikiImagePackageInstallService(
 	/// <inheritdoc />
 	public Task<Found<string>> GetReadmeAsync(string packageId) => inner.GetReadmeAsync(packageId);
 
-	/// <summary>The Package Manager, who owns every picture a package stores.</summary>
-	private string Owner => $"#{DatabaseOptions.PackageManagerOrSeeded(configuration.CurrentValue.Database.PackageManager)}";
-
 	/// <summary>
 	/// The pictures the installed version of <paramref name="packageId"/> stored: those its pages and settings, as it
 	/// last wrote them, show, held privately by the Package Manager.
@@ -204,7 +197,7 @@ public sealed class WikiImagePackageInstallService(
 		return stored;
 	}
 
-	private bool IsPackageOwned(WikiAsset asset) => asset.Private && string.Equals(asset.UploaderDbref, Owner, StringComparison.Ordinal);
+	private bool IsPackageOwned(WikiAsset asset) => asset.Private && string.Equals(asset.UploaderDbref, media.Owner, StringComparison.Ordinal);
 
 	/// <summary>Whether <paramref name="text"/> shows a picture a package stored, or one the game no longer holds.</summary>
 	private async Task<bool> ShowsStoredPicturesAsync(string text)
@@ -303,24 +296,7 @@ public sealed class WikiImagePackageInstallService(
 			}
 		}
 
-		await DeleteAsync(pending);
+		await media.DeleteAsync(pending);
 		return pending.Count;
-	}
-
-	private async Task DeleteAsync(IEnumerable<string> ids)
-	{
-		// Best effort: a picture that cannot be deleted stays on disk, private and unused, rather than failing a write
-		// that has already happened.
-		foreach (var id in ids)
-		{
-			try
-			{
-				await assets.DeleteAsync(id);
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				logger?.LogWarning(exception, "A package's picture {AssetId} could not be deleted.", id);
-			}
-		}
 	}
 }
