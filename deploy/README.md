@@ -989,7 +989,10 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint sh sha
   rm -rf "$data/lightning.restoring"
   cp -a "$copy" "$data/lightning.restoring"
   mv "$data/lightning" "$data/lightning.after-update"
-  mv "$data/lightning.restoring" "$data/lightning"' &&
+  mv "$data/lightning.restoring" "$data/lightning" || {
+    mv "$data/lightning.after-update" "$data/lightning"
+    exit 1
+  }' &&
 docker compose -f docker-compose.prod.yml up -d
 ```
 
