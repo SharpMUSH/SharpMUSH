@@ -1,0 +1,36 @@
+using Microsoft.Extensions.Logging;
+using SharpMUSH.Database.Lightning;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Services.Interfaces;
+
+namespace SharpMUSH.Server.Services;
+
+/// <summary>
+/// Copies the world before this server converts it to a newer format. It covers the updates the portal did not start:
+/// Watchtower, <c>docker compose pull</c>, a new build.
+/// </summary>
+public static class WorldConversionCopy
+{
+	/// <summary>A copy this recent, taken when the portal started the update, is the one to go back to.</summary>
+	public static readonly TimeSpan RecentEnough = TimeSpan.FromHours(1);
+
+	/// <summary>
+	/// Takes the copy when one is due. A failed one is logged and the server starts all the same: the update may have
+	/// run with nobody there to free the disk space it needs.
+	/// </summary>
+	public static async ValueTask TakeAsync(LightningDatabase world, IUpdateBackupService backups, TimeProvider time, ILogger logger)
+	{
+		if (backups.UpdateKeep == 0 || !world.ConvertsWorld()) return;
+		if (backups.ListUpdateBackups().Any(copy => copy.IsRecoverable && time.GetUtcNow() - copy.CreatedAt <= RecentEnough)) return;
+		switch (await backups.CreateBeforeUpdateAsync(new BackupProvenance("pre-update", Operation: "world conversion")))
+		{
+			case WorldBackup copy:
+				logger.LogInformation("This server converts the world to a newer format. The world as it was is in {Path}.", copy.Path);
+				break;
+			case Error<string> error:
+				logger.LogError("The world is being converted to a newer format without a copy of it as it was: {Reason}", error.Value);
+				break;
+		}
+	}
+}

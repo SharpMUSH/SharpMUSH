@@ -215,6 +215,7 @@ class AcceptTests(unittest.TestCase):
         self.agent.registry['tags'] = ['1.0.0']
         with mock.patch.object(agent, 'own_project', return_value=project), \
                 mock.patch.object(agent, 'components', return_value=FOUND), \
+                mock.patch.object(agent, 'own_status', return_value=None), \
                 mock.patch.object(self.agent, 'read_registry') as read_registry, \
                 mock.patch.object(agent, 'write_tag') as write_tag:
             self.agent.run(None)
@@ -366,11 +367,31 @@ class RegistryAndStateTests(unittest.TestCase):
 
     def test_the_first_poll_reads_the_registry_whatever_the_clock_says(self):
         worker = agent.Agent()
-        with mock.patch.object(agent, 'components', return_value={}), \
+        with mock.patch.object(agent, 'components', return_value={}), mock.patch.object(agent, 'own_status', return_value=None), \
                 mock.patch.object(agent.time, 'monotonic', return_value=120.0), \
                 mock.patch.object(agent.threading, 'Thread') as thread:
             worker.report(mock.Mock(tag_from_env=mock.Mock(return_value='1.0.0')))
         thread.return_value.start.assert_called_once()
+
+    def test_the_agent_reports_its_own_container_and_reads_its_tag(self):
+        container = {'Image': 'sha256:1', 'Config': {'Image': 'sharpmush/sharpmush-update-agent:1.4.2', 'Labels': {}},
+                     'State': {'Status': 'running'}}
+        image = {'Config': {'Labels': {'org.opencontainers.image.version': '1.4.2'}},
+                 'RepoDigests': ['sharpmush/sharpmush-update-agent@sha256:old']}
+        worker = agent.Agent()
+        with mock.patch.object(agent, 'components', return_value={}), mock.patch.object(agent, 'inspect', return_value=[container]), \
+                mock.patch.object(agent, 'present', return_value=[image]), \
+                mock.patch.object(agent, 'remote_digest', return_value='sha256:new'), mock.patch.object(agent, 'release_tags', return_value=[]):
+            own = agent.own_status()
+            worker.read_registry([own])
+            reported = worker.report(mock.Mock(tag_from_env=mock.Mock(return_value='1.4.2')))['agent']
+        self.assertEqual((reported['version'], reported['runningDigest'], reported['latestDigest']), ('1.4.2', 'sha256:old', 'sha256:new'))
+        self.assertNotIn('health', reported)
+
+    def test_an_agent_under_another_image_name_is_not_reported(self):
+        container = {'Config': {'Image': 'my-agent'}}
+        with mock.patch.object(agent, 'inspect', return_value=[container]):
+            self.assertIsNone(agent.own_status())
 
     def test_a_job_starts_even_when_its_state_cannot_be_saved(self):
         worker = agent.Agent()

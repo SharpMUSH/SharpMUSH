@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Controllers;
 using SharpMUSH.Server.Services;
@@ -26,14 +28,16 @@ public class ComponentUpdateCoordinatorTests
 			"abc", "sha256:old", latest, "running", null);
 
 	private static UpdateAgentReport Report(string? tag = "1.0.0", UpdateAgentJobReport? job = null) =>
-		new(ComponentUpdateCoordinator.Protocol, "sharpmush", tag,
+		new(ComponentUpdateCoordinator.OldestProtocol, "sharpmush", tag,
 			ServerComponents.InUpdateOrder.Select(name => Component(name)).ToList(), ["1.1.0", "1.0.0"], null, job, null);
 
-	private static (ComponentUpdateCoordinator Coordinator, Clock Clock, IGameBroadcastService Broadcast) Create(string? token = Token)
+	private static (ComponentUpdateCoordinator Coordinator, Clock Clock, IGameBroadcastService Broadcast) Create(string? token = Token,
+		IUpdateBackupService? backups = null)
 	{
 		var clock = new Clock();
 		var broadcast = Substitute.For<IGameBroadcastService>();
-		return (new ComponentUpdateCoordinator(new UpdateAgentToken(token, null), clock, broadcast), clock, broadcast);
+		return (new ComponentUpdateCoordinator(new UpdateAgentToken(token, null), clock, broadcast, backups,
+			NullLogger<ComponentUpdateCoordinator>.Instance), clock, broadcast);
 	}
 
 	private static AdminUpdateRequest Request(params string[] components) => new(components, null, 0);
@@ -54,7 +58,8 @@ public class ComponentUpdateCoordinatorTests
 	public async Task TheTokenTheAgentWritesAfterTheServerStartsIsRead()
 	{
 		var file = Path.Combine(Path.GetTempPath(), $"update-agent-token-{Guid.NewGuid():N}");
-		var coordinator = new ComponentUpdateCoordinator(new UpdateAgentToken("", file), new Clock(), Substitute.For<IGameBroadcastService>());
+		var coordinator = new ComponentUpdateCoordinator(new UpdateAgentToken("", file), new Clock(), Substitute.For<IGameBroadcastService>(), null,
+			NullLogger<ComponentUpdateCoordinator>.Instance);
 		await Assert.That(coordinator.Configured).IsFalse();
 		try
 		{
@@ -184,7 +189,12 @@ public class ComponentUpdateCoordinatorTests
 		await Assert.That(coordinator.Status(0, 0).AgentSeenAt).IsNull();
 
 		controller.Request.Headers[UpdateAgentController.TokenHeader] = Token;
-		await Assert.That(controller.Poll(Report() with { Protocol = 2 })).IsTypeOf<ObjectResult>();
+		await Assert.That(controller.Poll(Report() with { Protocol = ComponentUpdateCoordinator.OldestProtocol - 1 })).IsTypeOf<ObjectResult>();
+		await Assert.That(coordinator.Status(0, 0).AgentTooOld).IsTrue();
+		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsTrue();
+		// A newer agent than this server is let in.
+		await Assert.That(controller.Poll(Report() with { Protocol = ComponentUpdateCoordinator.OldestProtocol + 1 })).IsTypeOf<NoContentResult>();
+		await Assert.That(coordinator.Status(0, 0).AgentTooOld).IsFalse();
 		await Assert.That(controller.Poll(Report())).IsTypeOf<NoContentResult>();
 		await Assert.That(controller.Response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
 		await Assert.That(coordinator.Status(0, 0).AgentConnected).IsTrue();
@@ -330,5 +340,90 @@ public class ComponentUpdateCoordinatorTests
 		var messages = broadcast.ReceivedCalls().Select(call => call.GetArguments().Single()).ToList();
 		await Assert.That(messages.Count).IsEqualTo(2);
 		await Assert.That(messages[1] is SharpMessage message && message is MString notice && notice.ToPlainText() == "[GAME] " + ComponentUpdateCoordinator.SocketCalledOff).IsTrue();
+	}
+
+	private sealed class Copies : IUpdateBackupService
+	{
+		public TaskCompletionSource<Result<WorldBackup>> Next { get; } = new();
+		public int UpdateKeep { get; init; } = 2;
+		public BackupProvenance? Asked { get; private set; }
+		public IReadOnlyList<WorldBackup> ListUpdateBackups() => [];
+
+		public ValueTask<Result<WorldBackup>> CreateBeforeUpdateAsync(BackupProvenance provenance, CancellationToken ct = default)
+		{
+			Asked = provenance;
+			return new(Next.Task);
+		}
+	}
+
+	[Test]
+	public async Task TheAgentGetsAServerUpdateOnlyOnceTheWorldIsCopied()
+	{
+		var copies = new Copies();
+		var (coordinator, clock, broadcast) = Create(backups: copies);
+		coordinator.Poll(Report());
+		var job = (await coordinator.QueueAsync(new AdminUpdateRequest(ServerComponents.InUpdateOrder, null, 60), "admin")).Expect<UpdateJobStatus>();
+		await Assert.That(job.Step).IsEqualTo(ServerComponents.CopyStep);
+		await Assert.That(copies.Asked!.Initiator).IsEqualTo("admin");
+
+		// However long the copy takes, the update neither expires nor reaches the agent, and no player is warned.
+		clock.Now += TimeSpan.FromMinutes(20);
+		coordinator.Poll(Report()).Expect<SharpMUSH.Library.DiscriminatedUnions.NotFound>();
+		await Assert.That(coordinator.Status(0, 0).Job!.Active).IsTrue();
+		await broadcast.DidNotReceiveWithAnyArgs().BroadcastAsync(default!);
+
+		copies.Next.SetResult(new WorldBackup("copy", "/copies/copy", clock.Now, 1));
+		await Assert.That(coordinator.Poll(Report()).Expect<UpdateAgentJob>().Id).IsEqualTo(job.Id);
+		// The players' warning counts from the end of the copy.
+		await Assert.That(coordinator.Status(0, 0).Job!.SocketNotBefore).IsEqualTo(clock.Now.AddMinutes(1));
+		await broadcast.ReceivedWithAnyArgs(1).BroadcastAsync(default!);
+	}
+
+	[Test]
+	public async Task AFailedCopyStopsTheUpdateBeforeAnyoneIsWarned()
+	{
+		var copies = new Copies();
+		copies.Next.SetResult(new Error<string>("disk full"));
+		var (coordinator, _, broadcast) = Create(backups: copies);
+		coordinator.Poll(Report());
+		await coordinator.QueueAsync(new AdminUpdateRequest(ServerComponents.InUpdateOrder, null, 60), "admin");
+		coordinator.Poll(Report()).Expect<SharpMUSH.Library.DiscriminatedUnions.NotFound>();
+		var failed = coordinator.Status(0, 0).Job!;
+		await Assert.That(failed.State).IsEqualTo(UpdateJobStates.Failed);
+		await Assert.That(failed.Message!).Contains("disk full");
+		await broadcast.DidNotReceiveWithAnyArgs().BroadcastAsync(default!);
+		// Nothing stays in the way of another try.
+		(await coordinator.QueueAsync(Request(ServerComponents.Renderer), "admin")).Expect<UpdateJobStatus>();
+	}
+
+	[Test]
+	public async Task OnlyAServerUpdateCopiesTheWorldAndZeroKeepsTurnsItOff()
+	{
+		var copies = new Copies();
+		var (coordinator, _, _) = Create(backups: copies);
+		coordinator.Poll(Report());
+		await coordinator.QueueAsync(Request(ServerComponents.Renderer), "admin");
+		await Assert.That(copies.Asked).IsNull();
+		await Assert.That(coordinator.Status(0, 0).CopiesWorld).IsTrue();
+
+		var off = new Copies { UpdateKeep = 0 };
+		var (without, _, _) = Create(backups: off);
+		without.Poll(Report());
+		await without.QueueAsync(Request(ServerComponents.Server), "admin");
+		await Assert.That(off.Asked).IsNull();
+		await Assert.That(without.Status(0, 0).CopiesWorld).IsFalse();
+		without.Poll(Report()).Expect<UpdateAgentJob>();
+	}
+
+	[Test]
+	public async Task AnAgentLeftBehindByAMoveIsReported()
+	{
+		var (coordinator, _, _) = Create();
+		var agent = new UpdateComponentStatus(ServerComponents.UpdateAgent, "update-agent", "sharpmush/sharpmush-update-agent", "1.0.0", "1.0.0",
+			"abc", "sha256:a", "sha256:a", "running", null);
+		coordinator.Poll(Report() with { Agent = agent });
+		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsFalse();
+		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent });
+		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsTrue();
 	}
 }

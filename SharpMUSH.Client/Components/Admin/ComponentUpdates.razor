@@ -21,7 +21,16 @@
         @if (_status is { AgentConfigured: var configured } and ({ AgentConfigured: false } or { AgentConnected: false }))
         {
             <MudAlert Severity="@(configured ? Severity.Warning : Severity.Info)" Class="adm-updates-noagent">
-                @Loc[configured ? "AdmUpdAgentMissing" : "AdmUpdNoAgent"]
+                @Loc[_status switch
+                {
+                    { AgentTooOld: true } => "AdmUpdAgentTooOld",
+                    { AgentConfigured: true } => "AdmUpdAgentMissing",
+                    _ => "AdmUpdNoAgent",
+                }]
+                @if (_status.AgentTooOld)
+                {
+                    <code class="adm-updates-command">@AgentCommand</code>
+                }
             </MudAlert>
         }
         else if (_status is { } status)
@@ -56,7 +65,25 @@
                         </div>
                     </li>
                 }
+                @if (status.Agent is { } agent)
+                {
+                    <li class="adm-updates-row" data-component="@agent.Component">
+                        <div class="adm-updates-name">
+                            <span class="adm-updates-label">@Loc["AdmUpdAgent"]</span>
+                            <span class="adm-updates-version">@VersionLine(agent)</span>
+                        </div>
+                        <div class="adm-updates-act">
+                            <span class="adm-updates-state @(status.AgentUpdateAvailable ? "adm-updates-state--new" : null)">
+                                @Loc[status.AgentUpdateAvailable ? "AdmUpdNewer" : agent.LatestDigest is null ? "AdmUpdNotChecked" : "AdmUpdCurrent"]
+                            </span>
+                        </div>
+                    </li>
+                }
             </ul>
+            @if (status.AgentUpdateAvailable)
+            {
+                <p class="adm-updates-note adm-updates-agentnote">@Loc["AdmUpdAgentByHand"] <code class="adm-updates-command">@AgentCommand</code></p>
+            }
             <div class="adm-updates-actions">
                 <MudSelect T="int" @bind-Value="_delay" Label="@Loc["AdmUpdWarnPlayers"]" Dense="true" Variant="Variant.Outlined"
                            Class="adm-updates-delay">
@@ -99,6 +126,9 @@
 
     /// <summary>The warnings offered before the socket server is replaced, in seconds.</summary>
     public static readonly IReadOnlyList<int> Delays = [0, 60, 300, 600, 1800];
+
+    /// <summary>What replaces the update agent, which cannot replace itself. Run on the host.</summary>
+    public const string AgentCommand = "docker compose pull update-agent && docker compose up -d --no-deps update-agent";
 
     private readonly CancellationTokenSource _closed = new();
     private AdminUpdatesStatus? _status;
@@ -183,7 +213,11 @@
                 ? Loc["AdmUpdConfirmPull", string.Join(", ", components.Select(ComponentName))]
                 : Loc["AdmUpdConfirmMove", tag],
         };
-        if (components.Contains(ServerComponents.Server)) lines.Add(Loc["AdmUpdConfirmServer"]);
+        if (components.Contains(ServerComponents.Server))
+        {
+            lines.Add(Loc[status.CopiesWorld ? "AdmUpdConfirmCopy" : "AdmUpdConfirmNoCopy"]);
+            lines.Add(Loc["AdmUpdConfirmServer"]);
+        }
         if (components.Contains(ServerComponents.SocketServer))
             lines.Add(Loc["AdmUpdConfirmSocket", status.Connections, status.Players, DelayName(_delay)]);
         return string.Join(" ", lines);
@@ -220,6 +254,7 @@
 
     private string JobLine(UpdateJobStatus job) => job.State switch
     {
+        UpdateJobStates.Queued when job.Step == ServerComponents.CopyStep => Loc["AdmUpdJobCopying"],
         UpdateJobStates.Queued => Loc["AdmUpdJobQueued"],
         UpdateJobStates.Running when job.Step == ServerComponents.PullStep => Loc["AdmUpdJobPulling"],
         UpdateJobStates.Running when job.Step is { } step => Loc["AdmUpdJobRunning", ComponentName(step)],

@@ -4,7 +4,7 @@ using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Library.Services;
 
-/// <summary>A shared, bounded view of the independent world and pre-package retention groups.</summary>
+/// <summary>A shared, bounded view of the independent world, pre-package and pre-update retention groups.</summary>
 public sealed record WorldBackupInventory(IReadOnlyList<BackupInventoryEntry> Entries, int Total, int Pages)
 {
 	public const int PageSize = 10;
@@ -14,6 +14,9 @@ public sealed record WorldBackupInventory(IReadOnlyList<BackupInventoryEntry> En
 		ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
 		var entries = service.List().Select(backup => new BackupInventoryEntry(backup, "world", service.Keep))
 			.Concat(service.ListPackageOperationBackups().Select(backup => new BackupInventoryEntry(backup, "pre-package", service.PackageOperationKeep)))
+			.Concat(service is IUpdateBackupService updates
+				? updates.ListUpdateBackups().Select(backup => new BackupInventoryEntry(backup, "pre-update", updates.UpdateKeep))
+				: [])
 			.OrderByDescending(entry => entry.Backup.CreatedAt).ThenBy(entry => entry.Backup.Path, StringComparer.Ordinal).ToArray();
 		var skip = Math.Min((long)(page - 1) * PageSize, entries.Length);
 		return new WorldBackupInventory(entries.Skip((int)skip).Take(PageSize).ToArray(), entries.Length,

@@ -14678,6 +14678,24 @@
   <data name="AdmUpdJobFailed" xml:space="preserve">
     <value>Last update failed: {0}</value>
   </data>
+  <data name="AdmUpdAgent" xml:space="preserve">
+    <value>Update agent</value>
+  </data>
+  <data name="AdmUpdAgentTooOld" xml:space="preserve">
+    <value>The update agent is too old for this version of the game server, so nothing can be updated from here. Run this on the host, in the folder with your Compose files, with the -f options you normally use:</value>
+  </data>
+  <data name="AdmUpdAgentByHand" xml:space="preserve">
+    <value>The update agent does not update itself. To update it, run this on the host, in the folder with your Compose files, with the -f options you normally use:</value>
+  </data>
+  <data name="AdmUpdConfirmCopy" xml:space="preserve">
+    <value>The world is copied first. If that fails, nothing is updated.</value>
+  </data>
+  <data name="AdmUpdConfirmNoCopy" xml:space="preserve">
+    <value>The world is not copied first, because SHARPMUSH_BACKUP_UPDATE_KEEP is 0.</value>
+  </data>
+  <data name="AdmUpdJobCopying" xml:space="preserve">
+    <value>Copying the world before the update; nothing has been replaced yet.</value>
+  </data>
   <data name="AdmUpdJobPulling" xml:space="preserve">
     <value>Downloading the new images; nothing has been replaced yet.</value>
   </data>

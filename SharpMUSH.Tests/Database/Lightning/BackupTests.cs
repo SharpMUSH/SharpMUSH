@@ -350,6 +350,54 @@ public class BackupTests
 	}
 
 	[Test]
+	public async Task AWorldFromAnOlderServerIsCopiedOnceBeforeItIsConverted()
+	{
+		var path = TempPath();
+		var root = TempPath();
+		var (db, backups) = Fixture(path, root);
+		try
+		{
+			ValueTask Take() => WorldConversionCopy.TakeAsync(db, backups, TimeProvider.System, NullLogger.Instance);
+
+			// A new world has nothing to go back to.
+			await Take();
+			await db.Migrate();
+			await Take();
+			await Assert.That(backups.ListUpdateBackups()).IsEmpty();
+
+			await StampFormatAsync(db, LightningDatabase.WorldFormat - 1);
+			await Take();
+			await Take();
+			var copy = backups.ListUpdateBackups().Single();
+			await Assert.That(copy.IsRecoverable).IsTrue();
+			await Assert.That(Path.GetDirectoryName(copy.Path)).IsEqualTo(Path.Join(root, WorldBackupOptions.UpdateDirectory));
+			await Assert.That(backups.List()).IsEmpty();
+
+			// The copy holds the world as the older server left it, and opens as such.
+			await db.Migrate();
+			await Assert.That(db.ConvertsWorld()).IsFalse();
+			var (old, _) = Fixture(copy.Path, root);
+			await using (old)
+			{
+				await Assert.That(old.ConvertsWorld()).IsTrue();
+			}
+		}
+		finally
+		{
+			await db.DisposeAsync();
+			Delete(path);
+			Delete(root);
+		}
+	}
+
+	private static async ValueTask StampFormatAsync(LightningDatabase db, int format)
+	{
+		var value = new byte[sizeof(int)];
+		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(value, format);
+		await db.Store.WriteAsync(tx => tx.Put(Tables.Meta, LightningDatabase.WorldFormatKey, value));
+	}
+
+	[Test]
 	public async Task PackageOperationCopies_AreOffWhenTheirCountIsZero()
 	{
 		var path = TempPath();

@@ -514,12 +514,13 @@ live world at `/data/lightning` is deliberately **not** in `RESTIC_BACKUP_SOURCE
 | `SHARPMUSH_BACKUP_INTERVAL` | unset — no scheduled copy | How often a copy is taken. `6h`, `90m`, `1h30m` or a count of seconds. |
 | `SHARPMUSH_BACKUP_KEEP` | `2` | How many copies stay on disk. Each is a whole world, so this is a disk-space decision. |
 | `SHARPMUSH_BACKUP_PACKAGE_KEEP` | `2` | How many of the copies taken automatically before a portal package apply, rollback or uninstall stay on disk. They go in `pre-package/` under the backup path, counted separately, so they never push out the copies above. `0` turns them off. |
+| `SHARPMUSH_BACKUP_UPDATE_KEEP` | `2` | How many of the copies taken automatically before an update of the game server stay on disk. They go in `pre-update/` under the backup path, counted separately. `0` turns them off. See [Going back after an update](#going-back-after-an-update). |
 | `SHARPMUSH_BACKUP_PATH` | `<world>.backups` | Where the copies go. Both stacks set it to `data/backup`. |
 | `SHARPMUSH_LIGHTNING_BACKUP_COMPACT` | on | Omit free pages: smaller copies, slower to produce. `false` turns it off. |
 
 A wizard can take one at any time in-game with `@backup`, and list what is on disk with
 `@backup/list [page]` or `@storage/backups [page]`. Both commands show the same read-only
-inventory, ten copies per page, across ordinary world and pre-package retention groups. Each entry
+inventory, ten copies per page, across the ordinary world, pre-package and pre-update retention groups. Each entry
 includes its UTC creation time, human-readable size and exact bytes (payload plus metadata), persisted
 trigger and initiating administrator/package operation when known, completion status, retention group,
 recovery path, and whether it is that group's `latest` pointer. The default `@storage` report links to
@@ -886,7 +887,8 @@ count toward it.
 Every world records the format it was last written in. A server opens its own format and every older
 one, upgrading as it starts; it refuses a world written by a newer server and names both formats in
 the log. Rolling an image back after an upgrade that moved the format therefore stops at startup. Run
-the newer image again, or restore a backup taken before the upgrade.
+the newer image again, or put back the copy taken before the upgrade: see
+[Going back after an update](#going-back-after-an-update).
 
 How a game gets new versions depends on the tag it follows (`SHARPMUSH_IMAGE_TAG`):
 
@@ -945,6 +947,39 @@ docker compose -f docker-compose.cloudflare.yml up -d
 The `app-data` volume persists across updates, so the world is untouched. Database migrations
 are recorded in the database and re-applied only when new, so unattended restarts are safe.
 
+### Going back after an update
+
+The world is copied into `pre-update/<timestamp>` under the backup path at two moments:
+
+- before an update from the portal that replaces the game server. If the copy fails, nothing is updated.
+- before a new game server converts the world to a newer format, unless there is a copy from the last hour. This covers
+  updates by Watchtower or by hand. If this copy fails, the log says so and the server starts all the same.
+
+`@backup/list` shows these copies. To go back to one, you lose whatever happened in the game after it was taken. A copy
+holds the world only: an installed plugin's folder is not in it. In `.env`, set `SHARPMUSH_IMAGE_TAG` to the release you ran
+before, such as `1.4.2`. Then run these commands, with your usual Compose files and the copy's timestamp:
+
+```bash
+docker compose -f docker-compose.prod.yml stop sharpmush-server socketserver &&
+docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint sh sharpmush-server -c '
+  set -eu
+  data=/app/data
+  copy="$data/backup/pre-update/REPLACE_WITH_SELECTED_TIMESTAMP"
+  if [ ! -f "$copy/data.mdb" ]; then
+    echo "That copy has no data.mdb; nothing was changed." >&2
+    exit 1
+  fi
+  if [ -e "$data/lightning.after-update" ]; then
+    echo "$data/lightning.after-update is in the way; move or delete it first. Nothing was changed." >&2
+    exit 1
+  fi
+  mv "$data/lightning" "$data/lightning.after-update"
+  cp -a "$copy" "$data/lightning"' &&
+docker compose -f docker-compose.prod.yml up -d
+```
+
+The world you left stays in `lightning.after-update` until you delete it.
+
 ### Updating from the portal
 
 Admin > Server > Updates (`server.admin`) lists the renderer, the game server and the socket server
@@ -978,8 +1013,10 @@ To run without the agent, and so without a container that has access to Docker o
 `SHARPMUSH_UPDATE_AGENT=0` in `.env` and run `docker compose up -d` with your usual files.
 
 The agent's image, `sharpmush/sharpmush-update-agent`, follows `SHARPMUSH_IMAGE_TAG` like the other
-SharpMUSH images. The agent does not replace itself. Watchtower replaces it where it is on; elsewhere
-`docker compose pull update-agent` and `docker compose up -d update-agent`, with your usual files, do.
+SharpMUSH images. The agent does not replace itself. Watchtower replaces it where it is on. Elsewhere the
+Updates panel says when a newer one is out, and `docker compose pull update-agent` and
+`docker compose up -d --no-deps update-agent`, with your usual files, install it. An older agent keeps working
+with a newer game server; if one day it cannot, the panel says that it is too old.
 
 Anything that can use the agent's token can ask for these updates, so keep
 `.env` readable by root only. Hosts without Docker Compose (Fly.io, Railway, the all-in-one image

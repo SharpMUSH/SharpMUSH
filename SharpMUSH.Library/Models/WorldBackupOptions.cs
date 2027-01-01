@@ -43,6 +43,18 @@ public sealed record WorldBackupOptions
 	public const string PackageOperationDirectory = "pre-package";
 
 	/// <summary>
+	/// How many of the copies taken before an update of the game server survive. They live in
+	/// <see cref="UpdateRoot"/>, counted apart from the others. Zero turns them off.
+	/// </summary>
+	public int UpdateKeep { get; init; } = 2;
+
+	/// <summary>Where the copies taken before an update go: a <c>pre-update</c> directory inside <see cref="Root"/>.</summary>
+	public string UpdateRoot => Path.Join(Root, UpdateDirectory);
+
+	/// <summary>The name of <see cref="UpdateRoot"/> inside <see cref="Root"/>.</summary>
+	public const string UpdateDirectory = "pre-update";
+
+	/// <summary>
 	/// The backup root for a world at <paramref name="worldPath"/>: <c>&lt;worldPath&gt;.backups</c>,
 	/// following the same convention as a Lightning staging promotion's <c>.previous</c>. Beside the
 	/// world, so a deployment mounting one volume for its data gets both under that mount without

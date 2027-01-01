@@ -96,6 +96,7 @@ Key environment variables:
 - `SHARPMUSH_BACKUP_PATH` — where `@backup` writes copies of the world (default: `<world path>.backups`)
 - `SHARPMUSH_BACKUP_KEEP` — how many copies stay on disk (default: 2)
 - `SHARPMUSH_BACKUP_PACKAGE_KEEP` — how many automatic copies taken before a portal package apply/rollback/uninstall stay, in `<backup path>/pre-package`, counted apart from the others (default: 2; `0` turns them off)
+- `SHARPMUSH_BACKUP_UPDATE_KEEP` — how many automatic copies taken before an update of the server stay, in `<backup path>/pre-update` (default: 2; `0` turns them off). One is taken before a portal update is handed to the agent, and one at startup before a world is converted to a newer format (`WorldConversionCopy`)
 - `SHARPMUSH_BACKUP_INTERVAL` — how often a copy is taken automatically, e.g. `6h` (default: unset, no scheduled copy)
 - `SHARPMUSH_MAP_PICTURES_PATH` — where the pictures tile sets draw World maps with are kept (default: `<world path>.map-pictures`). It holds nothing that cannot be drawn again; `SHARPMUSH_MAP_PICTURES_MB` caps it (default: 512; the least recently used go first)
 - `SHARPMUSH_LIGHTNING_BACKUP_COMPACT` — Lightning only; `false` to skip compaction, for faster and larger copies (default: on)

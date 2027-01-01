@@ -96,11 +96,12 @@ public class ComponentUpdatesTests : TrackingBunitContext
 	private static UpdateComponentStatus Component(string name, string? latest) =>
 		new(name, name, $"sharpmush/sharpmush-{name}", "latest", "1.0.0", "0123456789abcdef", "sha256:old", latest, "running", null);
 
-	private static string Status(bool connected = true, UpdateJobStatus? job = null) => JsonSerializer.Serialize(
+	private static string Status(bool connected = true, UpdateJobStatus? job = null, UpdateComponentStatus? agent = null, bool tooOld = false) => JsonSerializer.Serialize(
 		new AdminUpdatesStatus(true, connected, DateTimeOffset.UtcNow, "sharpmush", "latest",
 			[Component(ServerComponents.Renderer, "sha256:new"), Component(ServerComponents.Server, "sha256:old"),
 				Component(ServerComponents.SocketServer, null)],
-			["1.1.0", "1.0.0"], DateTimeOffset.UtcNow, null, job, 12, 9),
+			["1.1.0", "1.0.0"], DateTimeOffset.UtcNow, null, job, 12, 9)
+		{ CopiesWorld = true, Agent = agent, AgentTooOld = tooOld },
 		JsonSerializerOptions.Web);
 
 	private IRenderedComponent<MudHarness> RenderPanel() =>
@@ -149,13 +150,43 @@ public class ComponentUpdatesTests : TrackingBunitContext
 
 		cut.WaitForState(() => _api.Posted.Count == 1, TimeSpan.FromSeconds(5));
 		await _dialogs.Received(1).ShowMessageBoxAsync("AdmUpdConfirmTitle",
-			Arg.Is<string>(text => text.Contains("AdmUpdConfirmSocket(12, 9, AdmUpdDelayMinutes(5))") && text.Contains("AdmUpdConfirmServer")),
+			Arg.Is<string>(text => text.Contains("AdmUpdConfirmSocket(12, 9, AdmUpdDelayMinutes(5))") && text.Contains("AdmUpdConfirmServer") && text.Contains("AdmUpdConfirmCopy")),
 			"AdmUpdUpdate", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>());
 		var request = JsonSerializer.Deserialize<AdminUpdateRequest>(_api.Posted[0], JsonSerializerOptions.Web)!;
 		await Assert.That(request.Components).IsEquivalentTo(ServerComponents.InUpdateOrder);
 		await Assert.That(request.Tag).IsNull();
 		await Assert.That(request.SocketDelaySeconds).IsEqualTo(300);
 		cut.WaitForAssertion(() => cut.Find(".adm-updates-job[data-state='queued']"), TimeSpan.FromSeconds(5));
+	}
+
+	[Test]
+	public async Task AnOutdatedAgentIsShownWithTheCommandThatReplacesIt()
+	{
+		_api.Status = Status(agent: Component(ServerComponents.UpdateAgent, "sha256:new"));
+		var cut = RenderPanel();
+		cut.WaitForAssertion(() => cut.Find(".adm-updates-agentnote"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".adm-updates-command").TextContent).IsEqualTo(ComponentUpdates.AgentCommand);
+		await Assert.That(cut.FindAll("[data-component='updateagent'] button").Count).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task AnAgentTheServerRefusesIsNamedAsTooOldRatherThanMissing()
+	{
+		_api.Status = Status(connected: false, tooOld: true);
+		var cut = RenderPanel();
+		cut.WaitForAssertion(() => cut.Find(".adm-updates-noagent"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".adm-updates-noagent").TextContent).Contains("AdmUpdAgentTooOld");
+		await Assert.That(cut.Find(".adm-updates-noagent").TextContent).Contains(ComponentUpdates.AgentCommand);
+	}
+
+	[Test]
+	public async Task TheCopyBeforeAnUpdateIsShown()
+	{
+		_api.Status = Status(job: new UpdateJobStatus(Guid.NewGuid(), ServerComponents.InUpdateOrder, null, DateTimeOffset.UtcNow, "admin", null,
+			UpdateJobStates.Queued, ServerComponents.CopyStep, null, null));
+		var cut = RenderPanel();
+		cut.WaitForAssertion(() => cut.Find(".adm-updates-job"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".adm-updates-job").TextContent.Trim()).IsEqualTo("AdmUpdJobCopying");
 	}
 
 	[Test]

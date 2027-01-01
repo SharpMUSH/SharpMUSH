@@ -17,6 +17,12 @@ public static class ServerComponents
 
 	/// <summary>The step before any component: every image is pulled first, so a failed download replaces nothing.</summary>
 	public const string PullStep = "pull";
+
+	/// <summary>The step before the agent is given the update: the server copies the world.</summary>
+	public const string CopyStep = "copy";
+
+	/// <summary>The update agent itself, which an update does not replace.</summary>
+	public const string UpdateAgent = "updateagent";
 }
 
 /// <summary>One component as the update agent sees it running.</summary>
@@ -107,7 +113,21 @@ public sealed record AdminUpdatesStatus(
 	string? AgentError,
 	UpdateJobStatus? Job,
 	int Connections,
-	int Players);
+	int Players)
+{
+	/// <summary>Whether the world is copied before an update that replaces the game server.</summary>
+	public bool CopiesWorld { get; init; }
+
+	/// <summary>The update agent's own version, or null when it does not report one.</summary>
+	public UpdateComponentStatus? Agent { get; init; }
+
+	/// <summary>Whether the agent is too old for this server, which then gives it no updates.</summary>
+	public bool AgentTooOld { get; init; }
+
+	/// <summary>Whether a newer agent is out: its own tag moved, or the game moved on to another tag without it.</summary>
+	public bool AgentUpdateAvailable =>
+		AgentTooOld || Agent is { } agent && (agent.UpdateAvailable || Tag is { } tag && agent.Tag != tag);
+}
 
 /// <summary>An update asked for in the portal (<c>POST api/admin/updates</c>).</summary>
 /// <param name="Components">What to replace; any of <see cref="ServerComponents"/>.</param>

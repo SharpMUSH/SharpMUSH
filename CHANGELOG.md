@@ -4,7 +4,8 @@ SharpMUSH's releases, newest first. Each GitHub Release tagged `vX.Y.Z` publishe
 
 Two version numbers matter:
 
-- **The engine version** is the release: what `version()`, `numversion()`, `@version`, MSSP's `CODEBASE` and a package's `requires_server` see. The `vX.Y.Z` tag sets it.
+- **The engine version** is the release: what `version()`, `numversion()`, `@version`, MSSP's `CODEBASE` and a package's `requires_server` see. The `vX.Y.Z` tag sets it. A patch number (the last one) only fixes
+  things. New features, changed behaviour and a new world format each need a new minor number (the middle one).
 - **The plugin contract version** belongs to the `SharpMUSH.Library` and `SharpMUSH.Implementation.Generated` NuGet packages, which C# plugins build against, and is checked against a plugin package's `binaries.min_server_version`. It changes only when that contract does, and is released with a `plugin-nuget/vX.Y.Z` tag.
 
 ## [Unreleased]
@@ -20,6 +21,13 @@ Two version numbers matter:
   `sharpmush-configure` asks whether to keep automatic updates.
 - With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
 - A one-click server fetches new images at boot only when Watchtower is on.
+- An update from the portal that replaces the game server copies the world first. If the copy fails, nothing is updated.
+  The two newest of these copies stay in `pre-update/` under the backup path, apart from the scheduled ones, and
+  `@backup/list` shows them. `SHARPMUSH_BACKUP_UPDATE_KEEP` sets how many stay, and `0` turns the copies off.
+- A new game server also copies the world before it converts it to a newer format, when it was installed some other way,
+  such as by Watchtower. If that copy fails, the log says so and the game starts.
+- The Updates panel lists the update agent too, and shows the command that replaces it when a newer one is out. A game
+  server now works with agents newer than itself, and says when one is too old.
 
 ### Fixed
 

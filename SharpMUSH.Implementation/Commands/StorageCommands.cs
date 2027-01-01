@@ -144,7 +144,7 @@ public partial class Commands
 					("Path", backup.Root),
 					("Copies", $"{backup.Copies} of {backup.Keep} kept, {DescribeKnownBytes(backup.CopiesBytes)}"),
 					("Next copy", $"{DescribeKnownBytes(backup.NextCopyBytes)}, {DescribeKnownBytes(backup.PeakBytes)} at the peak"))]));
-			parts.Add(new TextBlock(MarkupText.Plain("Inventory: @storage/backups [page] (includes pre-package copies).")));
+			parts.Add(new TextBlock(MarkupText.Plain("Inventory: @storage/backups [page] (includes pre-package and pre-update copies).")));
 		}
 
 		if (report.Leftovers.Count > 0)

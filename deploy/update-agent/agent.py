@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+# Raised only by a change an older server cannot ignore, never by a new field: servers up to 1.4.2 refuse every number but 1.
 PROTOCOL = 1
 PULL_STEP = 'pull'  # ServerComponents.PullStep
 SERVER = os.environ.get('SHARPMUSH_UPDATE_AGENT_URL', 'http://sharpmush-server:8080').rstrip('/')
@@ -42,6 +43,7 @@ IMAGES = {
     'sharpmush/sharpmush-server': 'server',
     'sharpmush/sharpmush-socketserver': 'socketserver',
 }
+AGENT_IMAGE = 'sharpmush/sharpmush-update-agent'
 TAG = re.compile(r'^(\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.]{1,32})?|latest|dev)$')
 RELEASE = re.compile(r'^(\d{1,4})\.(\d{1,4})\.(\d{1,6})(-[0-9A-Za-z.]{1,32})?$')
 ID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
@@ -224,38 +226,56 @@ def components(project):
         raise RuntimeError(listing.stderr.strip() or 'docker ps failed')
     found = {}
     for container in present('container', listing.stdout.split()):
-        reference = container['Config']['Image']
-        repository, _, tag = reference.rpartition(':') if ':' in reference.rsplit('/', 1)[-1] else (reference, '', 'latest')
-        repository = repository.removeprefix('docker.io/')
+        repository, tag = image_of(container)
         component = IMAGES.get(repository)
         if component is None:
             continue
         # A stopped leftover never hides the running container of the same service.
         if component in found and found[component]['state'] == 'running':
             continue
-        images = present('image', [container['Image']])
-        if not images:
-            continue
-        image = images[0]
-        labels = (image.get('Config') or {}).get('Labels') or {}
-        digests = [entry.split('@', 1)[1] for entry in image.get('RepoDigests') or []
-                   if entry.split('@', 1)[0].removeprefix('docker.io/') == repository]
-        started = container['State'].get('StartedAt')
-        found[component] = {
-            'component': component,
-            'service': container['Config']['Labels'].get('com.docker.compose.service', ''),
-            'image': repository,
-            'tag': tag,
-            'version': labels.get('org.opencontainers.image.version'),
-            'revision': labels.get('org.opencontainers.image.revision'),
-            'runningDigest': digests[0] if digests else None,
-            'latestDigest': None,
-            'state': container['State'].get('Status', 'unknown'),
-            'startedAt': timestamp(started),
-            # The image's HEALTHCHECK verdict (starting, healthy, unhealthy), or None without one. Not reported.
-            'health': (container['State'].get('Health') or {}).get('Status'),
-        }
+        status = status_of(container, component)
+        if status:
+            found[component] = status
     return found
+
+
+def image_of(container):
+    """The repository and tag a container was started from."""
+    reference = container['Config']['Image']
+    repository, _, tag = reference.rpartition(':') if ':' in reference.rsplit('/', 1)[-1] else (reference, '', 'latest')
+    return repository.removeprefix('docker.io/'), tag
+
+
+def status_of(container, component):
+    """What the server is told about one container, or None when its image is gone."""
+    images = present('image', [container['Image']])
+    if not images:
+        return None
+    image = images[0]
+    repository, tag = image_of(container)
+    labels = (image.get('Config') or {}).get('Labels') or {}
+    digests = [entry.split('@', 1)[1] for entry in image.get('RepoDigests') or []
+               if entry.split('@', 1)[0].removeprefix('docker.io/') == repository]
+    return {
+        'component': component,
+        'service': (container['Config'].get('Labels') or {}).get('com.docker.compose.service', ''),
+        'image': repository,
+        'tag': tag,
+        'version': labels.get('org.opencontainers.image.version'),
+        'revision': labels.get('org.opencontainers.image.revision'),
+        'runningDigest': digests[0] if digests else None,
+        'latestDigest': None,
+        'state': container['State'].get('Status', 'unknown'),
+        'startedAt': timestamp(container['State'].get('StartedAt')),
+        # The image's HEALTHCHECK verdict (starting, healthy, unhealthy), or None without one. Not reported.
+        'health': (container['State'].get('Health') or {}).get('Status'),
+    }
+
+
+def own_status():
+    """This agent's own container, which nothing here replaces, so the portal can say when a newer one is out."""
+    container = inspect('container', os.environ.get('HOSTNAME', ''))[0]
+    return status_of(container, 'updateagent') if image_of(container)[0] == AGENT_IMAGE else None
 
 
 # --- the registry ----------------------------------------------------------------------------------
@@ -300,12 +320,13 @@ class Agent:
 
     def report(self, project):
         found = components(project) if project else {}
+        own = own_status() if project else None
         checked = self.registry['checked']
         due = checked is None or time.monotonic() - checked >= REGISTRY_SECONDS
         if project and due and not self.reading.locked():
             # Docker Hub can be slow: the poll goes on without waiting for it.
-            threading.Thread(target=self.read_registry, args=(found,), daemon=True).start()
-        for status in found.values():
+            threading.Thread(target=self.read_registry, args=([*found.values(), *([own] if own else [])],), daemon=True).start()
+        for status in [*found.values(), *([own] if own else [])]:
             status['latestDigest'] = self.registry['digests'].get(f"{status['image']}:{status['tag']}")
         with self.lock:
             job = dict(self.job) if self.job else None
@@ -319,17 +340,18 @@ class Agent:
             'registryReadAt': self.registry['readAt'],
             'job': job,
             'error': self.error,
+            'agent': {key: value for key, value in own.items() if key != 'health'} if own else None,
         }
 
-    def read_registry(self, found):
+    def read_registry(self, statuses):
         with self.reading:
-            self.read_registry_now(found)
+            self.read_registry_now(statuses)
 
-    def read_registry_now(self, found):
+    def read_registry_now(self, statuses):
         self.registry['checked'] = time.monotonic()
         try:
             digests = {}
-            for status in found.values():
+            for status in statuses:
                 key = f"{status['image']}:{status['tag']}"
                 digests[key] = remote_digest(status['image'], status['tag'])
             self.registry['tags'] = release_tags('sharpmush/sharpmush-server')
@@ -402,7 +424,7 @@ class Agent:
             known = lambda: tag in self.registry['tags'] or tag in ('latest', 'dev') or tag == project.tag_from_env()
             if not known():
                 # The list may predate the release, or this agent may not have read it yet.
-                self.read_registry(components(project))
+                self.read_registry([status for status in [*components(project).values(), own_status()] if status])
             if not known():
                 raise RuntimeError(f'The registry has no release tagged {tag}.')
             write_tag(project.env_file, tag)
