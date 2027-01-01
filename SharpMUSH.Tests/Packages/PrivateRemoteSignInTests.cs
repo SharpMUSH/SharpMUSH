@@ -56,6 +56,11 @@ public class PrivateRemoteSignInTests
 		Git(work, "add", "-A");
 		Git(work, "commit", "-m", "v1.0.0");
 		Git(work, "tag", "who-where/v1.0.0");
+		Git(work, "checkout", "-q", "-b", "side");
+		File.WriteAllText(Path.Join(work, "draft.md"), "a draft");
+		Git(work, "add", "-A");
+		Git(work, "commit", "-m", "draft");
+		Git(work, "checkout", "-q", "main");
 		Git(Root, "clone", "--bare", "-q", work, Path.Join(Root, "served", "private.git"));
 
 		_server = new GitHttpServer(Path.Join(Root, "served"), GoodToken, BlindToken);
@@ -88,6 +93,24 @@ public class PrivateRemoteSignInTests
 
 		await Assert.That(snapshot.Packages.Select(entry => entry.Path)).IsEquivalentTo(["who-where"]);
 		await Assert.That(snapshot.Packages[0].Versions.Select(tag => tag.Version)).IsEquivalentTo(["1.0.0"]);
+	}
+
+	/// <summary>A download leaves out what only another branch holds. A repository on this disk is copied whole, so this is over HTTP.</summary>
+	[Test]
+	public async Task A_branch_nothing_reads_is_not_downloaded()
+	{
+		var cache = Path.Join(Root, "cache-" + Guid.NewGuid().ToString("N"));
+		var service = new GitPackageSourceService(new PackageManifestService(), cache, Token(GoodToken));
+		var main = (await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>().HeadCommit;
+		using var clone = new LibGit2Sharp.Repository(Directory.GetDirectories(cache).Single());
+		using var served = new LibGit2Sharp.Repository(Path.Join(Root, "served", "private.git"));
+		var side = served.Branches["side"].Tip.Sha;
+
+		await Assert.That(clone.Lookup(main)).IsNotNull();
+		await Assert.That(clone.Lookup(side)).IsNull();
+
+		var draft = (await service.RefreshAsync(Remote with { Branch = "side" })).Expect<PackageRepoSnapshot>();
+		await Assert.That(draft.HeadCommit).IsEqualTo(side);
 	}
 
 	[Test]
