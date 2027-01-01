@@ -28,6 +28,9 @@ Two version numbers matter:
   such as by Watchtower. If that copy fails, the log says so and the game starts.
 - The Updates panel lists the update agent too, and shows the command that replaces it when a newer one is out. A game
   server now works with agents newer than itself, and says when one is too old.
+- Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
+  fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
+  `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
 
 ### Fixed
 

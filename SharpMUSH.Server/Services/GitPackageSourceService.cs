@@ -11,16 +11,21 @@ namespace SharpMUSH.Server.Services;
 
 /// <summary>
 /// LibGit2Sharp-backed implementation of <see cref="IPackageSourceService"/>
-/// (decisions 20.4, 20.14). Remotes are cloned to a per-URL cache directory
-/// and fetched on demand. All content reads come from commit trees, never the
-/// working copy; tag fetches use forced refspecs so moved tags are visible to
-/// the moved-tag trust check rather than silently ignored.
+/// (decisions 20.4, 20.14). Each remote has a bare clone in a folder named for
+/// its URL, fetched on demand. All content reads come from commit trees; tag
+/// fetches use forced refspecs so moved tags are visible to the moved-tag trust
+/// check rather than silently ignored.
 /// </summary>
 /// <remarks>
+/// A clone holds the release tags and the branches that were read, not the repository's other branches. It keeps their
+/// history, which the update check compares an installed commit with. History costs little: on SharpMUSH.Packages it is
+/// 3 MB of 89 MB, and the branches left out are another 113 MB.
+///
 /// A remote with an access token (<see cref="PackageRemoteTokens"/>) signs in with it, to its own host only; a remote
 /// without one is read anonymously, and a sign-in request from it is answered with an error that says a token is
 /// needed rather than libgit2's own text.
 /// </remarks>
+/// <param name="cacheRoot">The folder that holds the clones; a folder in the system's temporary one when not given.</param>
 /// <param name="fetchReuse">
 /// How long a fetch of a remote answers later reads of it with the same sign-in, so a page that asks several questions
 /// of one remote (an update check per package, a browse, its READMEs) fetches it once. Zero fetches on every read.
@@ -37,13 +42,24 @@ public class GitPackageSourceService(
 	/// <summary>The <c>fetchReuse</c> the server runs with.</summary>
 	public static readonly TimeSpan ServerFetchReuse = TimeSpan.FromSeconds(30);
 
+	/// <summary>Names the folder of clones; unset, it is the world path plus <c>.package-clones</c>.</summary>
+	public const string PathVariable = "SHARPMUSH_PACKAGE_CLONES_PATH";
+
+	/// <summary>How long a clone that nothing reads is kept, such as one of a remote that was removed.</summary>
+	public static readonly TimeSpan UnusedCloneAge = TimeSpan.FromDays(30);
+
+	/// <summary>The folder of clones for the world at <paramref name="worldPath"/>, or <paramref name="configured"/>.</summary>
+	public static string FolderForWorld(string worldPath, string? configured) => Path.GetFullPath(configured is { Length: > 0 }
+		? configured
+		: worldPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + ".package-clones");
+
 	private readonly string _cacheRoot = cacheRoot
 		?? Path.Combine(Path.GetTempPath(), "sharpmush-packages");
 
 	private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
 	/// <summary>
-	/// When each remote was last fetched, by URL and sign-in: a read with another token, or none, fetches for itself,
+	/// When each remote was last fetched, by URL, branch and sign-in: a read with another token, or none, fetches for itself,
 	/// so a clone a token filled is never read without that token having been accepted.
 	/// </summary>
 	private readonly ConcurrentDictionary<string, DateTimeOffset> _fetchedAt = new(StringComparer.Ordinal);
@@ -54,18 +70,28 @@ public class GitPackageSourceService(
 	/// </summary>
 	private readonly ConcurrentDictionary<string, List<(PackageRemoteRecord Remote, PackageRepoSnapshot Snapshot)>> _listed = new(StringComparer.Ordinal);
 
-	private static readonly ConcurrentDictionary<string, SemaphoreSlim> RepoLocks = new(StringComparer.Ordinal);
+	/// <summary>The clones, by directory, that turned out to lack a file their commit names. The next read downloads them again.</summary>
+	private readonly ConcurrentDictionary<string, bool> _incomplete = new(StringComparer.Ordinal);
 
-	private static readonly string[] FetchRefSpecs =
+	/// <summary>One lock per clone, by its directory.</summary>
+	private static readonly ConcurrentDictionary<string, SemaphoreSlim> CloneLocks = new(StringComparer.Ordinal);
+
+	private static SemaphoreSlim LockFor(string directory) => CloneLocks.GetOrAdd(directory, _ => new SemaphoreSlim(1, 1));
+
+	/// <summary>Where the clone keeps the tip of <paramref name="branch"/>, or of the remote's default branch.</summary>
+	private static string TipRef(string? branch) => $"refs/remotes/origin/{branch ?? "HEAD"}";
+
+	/// <summary>The one branch a read needs, and every release tag.</summary>
+	private static string[] FetchRefSpecs(string? branch) =>
 	[
-		"+refs/heads/*:refs/remotes/origin/*",
+		$"+{(branch is null ? "HEAD" : $"refs/heads/{branch}")}:{TipRef(branch)}",
 		"+refs/tags/*:refs/tags/*"
 	];
 
 	public async Task<Result<PackageRepoSnapshot>> RefreshAsync(
 		PackageRemoteRecord remote, CancellationToken cancellationToken = default)
 	{
-		return await WithRepoAsync(remote, repository =>
+		return await WithRepoAsync(remote, remote.Branch, repository =>
 		{
 			var listed = _listed.GetOrAdd(remote.Url, _ => []);
 			if (listed.Find(listing => listing.Remote == remote).Snapshot is { } known)
@@ -99,7 +125,7 @@ public class GitPackageSourceService(
 		PackageRemoteRecord remote, string path, string? version = null,
 		CancellationToken cancellationToken = default)
 	{
-		return await WithRepoAsync(remote, repository =>
+		return await WithRepoAsync(remote, remote.Branch, repository =>
 		{
 			Commit? commit;
 			if (version is null)
@@ -137,10 +163,11 @@ public class GitPackageSourceService(
 		PackageRemoteRecord remote, InstalledPackageRecord installed,
 		CancellationToken cancellationToken = default)
 	{
-		return await WithRepoAsync(remote, repository =>
+		var branch = installed.PinnedBranch ?? remote.Branch;
+		return await WithRepoAsync(remote, branch, repository =>
 		{
 			var path = (installed.SourcePath ?? "").TrimEnd('/');
-			var tip = ResolveTip(repository, installed.PinnedBranch ?? remote.Branch);
+			var tip = ResolveTip(repository, branch);
 			if (tip is null)
 			{
 				return new Result<PackageUpdateInfo>(
@@ -198,7 +225,7 @@ public class GitPackageSourceService(
 	public async Task<Result<CommunityRepoDirectory>> GetCommunityListingsAsync(
 		PackageRemoteRecord remote, CancellationToken cancellationToken = default)
 	{
-		return await WithRepoAsync(remote, repository =>
+		return await WithRepoAsync(remote, remote.Branch, repository =>
 		{
 			var tip = ResolveTip(repository, remote.Branch);
 			if (tip is null)
@@ -245,7 +272,7 @@ public class GitPackageSourceService(
 		PackageRemoteRecord remote, string path, string? version = null,
 		CancellationToken cancellationToken = default)
 	{
-		return await WithRepoAsync(remote, repository =>
+		return await WithRepoAsync(remote, remote.Branch, repository =>
 		{
 			Commit? commit;
 			if (version is null)
@@ -289,7 +316,7 @@ public class GitPackageSourceService(
 		PackageRemoteRecord remote, string path, string? version = null, CancellationToken cancellationToken = default)
 	{
 		// The README and its pictures come from one commit, so a branch that moves between reads cannot pair them wrongly.
-		var commit = await WithRepoAsync(remote, repository => (version is null
+		var commit = await WithRepoAsync(remote, remote.Branch, repository => (version is null
 				? ResolveTip(repository, remote.Branch)
 				: ReleaseTag(repository, path, version)?.PeeledTarget as Commit) is { } found
 			? new Result<string>(found.Sha)
@@ -319,7 +346,7 @@ public class GitPackageSourceService(
 	public async Task<Result<IPackageFileSource>> GetFileSourceAsync(
 		PackageRemoteRecord remote, string path, string commit, CancellationToken cancellationToken = default)
 	{
-		return await WithRepoAsync(remote, repository =>
+		return await WithRepoAsync(remote, remote.Branch, repository =>
 		{
 			if (repository.Lookup<Commit>(commit) is not { } resolved)
 			{
@@ -387,7 +414,7 @@ public class GitPackageSourceService(
 	{
 		private static readonly TimeSpan IdleClose = TimeSpan.FromSeconds(2);
 
-		private readonly SemaphoreSlim _gate = RepoLocks.GetOrAdd(remote.Url, _ => new SemaphoreSlim(1, 1));
+		private readonly SemaphoreSlim _gate = LockFor(service.CacheDirectoryFor(remote.Url));
 
 		// Used and replaced only while _gate is held.
 		private Repository? _open;
@@ -428,12 +455,20 @@ public class GitPackageSourceService(
 					? new Error<string>($"Remote '{remote.Name}': the cached clone is gone; refresh the remote.")
 					: repository.Lookup<Blob>(id) is { } blob
 						? ReadBlobBytes(repository, blob, maxBytes, cancellationToken)
-						: new Error<string>($"Remote '{remote.Name}': the cached clone is missing {path}; refresh the remote.");
+						: Incomplete(path);
 			}
 			catch (Exception ex) when (ex is LibGit2SharpException or IOException)
 			{
 				return new Error<string>($"Remote '{remote.Name}': {path} could not be read from the cached clone: {ex.Message}");
 			}
+		}
+
+		private Error<string> Incomplete(string path)
+		{
+			_open?.Dispose();
+			_open = null;
+			service._incomplete[service.CacheDirectoryFor(remote.Url)] = true;
+			return new Error<string>($"Remote '{remote.Name}': the cached clone is missing {path}; refresh the remote.");
 		}
 
 		/// <summary>The cached clone, without fetching or cloning; null when there is none.</summary>
@@ -526,6 +561,7 @@ public class GitPackageSourceService(
 
 	private async Task<Result<T>> WithRepoAsync<T>(
 		PackageRemoteRecord remote,
+		string? branch,
 		Func<Repository, Result<T>> action,
 		CancellationToken cancellationToken)
 	{
@@ -547,40 +583,39 @@ public class GitPackageSourceService(
 			}
 		}
 
-		var gate = RepoLocks.GetOrAdd(remote.Url, _ => new SemaphoreSlim(1, 1));
+		var directory = CacheDirectoryFor(remote.Url);
+		var gate = LockFor(directory);
 		await gate.WaitAsync(cancellationToken);
 		try
 		{
 			return await Task.Run(() =>
 			{
-				// One sign-in per transfer: the clone's and the fetch's are separate connections, and each asks once.
 				var signIn = new RemoteSignIn(token);
 				try
 				{
-					var directory = CacheDirectoryFor(remote.Url);
-					if (!Repository.IsValid(directory))
+					var fetchKey = FetchKey(remote.Url, branch, token);
+					if (_incomplete.TryRemove(directory, out _))
+					{
+						DeleteClone(directory);
+					}
+
+					if (!Repository.IsValid(directory) || !FetchedRecently(fetchKey))
 					{
 						_listed.TryRemove(remote.Url, out _);
-						Directory.CreateDirectory(directory);
-						Repository.Clone(remote.Url, directory,
-							new CloneOptions(new FetchOptions { CredentialsProvider = signIn.Provide }));
+						Fetch(directory, remote.Url, branch, signIn);
+						if (IsDamaged(directory, branch))
+						{
+							DeleteClone(directory);
+							signIn = new RemoteSignIn(token);
+							Fetch(directory, remote.Url, branch, signIn);
+						}
+
+						_fetchedAt[fetchKey] = _clock.GetUtcNow();
+						Directory.SetLastWriteTimeUtc(directory, _clock.GetUtcNow().UtcDateTime);
+						DeleteUnusedClones();
 					}
 
 					using var repository = new Repository(directory);
-					var fetchKey = FetchKey(remote.Url, token);
-					if (!FetchedRecently(fetchKey))
-					{
-						signIn = new RemoteSignIn(token);
-						_listed.TryRemove(remote.Url, out _);
-						// TagFetchMode.None disables libgit2's opportunistic tag
-						// following (which refuses to move existing tags) so the
-						// explicit forced tag refspec wins — moved tags MUST become
-						// visible for the trust check.
-						Commands.Fetch(repository, "origin", FetchRefSpecs,
-							new FetchOptions { TagFetchMode = TagFetchMode.None, CredentialsProvider = signIn.Provide }, null);
-						_fetchedAt[fetchKey] = _clock.GetUtcNow();
-					}
-
 					return action(repository);
 				}
 				catch (LibGit2SharpException ex)
@@ -588,12 +623,101 @@ public class GitPackageSourceService(
 					return new Result<T>(
 						new Error<string>($"Remote '{remote.Name}' ({remote.Url}): {signIn.Explain(ex)}"));
 				}
+				catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+				{
+					return new Result<T>(
+						new Error<string>($"Remote '{remote.Name}' ({remote.Url}): its copy on this server could not be used: {ex.Message}"));
+				}
 			}, cancellationToken);
 		}
 		finally
 		{
 			gate.Release();
 		}
+	}
+
+	/// <summary>Brings <paramref name="branch"/> and the release tags up to date, in a new clone when there is none.</summary>
+	private void Fetch(string directory, string url, string? branch, RemoteSignIn signIn)
+	{
+		if (!Repository.IsValid(directory))
+		{
+			DeleteClone(directory);
+			Repository.Init(directory, isBare: true);
+		}
+
+		using var repository = new Repository(directory);
+		if (repository.Network.Remotes["origin"] is null)
+		{
+			// The clone outlives the server, so a commit must be on the disk before a branch or tag names it.
+			repository.Config.Set("core.fsyncObjectFiles", true);
+			repository.Network.Remotes.Add("origin", url);
+		}
+
+		// TagFetchMode.None disables libgit2's opportunistic tag following (which refuses to move existing tags) so the
+		// explicit forced tag refspec wins: moved tags MUST become visible for the trust check. Prune drops a release
+		// or branch that the remote no longer has.
+		Commands.Fetch(repository, "origin", FetchRefSpecs(branch),
+			new FetchOptions { TagFetchMode = TagFetchMode.None, Prune = true, CredentialsProvider = signIn.Provide }, null);
+	}
+
+	/// <summary>
+	/// Whether the clone names a commit for the branch but cannot read it, as when its pack file was cut short. A fetch
+	/// does not repair that, since the remote is told the commit is already here.
+	/// </summary>
+	private static bool IsDamaged(string directory, string? branch)
+	{
+		using var repository = new Repository(directory);
+		return repository.Refs[TipRef(branch)] is not null && ResolveTip(repository, branch) is null;
+	}
+
+	/// <summary>Deletes the clones nothing has fetched for <see cref="UnusedCloneAge"/>. One in use is left for the next time.</summary>
+	private void DeleteUnusedClones()
+	{
+		foreach (var directory in Directory.EnumerateDirectories(_cacheRoot))
+		{
+			if (!IsCloneName(Path.GetFileName(directory))
+				|| _clock.GetUtcNow().UtcDateTime - Directory.GetLastWriteTimeUtc(directory) < UnusedCloneAge)
+			{
+				continue;
+			}
+
+			var gate = LockFor(directory);
+			if (!gate.Wait(0))
+			{
+				continue;
+			}
+
+			try
+			{
+				DeleteClone(directory);
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				// It only takes up space; the next fetch tries again.
+			}
+			finally
+			{
+				gate.Release();
+			}
+		}
+	}
+
+	/// <summary>Deletes a clone. What was fetched into it counts as fetched no longer, for any branch.</summary>
+	private void DeleteClone(string directory)
+	{
+		_fetchedAt.Clear();
+		if (!Directory.Exists(directory))
+		{
+			return;
+		}
+
+		// Git marks its pack files read-only, and Windows does not delete a read-only file.
+		foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+		{
+			File.SetAttributes(file, FileAttributes.Normal);
+		}
+
+		Directory.Delete(directory, recursive: true);
 	}
 
 	/// <summary>
@@ -691,25 +815,23 @@ public class GitPackageSourceService(
 			&& _fetchedAt.TryGetValue(key, out var at)
 			&& _clock.GetUtcNow() - at < fetchReuse;
 
-	/// <summary>The URL and a hash of the token it was read with; the token itself is never kept.</summary>
-	private static string FetchKey(string url, PackageRemoteToken? token)
+	/// <summary>The URL, the branch and a hash of the token it was read with; the token itself is never kept.</summary>
+	private static string FetchKey(string url, string? branch, PackageRemoteToken? token)
 		=> token is null
-			? url
-			: $"{url}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{token.UserName}\n{token.Token}")))}";
+			? $"{url}\n{branch}"
+			: $"{url}\n{branch}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{token.UserName}\n{token.Token}")))}";
+
+	private const int CloneNameLength = 16;
 
 	private string CacheDirectoryFor(string url) => Path.Combine(
 		_cacheRoot,
-		Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16].ToLowerInvariant());
+		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..CloneNameLength]);
+
+	/// <summary>Whether <paramref name="name"/> could be one <see cref="CacheDirectoryFor"/> gave.</summary>
+	private static bool IsCloneName(string name) => name.Length == CloneNameLength && name.All(char.IsAsciiHexDigitLower);
 
 	private static Commit? ResolveTip(Repository repository, string? branch)
-	{
-		if (branch is not null)
-		{
-			return repository.Branches[$"origin/{branch}"]?.Tip ?? repository.Branches[branch]?.Tip;
-		}
-
-		return repository.Branches["origin/HEAD"]?.Tip ?? repository.Head?.Tip;
-	}
+		=> repository.Refs[TipRef(branch)]?.ResolveToDirectReference()?.Target as Commit;
 
 	private List<string> DiscoverPackagePaths(Commit tip)
 	{
