@@ -20525,7 +20525,14 @@
     "aliases": [
       "ooc/noeval"
     ],
-    "sections": [],
+    "sections": [
+      {
+        "id": "format",
+        "lookup": "ooc format",
+        "heading": "A line of your game\u0027s own",
+        "aliases": []
+      }
+    ],
     "file": "ooc-command.md",
     "plugin": "scene",
     "since": "0.9.0"
