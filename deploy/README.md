@@ -957,7 +957,15 @@ The world is copied into `pre-update/<timestamp>` under the backup path at two m
 
 `@backup/list` shows these copies. To go back to one, you lose whatever happened in the game after it was taken. A copy
 holds the world only: an installed plugin's folder is not in it. In `.env`, set `SHARPMUSH_IMAGE_TAG` to the release you ran
-before, such as `1.4.2`. Then run these commands, with your usual Compose files and the copy's timestamp:
+before, such as `1.4.2`. Use every `-f` option you normally use in each command below: a file you leave out, such as
+`docker-compose.telnet-tls.yml`, takes what it adds out of the game. If the game does not start, this lists the copies:
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint sh sharpmush-server -c '
+  ls "${SHARPMUSH_BACKUP_PATH:-data/backup}/pre-update"'
+```
+
+Then run these commands, with the copy's timestamp:
 
 ```bash
 docker compose -f docker-compose.prod.yml stop &&
