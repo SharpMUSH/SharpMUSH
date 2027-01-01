@@ -16,7 +16,7 @@ room. That is all **game policy**, delivered as softcode by the bundled **`scene
 
 ## How it's installed
 
-`package.yaml` is embedded into `SharpMUSH.Server`, listed in `BundledPackages.All`, and
+`package.yaml` is embedded into `SharpMUSH.Server`, marked `install: first-boot` in its `bundle.yaml`, and
 installed at first boot by `DefaultPackagesBootstrapService` — like any other default
 package. It creates and owns a single **WIZARD** thing named **"Scene Logger"** that carries
 all the softcode. Admins customize via the **package manager** (edit the managed attributes,

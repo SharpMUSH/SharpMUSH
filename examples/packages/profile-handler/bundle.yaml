@@ -1,0 +1,2 @@
+# The portal's pages read their data through it.
+install: first-boot
