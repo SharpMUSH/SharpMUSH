@@ -20,6 +20,8 @@ Two version numbers matter:
   `sharpmush-configure` asks whether to keep automatic updates.
 - With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
 - A one-click server fetches new images at boot only when Watchtower is on.
+- For developers: the World map page's state and editing rules are in plain C# classes (`WorldMapState` and the classes it
+  holds), which tests can use without drawing the page. The page looks and works as before.
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
@@ -32,9 +34,14 @@ Two version numbers matter:
 - The colour of `<OOC>` (`+color/ooc`, `+config colors/ooc`) comes from the new package `colors-scene`, which installs by
   itself where `colors` and `scene` are. Another package can give the colour through the new slot `scene/ooc-tone`.
 - Plugin contract 4.4.0: `ICommunicationService.FramedSpeechAsync` can write a line for each player who hears it.
+- Each bundled package's own files say when a game gets it, and the server's list is written from them, so adding or updating
+  a package no longer means editing three lists. Which packages a game gets is unchanged.
 
 ### Fixed
 
+- Theme packages get checks that other packages already had: one whose dependencies lead back to itself is refused, and a
+  problem deleting its old history no longer undoes the install. Every package keeps its current version in its history,
+  even when asked to keep none.
 - The portal's update no longer replaces a game built from source with an older published version.
 
 ## [1.4.2] - 2026-12-31

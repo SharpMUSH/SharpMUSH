@@ -1,0 +1,3 @@
+# +desc, +wear and +remove are names a game may already use for its own code, and +wear rewrites a character's
+# description.
+install: by-hand

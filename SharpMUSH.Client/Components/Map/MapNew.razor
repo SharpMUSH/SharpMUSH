@@ -1,0 +1,82 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+@inject GameCommandService Commands
+
+@* Makes a map as the character's own commands: @create an object, which stays in their inventory, and give it MAP`KIND. *@
+@if (!_creating)
+{
+    <CapsuleButton Icon="@Icons.Material.Outlined.Add" Class="map-new" OnClick="() => (_creating, _newError) = (true, null)">@Loc["NavMapNewMap"]</CapsuleButton>
+}
+else
+{
+    var problem = MapPlan.RoomNameProblem(_newName);
+    <section class="map-new-form" aria-labelledby="map-new-title">
+        <h3 id="map-new-title" class="map-new-title">@Loc["NavMapNewMap"]</h3>
+        <MudTextField T="string" @bind-Value="_newName" Label="@Loc["NavMapNewName"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+        <MudSelect T="string" @bind-Value="_newKind" Label="@Loc["NavMapNewKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var kind in MapKinds.All)
+            {
+                <MudSelectItem Value="@kind">@MapNames.Kind(Loc, kind)</MudSelectItem>
+            }
+        </MudSelect>
+        <p class="map-note">@Loc["NavMapNewNote"]</p>
+        @if (_newError is not null)
+        {
+            <p class="map-new-error" role="alert">@_newError</p>
+        }
+        <div class="map-new-actions">
+            <CapsuleButton Disabled="_making" OnClick="() => _creating = false">@Loc["NavMapCancel"]</CapsuleButton>
+            <CapsuleButton Primary="true" Busy="_making" Disabled="@(problem is not null)" OnClick="CreateMapAsync">@Loc["NavMapCreate"]</CapsuleButton>
+        </div>
+    </section>
+}
+
+@code {
+    /// <summary>Who makes the map, as an objid.</summary>
+    [Parameter] public string? Character { get; set; }
+
+    /// <summary>A map was made, with this dbref.</summary>
+    [Parameter] public EventCallback<string> OnMade { get; set; }
+
+    private bool _creating;
+    private bool _making;
+    private string _newName = "";
+    private string _newKind = MapKinds.Compass;
+    private string? _newError;
+
+    private async Task CreateMapAsync()
+    {
+        if (MapPlan.RoomNameProblem(_newName) is not null) return;
+        _making = true;
+        try
+        {
+            var made = await Commands.RunAsync($"@create {_newName.Trim()}", "%>", Character) switch
+            {
+                PortalCommandResponse { Result: { } dbref } when MapPlan.IsDbref(dbref) => dbref.Trim().Split(':')[0],
+                PortalCommandResponse answer => Fail(answer.Output.LastOrDefault()),
+                ApiFailure failure => Fail(failure.Message),
+            };
+            if (made is null) return;
+            var kind = await Commands.RunAsync($"&MAP`KIND {made}={_newKind}", $"get({made}/MAP`KIND)", Character) switch
+            {
+                PortalCommandResponse { Result: { } value } when value.Trim() == _newKind => made,
+                PortalCommandResponse answer => Fail(answer.Output.LastOrDefault()),
+                ApiFailure failure => Fail(failure.Message),
+            };
+            if (kind is null) return;
+            (_creating, _newName) = (false, "");
+            await OnMade.InvokeAsync(made);
+        }
+        finally
+        {
+            _making = false;
+        }
+    }
+
+    private string? Fail(string? error)
+    {
+        _newError = error ?? Loc["NavMapNewFailed"].Value;
+        return null;
+    }
+}
