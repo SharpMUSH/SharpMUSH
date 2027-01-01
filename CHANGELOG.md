@@ -23,6 +23,8 @@ Two version numbers matter:
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
+- Each bundled package's own files say when a game gets it, and the server's list is written from them, so adding or updating
+  a package no longer means editing three lists. Which packages a game gets is unchanged.
 
 ### Fixed
 

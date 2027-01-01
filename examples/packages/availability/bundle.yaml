@@ -1,0 +1,2 @@
+# +avail needs the time package, which a game chooses first.
+install: by-hand

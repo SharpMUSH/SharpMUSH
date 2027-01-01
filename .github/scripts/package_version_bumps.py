@@ -31,12 +31,15 @@ def manifest_version(text):
 
 
 def changed_packages(paths):
-    """The package directories the changed paths fall in. Files at the root of examples/packages belong to none."""
+    """The package directories the changed paths fall in. Files at the root of examples/packages belong to none.
+
+    A package's bundle.yaml is about this server's list of packages and is never installed, so it needs no bump.
+    """
     packages = set()
     for path in paths:
         if path.startswith(ROOT):
             parts = path[len(ROOT):].split("/")
-            if len(parts) > 1:
+            if len(parts) > 1 and parts[1:] != ["bundle.yaml"]:
                 packages.add(parts[0])
     return sorted(packages)
 
@@ -89,7 +92,7 @@ def main():
     for problem in problems:
         print(f"::error file={ROOT}{problem.split(':')[0]}/package.yaml::{problem}")
     if problems:
-        print("Raise the version in each package.yaml above (and its line in examples/packages/index.yaml).")
+        print("Raise the version in each package.yaml above.")
         return 1
     print(f"{len(changed_packages(paths))} changed package(s), each with a new version.")
     return 0

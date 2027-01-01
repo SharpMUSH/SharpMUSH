@@ -1,0 +1,3 @@
+# +compose lets a player without the portal write mail a line at a time. It is not installed by itself, because
+# a running game may already have a command of that name.
+install: setup
