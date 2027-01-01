@@ -31,8 +31,11 @@ class PackageVersionBumpTests(unittest.TestCase):
         self.assertEqual(self.run_check([path], {}, {path: manifest("1.0.0")}), [])
         self.assertEqual(self.run_check([path], {path: manifest("1.0.0")}, {}), [])
 
-    def test_index_alone_belongs_to_no_package(self):
-        self.assertEqual(changed_packages(["examples/packages/index.yaml", "docs/x.md"]), [])
+    def test_files_outside_a_package_belong_to_none(self):
+        self.assertEqual(changed_packages(["examples/packages/newer-versions.yaml", "docs/x.md"]), [])
+
+    def test_when_a_package_is_installed_needs_no_bump(self):
+        self.assertEqual(changed_packages(["examples/packages/demo/bundle.yaml"]), [])
 
     def test_quoted_version_is_read(self):
         path = "examples/packages/demo/package.yaml"

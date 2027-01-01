@@ -1,0 +1,3 @@
+# +app and +apps are names a game may already use for its own code, and a game decides for itself how characters
+# are approved.
+install: by-hand

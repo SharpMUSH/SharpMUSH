@@ -1,0 +1,2 @@
+# +who and +where are names a running game may already use, so it is not installed by itself.
+install: setup
