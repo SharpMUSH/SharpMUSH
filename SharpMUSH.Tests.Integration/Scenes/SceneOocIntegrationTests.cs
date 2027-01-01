@@ -272,7 +272,9 @@ public class SceneOocIntegrationTests
 
 				before = HeardCount(witness);
 				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=it said #-1, help");
-				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"it said #-1, help\"");
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=#-1");
+				await Assert.That(HeardBy(witness, before)).Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"it said #-1, help\"")
+					.And.Contains($"-<OOC: {sceneId}>- {poser.Name} says, \"#-1\"");
 
 				before = HeardCount(witness);
 				await RunAs(poser.Handle, $"+scene/ooc {sceneId}=back, sorry");
@@ -313,9 +315,12 @@ public class SceneOocIntegrationTests
 				.And.Contains($"<OOC · {sceneId}> {poser.Name}: again");
 			await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name}: again");
 
-			before = HeardCount(witness);
-			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=it said #-1, help");
-			await Assert.That(HeardBy(witness, before)).Contains($"<OOC · {sceneId}> {poser.Name}: it said #-1, help");
+			foreach (var words in (string[])["it said #-1, help", "#-1", "1", "-"])
+			{
+				before = HeardCount(witness);
+				await RunAs(poser.Handle, $"+scene/ooc {sceneId}={words}");
+				await Assert.That(HeardBy(witness, before)).Contains($"<OOC · {sceneId}> {poser.Name}: {words}");
+			}
 		});
 	}
 
