@@ -9981,6 +9981,12 @@
         "aliases": []
       },
       {
+        "id": "role-patterns",
+        "lookup": "@role patterns",
+        "heading": "Setting permissions by pattern",
+        "aliases": []
+      },
+      {
         "id": "role-limits",
         "lookup": "@role limits",
         "heading": "Limiting a role\u0027s input and output",

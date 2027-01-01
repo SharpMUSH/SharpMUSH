@@ -57,7 +57,7 @@
 
 A permission names one thing an object may do, such as `wiki.edit` or `game.see_all`. Roles allow and deny permissions (see [@role] and [roles]); @permission lists them, sets them on one object or account, and manages the permissions a game defines for itself.
 
-`@permission` lists every permission, with the narrower permissions each umbrella permission covers, and then the game's custom permissions by category. `@permission <permission>` shows one: its category and description, what it covers, and which roles allow or deny it. Anyone may list permissions and look at one.
+`@permission` lists every permission, with the narrower permissions each umbrella permission covers, and then the game's custom permissions by category. `@permission <permission>` shows one: its category and description, what it covers, and which roles allow or deny it, by name or by a pattern such as `group.*` (see [@role patterns]). Anyone may list permissions and look at one.
 
 ## Overrides
 
@@ -65,7 +65,7 @@ An override sets one permission on one holder, and beats every role that holder 
 
 When both are set, the object's override beats the account's. `@power <object>=See_All` is an Allow override on `game.see_all`, and `@power <object>=!See_All` clears it.
 
-An override cannot touch `administrator`, and nothing overrides a role that allows `administrator`. Setting one follows the rules of [@role rank].
+An override names one permission, never a pattern. It cannot touch `administrator`, and nothing overrides a role that allows `administrator`. Setting one follows the rules of [@role rank].
 
 ### Examples
 
@@ -112,7 +112,7 @@ A name is two or more parts joined by `.`, each of lowercase letters, digits and
 
 `@permission/undefine <permission>` removes it, and every role and override that set it. It needs the right to grant the permission.
 
-A new custom permission is held only by #1 and holders of `administrator` until a role or override allows it. A holder of `game.wizard` may allow any custom permission. Defining or removing one needs the `roles.admin` permission.
+A new custom permission is held only by #1 and holders of `administrator` until a role or override allows it, or a role already allows a pattern that covers it. A holder of `game.wizard` may allow any custom permission. Defining or removing one needs the `roles.admin` permission.
 
 ## Permission categories
 
