@@ -695,6 +695,10 @@ Pictures of World maps drawn with a tile set are kept beside the world, in `<wor
 (`SHARPMUSH_MAP_PICTURES_PATH`). The folder stops at 512 MiB (`SHARPMUSH_MAP_PICTURES_MB`), dropping the
 pictures nobody has looked at for longest. Nothing in it needs a backup: the game draws a missing picture again.
 
+The package repositories the game reads are kept beside the world too, in `<world>.package-clones`
+(`SHARPMUSH_PACKAGE_CLONES_PATH`), so a new image does not download them again. The official library takes about
+90 MB. A repository the game has not read for 30 days is deleted, and nothing here needs a backup either.
+
 Three rules follow from this:
 
 - **Deleting records never shrinks the file.** LMDB puts the freed pages on its free list and the
