@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SharpMUSH.CodeAnalysis;
 using SharpMUSH.CodeAnalysis.Catalog;
+using SharpMUSH.Database.Lightning;
 using SharpMUSH.Messaging.Messages;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Server.Authentication;
@@ -336,6 +337,8 @@ internal static class EngineRegistration
 		services.AddSingleton<IPackageAuthoringService, PackageAuthoringService>();
 		services.AddSingleton<IPackageSourceService>(sp =>
 			new Services.GitPackageSourceService(sp.GetRequiredService<IPackageManifestService>(),
+				cacheRoot: Services.GitPackageSourceService.FolderForWorld(sp.GetRequiredService<LightningWorldPath>().Value,
+					Environment.GetEnvironmentVariable(Services.GitPackageSourceService.PathVariable)),
 				secrets: sp.GetRequiredService<ISecretStore>(),
 				registry: sp.GetRequiredService<IPackageRegistryService>(),
 				packageGate: sp.GetRequiredService<IPackageOperationGate>(),

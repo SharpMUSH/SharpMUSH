@@ -439,10 +439,18 @@ says which versions are published.
 
 ### Repo Cache
 
-Repos cloned to a temp/cache directory. Pulled on browse/check-for-updates.
-These repos are tiny (YAML + text) — full git history enables cheap diffing.
+Each remote has a bare clone on the data volume, so a new server image keeps it. It is fetched on browse and on
+check-for-updates, at most once every 30 seconds.
 
-**Cache location:** System temp directory (configurable, default: `/tmp/sharpmush-packages/`)
+**What is fetched:** the release tags and the branch being read: the remote's own, its default branch, or the one an
+installed package follows. Other branches are left out. The branch's full history is kept, because the update check
+compares the commit a package was installed from with the newest one. On SharpMUSH.Packages (January 2027) that is
+89 MB. Every branch would be 202 MB, and leaving out the history would save 3 MB.
+
+**What is removed:** a tag or branch the remote no longer has, at the next fetch of it, and a clone nothing has fetched
+for 30 days. A clone whose newest commit cannot be read is downloaded again.
+
+**Location:** `<world path>.package-clones`, or `SHARPMUSH_PACKAGE_CLONES_PATH`
 
 Repos are re-pulled when the admin opens the package browser. Not background-polled.
 
