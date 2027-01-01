@@ -208,6 +208,6 @@ public class CustomPermissionTests : ServerTestBase
 	{
 		var pattern = _scope.Split('.')[0] + ".*";
 		await Assert.That(await Heard(_wizard, $"@permission/allow {Ref(_mortal)}={pattern}")).Contains("only a role can set");
-		await Assert.That(await Heard(_wizard, "@role/allow everyone=game.*")).Contains("Unknown permission 'game.*'");
+		await Assert.That(await Heard(_wizard, "@role/allow everyone=game.*")).Contains("'game.*' can't be used").And.Contains("built into the game");
 	}
 }

@@ -242,6 +242,8 @@ public partial class Commands
 		var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		if (!patterns && words.FirstOrDefault(IsPattern) is { } pattern)
 			return $"'{pattern}' is a pattern, which only a role can set: @role/allow <role>={pattern}. An override names one permission.";
+		if (words.FirstOrDefault(s => s.Contains('*') && !IsPattern(s)) is { } refused)
+			return $"'{refused}' can't be used. A pattern is the start of a custom permission's name, a dot and a star, such as group.*, and can't cover the permissions built into the game.";
 		var custom = (await RoleRegistry(parser).GetCustomPermissionsAsync(ExecutionBudget.CurrentToken)).Select(p => p.Scope).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		return words.FirstOrDefault(s => !PortalPermission.IsKnown(s) && !custom.Contains(s) && !(patterns && IsPattern(s))) is { } unknown
 			? $"Unknown permission '{unknown}'. See @permission."
