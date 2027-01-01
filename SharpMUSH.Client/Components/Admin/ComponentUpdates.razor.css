@@ -74,9 +74,9 @@
 }
 
 /* The command is copied whole, so it stays selectable and wraps rather than running off the card. */
-.adm-updates ::deep .adm-updates-command {
+.adm-updates-command {
 	display: block;
-	margin-top: var(--space-1);
+	margin-block: var(--space-1) var(--space-4);
 	overflow-wrap: anywhere;
 	user-select: all;
 }
