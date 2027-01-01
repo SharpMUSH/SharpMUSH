@@ -1,0 +1,59 @@
+.map-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3) var(--space-5);
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+	color: var(--text-dim);
+	font: var(--text-sm)/1.2 var(--font-ui);
+}
+
+.map-legend li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.map-legend-swatch {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border: 2px solid var(--border);
+	border-radius: 6px;
+	background: var(--surface);
+	font-weight: 600;
+}
+
+.map-credit {
+	margin: 6px 0 0;
+	color: var(--text-faint);
+	font: var(--text-xs)/1.3 var(--font-ui);
+}
+
+.map-credit a {
+	color: inherit;
+}
+
+.map-legend-swatch--toned {
+	border-color: var(--room-tone);
+	color: color-mix(in srgb, var(--room-tone) 70%, var(--text));
+	background: color-mix(in srgb, var(--room-tone) 22%, var(--surface));
+}
+
+.map-legend-swatch--unexplored {
+	border-color: var(--text-dim);
+	background: color-mix(in srgb, var(--bg) 92%, var(--text));
+}
+
+/* A colour beside the paler one the map gives it out of view. */
+.map-legend-swatch--remembered {
+	border-color: var(--text-dim);
+	background: linear-gradient(135deg, var(--accent) 50%, color-mix(in srgb, var(--accent) 40%, var(--surface-3)) 50%);
+}
+
+.map-legend-swatch--elsewhere {
+	border: 2px dashed var(--accent-2);
+}

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using SharpMUSH.Client.Resources;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
 
@@ -26,4 +28,12 @@ public static class MapNames
 		var id = string.Join('-', lower.Split([.. lower.Where(letter => !char.IsAsciiLetterOrDigit(letter))], StringSplitOptions.RemoveEmptyEntries));
 		return id.Length == 0 ? null : id[..Math.Min(id.Length, 40)].TrimEnd('-');
 	}
+
+	/// <summary>What to call a kind of map (<see cref="MapKinds"/>).</summary>
+	public static string Kind(IStringLocalizer<SharedResource> loc, string kind) => kind switch
+	{
+		MapKinds.Coordinates => loc["NavMapKindCoordinates"],
+		MapKinds.Compass => loc["NavMapKindCompass"],
+		_ => loc["NavMapKindGraph"],
+	};
 }

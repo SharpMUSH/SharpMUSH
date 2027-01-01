@@ -79,8 +79,8 @@ public class PackageFileReadBoundsTests
 	/// <summary>Takes <paramref name="path"/>'s blob out of the service's clone, so any read of it fails.</summary>
 	private static void RemoveFromClone(Fixture fixture, string path)
 	{
-		var id = Git(fixture.Cached, "rev-parse", $"HEAD:{path}");
-		var packs = Path.Join(fixture.Cached, ".git", "objects", "pack");
+		var id = Git(fixture.Cached, "rev-parse", $"refs/remotes/origin/main:{path}");
+		var packs = Path.Join(fixture.Cached, "objects", "pack");
 		foreach (var pack in Directory.Exists(packs) ? Directory.GetFiles(packs, "*.pack") : [])
 		{
 			var moved = Path.Join(Path.GetDirectoryName(fixture.Origin)!, Path.GetFileName(pack));
@@ -102,7 +102,7 @@ public class PackageFileReadBoundsTests
 			process.WaitForExit();
 		}
 
-		File.Delete(Path.Join(fixture.Cached, ".git", "objects", id[..2], id[2..]));
+		File.Delete(Path.Join(fixture.Cached, "objects", id[..2], id[2..]));
 	}
 
 	[Test]
@@ -126,6 +126,10 @@ public class PackageFileReadBoundsTests
 		await Assert.That((await files.ReadFileAsync("missing.md", long.MaxValue)).Value).IsTypeOf<NotFound>();
 		var lost = (await files.ReadFileAsync("unused/big.bin", long.MaxValue)).Expect<Error<string>>();
 		await Assert.That(lost.Value).Contains("unused/big.bin");
+
+		// The error says to refresh the remote, and that brings the file back.
+		(await service.RefreshAsync(fixture.Remote)).Expect<PackageRepoSnapshot>();
+		await Assert.That(await files.ReadFileAsync("unused/big.bin")).IsNotNull();
 	}
 
 	[Test]
