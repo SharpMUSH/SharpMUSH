@@ -216,7 +216,6 @@ public class TileMapPackageTests
 	public async Task ASetOfOnlyWallsIsAMistake()
 	{
 		var errors = Errors(Manifest(sets: """
-			tile_maps:
 			  - id: walls
 			    name: Walls
 			    ground:

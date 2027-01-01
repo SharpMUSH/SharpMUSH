@@ -1688,16 +1688,43 @@ network, no configured remote. Two different decisions live there:
   `plus-help`, `plus-config`, `scene`, `scene-help`, `scene-config` and
   `scene-here` are; `wiki-reader` ships
   available and unenabled, because it puts a `+wiki` object in the master room.
-- **A bridge** (`Bridge: true`), such as `jobs-help` or `jobs-config`, is not a
+- **Offered at setup**: the setup wizard lists it ticked, and it is installed
+  when the administrator finishes the wizard.
+- **A bridge**, such as `jobs-help` or `jobs-config`, is not a
   choice of its own: it is installed as soon as every package it joins is,
   whether by boot, the setup wizard or the packages page, unless the
   administrator removed it. A package under the same id from a remote or a
   fork does not get one, since it may not have the objects the bridge names.
 
-Both are declared in `SharpMUSH.Server/Services/BundledPackages.cs`, and adding
-a package to the catalogue also means adding its `EmbeddedResource` to
-`SharpMUSH.Server.csproj` — its `README.md` too, when it has one (a catalogue
-package without one gets a README written from its manifest). A catalogue package may only depend on another
+Every folder here with a `package.yaml` is in the catalogue. Its `bundle.yaml`
+says when a game gets it, with a comment that says why:
+
+```yaml
+# +who and +where are names a running game may already use, so it is not installed by itself.
+install: setup
+```
+
+| `install:` | When a game gets the package |
+| --- | --- |
+| `first-boot` | Every new game has it. |
+| `setup` | The setup wizard offers it ticked. |
+| `with-dependencies` | It is installed wherever everything it depends on is. |
+| `by-hand` | An administrator chooses it. |
+
+Without a `bundle.yaml`, a package whose manifest says `bridge: true` is
+`with-dependencies`, and any other is `by-hand`. Changing a `bundle.yaml` needs no
+new version.
+
+The server's list, `SharpMUSH.Server/Services/BundledPackages.List.cs`, is written
+from these files. After adding or removing a package, or changing its `bundle.yaml`,
+what it depends on or the handler it attaches to, run this (CI fails when the list is
+out of date):
+
+```bash
+python3 .github/scripts/bundled_packages.py write
+```
+
+A catalogue package without a `README.md` gets one written from its manifest. A catalogue package may only depend on another
 catalogue package — otherwise its offline install would need the network after
 all. Anything installed from the catalogue records `bundled:sharpmush` as its
 source repo and is upgraded in place when a later build ships a newer version.

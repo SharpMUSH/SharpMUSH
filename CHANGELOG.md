@@ -30,11 +30,16 @@ Two version numbers matter:
   `sharpmush-configure` asks whether to keep automatic updates.
 - With `docker-compose.cloudflare.yml` on `latest` or a release, set `SHARPMUSH_WATCHTOWER=0` to turn automatic updates off.
 - A one-click server fetches new images at boot only when Watchtower is on.
+- A package file that gives the same key twice in one block is refused, with the line of the second one. Before, the
+  server kept the last value and dropped the others without saying so. The package tool and the package validator refuse
+  it too.
 - For developers: the World map page's state and editing rules are in plain C# classes (`WorldMapState` and the classes it
   holds), which tests can use without drawing the page. The page looks and works as before.
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
+- Each bundled package's own files say when a game gets it, and the server's list is written from them, so adding or updating
+  a package no longer means editing three lists. Which packages a game gets is unchanged.
 
 ### Fixed
 

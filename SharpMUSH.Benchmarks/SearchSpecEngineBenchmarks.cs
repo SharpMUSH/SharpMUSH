@@ -232,6 +232,13 @@ public class SearchSpecEngineBenchmarks
 		if (matches != expectedMatches)
 			throw new InvalidOperationException($"{name} expected {expectedMatches} seeded matches, but got {matches}.");
 
+		// NSubstitute keeps every call it receives. Left alone, the list grows with each search, and the garbage
+		// collection between two measurements takes seconds.
+		_mediator!.ClearReceivedCalls();
+		_attributes!.ClearReceivedCalls();
+		_locks!.ClearReceivedCalls();
+		_parser!.ClearReceivedCalls();
+
 		_costs[name] = new ReadCost(stats.ValueReads - values, stats.ValueBytes - bytes, stats.MetaRowReads - meta,
 			stats.PathWalks - walks, _discoveryReads, matches);
 		return matches;

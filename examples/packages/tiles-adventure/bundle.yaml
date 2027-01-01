@@ -1,0 +1,2 @@
+# The World map is drawn with the tile sets, so they come with it.
+install: with-dependencies

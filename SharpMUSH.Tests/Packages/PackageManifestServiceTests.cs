@@ -810,6 +810,39 @@ public class PackageManifestServiceTests
 	}
 
 	[Test]
+	[Arguments("package: dupes\nversion: \"1.0\"\nversion: \"1.1\"\n", "version", "line 3, column 1")]
+	[Arguments("package: dupes\nversion: \"1.0\"\nobjects:\n  - ref: one\n    type: thing\n    name: One\n    attributes:\n      FUN`A: first\n      FUN`B: other\n      FUN`A:\n        value: second\n",
+		"FUN`A", "line 10, column 7")]
+	public async Task KeyGivenTwice_IsRefusedAtTheSecondOne(string yaml, string key, string line)
+	{
+		var error = _service.ParseManifest(yaml).Expect<PackageManifestFailure>().Errors.Single();
+
+		await Assert.That(error.Path).IsEqualTo(line);
+		await Assert.That(error.Message).IsEqualTo($"Duplicate key {key}");
+	}
+
+	[Test]
+	public async Task SameKeyInSeparateBlocks_IsNotADuplicate()
+	{
+		var result = _service.ParseManifest(
+			"""
+			package: blocks
+			version: "1.0"
+			objects:
+			  - ref: thing_one
+			    type: thing
+			    name: One
+			    attributes: { FUN`A: first }
+			  - ref: thing_two
+			    type: thing
+			    name: Two
+			    attributes: { FUN`A: second }
+			""");
+
+		await Assert.That(result.Value).IsTypeOf<ParsedPackageManifest>();
+	}
+
+	[Test]
 	public async Task DuplicateObjectRef_IsError()
 	{
 		var result = _service.ParseManifest(

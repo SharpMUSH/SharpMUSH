@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.17.1
+version: 1.17.2
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -65,8 +65,8 @@ tile_maps:
           - { file: tiles/overworld/caps.png, variants: 9, kinds: 3, count: 6, chance: 0.012, spread: 90, ring: true }
         cover:
           - { file: tiles/overworld/bush.png, variants: 10, kinds: 5, category: plants, frames: 4, chance: 0.04, stray: 7, shadow: cast }
-          - { file: tiles/overworld/trees.png, stray: 6, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 4 }
-          - { file: tiles/overworld/bush.png, stray: 7, category: plants, variants: 10, kinds: 5, frames: 4, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 5, shadow: cast }
+          - { file: tiles/overworld/trees.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 4 }
+          - { file: tiles/overworld/bush.png, category: plants, variants: 10, kinds: 5, frames: 4, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 5, shadow: cast }
       - id: hills
         types: [hills, hill, highland]
         category: rocks
@@ -1083,8 +1083,8 @@ tile_maps:
           - { file: tiles/blossom/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 14 }
           - { file: tiles/blossom/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.03, shadow: cast, stray: 13 }
           - { file: tiles/blossom/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.03, shadow: cast, stray: 13 }
-          - { file: tiles/blossom/trees.png, stray: 13, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
-          - { file: tiles/blossom/bush.png, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
+          - { file: tiles/blossom/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/blossom/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/blossom/hills.png, variants: 8, chance: 0.85, stray: 11, soft: 30, depth: tiles/blossom/hills-depth.png }, { file: tiles/blossom/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -1265,8 +1265,8 @@ tile_maps:
           - { file: tiles/far-shores/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 14 }
           - { file: tiles/far-shores/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.05, shadow: cast, stray: 13 }
           - { file: tiles/far-shores/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }
-          - { file: tiles/far-shores/trees.png, stray: 13, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
-          - { file: tiles/far-shores/bush.png, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
+          - { file: tiles/far-shores/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/far-shores/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/far-shores/hills.png, variants: 8, chance: 0.85, stray: 11, soft: 30, depth: tiles/far-shores/hills-depth.png }, { file: tiles/far-shores/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -1426,7 +1426,7 @@ tile_maps:
           - { file: tiles/skylands/wisps.png, depth: tiles/skylands/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
       - { id: water, types: [lake, river, pond, stream, pool, waterfall], category: water, tiles: tiles/skylands/water.png, texture: true, frames: 4, bank: tiles/skylands/fall.png }
       - { id: sand, types: [beach, sand, shore], category: ground, tiles: tiles/skylands/sand.png, texture: true, bank: tiles/skylands/hang-sand.png, cliff: tiles/skylands/lip-sand.png, scatter: [ { file: tiles/skylands/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/skylands/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
-      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, farmland, crops], category: ground, tiles: tiles/skylands/grass.png, texture: true, patch: { tiles: tiles/skylands/grass-shade.png, size: 4, chance: 0.4 }, bank: tiles/skylands/hang.png, cliff: tiles/skylands/lip.png, rim: tiles/skylands/rim-grass.png, scatter: [ { file: tiles/skylands/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/skylands/blooms.png, variants: 18, kinds: 6, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/skylands/blooms.png, variants: 18, kinds: 6, count: 2, chance: 0.06 }, { file: tiles/skylands/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/skylands/bush.png, solid: false, variants: 10, kinds: 5, depth: tiles/skylands/bush-depth.png, category: plants, chance: 0.05, stray: 14 }, { file: tiles/skylands/trees.png, depth: tiles/skylands/trees-depth.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.06, shadow: cast, stray: 13 }, { file: tiles/skylands/boulders.png, solid: false, depth: tiles/skylands/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }, { file: tiles/skylands/trees.png, stray: 13, category: plants, tags: [trees], depth: tiles/skylands/trees-depth.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }, { file: tiles/skylands/bush.png, solid: false, stray: 14, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, depth: tiles/skylands/bush-depth.png, stray: 8 } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, farmland, crops], category: ground, tiles: tiles/skylands/grass.png, texture: true, patch: { tiles: tiles/skylands/grass-shade.png, size: 4, chance: 0.4 }, bank: tiles/skylands/hang.png, cliff: tiles/skylands/lip.png, rim: tiles/skylands/rim-grass.png, scatter: [ { file: tiles/skylands/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/skylands/blooms.png, variants: 18, kinds: 6, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/skylands/blooms.png, variants: 18, kinds: 6, count: 2, chance: 0.06 }, { file: tiles/skylands/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/skylands/bush.png, solid: false, variants: 10, kinds: 5, depth: tiles/skylands/bush-depth.png, category: plants, chance: 0.05, stray: 14 }, { file: tiles/skylands/trees.png, depth: tiles/skylands/trees-depth.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.06, shadow: cast, stray: 13 }, { file: tiles/skylands/boulders.png, solid: false, depth: tiles/skylands/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 13 }, { file: tiles/skylands/trees.png, category: plants, tags: [trees], depth: tiles/skylands/trees-depth.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }, { file: tiles/skylands/bush.png, solid: false, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, depth: tiles/skylands/bush-depth.png, stray: 8 } ] }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/skylands/hills.png, depth: tiles/skylands/hills-depth.png, variants: 8, chance: 0.85, stray: 11, soft: 30 }, { file: tiles/skylands/bush.png, solid: false, category: plants, variants: 10, kinds: 5, chance: 0.5, stray: 14 } ] }
       - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/skylands/forest.png, texture: true, bank: tiles/skylands/hang.png, cliff: tiles/skylands/lip.png, rim: tiles/skylands/rim-forest.png, scatter: [ { file: tiles/skylands/caps.png, variants: 9, kinds: 3, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }, { file: tiles/skylands/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.04, spread: 70, ring: true } ], cover: [ { file: tiles/skylands/trees.png, depth: tiles/skylands/trees-depth.png, variants: 12, kinds: 4, frames: 4, shadow: cast, between: true, stray: 6 }, { file: tiles/skylands/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
       - { id: village, types: [village, hamlet, settlement, farm], category: homes, tags: [village], on: grass, cover: [ { file: tiles/skylands/homes.png, depth: tiles/skylands/homes-depth.png, variants: 15, shadow: cast, stray: 2, light: [[0, -6, 44]] } ] }

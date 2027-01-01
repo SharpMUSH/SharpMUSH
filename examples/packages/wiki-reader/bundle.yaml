@@ -1,0 +1,3 @@
+# +wiki puts an object in the master room. A game that never asked for it should not find one there after an
+# update.
+install: by-hand
