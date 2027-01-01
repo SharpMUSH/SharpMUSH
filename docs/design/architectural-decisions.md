@@ -127,7 +127,11 @@ scope resolves as Discord resolves a channel permission (`PermissionResolver`):
 7. Otherwise `everyone` decides; anything not allowed is denied.
 
 An umbrella scope (`wiki.admin`) covers its children left on Inherit within a
-role. A role's priority is only its place in the hierarchy: a manager needs
+role. A role may also set a pattern of custom permissions (`group.*`,
+`CustomPermissions.IsValidPattern`), which covers each one the role leaves on Inherit, those
+defined later included; the longest pattern that covers a permission decides. A
+pattern never covers a built-in scope, only a `game.wizard` holder may allow one,
+and an override can't be one. A role's priority is only its place in the hierarchy: a manager needs
 `roles.admin`, and may create, edit, assign or take away only roles below its
 own highest role, on objects and accounts whose highest role is below it,
 never on itself, and may allow only scopes it holds (a `game.wizard` holder may

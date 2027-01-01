@@ -5990,6 +5990,30 @@
   <data name="EnumPermProtectRoleDesc" xml:space="preserve">
     <value>Whoever holds this role can be controlled only by roles that pass its guard, below. Set it on the role itself; Control everything does not get past it.</value>
   </data>
+  <data name="RolPatternSection" xml:space="preserve">
+    <value>Permissions by pattern</value>
+  </data>
+  <data name="RolPatternHelp" xml:space="preserve">
+    <value>A pattern sets many custom permissions at once: group.* covers each one whose name starts with group. and those added later. What you choose for a single permission below comes before a pattern. Only wizards can allow a pattern.</value>
+  </data>
+  <data name="RolPatternLabel" xml:space="preserve">
+    <value>Pattern</value>
+  </data>
+  <data name="RolPatternAdd" xml:space="preserve">
+    <value>Allow pattern</value>
+  </data>
+  <data name="RolPatternInvalid" xml:space="preserve">
+    <value>A pattern is the start of a custom permission's name, a dot and a star, such as group.* or group.ravens.*. It can't cover the permissions built into the game.</value>
+  </data>
+  <data name="RolPatternCovers" xml:space="preserve">
+    <value>Custom permissions covered now: {0}</value>
+  </data>
+  <data name="RolPatternAllows" xml:space="preserve">
+    <value>Allowed by {0}</value>
+  </data>
+  <data name="RolPatternDenies" xml:space="preserve">
+    <value>Denied by {0}</value>
+  </data>
   <data name="RolGuardSection" xml:space="preserve">
     <value>Guarded roles</value>
   </data>

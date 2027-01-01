@@ -63,7 +63,8 @@ public sealed record RoleDraft(
 /// actor's highest role, and only an account or object whose highest role is below the actor's can
 /// have its roles or overrides changed.</item>
 /// <item>A role or override can allow only scopes the actor holds; a holder of
-/// <see cref="PortalPermission.GameWizard"/> may also allow any in-game scope.</item>
+/// <see cref="PortalPermission.GameWizard"/> may also allow any in-game scope, any custom permission, and on a role a
+/// pattern of them (<see cref="CustomPermissions.IsValidPattern"/>).</item>
 /// <item>Nobody but the owner changes their own roles or overrides, except that a holder of
 /// <see cref="PortalPermission.GameWizard"/> may give itself, or its own account, any role below its
 /// highest role and take one away, and set its own power overrides.</item>
@@ -114,7 +115,7 @@ public interface IRoleManagementService
 	/// <summary>
 	/// Defines a custom permission (<see cref="CustomPermission"/>), or changes its category and
 	/// description. Needs <see cref="PortalPermission.RolesAdmin"/>; defining one grants it to nobody but
-	/// the owner and <c>administrator</c> holders.
+	/// the owner, <c>administrator</c> holders and holders of a role with a pattern that covers it.
 	/// </summary>
 	Task<RoleOutcome<CustomPermission>> DefinePermissionAsync(RoleActor actor, string scope, string category, string description, CancellationToken ct = default);
 
@@ -569,6 +570,10 @@ public sealed partial class RoleManagementService(
 	private static string? Canonical(string scope, IReadOnlySet<string> custom)
 		=> PortalPermission.Canonical(scope) ?? (custom.Contains(scope) ? scope.ToLowerInvariant() : null);
 
+	/// <summary>The stored spelling of a pattern of custom permissions, which only a role may set, or null for anything else.</summary>
+	private static string? Pattern(string scope)
+		=> scope.ToLowerInvariant() is var lower && CustomPermissions.IsValidPattern(lower) ? lower : null;
+
 	/// <summary>The catalog spelling of each scope when every one may be overridden, else null.</summary>
 	private static List<string>? OverrideScopes(IReadOnlyCollection<string> scopes, PermissionState state, IReadOnlySet<string> custom)
 	{
@@ -590,6 +595,8 @@ public sealed partial class RoleManagementService(
 			return Refuse<Success>(RoleRefusalKind.Invalid, "Name at least one permission.");
 		if (!Enum.IsDefined(state))
 			return Refuse<Success>(RoleRefusalKind.Invalid, "Unknown permission state.");
+		if (scopes.Select(Pattern).FirstOrDefault(found => found is not null) is { } pattern)
+			return Refuse<Success>(RoleRefusalKind.Invalid, $"{pattern} is a pattern, which only a role can set. An override names one permission.");
 		var bad = scopes.First(scope => Canonical(scope, custom) is not { } known || known == PortalPermission.Administrator);
 		return Canonical(bad, custom) is null
 			? Refuse<Success>(RoleRefusalKind.Invalid, $"Unknown permission '{bad}'.")
@@ -693,7 +700,7 @@ public sealed partial class RoleManagementService(
 		foreach (var (scope, state) in draft.Permissions)
 		{
 			// A permission the role already held that no longer exists is dropped, so the role stays editable.
-			if (Canonical(scope, custom) is not { } canonical)
+			if ((Canonical(scope, custom) ?? Pattern(scope)) is not { } canonical)
 			{
 				if (existing?.Permissions.ContainsKey(scope) == true) continue;
 				return Refuse<SharpRole>(RoleRefusalKind.Invalid, $"Unknown permission '{scope}'.");

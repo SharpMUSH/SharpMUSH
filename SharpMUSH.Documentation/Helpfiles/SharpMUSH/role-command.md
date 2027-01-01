@@ -22,6 +22,12 @@
       "lookup": "@role permissions"
     },
     {
+      "id": "role-patterns",
+      "heading": "Setting permissions by pattern",
+      "lookup": "@role patterns",
+      "since": "1.5.0"
+    },
+    {
       "id": "role-limits",
       "heading": "Limiting a role's input and output",
       "lookup": "@role limits"
@@ -64,6 +70,7 @@ Every role is in a role category, which must exist before a role goes in it (see
 - [@role viewing]: listing roles, and seeing who holds what
 - [@role editing]: creating, deleting and changing a role
 - [@role permissions]: allowing, denying and clearing a role's permissions
+- [@role patterns]: setting many custom permissions at once
 - [@role assigning]: giving roles to objects and accounts
 - [@role categories]: listing and making role categories
 - [@role category changes]: describing, renaming and deleting a category
@@ -110,7 +117,30 @@ The system roles (`everyone`, `guest`, `player`, `approved`, `builder`, `royalty
 `@role/deny <role>=<permission> [<permission> ...]`<br>
 `@role/clear <role>=<permission> [<permission> ...]`
 
-`@role/allow`, `@role/deny` and `@role/clear` set each listed permission on the role to Allow, Deny or neither.
+`@role/allow`, `@role/deny` and `@role/clear` set each listed permission on the role to Allow, Deny or neither. A custom permission may also be given as a pattern: see [@role patterns].
+
+## Setting permissions by pattern
+
+`@role/allow <role>=<start>.*`<br>
+`@role/deny <role>=<start>.*`<br>
+`@role/clear <role>=<start>.*`
+
+A pattern stands for every custom permission whose name starts the same way, those defined later included. `group.*` covers `group.ravens.invite`; `group.ravens.*` covers only the permissions that start with `group.ravens.`.
+
+- A permission the role sets by name comes before a pattern, and a longer pattern before a shorter one. So a role can allow `group.*` and deny `group.ravens.*`.
+- A pattern covers only custom permissions. One that would reach a built-in permission, such as `wiki.*` or `game.*`, is refused.
+- Only a holder of `game.wizard` may allow a pattern, or clear a Deny that keeps a permission out of one.
+- Patterns are for roles. An override names one permission.
+
+`@permission group.*` shows how many permissions a pattern covers, and which roles set it.
+
+### Examples
+
+```sharp
+> @role/allow storyteller=scene.*
+> @role/deny storyteller=scene.close
+> @role/clear storyteller=scene.*
+```
 
 ## Limiting a role's input and output
 
@@ -182,7 +212,7 @@ Every change, here and with [@permission], needs the `roles.admin` permission, a
 
 - You can create, edit, delete, assign or unassign only roles whose priority is below your own highest role.
 - You can change the roles and overrides of an object or account only when its highest role is below yours. You cannot change your own, except that a holder of `game.wizard` may give itself or its own account any role below its highest role, take one away, and set or clear power permissions (`game.see_all` and the like) on itself, as a PennMUSH wizard may `@power` itself. A wizard's own highest role and the roles above it, such as `god`, stay out of its reach.
-- You can only allow permissions you hold yourself. A holder of `game.wizard` may also allow any `game.` permission, as a PennMUSH wizard may give any power, and any custom permission.
+- You can only allow permissions you hold yourself. A holder of `game.wizard` may also allow any `game.` permission, as a PennMUSH wizard may give any power, any custom permission, and a pattern of them (see [@role patterns]).
 
 As in PennMUSH, an object may give a role it holds to a thing it owns, or take it away, without `roles.admin`.
 

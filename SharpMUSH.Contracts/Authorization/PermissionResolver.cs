@@ -146,7 +146,8 @@ public sealed record OverrideReach(string Role, int Priority)
 /// Priority plays no part in this; it only orders roles for who may manage whom
 /// (see <see cref="RoleHierarchy"/>). A layer's opinion on a scope it leaves on Inherit is its opinion
 /// on the umbrella scope that implies it (<c>wiki.admin</c> covers <c>wiki.edit</c>), so an explicit
-/// child setting always beats the umbrella within the same layer.
+/// child setting always beats the umbrella within the same layer. A role may also set a pattern of custom permissions
+/// (<c>group.*</c>, <see cref="CustomPermissions.IsValidPattern"/>), which decides those the role does not set by name.
 /// </summary>
 public sealed class PermissionResolver : IPermissionResolver
 {
@@ -285,7 +286,8 @@ public sealed class PermissionResolver : IPermissionResolver
 
 	/// <summary>
 	/// One layer's stance on <paramref name="scope"/>: its explicit Allow/Deny, else its stance on an
-	/// umbrella scope that implies it (Allow over Deny when two umbrellas disagree), else Inherit.
+	/// umbrella scope that implies it (Allow over Deny when two umbrellas disagree), else, for a custom permission, the
+	/// longest pattern that covers it (<see cref="CustomPermissions.PatternDeciding"/>), else Inherit.
 	/// </summary>
 	public static PermissionState StateOf(IReadOnlyDictionary<string, PermissionState> permissions, string scope)
 	{
@@ -301,7 +303,8 @@ public sealed class PermissionResolver : IPermissionResolver
 			}
 		}
 
-		return denied ? PermissionState.Deny : PermissionState.Inherit;
+		if (denied) return PermissionState.Deny;
+		return CustomPermissions.PatternDeciding(permissions, scope) is { } pattern ? permissions[pattern] : PermissionState.Inherit;
 	}
 
 	/// <summary>

@@ -113,7 +113,7 @@ Priority does not decide any of this, and it does not decide control. It only or
 
 ## Umbrella permissions and taking one away
 
-Some permissions are umbrellas over narrower ones: `wiki.admin` covers `wiki.read`, `wiki.drafts`, `wiki.create`, `wiki.edit` and `wiki.delete`; `media.admin` covers `media.upload`; `players.moderate` covers `players.view`; `game.wizard` covers six of the staff permissions in [roles staff]; `game.chown.any` covers `game.chown.self`; and `jobs.manage`, `queue.inspect` and `queue.control` cover their `.own` versions. A role or override that sets the umbrella but leaves the narrower permission alone applies the umbrella's setting to it. A setting on the narrower permission itself always wins within the same role.
+Some permissions are umbrellas over narrower ones: `wiki.admin` covers `wiki.read`, `wiki.drafts`, `wiki.create`, `wiki.edit` and `wiki.delete`; `media.admin` covers `media.upload`; `players.moderate` covers `players.view`; `game.wizard` covers six of the staff permissions in [roles staff]; `game.chown.any` covers `game.chown.self`; and `jobs.manage`, `queue.inspect` and `queue.control` cover their `.own` versions. A role or override that sets the umbrella but leaves the narrower permission alone applies the umbrella's setting to it. A setting on the narrower permission itself always wins within the same role. For custom permissions, a role can set a pattern such as `group.*`, which covers each one whose name starts that way: see [@role patterns].
 
 To take a permission away from one object, use an override (`@permission/deny`). For a permission that requires an Allow, take it away from a group by leaving it off the roles they hold rather than adding a Deny role on top, because any other role's Allow wins. Everyday permissions are different: leaving one unset keeps its default Allow. Restrict one with a role Deny while removing any other role's explicit Allow, or use an object or account override.
 
@@ -291,6 +291,8 @@ A PennMUSH database imported into SharpMUSH keeps every privilege: WIZARD and RO
 ## Roles and permissions from packages
 
 A package can bring the custom permissions its softcode checks, roles that allow or deny them, and the role and permission categories they go in. Installing it creates what the game lacks and uses what the game already has without changing it. A package's role sets only custom permissions, and sits below the wizard role, so installing a package never hands out a built-in permission: allow those on its role with `@role` if you want them.
+
+A package can also allow its own permissions on roles the game already has, such as `wizard`, so that wizards can use its staff commands at once. That may be a pattern (see [@role patterns]): the groups package allows `group.*` on `wizard`, which covers the permissions of every group, those made later included. Take one back with `@role/clear wizard=group.*`, and updates leave it cleared.
 
 An upgrade keeps your edits. A field you changed on the package's role or permission keeps your value unless the new version changes that same field. Allowing or denying something else on its role is never undone.
 

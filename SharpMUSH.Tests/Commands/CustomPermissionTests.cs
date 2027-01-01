@@ -181,4 +181,33 @@ public class CustomPermissionTests : ServerTestBase
 		await Assert.That(await Heard(_wizard, "@permission/define wiki.read=Staff")).Contains("built-in");
 		await Assert.That(await Heard(_wizard, "@permission/define game.nope=Staff")).Contains("not under");
 	}
+
+	[Test]
+	public async Task APatternAllowsWhatIsDefinedLater()
+	{
+		var pattern = _scope.Split('.')[0] + ".*";
+		await Heard(_wizard, $"@role/create {_role}=Staff");
+		await Assert.That(await Heard(_wizard, $"@role/allow {_role}={pattern}")).Contains($"allows {pattern}");
+		await Heard(_wizard, $"@role/assign {Ref(_helper)}={_role}");
+		await Heard(_wizard, $"@permission/define {_scope}=Staff");
+
+		await Assert.That(await AsWizard($"permission({Ref(_helper)},{_scope})")).IsEqualTo("1");
+		await Assert.That(await AsWizard($"testlock(PERM^{_scope},{Ref(_helper)})")).IsEqualTo("1");
+		await Assert.That(await AsWizard($"permission({Ref(_mortal)},{_scope})")).IsEqualTo("0");
+		await Assert.That(await Heard(_wizard, $"@permission {_scope}")).Contains($"{_role} (by {pattern})");
+		await Assert.That(await Heard(_wizard, $"@permission {pattern}")).Contains("1 permission now");
+
+		await Heard(_wizard, $"@role/deny {_role}={_scope}");
+		await Assert.That(await AsWizard($"permission({Ref(_helper)},{_scope})")).IsEqualTo("0");
+		await Heard(_wizard, $"@role/clear {_role}={_scope} {pattern}");
+		await Assert.That(await AsWizard($"permission({Ref(_helper)},{_scope})")).IsEqualTo("0");
+	}
+
+	[Test]
+	public async Task AnOverrideTakesNoPattern()
+	{
+		var pattern = _scope.Split('.')[0] + ".*";
+		await Assert.That(await Heard(_wizard, $"@permission/allow {Ref(_mortal)}={pattern}")).Contains("only a role can set");
+		await Assert.That(await Heard(_wizard, "@role/allow everyone=game.*")).Contains("Unknown permission 'game.*'");
+	}
 }

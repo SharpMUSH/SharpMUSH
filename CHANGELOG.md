@@ -9,8 +9,18 @@ Two version numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- A role can set a pattern of custom permissions: `@role/allow <role>=group.*` covers every custom permission whose name
+  starts with `group.`, those defined later included. The portal's role editor has a field for it. See
+  `help @role patterns`.
+- A package can allow a pattern of its permissions on a role the game has, under `grants:` (package format 1.37).
+
 ### Changed
 
+- The `groups` package allows `group.*` on the wizard role, so wizards have every group's permissions without the role
+  `groups-wizards`, which the update removes (`groups` 1.8.0). Someone who is allowed `game.wizard` by another role or by
+  an override is given group permissions with `@role/allow <role>=softcode.groups.admin group.*`.
 - Every Docker Compose setup has the update agent, with nothing to set, so an administrator can update the game from the
   portal (Admin > Server > Updates). `SHARPMUSH_UPDATE_AGENT=0` in `.env` leaves it out. A setup that uses
   `docker-compose.update-agent.yml` keeps working.

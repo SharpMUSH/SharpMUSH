@@ -82,6 +82,32 @@
         </div>
     </div>
 }
+<div class="ra-section" id="role-patterns">
+    <div class="ra-section-label">@Loc["RolPatternSection"]</div>
+    <p class="ra-limits-note">@Loc["RolPatternHelp"]</p>
+    <form class="ra-override-add" @onsubmit="AddPattern">
+        <input name="role-pattern" class="ra-input" type="text" placeholder="group.*" aria-label="@Loc["RolPatternLabel"]" value="@Draft.Pattern"
+               aria-invalid="@(PatternProblem is null ? "false" : "true")" aria-describedby="@(PatternProblem is null ? null : "role-pattern-problem")"
+               @oninput="@(e => Draft.Pattern = e.Value?.ToString() ?? string.Empty)" />
+        <button type="submit" class="ra-btn" disabled="@(Saving || Draft.Pattern.Trim().Length == 0)">
+            <MudIcon Icon="@Icons.Material.Outlined.Add" Class="ra-ico" /> @Loc["RolPatternAdd"]
+        </button>
+    </form>
+    @if (PatternProblem is { } problem)
+    {
+        <div class="ra-field-help" id="role-pattern-problem" role="alert">@problem</div>
+    }
+    @if (Draft.Patterns is { Count: > 0 } patterns)
+    {
+        <div class="ra-perm-card ra-pattern-card">
+            @foreach (var pattern in patterns)
+            {
+                <RolePermissionRow @key="pattern" Scope="@pattern" Label="@pattern" Description="@Loc["RolPatternCovers", Covered(pattern)]" Effective="Effective" Roles="Roles"
+                                   State="@Draft.StateFor(pattern)" StateChanged="@(state => Draft.SetState(pattern, state))" />
+            }
+        </div>
+    }
+</div>
 @foreach (var category in CustomCategories)
 {
     <div class="ra-section">
@@ -89,7 +115,7 @@
         <div class="ra-perm-card">
             @foreach (var permission in category)
             {
-                <RolePermissionRow Scope="@permission.Scope" Label="@permission.Scope" Description="@permission.Description" Effective="Effective" Roles="Roles"
+                <RolePermissionRow Scope="@permission.Scope" Label="@permission.Scope" Description="@permission.Description" Effective="Effective" Roles="Roles" ByPattern="@Draft.DecidedBy(permission.Scope)"
                                    State="@Draft.StateFor(permission.Scope)" StateChanged="@(state => Draft.SetState(permission.Scope, state))" />
             }
         </div>
@@ -162,6 +188,17 @@
     /// <summary>The global resolution the viewer holds, when one decides every scope; null otherwise.</summary>
     private string? EveryPermissionReason =>
         Effective.Values.Select(d => d.Reason).FirstOrDefault(RoleAccessBadge.IsGlobalReason);
+
+    /// <summary>The pattern <see cref="PatternProblem"/> is about, so that it goes when the field changes.</summary>
+    private string? _refusedPattern;
+
+    private string? PatternProblem => _refusedPattern is { } refused && refused == Draft.Pattern ? Loc["RolPatternInvalid"].Value : null;
+
+    private void AddPattern() => _refusedPattern = Draft.AddPattern() ? null : Draft.Pattern;
+
+    /// <summary>How many of the game's custom permissions <paramref name="pattern"/> covers.</summary>
+    private int Covered(string pattern) =>
+        CustomCategories.SelectMany(category => category).Count(permission => CustomPermissions.Covers(pattern, permission.Scope));
 
     private void OnPriorityChange(string? raw)
     {

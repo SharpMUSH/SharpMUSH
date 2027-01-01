@@ -222,7 +222,7 @@ public partial class Commands
 				return Done(await management.EditRoleAsync(actor, left, role => Draft(role) with { Priority = priority }, ct),
 					role => $"Role {role.Name} is now at priority {role.Priority}.");
 			case "ALLOW" or "DENY" or "CLEAR":
-				if (await ScopesAsync(parser, right) is not string[] scopes) return await UnknownScopeAsync(parser, right);
+				if (await ScopesAsync(parser, right, patterns: true) is not string[] scopes) return await UnknownScopeAsync(parser, right, patterns: true);
 				var state = StateOf(operation);
 				return Done(await management.EditRoleAsync(actor, left, role =>
 					{

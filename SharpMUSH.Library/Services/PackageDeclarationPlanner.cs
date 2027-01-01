@@ -271,7 +271,7 @@ public static partial class PackageDeclarationPlanner
 		var permissionRemovals = new List<string>();
 		foreach (var baseline in owned.Permissions.Where(b => declared.Permissions.All(d => d.Name != b.Name) && live.Permissions.Any(p => p.Scope == b.Name)))
 		{
-			var setters = rolesAfter.Where(r => PermissionResolver.StateOf(r.Permissions, baseline.Name) != PermissionState.Inherit).Select(r => r.Slug).ToArray();
+			var setters = rolesAfter.Where(r => r.Permissions.GetValueOrDefault(baseline.Name) != PermissionState.Inherit).Select(r => r.Slug).ToArray();
 			if (setters.Length > 0)
 			{
 				changes.Add(new(PackageDeclarationKind.Permission, baseline.Name, PackageDeclarationAction.Release,
