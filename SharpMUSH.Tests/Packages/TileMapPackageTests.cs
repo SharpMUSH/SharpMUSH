@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Implementation.TileMaps;
@@ -439,7 +440,7 @@ public class TileMapPackageTests
 		public IPackageInstallService Inner { get; } = Substitute.For<IPackageInstallService>();
 		public IPackageRegistryService Registry { get; } = Substitute.For<IPackageRegistryService>();
 		public TileMapService Tiles { get; }
-		public TileMapPackageInstallService Installer { get; }
+		public PackageKindInstallService Installer { get; }
 
 		public World()
 		{
@@ -453,7 +454,8 @@ public class TileMapPackageTests
 			Registry.When(r => r.RemoveInstalledPackageAsync(Arg.Any<string>())).Do(call => Installed.Remove(call.Arg<string>()));
 			Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(call => Revisions.Add(call.Arg<PackageRevisionRecord>()));
 			Tiles = TileMapsInMemory();
-			Installer = new TileMapPackageInstallService(Inner, Registry, new PackageOperationGate(), Tiles, new EngineVersion(new PackageVersion(1, 4, 0)));
+			Installer = new PackageKindInstallService(Inner, Registry, new PackageOperationGate(),
+				new EngineVersion(new PackageVersion(1, 4, 0)), [new TileMapPackageHandler(Tiles)]);
 		}
 
 		public async Task<Result<PackageApplyResult>> ApplyAsync(string yaml, string package = "small-land", Dictionary<string, byte[]>? pictures = null)

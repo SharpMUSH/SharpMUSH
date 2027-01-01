@@ -23,9 +23,15 @@ Two version numbers matter:
 - A package file that gives the same key twice in one block is refused, with the line of the second one. Before, the
   server kept the last value and dropped the others without saying so. The package tool and the package validator refuse
   it too.
+- Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
+  fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
+  `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
 
 ### Fixed
 
+- Theme packages get checks that other packages already had: one whose dependencies lead back to itself is refused, and a
+  problem deleting its old history no longer undoes the install. Every package keeps its current version in its history,
+  even when asked to keep none.
 - The portal's update no longer replaces a game built from source with an older published version.
 
 ## [1.4.2] - 2026-12-31

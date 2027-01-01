@@ -179,8 +179,7 @@ public class GitPackageSourceServiceTests
 	}
 
 	/// <summary>A release tagged <c>v3.1</c> is listed as 3.1.0, and is read by that version.</summary>
-	/// <remarks>It runs last: the service's clone keeps the extra tag after the repository drops it.</remarks>
-	[Test, NotInParallel(nameof(GitPackageSourceServiceTests), Order = int.MaxValue)]
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
 	public async Task GetManifest_ReadsAReleaseWhoseTagIsShort()
 	{
 		Git("tag", "who-where/v3.1", "who-where/v1.0.0");
@@ -355,5 +354,141 @@ public class GitPackageSourceServiceTests
 		{
 			Git("tag", "-d", "who-where/v9.9.0");
 		}
+	}
+
+	private static string NewCache() => Path.Join(FixtureRoot, "cache-" + Guid.NewGuid().ToString("N"));
+
+	private static GitPackageSourceService ServiceAt(string cache, TimeProvider? clock = null)
+		=> new(new PackageManifestService(), cache, clock: clock);
+
+	private static string OnlyClone(string cache) => Directory.GetDirectories(cache).Single();
+
+	/// <summary>A clone holds the branch that was read and the release tags; another branch is fetched when something reads it.</summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	public async Task Only_the_branch_in_use_is_fetched()
+	{
+		var cache = NewCache();
+		var service = ServiceAt(cache);
+		Git("checkout", "-q", "-b", "side");
+		WriteManifest("1.2.0", "format-side");
+		Git("commit", "-q", "-am", "side work");
+		var side = RevParse("side");
+		Git("checkout", "-q", "main");
+		try
+		{
+			(await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
+			using (var clone = new LibGit2Sharp.Repository(OnlyClone(cache)))
+			{
+				await Assert.That(clone.Refs.Where(r => !r.IsTag).Select(r => r.CanonicalName)).IsEquivalentTo(["refs/remotes/origin/main"]);
+				await Assert.That(clone.Info.IsBare).IsTrue();
+			}
+
+			var onSide = new InstalledPackageRecord("who-where", "1.2.0", RepoDir, "who-where", side, "side", DateTimeOffset.UnixEpoch, 1);
+			var info = (await service.CheckForUpdateAsync(Remote, onSide)).Expect<PackageUpdateInfo>();
+			await Assert.That(info.PathChangedAtHead).IsFalse();
+		}
+		finally
+		{
+			Git("branch", "-D", "side");
+		}
+
+		var gone = (await service.GetManifestAsync(Remote with { Branch = "side" }, "who-where")).Expect<Error<string>>();
+		await Assert.That(gone.Value).Contains("'side' not found");
+	}
+
+	/// <summary>A remote with no branch set is read at whatever its default branch is at the time.</summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	public async Task A_remote_without_a_branch_follows_its_default_branch()
+	{
+		var service = ServiceAt(NewCache());
+		var remote = Remote with { Branch = null };
+		await Assert.That((await service.RefreshAsync(remote)).Expect<PackageRepoSnapshot>().HeadCommit).IsEqualTo(RevParse("main"));
+
+		Git("checkout", "-q", "-b", "trunk", "who-where/v1.0.0");
+		try
+		{
+			await Assert.That((await service.RefreshAsync(remote)).Expect<PackageRepoSnapshot>().HeadCommit)
+				.IsEqualTo(RevParse("who-where/v1.0.0"));
+		}
+		finally
+		{
+			Git("checkout", "-q", "main");
+			Git("branch", "-D", "trunk");
+		}
+	}
+
+	/// <summary>A release whose tag the repository dropped is not offered from a clone that had it.</summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	public async Task A_withdrawn_release_is_no_longer_listed()
+	{
+		var service = ServiceAt(NewCache());
+		async Task<string[]> Versions() => (await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>()
+			.Packages.Single(p => p.Path == "who-where").Versions.Select(v => v.Version).ToArray();
+
+		Git("tag", "who-where/v8.8.0", "main");
+		try
+		{
+			await Assert.That(await Versions()).Contains("8.8.0");
+		}
+		finally
+		{
+			Git("tag", "-d", "who-where/v8.8.0");
+		}
+
+		await Assert.That(await Versions()).DoesNotContain("8.8.0");
+	}
+
+	/// <summary>A clone outlives the server, so one that was damaged is downloaded again rather than failing for good.</summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	[Arguments("objects")]
+	[Arguments("HEAD")]
+	public async Task A_damaged_clone_is_downloaded_again(string part)
+	{
+		var cache = NewCache();
+		(await ServiceAt(cache).RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
+
+		var target = Path.Join(OnlyClone(cache), part);
+		foreach (var file in Directory.Exists(target) ? Directory.GetFiles(target, "*", SearchOption.AllDirectories) : [target])
+		{
+			File.SetAttributes(file, FileAttributes.Normal);
+			File.Delete(file);
+		}
+
+		var manifest = (await ServiceAt(cache).GetManifestAsync(Remote, "who-where", "1.0.0")).Expect<PackageManifestSource>();
+		await Assert.That(manifest.ManifestYaml).Contains("format-one");
+	}
+
+	/// <summary>A clone nothing has read for 30 days is deleted; a recent one, and a folder that is no clone, stay.</summary>
+	[Test, NotInParallel(nameof(GitPackageSourceServiceTests))]
+	public async Task Clones_nothing_reads_are_deleted()
+	{
+		var cache = NewCache();
+		var clock = new StepClock();
+		var service = ServiceAt(cache, clock);
+		// The same repository under another address gets a clone of its own.
+		var other = Remote with { Url = RepoDir + "/.git" };
+		(await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
+		var first = OnlyClone(cache);
+		var unrelated = Directory.CreateDirectory(Path.Join(cache, "notes")).FullName;
+		Directory.SetLastWriteTimeUtc(unrelated, clock.Now.UtcDateTime);
+
+		clock.Now += TimeSpan.FromDays(29);
+		(await service.RefreshAsync(other)).Expect<PackageRepoSnapshot>();
+		await Assert.That(Directory.Exists(first)).IsTrue();
+
+		clock.Now += TimeSpan.FromDays(2);
+		(await service.RefreshAsync(other)).Expect<PackageRepoSnapshot>();
+		await Assert.That(Directory.Exists(first)).IsFalse();
+		await Assert.That(Directory.Exists(unrelated)).IsTrue();
+
+		(await service.RefreshAsync(Remote)).Expect<PackageRepoSnapshot>();
+	}
+
+	[Test]
+	public async Task The_clones_sit_beside_the_world_unless_a_folder_is_named()
+	{
+		var world = Path.Join(FixtureRoot, "world");
+		await Assert.That(GitPackageSourceService.FolderForWorld(world + Path.DirectorySeparatorChar, null)).IsEqualTo(world + ".package-clones");
+		await Assert.That(GitPackageSourceService.FolderForWorld(world, FixtureRoot)).IsEqualTo(FixtureRoot);
 	}
 }

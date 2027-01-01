@@ -3,6 +3,7 @@ using System.Text.Json;
 using NSubstitute;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Configuration;
+using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -263,7 +264,7 @@ public class ThemePackageTests
 		public PortalThemeService Themes { get; } = new(new InMemoryData());
 		public string AssetRoot { get; } = Path.Join(Path.GetTempPath(), "theme-package-tests-" + Guid.NewGuid().ToString("N"));
 		public FileSystemWikiAssetService Assets { get; }
-		public ThemePackageInstallService Installer { get; }
+		public PackageKindInstallService Installer { get; }
 
 		public World()
 		{
@@ -279,8 +280,8 @@ public class ThemePackageTests
 			registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(call => Revisions.Add(call.Arg<PackageRevisionRecord>()));
 			var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 			options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
-			Installer = new ThemePackageInstallService(Inner, registry, new PackageOperationGate(), Themes, Assets,
-				new EngineVersion(new PackageVersion(1, 1, 0)), options);
+			Installer = new PackageKindInstallService(Inner, registry, new PackageOperationGate(),
+				new EngineVersion(new PackageVersion(1, 1, 0)), [new ThemePackageHandler(Themes, new PackageMediaStore(Assets, options))]);
 		}
 
 		public async Task<Result<PackageApplyResult>> ApplyAsync(string yaml, Files? files = null)

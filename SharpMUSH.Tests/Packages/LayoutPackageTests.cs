@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using NSubstitute;
+using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -154,7 +155,7 @@ public class LayoutPackageTests
 		public IPackageInstallService Inner { get; } = Substitute.For<IPackageInstallService>();
 		public IPackageRegistryService Registry { get; } = Substitute.For<IPackageRegistryService>();
 		public PortalLayoutStyleService Layouts { get; } = new(new InMemoryData());
-		public LayoutPackageInstallService Installer { get; }
+		public PackageKindInstallService Installer { get; }
 
 		public World()
 		{
@@ -169,8 +170,8 @@ public class LayoutPackageTests
 				.Do(call => Installed[call.Arg<InstalledPackageRecord>().Id] = call.Arg<InstalledPackageRecord>());
 			registry.When(r => r.RemoveInstalledPackageAsync(Arg.Any<string>())).Do(call => Installed.Remove(call.Arg<string>()));
 			registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(call => Revisions.Add(call.Arg<PackageRevisionRecord>()));
-			Installer = new LayoutPackageInstallService(Inner, registry, new PackageOperationGate(), Layouts,
-				new EngineVersion(new PackageVersion(1, 2, 0)));
+			Installer = new PackageKindInstallService(Inner, registry, new PackageOperationGate(),
+				new EngineVersion(new PackageVersion(1, 2, 0)), [new LayoutStylePackageHandler(Layouts)]);
 		}
 
 		public async Task<Result<PackageApplyResult>> ApplyAsync(string yaml, Files? files = null)
