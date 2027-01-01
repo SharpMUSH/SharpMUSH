@@ -353,7 +353,12 @@ class Agent:
             digests = {}
             for status in statuses:
                 key = f"{status['image']}:{status['tag']}"
-                digests[key] = remote_digest(status['image'], status['tag'])
+                try:
+                    digests[key] = remote_digest(status['image'], status['tag'])
+                except (urllib.error.URLError, OSError, ValueError, KeyError):
+                    # Not knowing the agent's own newest image must not keep the game's from being read.
+                    if status['image'] != AGENT_IMAGE:
+                        raise
             self.registry['tags'] = release_tags('sharpmush/sharpmush-server')
             self.registry['digests'] = digests
             self.registry['readAt'] = iso(now())

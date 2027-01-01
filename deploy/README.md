@@ -960,11 +960,12 @@ holds the world only: an installed plugin's folder is not in it. In `.env`, set 
 before, such as `1.4.2`. Then run these commands, with your usual Compose files and the copy's timestamp:
 
 ```bash
-docker compose -f docker-compose.prod.yml stop sharpmush-server socketserver &&
+docker compose -f docker-compose.prod.yml stop &&
 docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint sh sharpmush-server -c '
   set -eu
+  cd /app
   data=/app/data
-  copy="$data/backup/pre-update/REPLACE_WITH_SELECTED_TIMESTAMP"
+  copy="${SHARPMUSH_BACKUP_PATH:-data/backup}/pre-update/REPLACE_WITH_SELECTED_TIMESTAMP"
   if [ ! -f "$copy/data.mdb" ]; then
     echo "That copy has no data.mdb; nothing was changed." >&2
     exit 1
@@ -973,10 +974,16 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint sh sha
     echo "$data/lightning.after-update is in the way; move or delete it first. Nothing was changed." >&2
     exit 1
   fi
+  rm -rf "$data/lightning.restoring"
+  cp -a "$copy" "$data/lightning.restoring"
   mv "$data/lightning" "$data/lightning.after-update"
-  cp -a "$copy" "$data/lightning"' &&
+  mv "$data/lightning.restoring" "$data/lightning"' &&
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+They stop every service, so that neither the update agent nor Watchtower starts the server during the restore. If a command
+fails, for example because the disk is full, the world you had is still in place: fix the cause and run them again, or start
+the game with `up -d`.
 
 The world you left stays in `lightning.after-update` until you delete it.
 

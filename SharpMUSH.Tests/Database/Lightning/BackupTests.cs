@@ -349,6 +349,20 @@ public class BackupTests
 		}
 	}
 
+	private sealed class UnreadableBackups : IUpdateBackupService
+	{
+		public int UpdateKeep => 2;
+		public bool Tried { get; private set; }
+
+		public ValueTask<Result<WorldBackup>> CreateBeforeUpdateAsync(BackupProvenance provenance, CancellationToken ct = default)
+		{
+			Tried = true;
+			return ValueTask.FromResult<Result<WorldBackup>>(new Error<string>("denied"));
+		}
+
+		public IReadOnlyList<WorldBackup> ListUpdateBackups() => throw new UnauthorizedAccessException("denied");
+	}
+
 	[Test]
 	public async Task AWorldFromAnOlderServerIsCopiedOnceBeforeItIsConverted()
 	{
@@ -366,6 +380,11 @@ public class BackupTests
 			await Assert.That(backups.ListUpdateBackups()).IsEmpty();
 
 			await StampFormatAsync(db, LightningDatabase.WorldFormat - 1);
+			// A folder that cannot be read does not stop the server, and a copy is still tried.
+			var unreadable = new UnreadableBackups();
+			await WorldConversionCopy.TakeAsync(db, unreadable, TimeProvider.System, NullLogger.Instance);
+			await Assert.That(unreadable.Tried).IsTrue();
+
 			await Take();
 			await Take();
 			var copy = backups.ListUpdateBackups().Single();

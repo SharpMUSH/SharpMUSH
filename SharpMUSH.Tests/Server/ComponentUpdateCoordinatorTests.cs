@@ -425,5 +425,8 @@ public class ComponentUpdateCoordinatorTests
 		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsFalse();
 		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent });
 		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsTrue();
+		// A game put back on an older release does not make its agent old.
+		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent with { Tag = "1.2.0" } });
+		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsFalse();
 	}
 }

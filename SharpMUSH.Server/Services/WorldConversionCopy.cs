@@ -22,7 +22,7 @@ public static class WorldConversionCopy
 	public static async ValueTask TakeAsync(LightningDatabase world, IUpdateBackupService backups, TimeProvider time, ILogger logger)
 	{
 		if (backups.UpdateKeep == 0 || !world.ConvertsWorld()) return;
-		if (backups.ListUpdateBackups().Any(copy => copy.IsRecoverable && time.GetUtcNow() - copy.CreatedAt <= RecentEnough)) return;
+		if (HasRecentCopy(backups, time, logger)) return;
 		switch (await backups.CreateBeforeUpdateAsync(new BackupProvenance("pre-update", Operation: "world conversion")))
 		{
 			case WorldBackup copy:
@@ -31,6 +31,20 @@ public static class WorldConversionCopy
 			case Error<string> error:
 				logger.LogError("The world is being converted to a newer format without a copy of it as it was: {Reason}", error.Value);
 				break;
+		}
+	}
+
+	/// <summary>A backup folder that cannot be read counts as holding no copy, so that it does not stop the server.</summary>
+	private static bool HasRecentCopy(IUpdateBackupService backups, TimeProvider time, ILogger logger)
+	{
+		try
+		{
+			return backups.ListUpdateBackups().Any(copy => copy.IsRecoverable && time.GetUtcNow() - copy.CreatedAt <= RecentEnough);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			logger.LogWarning(ex, "The copies of the world made before earlier updates cannot be read");
+			return false;
 		}
 	}
 }

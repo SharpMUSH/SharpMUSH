@@ -388,6 +388,19 @@ class RegistryAndStateTests(unittest.TestCase):
         self.assertEqual((reported['version'], reported['runningDigest'], reported['latestDigest']), ('1.4.2', 'sha256:old', 'sha256:new'))
         self.assertNotIn('health', reported)
 
+    def test_the_game_is_read_when_the_agents_own_image_is_not(self):
+        def digest(repository, tag):
+            if repository == agent.AGENT_IMAGE:
+                raise agent.urllib.error.URLError('not found')
+            return 'sha256:new'
+        worker = agent.Agent()
+        with mock.patch.object(agent, 'remote_digest', side_effect=digest), \
+                mock.patch.object(agent, 'release_tags', return_value=['1.4.2']):
+            worker.read_registry([{'image': 'sharpmush/sharpmush-server', 'tag': '1.4.2'}, {'image': agent.AGENT_IMAGE, 'tag': '1.4.2'}])
+        self.assertEqual(worker.registry['tags'], ['1.4.2'])
+        self.assertEqual(worker.registry['digests'], {'sharpmush/sharpmush-server:1.4.2': 'sha256:new'})
+        self.assertIsNone(worker.error)
+
     def test_an_agent_under_another_image_name_is_not_reported(self):
         container = {'Config': {'Image': 'my-agent'}}
         with mock.patch.object(agent, 'inspect', return_value=[container]):

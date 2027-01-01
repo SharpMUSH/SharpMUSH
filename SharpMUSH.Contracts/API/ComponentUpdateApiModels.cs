@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Library.API;
 
 /// <summary>The parts of a game the update agent can replace, in the order an update replaces them.</summary>
@@ -126,7 +128,13 @@ public sealed record AdminUpdatesStatus(
 
 	/// <summary>Whether a newer agent is out: its own tag moved, or the game moved on to another tag without it.</summary>
 	public bool AgentUpdateAvailable =>
-		AgentTooOld || Agent is { } agent && (agent.UpdateAvailable || Tag is { } tag && agent.Tag != tag);
+		AgentTooOld || Agent is { } agent && (agent.UpdateAvailable || Tag is { } tag && IsBehind(agent.Tag, tag));
+
+	/// <summary>Whether an agent on one tag is behind a game on another. An agent on a newer release is not.</summary>
+	private static bool IsBehind(string agent, string game) =>
+		PackageVersion.TryParse(agent, out var own) && PackageVersion.TryParse(game, out var followed)
+			? own.CompareTo(followed) < 0
+			: agent != game;
 }
 
 /// <summary>An update asked for in the portal (<c>POST api/admin/updates</c>).</summary>
