@@ -26,6 +26,9 @@ Two version numbers matter:
 
 ### Fixed
 
+- Theme packages get checks that other packages already had: one whose dependencies lead back to itself is refused, and a
+  problem deleting its old history no longer undoes the install. Every package keeps its current version in its history,
+  even when asked to keep none.
 - The portal's update no longer replaces a game built from source with an older published version.
 
 ## [1.4.2] - 2026-12-31
