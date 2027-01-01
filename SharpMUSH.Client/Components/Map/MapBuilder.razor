@@ -6,6 +6,7 @@
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
 @inject WorldMapService Api
+@implements IMapBuilder
 
 @* Builder mode's side of the World map: the room or empty cell chosen on the map, the rooms a builder may add, the
    checks, and the plan, reviewed and applied as the builder's own commands. Nothing reaches the game until Apply. *@
