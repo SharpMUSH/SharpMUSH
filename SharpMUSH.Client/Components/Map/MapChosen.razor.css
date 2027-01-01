@@ -1,0 +1,202 @@
+.map-note {
+	color: var(--text-dim);
+	margin: 0;
+}
+
+.map-room-body {
+	padding: var(--space-4) var(--space-5);
+}
+
+.map-exits {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: var(--space-3);
+}
+
+.map-exits li {
+	display: flex;
+	gap: var(--space-4);
+	align-items: baseline;
+	flex-wrap: wrap;
+}
+
+.map-exit-name {
+	font-weight: 600;
+}
+
+.map-exit-to {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: var(--accent);
+	font: inherit;
+	cursor: pointer;
+	text-decoration: underline;
+}
+
+.map-exit-to--unknown,
+.map-exit-to--off {
+	color: var(--text-faint);
+	text-decoration: none;
+	cursor: default;
+}
+
+.map-exit-to--off {
+	color: var(--text-dim);
+}
+
+/* A description keeps its own line breaks, as a client shows it. */
+.map-room-desc {
+	margin: 0 0 8px;
+	white-space: pre-line;
+}
+
+.map-room-people {
+	margin: 0 0 8px;
+	color: var(--text-dim);
+}
+
+.map-place-closed {
+	margin: 0 0 8px;
+	color: var(--text-dim);
+	font-style: italic;
+}
+
+.map-place-image {
+	display: block;
+	max-width: 100%;
+	margin: 0 0 8px;
+	border-radius: var(--radius);
+}
+
+.map-place-info {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: var(--space-1) var(--space-4);
+	margin: 0 0 8px;
+}
+
+.map-place-info dt {
+	color: var(--text-dim);
+}
+
+.map-place-info dd {
+	margin: 0;
+}
+
+.map-place-elsewhere,
+.map-place-remembered {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.map-route {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	margin-top: 12px;
+	padding-top: var(--space-4);
+	border-top: 1px solid var(--border-soft);
+}
+
+.map-route-title {
+	margin: 0;
+	font: 600 var(--text-sm)/1.2 var(--font-ui);
+	color: var(--text-dim);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.map-route-steps {
+	margin: 0;
+	padding-left: 1.5em;
+}
+
+.map-route-command {
+	display: flex;
+	gap: var(--space-3);
+	align-items: center;
+}
+
+.map-route-command code {
+	flex: 1;
+	min-width: 0;
+	padding: var(--space-3) var(--space-4);
+	border-radius: var(--radius);
+	background: var(--code-bg);
+	color: var(--code-text);
+	font-family: var(--font-mono);
+	overflow-wrap: anywhere;
+}
+
+.map-route-error {
+	margin: 0;
+	color: var(--danger);
+}
+
+.map-route-map {
+	color: var(--accent);
+}
+
+.map-details {
+	position: absolute;
+	inset-block-start: var(--space-4);
+	right: var(--space-4);
+	z-index: 3;
+	width: min(22rem, 45%);
+	max-height: calc(100% - 2 * var(--space-4));
+	overflow-y: auto;
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	box-shadow: var(--shadow-pop);
+}
+
+.map-details[data-side="left"] {
+	right: auto;
+	left: var(--space-4);
+}
+
+/* Below the row of buttons that a view of a plugin starts with. */
+.map-stage--view > .map-details {
+	inset-block-start: calc(44px + var(--space-4));
+	max-height: calc(100% - 44px - 2 * var(--space-4));
+}
+
+.map-details--waiting {
+	display: none;
+}
+
+.map-room-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	margin-top: var(--space-4);
+}
+
+.map-room-actions:first-child {
+	margin-top: 0;
+}
+
+.map-room-actions:empty {
+	display: none;
+}
+
+/* Too narrow for the map and its details beside each other. */
+@container page (max-width: 64rem) {
+	/* There is no room over the map for the details of what is chosen: they are below it, and always there. */
+	.map-details,
+	.map-details--waiting {
+		position: static;
+		display: block;
+		width: auto;
+		max-height: none;
+		margin-top: var(--space-4);
+		box-shadow: none;
+	}
+
+	.map-details ::deep .map-details-close {
+		display: none;
+	}
+}

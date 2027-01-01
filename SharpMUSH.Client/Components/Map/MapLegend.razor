@@ -1,0 +1,79 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* What the colours and signs on the map stand for, and who drew its icons. *@
+@{
+    var outlined = Map.View is null && Map.Cells?.Level == Map.Level ? Map.Cells.Elsewhere : [];
+    var used = Map.Shown.Map.Rooms.SelectMany(room => new[] { room.Environment, room.Landmark })
+        .Concat(Map.View is not null ? Map.ViewTypes : Map.Cells?.Level == Map.Level ? TypesOf(Map.Cells) : []).ToHashSet();
+    var kinds = Map.Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
+    var explored = Map.View is null && Map.Cells?.Level == Map.Level && Map.Layout?.HasWays == false ? Map.Cells.Explored : null;
+    var signs = Map.View is null && Map.Presence is { } presence ? Map.Shown.Map.Rooms.SelectMany(presence.Marks).ToList() : [];
+    var listed = kinds.Count + outlined.Count > 0 || explored is not null;
+    // The map icons are CC BY 3.0: whoever drew the ones shown is credited beside them.
+    var authors = MapLegendStyle.Authors(kinds.Select(kind => kind.Icon)
+        .Concat(Map.View is not null ? Map.ViewIcons : Map.Cells?.Level == Map.Level ? Map.Cells.Cells.Select(place => place.Icon) : [])
+        .Concat(signs.Select(sign => MapLegendStyle.Glyph(sign.Icon) is null && MapLegendStyle.Svg(sign.Icon) is null ? MapLegendStyle.PlainSign : sign.Icon)));
+}
+@if (listed)
+{
+    <ul class="map-legend" aria-label="@Loc["NavMapLegend"]">
+        @foreach (var kind in kinds)
+        {
+            <li style="@MapLegendStyle.Style(kind)">
+                <span class="map-legend-swatch @(MapLegendStyle.Style(kind) is null ? null : "map-legend-swatch--toned")" aria-hidden="true">
+                    @if (MapLegendStyle.Svg(kind.Icon) is { } svg)
+                    {
+                        <MudIcon Icon="@svg" Size="Size.Small" />
+                    }
+                    else
+                    {
+                        @MapLegendStyle.Glyph(kind.Icon)
+                    }
+                </span>
+                @kind.Label
+            </li>
+        }
+        @if (explored?.Unexplored.Count > 0)
+        {
+            <li>
+                <span class="map-legend-swatch map-legend-swatch--unexplored" aria-hidden="true"></span>
+                @Loc["NavMapUnexplored"]
+            </li>
+        }
+        @if (explored?.Remembered.Count > 0)
+        {
+            <li>
+                <span class="map-legend-swatch map-legend-swatch--remembered" aria-hidden="true"></span>
+                @Loc["NavMapRemembered"]
+            </li>
+        }
+        @if (outlined.Count > 0)
+        {
+            <li>
+                <span class="map-legend-swatch map-legend-swatch--elsewhere" aria-hidden="true"></span>
+                @Loc["NavMapElsewhere", Map.RealityNames(Map.Layout!.Map.Realities.Select(reality => reality.Layer).Where(layer => outlined.Any(place => place.Realities.Contains(layer))))]
+            </li>
+        }
+    </ul>
+}
+@if (authors.Count > 0 && (listed || signs.Count > 0))
+{
+    <p class="map-credit">
+        @Loc["NavMapIconCredit", string.Join(", ", authors)] · <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>
+        · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorldMapState Map { get; set; } = default!;
+
+    /// <summary>The terrain types of the places on show, and the places they were found in: a large map has thousands to go through.</summary>
+    private (MapCellsDto? Of, IReadOnlyList<string?> Types) _typesOn = (null, []);
+
+    private IReadOnlyList<string?> TypesOf(MapCellsDto cells)
+    {
+        if (!ReferenceEquals(_typesOn.Of, cells)) _typesOn = (cells, [.. cells.Cells.Select(place => place.Type).Distinct()]);
+        return _typesOn.Types;
+    }
+}
