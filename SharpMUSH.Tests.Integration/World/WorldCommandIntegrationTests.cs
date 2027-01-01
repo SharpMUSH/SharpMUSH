@@ -192,7 +192,7 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"worldline({map},0 1,2 1)/[worldcell({map},2,1,0,panes)]/[worldcell({map},2,1,0,screens)]")).IsEqualTo("1/w:clear/");
 		await Assert.That(string.Join('\n', await God($"@world {map}/1,1", "Sight"))).Contains("Sight east: clear");
 
-		var reader = ActivatorUtilities.CreateInstance<SharpMUSH.Implementation.Services.WorldMapReader>(WebAppFactoryArg.Services);
+		var reader = ActivatorUtilities.CreateInstance<SharpMUSH.Maps.WorldMapReader>(WebAppFactoryArg.Services);
 		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
 		var number = int.Parse((await Eval($"num({map})")).TrimStart('#'));
 		var god = (await mediator.Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>();

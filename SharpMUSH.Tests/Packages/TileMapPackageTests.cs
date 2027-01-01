@@ -4,7 +4,6 @@ using NSubstitute;
 using SharpMUSH.Implementation.Packages;
 using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
@@ -13,6 +12,8 @@ using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services;
 using System.Text.Json;
+using SharpMUSH.Maps.Tiles;
+using SharpMUSH.Maps;
 using static SharpMUSH.Tests.Packages.TileMapFixture;
 
 namespace SharpMUSH.Tests.Packages;
@@ -661,7 +662,7 @@ public class TileMapPackageTests
 	{
 		var world = new World();
 		await world.ApplyAsync(Manifest(sets: Set("land", "Land") + "\n" + Set("isles", "Isles")));
-		var before = (await world.Tiles.FindAsync("small-land/land")).Expect<Implementation.TileMaps.TileSet>().Version;
+		var before = (await world.Tiles.FindAsync("small-land/land")).Expect<SharpMUSH.Maps.Tiles.TileSet>().Version;
 		var pictures = Pictures();
 		pictures["t/rock.png"] = Png(16, 16, (_, _) => 0x909090);
 
@@ -670,7 +671,7 @@ public class TileMapPackageTests
 		await Assert.That(applied.Notes).Contains("Updated tile set Land.");
 		await Assert.That(applied.Notes).Contains("Removed tile set Isles. Maps that use it go back to plain drawing.");
 		await Assert.That((await world.Tiles.ListAsync()).Sets.Select(set => set.Key).ToArray()).IsEquivalentTo(["small-land/land"]);
-		await Assert.That((await world.Tiles.FindAsync("small-land/land")).Expect<Implementation.TileMaps.TileSet>().Version).IsNotEqualTo(before);
+		await Assert.That((await world.Tiles.FindAsync("small-land/land")).Expect<SharpMUSH.Maps.Tiles.TileSet>().Version).IsNotEqualTo(before);
 	}
 
 	[Test]
