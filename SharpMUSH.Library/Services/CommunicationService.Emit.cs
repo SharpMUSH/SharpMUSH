@@ -15,7 +15,10 @@ public partial class CommunicationService
 
 	public ValueTask<SpeechOutcome> FramedSpeechAsync(IMUSHCodeParser parser, MString message, string token,
 		Func<MString, MString, MString> frame)
-		=> SpeakAsync(parser, message, token, (name, words, _) => ValueTask.FromResult(frame(name, words)));
+	{
+		MString? line = null;
+		return SpeakAsync(parser, message, token, (name, words, _) => ValueTask.FromResult(line ??= frame(name, words)));
+	}
 
 	public ValueTask<SpeechOutcome> FramedSpeechAsync(IMUSHCodeParser parser, MString message, string token,
 		Func<MString, MString, AnySharpObject, ValueTask<MString>> frame)

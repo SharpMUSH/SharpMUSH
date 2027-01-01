@@ -1002,11 +1002,11 @@ objects:
         if(strlen(%1),[tone(subtle,<)][tone(%1,OOC)][if(strlen(%0),[tone(subtle,%b[chr(183)]%b)][tone(%1,%0)])][tone(subtle,>)],<OOC[if(strlen(%0),%b[chr(183)]%b%0)]>)
       # The line, from the game's own format or, when that gives nothing or an error, the one above.
       FUN`OOC`DRAW: |-
-        firstof(if(hasattrval(%!,OOC`LINE),u(%!/FUN`OOC`SOUND,uargs(%!/OOC`LINE,mark,%<mark>,scene,%<scene>,tone,%<tone>,name,%<name>,words,%<words>,how,%<how>),%<name>%<words>)),uargs(%!/FUN`OOC`LINE,mark,%<mark>,scene,%<scene>,tone,%<tone>,name,%<name>,words,%<words>,how,%<how>))
-      # %0 what the game's own OOC`LINE gave, %1 what the player wrote: nothing when an error stands anywhere in %0 that
-      # the player did not type.
+        firstof(if(hasattrval(%!,OOC`LINE),u(%!/FUN`OOC`SOUND,uargs(%!/OOC`LINE,mark,%<mark>,scene,%<scene>,tone,%<tone>,name,%<name>,words,%<words>,how,%<how>),%<name>,%<words>)),uargs(%!/FUN`OOC`LINE,mark,%<mark>,scene,%<scene>,tone,%<tone>,name,%<name>,words,%<words>,how,%<how>))
+      # %0 what the game's own OOC`LINE gave for name %1 and words %2: nothing when an error stands anywhere in it
+      # outside that name and those words, which a player may have typed an error's text into.
       FUN`OOC`SOUND: |-
-        if(cor(regmatch(%1,#-1),not(regmatch(%0,#-1))),%0)
+        if(not(regmatch(edit(%0,%2,,%1,),#-1)),%0)
       # %0 a reader: the colour of the mark for them, from the package that fills scene/ooc-tone.
       FUN`OOC`TONE: |-
         if(strlen(v(SLOT`OOC`TONE)),u(v(SLOT`OOC`TONE),%0))

@@ -312,6 +312,10 @@ public class SceneOocIntegrationTests
 			await Assert.That(HeardBy(witness, before)).Contains($"<OOC · {sceneId}> {poser.Name}: hello")
 				.And.Contains($"<OOC · {sceneId}> {poser.Name}: again");
 			await Assert.That(await LastPoseAsync(sceneId, "content")).IsEqualTo($"{poser.Name}: again");
+
+			before = HeardCount(witness);
+			await RunAs(poser.Handle, $"+scene/ooc {sceneId}=it said #-1, help");
+			await Assert.That(HeardBy(witness, before)).Contains($"<OOC · {sceneId}> {poser.Name}: it said #-1, help");
 		});
 	}
 
