@@ -15,11 +15,18 @@ public partial class CommunicationService
 
 	public ValueTask<SpeechOutcome> FramedSpeechAsync(IMUSHCodeParser parser, MString message, string token,
 		Func<MString, MString, MString> frame)
+	{
+		MString? line = null;
+		return SpeakAsync(parser, message, token, (name, words, _) => ValueTask.FromResult(line ??= frame(name, words)));
+	}
+
+	public ValueTask<SpeechOutcome> FramedSpeechAsync(IMUSHCodeParser parser, MString message, string token,
+		Func<MString, MString, AnySharpObject, ValueTask<MString>> frame)
 		=> SpeakAsync(parser, message, token, frame);
 
 	/// <summary>SAY/POSE/SEMIPOSE, or a caller's own <paramref name="frame"/> around the same name and words.</summary>
 	private async ValueTask<SpeechOutcome> SpeakAsync(IMUSHCodeParser parser, MString message, string token,
-		Func<MString, MString, MString>? frame)
+		Func<MString, MString, AnySharpObject, ValueTask<MString>>? frame)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
 		var location = await executor.Where();
@@ -30,21 +37,19 @@ public partial class CommunicationService
 		message = transformed.Message;
 		var name = speechService is null ? MString.Plain(executor.Object().Name) : await speechService.Value.Names.FormatAsync(executor, NameContext.Speech);
 		var type = token == "\"" ? INotifyService.NotificationType.Say : token == ":" ? INotifyService.NotificationType.Pose : INotifyService.NotificationType.SemiPose;
-		HashSet<DBRef>? omitted = null;
-		MString audience;
 		if (frame is not null)
 		{
-			audience = frame(name, message);
+			await EmitLocationAsync(executor, executor, location, hearer => frame(name, message, hearer), type);
+			return new SpeechOutcome(true, transformed, name, message);
 		}
-		else
+
+		HashSet<DBRef>? omitted = null;
+		var audience = token == "\"" ? MString.Concat([name, MString.Plain(" says, \""), message, MString.Plain("\"")])
+			: token == ":" ? MString.Concat([name, MString.Space, message]) : MString.Concat(name, message);
+		if (token == "\"")
 		{
-			audience = token == "\"" ? MString.Concat([name, MString.Plain(" says, \""), message, MString.Plain("\"")])
-				: token == ":" ? MString.Concat([name, MString.Space, message]) : MString.Concat(name, message);
-			if (token == "\"")
-			{
-				await notifyService.Notify(executor, MString.Concat([MString.Plain("You say, \""), message, MString.Plain("\"")]), executor, type);
-				omitted = [executor.Object().DBRef];
-			}
+			await notifyService.Notify(executor, MString.Concat([MString.Plain("You say, \""), message, MString.Plain("\"")]), executor, type);
+			omitted = [executor.Object().DBRef];
 		}
 		await EmitLocationAsync(executor, executor, location, audience, type, omitted);
 		return new SpeechOutcome(true, transformed, name, message);
@@ -168,8 +173,13 @@ public partial class CommunicationService
 
 	/// <summary>Penn na_loc includes the location object, unlike the contents-only delivery used
 	/// by movement. Compare omissions by identity even if a lookup created another object wrapper.</summary>
-	private async ValueTask<bool> EmitLocationAsync(AnySharpObject executor, AnySharpObject speaker, AnySharpContainer location,
+	private ValueTask<bool> EmitLocationAsync(AnySharpObject executor, AnySharpObject speaker, AnySharpContainer location,
 		MString message, INotifyService.NotificationType type, HashSet<DBRef>? omitted = null, DBRef? observe = null)
+		=> EmitLocationAsync(executor, speaker, location, _ => ValueTask.FromResult(message), type, omitted, observe);
+
+	/// <summary>The same, with <paramref name="lineFor"/> giving the line each target hears.</summary>
+	private async ValueTask<bool> EmitLocationAsync(AnySharpObject executor, AnySharpObject speaker, AnySharpContainer location,
+		Func<AnySharpObject, ValueTask<MString>> lineFor, INotifyService.NotificationType type, HashSet<DBRef>? omitted = null, DBRef? observe = null)
 	{
 		var observed = false;
 		var context = new NotificationContext(location.Object().DBRef, location.Object().DBRef, omitted?.ToArray() ?? [])
@@ -189,7 +199,7 @@ public partial class CommunicationService
 			// na_zemit records that the location was enumerated before notify's hearing filters.
 			observed |= target.Object().DBRef == observe;
 			if (!await permissionService.CanInteract(executor, target, IPermissionService.InteractType.Hear, speaker)) return;
-			await notifyService.NotifyWithContextAsync(context with { Target = target.Object().DBRef }, message, speaker, type, target: target);
+			await notifyService.NotifyWithContextAsync(context with { Target = target.Object().DBRef }, await lineFor(target), speaker, type, target: target);
 		}
 	}
 

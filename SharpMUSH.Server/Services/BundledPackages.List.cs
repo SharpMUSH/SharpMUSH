@@ -61,6 +61,7 @@ public static partial class BundledPackages
 		new("who-where-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("who-where-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("colors", BundledPackageHandler.None, InstallAtFirstBoot: false),
+		new("colors-scene", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("colors-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("colors-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("status", BundledPackageHandler.None, InstallAtFirstBoot: false),

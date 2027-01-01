@@ -28,10 +28,8 @@ A person's own colour comes first, then `/me`, `/speaker` and `/others`.
 A player who has chosen no colour sees the game's. Staff set those with `+config colors/me=red`, and `speaker`, `others`,
 `quotes` and `ooc` the same way. They start at `none`.
 
-Out-of-character lines have two more settings. `+config colors/ooc-number=green` gives the scene's number in `<OOC · 12>` a
-colour of its own, for everybody who sees OOC in a colour, and `+config colors/ooc-names=no` leaves the names and quoted words after it plain.
-
-The marks may be the game's own, as in `-<OOC: 12>-`, set with `+config scene/ooc-mark` and `+config scene/ooc-scene-mark`.
+The `<OOC>` has its colour when the Scene System is installed: OOC and the scene's number are in the colour and the rest
+is grey. A game that writes the line its own way (`help ooc format`) decides what the colour is used for.
 
 ## How it works
 
@@ -53,3 +51,4 @@ separated by `|`.
 
 - `colors-help`
 - `colors-config`
+- `colors-scene`: the colour of `<OOC>`. It is there by itself with the Scene System

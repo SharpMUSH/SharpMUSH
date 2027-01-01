@@ -27,6 +27,7 @@ associated with a scene.
 
 ## Add-ons
 
+- `colors-scene`
 - `scene-availability`
 - `scene-config`
 - `scene-help`

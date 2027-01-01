@@ -67,12 +67,37 @@ public class ColorsIntegrationTests
 	/// </summary>
 	private async Task<string> Sees(Person reader, string line, Person? speaker = null,
 		INotifyService.NotificationType type = INotifyService.NotificationType.Pose)
-		=> await Get<IHearFormatService>().FormatAsync(reader.DbRef, MarkupText.Plain(line), speaker?.DbRef, type) switch
+		=> await Sees(reader, MarkupText.Plain(line), speaker, type);
+
+	private async Task<string> Sees(Person reader, MString line, Person? speaker,
+		INotifyService.NotificationType type = INotifyService.NotificationType.Pose)
+		=> await Get<IHearFormatService>().FormatAsync(reader.DbRef, line, speaker?.DbRef, type) switch
 		{
 			MString seen => Marked(seen),
 			None => "(as sent)",
 			Suppressed => "(nothing)"
 		};
+
+	/// <summary>What <paramref name="reader"/> sees when <paramref name="speaker"/> types <paramref name="command"/>.</summary>
+	private async Task<string> SeesWhenTyped(Person reader, Person speaker, string command) =>
+		Marked((await HearsWhenTyped(reader, speaker, command)).Seen);
+
+	/// <summary>The same as it was sent to <paramref name="reader"/>, and as their name colours leave it.</summary>
+	private async Task<(MString Sent, MString Seen)> HearsWhenTyped(Person reader, Person speaker, string command)
+	{
+		var before = Notifications.DeliveriesFor(reader.DbRef).Count();
+		await As(speaker, command);
+		var sent = Notifications.DeliveriesFor(reader.DbRef).Skip(before).Single().Raw switch
+		{
+			MString text => text,
+			string text => MarkupText.Plain(text)
+		};
+		var seen = await Get<IHearFormatService>().FormatAsync(reader.DbRef, sent, speaker.DbRef, INotifyService.NotificationType.Pose);
+		return (sent, seen.Expect<MString>());
+	}
+
+	private async Task<string> ObjectOf(string package, string reference) =>
+		(await Get<IPackageRegistryService>().GetPackageObjectsAsync(package)).First(o => o.Ref == reference).Objid;
 
 	private static string Marked(MString text) => System.Text.RegularExpressions.Regex.Replace(
 		text.Render(MarkupFormat.Html).Replace("&quot;", "\""), "<span class=\"tone tone-([a-z]+)\"[^>]*>|</span>",
@@ -147,49 +172,74 @@ public class ColorsIntegrationTests
 		var ann = await Player(room, "Ann");
 		var bo = await Player(room, "Bo");
 		var colors = (await Get<IPackageRegistryService>().GetPackageObjectsAsync("colors")).First(o => o.Ref == "colors").Objid;
-		foreach (var (group, tone) in (ReadOnlySpan<(string, string)>)[("ME", "red"), ("SPEAKER", "green"), ("QUOTES", "cyan"), ("OOC", "pink")])
+		foreach (var (group, tone) in (ReadOnlySpan<(string, string)>)[("ME", "red"), ("SPEAKER", "green"), ("QUOTES", "cyan")])
 			await God($"&DATA`CONFIG`{group} {colors}={tone}");
-		var line = $"<OOC> {bo.Name} says to {ann.Name}, \"Hello.\"";
+		var line = $"{bo.Name} says to {ann.Name}, \"Hello.\"";
 
 		await Assert.That(await Sees(ann, line, bo))
-			.IsEqualTo($"{{subtle:&lt;}}{{pink:OOC}}{{subtle:&gt;}} {{green:{bo.Name}}} says to {{red:{ann.Name}}}, {{cyan:\"Hello.\"}}");
+			.IsEqualTo($"{{green:{bo.Name}}} says to {{red:{ann.Name}}}, {{cyan:\"Hello.\"}}");
 		await As(ann, "+color/speaker blue");
 		await Assert.That(await As(ann, "+color/quotes none")).Contains("Words in quotes: no colour now.");
-		await As(ann, "+color/ooc none");
 		await Assert.That(await Sees(ann, line, bo))
-			.IsEqualTo($"&lt;OOC&gt; {{blue:{bo.Name}}} says to {{red:{ann.Name}}}, \"Hello.\"");
+			.IsEqualTo($"{{blue:{bo.Name}}} says to {{red:{ann.Name}}}, \"Hello.\"");
 		await Assert.That(await As(ann, "+color/quotes default")).Contains("Words in quotes: the game's own colour again.");
 		await Assert.That(await Sees(ann, line, bo)).EndsWith("{cyan:\"Hello.\"}");
 	});
 
+	/// <summary>The mark before an out-of-character line, which scene draws in the colour colors-scene tells it.</summary>
 	[Test]
-	public Task AScenesNumberHasAColourOfItsOwnInAnOocLine() => Installed(async () =>
+	public Task EachReaderSeesTheOocMarkInTheirOwnColour() => Installed(async () =>
 	{
 		var room = await Room();
 		var ann = await Player(room, "Ann");
 		var bo = await Player(room, "Bo");
-		var colors = (await Get<IPackageRegistryService>().GetPackageObjectsAsync("colors")).First(o => o.Ref == "colors").Objid;
-		foreach (var (setting, value) in (ReadOnlySpan<(string, string)>)[("SPEAKER", "green"), ("QUOTES", "cyan"), ("OOC", "red")])
-			await God($"&DATA`CONFIG`{setting} {colors}={value}");
-		var line = $"<OOC · 12> {bo.Name} says, \"Hello.\"";
+		var cy = await Player(room, "Cy");
+		await Assert.That(await SeesWhenTyped(ann, bo, "ooc Say \"hi\".")).IsEqualTo($"&lt;OOC&gt; {bo.Name}: Say \"hi\".");
 
-		await Assert.That(await Sees(ann, line, bo))
-			.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle: · }}{{red:12}}{{subtle:&gt;}} {{green:{bo.Name}}} says, {{cyan:\"Hello.\"}}");
-		await God($"&DATA`CONFIG`OOC-NUMBER {colors}=green");
-		await God($"&DATA`CONFIG`OOC-NAMES {colors}=0");
-		await Assert.That(await Sees(ann, line, bo))
-			.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle: · }}{{green:12}}{{subtle:&gt;}} {bo.Name} says, \"Hello.\"");
-		await Assert.That(await Sees(ann, "<OOC · 12 > Hi.", bo))
-			.IsEqualTo("{subtle:&lt;}{red:OOC}{subtle: · }{green:12} {subtle:&gt;} Hi.");
-		await Assert.That(await Sees(ann, $"{bo.Name} says, \"Hello.\"", bo))
-			.IsEqualTo($"{{green:{bo.Name}}} says, {{cyan:\"Hello.\"}}");
+		await God($"&DATA`CONFIG`OOC {await ObjectOf("colors", "colors")}=red");
+		await As(ann, "+color/ooc pink");
+		await As(ann, "+color/speaker green");
+		await Assert.That(await SeesWhenTyped(ann, bo, "ooc :waves."))
+			.IsEqualTo($"{{subtle:&lt;}}{{pink:OOC}}{{subtle:&gt;}} {{green:{bo.Name}}} waves.");
+		await Assert.That(await SeesWhenTyped(cy, bo, "ooc :waves."))
+			.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle:&gt;}} {bo.Name} waves.").Because("the game's own colour applies until a player chooses");
+		await As(ann, "+color/ooc none");
+		await Assert.That(await SeesWhenTyped(ann, bo, "ooc :waves.")).IsEqualTo($"&lt;OOC&gt; {{green:{bo.Name}}} waves.");
 
-		// A game's own marks (+config scene/ooc-mark), and words that only mention one.
-		await Assert.That(await Sees(ann, $"-<OOC: 12>- {bo.Name} waves.", bo))
-			.IsEqualTo($"{{subtle:-&lt;}}{{red:OOC}}{{subtle:: }}{{green:12}}{{subtle:&gt;-}} {bo.Name} waves.");
-		await Assert.That(await Sees(ann, "-<OOC>- Hi. <3 -<x>-", bo)).IsEqualTo("{subtle:-&lt;}{red:OOC}{subtle:&gt;-} Hi. &lt;3 -&lt;x&gt;-");
-		await Assert.That(await Sees(ann, "<OOC>Hi.", bo)).IsEqualTo("{subtle:&lt;}{red:OOC}{subtle:&gt;}Hi.");
-		await Assert.That(await Sees(ann, "The sign reads -<OOC>- today.", bo)).IsEqualTo("The sign reads -&lt;OOC&gt;- today.");
+		await God($"@role/assign #{bo.DbRef.Number}=approved");
+		await As(bo, "+scene/create Colours");
+		var scene = await God($"think scenefocus(#{bo.DbRef.Number})");
+		foreach (var command in (string[])["ooc Hi.", $"+scene/ooc {scene}=Hi."])
+			await Assert.That(await SeesWhenTyped(cy, bo, command))
+				.IsEqualTo($"{{subtle:&lt;}}{{red:OOC}}{{subtle: · }}{{red:{scene}}}{{subtle:&gt;}} {bo.Name}: Hi.").Because(command);
+	});
+
+	/// <summary>
+	/// A game's own line: an <c>OOC`LINE</c> on the Scene Logger, with marks, wording and colours of its own, and the name
+	/// and words in the default colour so that no reader's name colours reach them.
+	/// </summary>
+	[Test]
+	public Task AGamesOwnOocLineKeepsItsColours() => Installed(async () =>
+	{
+		var room = await Room();
+		var ann = await Player(room, "Ann");
+		var bo = await Player(room, "Bo");
+		var logger = await ObjectOf("scene", "logger");
+		var colors = await ObjectOf("colors", "colors");
+		foreach (var (group, tone) in (ReadOnlySpan<(string, string)>)[("SPEAKER", "green"), ("QUOTES", "cyan"), ("OOC", "red")])
+			await God($"&DATA`CONFIG`{group} {colors}={tone}");
+		await God($"&OOC`LINE {logger}=[if(%<mark>,[tone(subtle,-<)][tone(%<tone>,OOC)][tone(subtle,>-)]%b)][tone(foreground,ansi(d,%<name> says\\, \"%<words>\"))]");
+		try
+		{
+			var (sent, seen) = await HearsWhenTyped(ann, bo, "ooc Hello.");
+			await Assert.That(seen.Render(MarkupFormat.Ansi)).IsEqualTo(sent.Render(MarkupFormat.Ansi));
+			await Assert.That(Marked(seen)).StartsWith("{subtle:-&lt;}{red:OOC}{subtle:&gt;-} ")
+				.And.Contains($"{{foreground:{bo.Name}}}").And.Contains("{foreground:\"Hello.\"}").Because("the innermost colour is the one drawn");
+		}
+		finally
+		{
+			await God($"&OOC`LINE {logger}");
+		}
 	});
 
 	[Test]

@@ -1,7 +1,7 @@
 format: "1.28"
 package: colors
 title: "Name colours"
-version: 1.3.0
+version: 1.4.0
 authors: [SharpMUSH]
 description: "+color: choose how names and quoted words look on your own screen in poses, says and emits, one colour for each person or one for everybody. Colours follow each reader's theme."
 license: MIT
@@ -174,37 +174,11 @@ objects:
       DATA`CONFIG`OOC`DEFAULT: |-
         none
       DATA`CONFIG`OOC`DESCRIPTION: |-
-        The colour of the word in the <OOC> before an out-of-character line, for each player who has not chosen their own with +color. The marks around it are then grey.
+        The colour of the word OOC and the scene's number in the <OOC> before an out-of-character line, for each player who has not chosen their own with +color. The rest of it is then grey.
       DATA`CONFIG`OOC`LABEL: |-
         The <OOC> mark
       DATA`CONFIG`OOC`EXAMPLE: |-
         green
-      DATA`CONFIG`OOC-NUMBER: |-
-        none
-      DATA`CONFIG`OOC-NUMBER`TYPE: |-
-        choice
-      DATA`CONFIG`OOC-NUMBER`CHOICES: |-
-        none red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
-      DATA`CONFIG`OOC-NUMBER`DEFAULT: |-
-        none
-      DATA`CONFIG`OOC-NUMBER`DESCRIPTION: |-
-        The colour of the scene's number in the <OOC> before an out-of-character line, for everybody who sees the word OOC in a colour. With none, the number is in the same colour as the word.
-      DATA`CONFIG`OOC-NUMBER`LABEL: |-
-        The scene's number in the <OOC> mark
-      DATA`CONFIG`OOC-NUMBER`EXAMPLE: |-
-        green
-      DATA`CONFIG`OOC-NAMES: |-
-        1
-      DATA`CONFIG`OOC-NAMES`TYPE: |-
-        boolean
-      DATA`CONFIG`OOC-NAMES`DEFAULT: |-
-        1
-      DATA`CONFIG`OOC-NAMES`DESCRIPTION: |-
-        Whether names and quoted words are coloured in out-of-character lines too. With no, only the <OOC> in front is.
-      DATA`CONFIG`OOC-NAMES`LABEL: |-
-        Colour names in out-of-character lines
-      DATA`CONFIG`OOC-NAMES`EXAMPLE: |-
-        no
       # The colours on offer, in the order +color/list shows them. Each is a tone() name.
       DATA`TONES: |-
         red orange yellow green cyan blue purple pink primary secondary tertiary strong muted
@@ -362,6 +336,12 @@ objects:
         value: |-
           setq(group_own,get(%0/PREF`COLORS`NAMES`%1))[u(%!/FUN`TONE`VALID,if(cor(not(strlen(%q<group_own>)),strmatch(%q<group_own>,default)),v(DATA`CONFIG`%1),%q<group_own>))]
         flags: [funsyntax]
+      # %0 a player, %1 a group: its colour for them, or nothing. For a package that draws something of its own in one of
+      # these colours, as colors-scene does.
+      FUN`TONE`FOR:
+        value: |-
+          u(%!/FUN`GROUP`TONE,u(%!/FUN`HOME,%0),%1)
+        flags: [funsyntax]
       # %0 a stored colour: itself when it is one on offer, else nothing.
       FUN`TONE`VALID:
         value: |-
@@ -401,26 +381,7 @@ objects:
           tone_speaker,u(%!/FUN`GROUP`TONE,%q<home>,SPEAKER),
           tone_others,u(%!/FUN`GROUP`TONE,%q<home>,OTHERS),
           tone_quotes,u(%!/FUN`GROUP`TONE,%q<home>,QUOTES),
-          tone_ooc,u(%!/FUN`GROUP`TONE,%q<home>,OOC),
-          line,u(%!/FUN`HEAR`OOC,%0,%q<tone_ooc>),
-          people,u(%!/FUN`PEOPLE,%q<home>))][if(cand(not(v(DATA`CONFIG`OOC-NAMES)),u(%!/FUN`IS`OOC,%0)),%q<line>,if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%q<line>,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%q<line>)))]
-        flags: [funsyntax]
-      # %0 a line: 1 when it starts with an <OOC>. Other marks may stand before the < and after the >, as in -<OOC: 12>-.
-      FUN`IS`OOC:
-        value: |-
-          regmatch(%0,^\[^\\s\\w<\]*<OOC\[^>\]*>)
-        flags: [funsyntax]
-      # %0 a line, %1 a colour or nothing: the line with the OOC it starts with in the colour, and the marks around it
-      # in grey. <ooc_mark> is what stands between OOC and the >, such as a dot and a scene's number, and <ooc_after> the
-      # > with the marks that touch it.
-      FUN`HEAR`OOC:
-        value: |-
-          if(cand(strlen(%1),u(%!/FUN`IS`OOC,%0)),[setq(ooc_from,pos(<,%0))][setq(ooc_end,pos(>,%0))][setq(ooc_mark,unmark(mid(%0,add(%q<ooc_from>,3),sub(%q<ooc_end>,%q<ooc_from>,4))))][setq(ooc_after,if(regmatch(%0,^\[^>\]*>\[^\\s\\w\]*\\s),unmark(before(mid(%0,dec(%q<ooc_end>),strlen(%0)),%b)),>))][tone(subtle,unmark(left(%0,%q<ooc_from>)))][tone(%1,OOC)][if(words(%q<ooc_mark>),u(%!/FUN`HEAR`OOC`NUMBER,%q<ooc_mark>,%1))][tone(subtle,%q<ooc_after>)][mid(%0,add(dec(%q<ooc_end>),strlen(%q<ooc_after>)),strlen(%0))],%0)
-        flags: [funsyntax]
-      # %0 what stands after OOC, %1 the colour of OOC: its last word in the number's colour, the rest in grey.
-      FUN`HEAR`OOC`NUMBER:
-        value: |-
-          [setq(ooc_until,strlen(trim(%0,%b,r)))][tone(subtle,left(%0,sub(%q<ooc_until>,strlen(last(%0)))))][tone(firstof(u(%!/FUN`TONE`VALID,v(DATA`CONFIG`OOC-NUMBER)),%1),last(%0))][mid(%0,%q<ooc_until>,strlen(%0))]
+          people,u(%!/FUN`PEOPLE,%q<home>))][if(strlen(%q<tone_me>%q<tone_speaker>%q<tone_others>%q<people>),u(%!/FUN`HEAR`QUOTES,u(%!/FUN`HEAR`NAMES,%0,setunion(lplayers(loc(%q<reader>)),objid(%q<reader>) [if(hastype(%q<speaker>,player),objid(%q<speaker>))]))),u(%!/FUN`HEAR`QUOTES,%0))]
         flags: [funsyntax]
       # %0 a player: 1 when the reader can see them. The name of somebody DARK, or in a reality the
       # reader cannot perceive, is not coloured, since that would say they are there.

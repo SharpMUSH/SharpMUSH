@@ -30,6 +30,15 @@ Two version numbers matter:
 - Package repositories are kept beside the world, so a game downloads them once and not after every update. The server
   fetches the releases and the branch in use, not every branch: 89 MB in place of 202 MB for the official library.
   `SHARPMUSH_PACKAGE_CLONES_PATH` names another folder.
+- One attribute writes the out-of-character line, for `ooc`, for the portal and for `+scene/recall`: ``OOC`LINE`` on the
+  Scene Logger, which gets the mark, scene number, colour, name and words apart (`help ooc format`). It takes the place of
+  the settings `scene/ooc-mark`, `scene/ooc-scene-mark`, `scene/ooc-says`, `colors/ooc-number` and `colors/ooc-names`. A
+  game that set them sees the line the game comes with until it writes its own (`scene` 1.42.0, `colors` 1.4.0).
+- An out-of-character line sent from a scene's page on the portal looks the same in the room as one typed with `ooc`. It
+  was all grey, with the names underlined.
+- The colour of `<OOC>` (`+color/ooc`, `+config colors/ooc`) comes from the new package `colors-scene`, which installs by
+  itself where `colors` and `scene` are. Another package can give the colour through the new slot `scene/ooc-tone`.
+- Plugin contract 4.4.0: `ICommunicationService.FramedSpeechAsync` can write a line for each player who hears it.
 - Each bundled package's own files say when a game gets it, and the server's list is written from them, so adding or updating
   a package no longer means editing three lists. Which packages a game gets is unchanged.
 

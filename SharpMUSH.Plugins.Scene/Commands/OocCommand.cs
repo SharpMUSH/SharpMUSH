@@ -13,8 +13,8 @@ namespace SharpMUSH.Plugins.Scene.Commands;
 /// <summary>
 /// <c>ooc &lt;text&gt;</c> — speak out of character to the room, and into the scene when there is one.
 ///
-/// <para>The room hears <c>&lt;OOC&gt; Name: text</c>, or what the scene package's settings make of it
-/// (<see cref="OocStyle"/>). As with the usual MUSH OOC commands, a leading
+/// <para>The room hears <c>&lt;OOC&gt; Name: text</c>, or what the game's own format makes of it
+/// (<see cref="OocLine"/>). As with the usual MUSH OOC commands, a leading
 /// <c>:</c> poses (<c>ooc :waves</c> → <c>&lt;OOC&gt; Name waves</c>) and a leading <c>;</c> semiposes
 /// (<c>ooc ;'s back</c> → <c>&lt;OOC&gt; Name's back</c>). It is spoken as <c>say</c>/<c>pose</c> are: the
 /// room's Speech lock applies, the speaker's SPEECHMOD transforms the words once (with <c>"</c>, <c>:</c>
@@ -24,8 +24,8 @@ namespace SharpMUSH.Plugins.Scene.Commands;
 /// <para>When the speaker is focused on the active scene in the room they are standing in — the same
 /// test the capture hooks apply to a pose — the line is also recorded there through the ordinary pose
 /// path, with type and source <c>ooc</c>, and broadcast like any other pose, and the room hears the scene's
-/// number in the marker: <c>&lt;OOC · 12&gt; Name: text</c>. The recorded text
-/// is exactly the line the room heard, less the <c>&lt;OOC&gt;</c> marker (the type carries it): the speech
+/// number in the mark: <c>&lt;OOC · 12&gt; Name: text</c>. The recorded text
+/// is the line the room heard, less the <c>&lt;OOC&gt;</c> mark (the type carries it): the speech
 /// name, not the scene persona, since out of character is the player speaking. Anywhere else nothing is
 /// recorded. The speaker must also hold <c>scene.pose</c> when they speak, re-checked on every line as the
 /// scene package's capture hooks do, because focus and membership survive a revoked permission. The rule is
@@ -57,16 +57,14 @@ public static class OocCommand
 			return CallState.Empty;
 		}
 
-		// Spoken as SAY/POSE/SEMIPOSE are — Speech lock, SPEECHMOD once on the words, the speech name — in
-		// the OOC frame; the scene records the line the room heard.
+		// Spoken as SAY/POSE/SEMIPOSE are: Speech lock, SPEECHMOD once on the words, the speech name.
 		var scene = await RecordingSceneAsync(parser, executor);
-		var style = await SceneLogger.OocStyleAsync(parser.ServiceProvider);
 		var (token, words) = Split(message);
-		var said = await communication.FramedSpeechAsync(parser, words, token,
-			(name, transformed) => Band(Line(name, token, transformed, style), scene?.Id, style));
+		var line = await OocLine.ForAsync(parser, token, scene?.Id);
+		var said = await communication.FramedSpeechAsync(parser, words, token, line.HeardAsync);
 		if (!said.Admitted) return said.Result;
 
-		if (scene is not null) await RecordAsync(parser, executor, scene, Line(said.Name, token, said.Message, style));
+		if (scene is not null) await RecordAsync(parser, executor, scene, await line.RecordedAsync(said.Name, said.Message));
 		return said.Result;
 	}
 
@@ -81,28 +79,6 @@ public static class OocCommand
 			[';', ..] => (";", message.Substring(1)),
 			_ => ("\"", message),
 		};
-
-	/// <summary>
-	/// What was said, without the marker: <c>Name: words</c>, or <c>Name words</c> for <c>:</c>, or
-	/// <c>Namewords</c> for <c>;</c>. A game can have <c>Name says, "words"</c> for the first.
-	/// </summary>
-	public static MString Line(MString name, string token, MString words, OocStyle? style = null) => token switch
-	{
-		":" => MarkupText.Concat([name, MarkupText.Plain(" "), words]),
-		";" => MarkupText.Concat(name, words),
-		_ when style is { Says: true } =>
-			MarkupText.Concat([name, MarkupText.Plain(" says, \""), words, MarkupText.Plain("\"")]),
-		_ => MarkupText.Concat([name, MarkupText.Plain(": "), words]),
-	};
-
-	/// <summary>
-	/// What the room hears: the line, marked <c>&lt;OOC&gt;</c>, or <c>&lt;OOC · 12&gt;</c> when it goes into scene 12,
-	/// or with the game's own marks.
-	/// </summary>
-	public static MString Band(MString line, string? sceneId = null, OocStyle? style = null) =>
-		(style ?? OocStyle.Default).MarkFor(sceneId) is { Length: > 0 } mark
-			? MarkupText.Concat(MarkupText.Plain($"{mark} "), line)
-			: line;
 
 	/// <summary>True when there is nothing to say, a pose or semipose prefix alone included.</summary>
 	public static bool IsEmpty(MString message) =>
