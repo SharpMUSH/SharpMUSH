@@ -72,6 +72,7 @@
     <ProjectReference Include="..\SharpMUSH.Configuration\SharpMUSH.Configuration.csproj" />
     <ProjectReference Include="..\SharpMUSH.Database\SharpMUSH.Database.csproj" />
     <ProjectReference Include="..\SharpMUSH.Implementation\SharpMUSH.Implementation.csproj" />
+    <ProjectReference Include="..\SharpMUSH.Maps\SharpMUSH.Maps.csproj" />
     <PackageReference Include="MarkupString" Version="$(MarkupStringVersion)" />
     <PackageReference Include="MarkupString.Ansi" Version="$(MarkupStringVersion)" />
     <PackageReference Include="MarkupString.Html" Version="$(MarkupStringVersion)" />

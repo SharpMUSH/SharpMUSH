@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Maps.Tiles;
 using SkiaSharp;
 
 namespace SharpMUSH.Server.Services;

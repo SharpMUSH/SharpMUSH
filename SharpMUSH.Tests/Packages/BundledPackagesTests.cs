@@ -1,9 +1,9 @@
 using SharpMUSH.Configuration.Mssp;
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
+using SharpMUSH.Maps.Tiles;
 using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests.Packages;

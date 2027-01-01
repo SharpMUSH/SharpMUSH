@@ -1,6 +1,6 @@
-using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Maps.Tiles;
 
 namespace SharpMUSH.Tests.Packages;
 
