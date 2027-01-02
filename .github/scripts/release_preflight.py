@@ -16,6 +16,9 @@ IDENTIFIER = rf'(?:{NUMBER}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
 UNRELEASED = re.compile(r'"since"\s*:\s*"unreleased"|<!--\s*since:\s*unreleased\s*-->')
 VERSION = re.compile(rf'{NUMBER}\.{NUMBER}\.{NUMBER}(?:-{IDENTIFIER}(?:\.{IDENTIFIER})*)?')
 
+# The releases up to this one chose their numbers before the rule at the top of CHANGELOG.md.
+LAST_FREE_PATCH = (1, 4, 2)
+
 
 def check(root, intended=None):
     """Return the validated version, or fail before any publication side effects."""
@@ -37,6 +40,10 @@ def check(root, intended=None):
     body = re.split(r'^## ', changelog[matches[0].end():], maxsplit=1, flags=re.MULTILINE)[0]
     if not any(line.strip() and not line.startswith(('#', '[')) for line in body.splitlines()):
         raise ValueError(f'CHANGELOG.md section [{intended}] has no release notes.')
+    numbers = tuple(int(part) for part in intended.partition('-')[0].split('.'))
+    if numbers[2] and numbers > LAST_FREE_PATCH and (found := re.search(r'^### (Added|Changed)\b', body, re.MULTILINE)):
+        raise ValueError(f'{intended} is a patch number, but its CHANGELOG.md section has "{found[1]}". A patch release only '
+                         f'fixes things; this one is {numbers[0]}.{numbers[1] + 1}.0.')
     if explicit:
         unreleased = unreleased_help(root)
         if unreleased:

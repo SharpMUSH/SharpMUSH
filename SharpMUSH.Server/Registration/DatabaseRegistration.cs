@@ -117,7 +117,8 @@ internal static class DatabaseRegistration
 			sp.GetRequiredService<LightningDatabase>());
 
 		// World backup. SHARPMUSH_BACKUP_{PATH,KEEP,INTERVAL} say where copies go, how many stay and how
-		// often one is taken; SHARPMUSH_BACKUP_PACKAGE_KEEP how many pre-package-operation copies stay;
+		// often one is taken; SHARPMUSH_BACKUP_PACKAGE_KEEP how many pre-package-operation copies stay, and
+		// SHARPMUSH_BACKUP_UPDATE_KEEP how many taken before an update;
 		// SHARPMUSH_LIGHTNING_BACKUP_COMPACT turns off omitting free pages.
 		var lightningCompactSetting = Environment.GetEnvironmentVariable("SHARPMUSH_LIGHTNING_BACKUP_COMPACT");
 		var compactBackups = !string.Equals(lightningCompactSetting, "false", StringComparison.OrdinalIgnoreCase);
@@ -295,23 +296,8 @@ internal static class DatabaseRegistration
 			}
 		}
 
-		// Zero is a setting here, not a typo: it turns off the copy taken before a portal package operation.
-		var packageKeepSetting = Environment.GetEnvironmentVariable("SHARPMUSH_BACKUP_PACKAGE_KEEP");
-		const int defaultPackageKeep = 2;
-		var packageKeep = defaultPackageKeep;
-		if (!string.IsNullOrWhiteSpace(packageKeepSetting))
-		{
-			if (int.TryParse(packageKeepSetting, out var parsed) && parsed >= 0)
-			{
-				packageKeep = parsed;
-			}
-			else
-			{
-				logger.LogWarning(
-					"SHARPMUSH_BACKUP_PACKAGE_KEEP is set to '{Setting}', which is not a count; keeping {DefaultKeep}",
-					packageKeepSetting, defaultPackageKeep);
-			}
-		}
+		var packageKeep = ResolveAutomaticKeep("SHARPMUSH_BACKUP_PACKAGE_KEEP", logger);
+		var updateKeep = ResolveAutomaticKeep("SHARPMUSH_BACKUP_UPDATE_KEEP", logger);
 
 		// Unset means no scheduled backup, so an unreadable setting leaves scheduling off — and says so,
 		// because the operator who set it is relying on it.
@@ -330,7 +316,19 @@ internal static class DatabaseRegistration
 				: configuredRoot,
 			Keep = keep,
 			Interval = interval,
-			PackageOperationKeep = packageKeep
+			PackageOperationKeep = packageKeep,
+			UpdateKeep = updateKeep
 		};
+	}
+
+	/// <summary>How many copies of an automatic kind stay. Zero is a setting here, not a typo: it turns that kind off.</summary>
+	private static int ResolveAutomaticKeep(string variable, Microsoft.Extensions.Logging.ILogger logger)
+	{
+		const int defaultKeep = 2;
+		var setting = Environment.GetEnvironmentVariable(variable);
+		if (string.IsNullOrWhiteSpace(setting)) return defaultKeep;
+		if (int.TryParse(setting, out var parsed) && parsed >= 0) return parsed;
+		logger.LogWarning("{Variable} is set to '{Setting}', which is not a count; keeping {DefaultKeep}", variable, setting, defaultKeep);
+		return defaultKeep;
 	}
 }

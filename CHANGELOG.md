@@ -4,7 +4,8 @@ SharpMUSH's releases, newest first. Each GitHub Release tagged `vX.Y.Z` publishe
 
 Two version numbers matter:
 
-- **The engine version** is the release: what `version()`, `numversion()`, `@version`, MSSP's `CODEBASE` and a package's `requires_server` see. The `vX.Y.Z` tag sets it.
+- **The engine version** is the release: what `version()`, `numversion()`, `@version`, MSSP's `CODEBASE` and a package's `requires_server` see. The `vX.Y.Z` tag sets it. A patch number (the last one) only fixes
+  things. New features, changed behaviour and a new world format each need a new minor number (the middle one).
 - **The plugin contract version** belongs to the `SharpMUSH.Library` and `SharpMUSH.Implementation.Generated` NuGet packages, which C# plugins build against, and is checked against a plugin package's `binaries.min_server_version`. It changes only when that contract does, and is released with a `plugin-nuget/vX.Y.Z` tag.
 
 ## [Unreleased]
@@ -24,6 +25,17 @@ Two version numbers matter:
 - Every Docker Compose setup has the update agent, with nothing to set, so an administrator can update the game from the
   portal (Admin > Server > Updates). `SHARPMUSH_UPDATE_AGENT=0` in `.env` leaves it out. A setup that uses
   `docker-compose.update-agent.yml` keeps working.
+- An update from the portal that replaces the game server copies the world first. If the copy fails, nothing is updated.
+  The two newest of these copies stay in `pre-update/` under the backup path, apart from the scheduled ones, and
+  `@backup/list` shows them. `SHARPMUSH_BACKUP_UPDATE_KEEP` sets how many stay, and `0` turns the copies off.
+- A new game server also copies the world before it converts it to a newer format, when it was installed some other way,
+  such as by Watchtower. If that copy fails, the log says so and the game starts.
+- The Updates panel lists the update agent too, and shows the command that replaces it when a newer one is out. A game
+  server now works with agents newer than itself, and says when one is too old.
+- A release publishes a new renderer, socket server, edge or update agent image only when something in it changed.
+  Otherwise it gives the image of the release before the new version's tags. This starts with the release after this one.
+- An update from the portal leaves a part alone when its newest image is the one it runs, so an unchanged socket server no
+  longer disconnects everyone. Players who were warned are told that they stay connected.
 - A game that follows releases updates only when an administrator asks. `SHARPMUSH_WATCHTOWER=1` in `.env` makes Watchtower
   install new versions of the game server and the renderer by itself, and `docker-compose.prod.yml` has that choice too. It
   is on for games on `dev`. A one-click game that follows releases switches to this when the installer runs again;

@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Server.Services;
 using Quartz;
@@ -72,7 +74,10 @@ internal static class HostedServiceRegistration
 				provider.GetRequiredService<IConfiguration>()["SHARPMUSH_UPDATE_AGENT_TOKEN"],
 				provider.GetRequiredService<IConfiguration>()["SHARPMUSH_UPDATE_AGENT_TOKEN_FILE"]),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System,
-			provider.GetRequiredService<IGameBroadcastService>()));
+			provider.GetRequiredService<IGameBroadcastService>(),
+			provider.GetRequiredService<IWorldBackupService>() as IUpdateBackupService,
+			provider.GetRequiredService<ILogger<Services.ComponentUpdateCoordinator>>(),
+			provider.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping));
 		services.AddHostedService<Services.InactivityCheckService>();
 		services.AddHostedService<Services.SignalEventsService>();
 		services.AddHostedService<Services.RecurringJobRunner>();

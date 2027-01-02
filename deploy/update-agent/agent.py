@@ -3,7 +3,7 @@
 Holds the Docker socket so the game server never does. It polls the server, reports what each
 component runs and what the registry offers, and carries out updates an administrator queued in the
 portal: `docker compose pull` and `up -d --no-deps` for the renderer, the server and the socket server,
-in that order, nothing else. Every command is a fixed argument list; nothing goes through a shell.
+in that order, nothing else. A component whose newest image is the one it runs is left alone. Every command is a fixed argument list; nothing goes through a shell.
 """
 import datetime
 import json
@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+# Raised only by a change an older server cannot ignore, never by a new field: servers up to 1.4.2 refuse every number but 1.
 PROTOCOL = 1
 PULL_STEP = 'pull'  # ServerComponents.PullStep
 SERVER = os.environ.get('SHARPMUSH_UPDATE_AGENT_URL', 'http://sharpmush-server:8080').rstrip('/')
@@ -42,6 +43,7 @@ IMAGES = {
     'sharpmush/sharpmush-server': 'server',
     'sharpmush/sharpmush-socketserver': 'socketserver',
 }
+AGENT_IMAGE = 'sharpmush/sharpmush-update-agent'
 TAG = re.compile(r'^(\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.]{1,32})?|latest|dev)$')
 RELEASE = re.compile(r'^(\d{1,4})\.(\d{1,4})\.(\d{1,6})(-[0-9A-Za-z.]{1,32})?$')
 ID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
@@ -224,38 +226,62 @@ def components(project):
         raise RuntimeError(listing.stderr.strip() or 'docker ps failed')
     found = {}
     for container in present('container', listing.stdout.split()):
-        reference = container['Config']['Image']
-        repository, _, tag = reference.rpartition(':') if ':' in reference.rsplit('/', 1)[-1] else (reference, '', 'latest')
-        repository = repository.removeprefix('docker.io/')
+        repository, tag = image_of(container)
         component = IMAGES.get(repository)
         if component is None:
             continue
         # A stopped leftover never hides the running container of the same service.
         if component in found and found[component]['state'] == 'running':
             continue
-        images = present('image', [container['Image']])
-        if not images:
-            continue
-        image = images[0]
-        labels = (image.get('Config') or {}).get('Labels') or {}
-        digests = [entry.split('@', 1)[1] for entry in image.get('RepoDigests') or []
-                   if entry.split('@', 1)[0].removeprefix('docker.io/') == repository]
-        started = container['State'].get('StartedAt')
-        found[component] = {
-            'component': component,
-            'service': container['Config']['Labels'].get('com.docker.compose.service', ''),
-            'image': repository,
-            'tag': tag,
-            'version': labels.get('org.opencontainers.image.version'),
-            'revision': labels.get('org.opencontainers.image.revision'),
-            'runningDigest': digests[0] if digests else None,
-            'latestDigest': None,
-            'state': container['State'].get('Status', 'unknown'),
-            'startedAt': timestamp(started),
-            # The image's HEALTHCHECK verdict (starting, healthy, unhealthy), or None without one. Not reported.
-            'health': (container['State'].get('Health') or {}).get('Status'),
-        }
+        status = status_of(container, component)
+        if status:
+            found[component] = status
     return found
+
+
+def image_of(container):
+    """The repository and tag a container was started from."""
+    reference = container['Config']['Image']
+    repository, _, tag = reference.rpartition(':') if ':' in reference.rsplit('/', 1)[-1] else (reference, '', 'latest')
+    return repository.removeprefix('docker.io/'), tag
+
+
+def status_of(container, component):
+    """What the server is told about one container, or None when its image is gone."""
+    images = present('image', [container['Image']])
+    if not images:
+        return None
+    image = images[0]
+    repository, tag = image_of(container)
+    labels = (image.get('Config') or {}).get('Labels') or {}
+    digests = [entry.split('@', 1)[1] for entry in image.get('RepoDigests') or []
+               if entry.split('@', 1)[0].removeprefix('docker.io/') == repository]
+    return {
+        'component': component,
+        'service': (container['Config'].get('Labels') or {}).get('com.docker.compose.service', ''),
+        'image': repository,
+        'tag': tag,
+        'version': labels.get('org.opencontainers.image.version'),
+        'revision': labels.get('org.opencontainers.image.revision'),
+        'runningDigest': digests[0] if digests else None,
+        'latestDigest': None,
+        'imageId': container['Image'],
+        'state': container['State'].get('Status', 'unknown'),
+        'startedAt': timestamp(container['State'].get('StartedAt')),
+        # The image's HEALTHCHECK verdict (starting, healthy, unhealthy), or None without one.
+        'health': (container['State'].get('Health') or {}).get('Status'),
+    }
+
+
+def reported(status):
+    """What the server is told about a component: all but what only this agent uses."""
+    return {key: value for key, value in status.items() if key not in ('health', 'imageId')}
+
+
+def own_status():
+    """This agent's own container, which nothing here replaces, so the portal can say when a newer one is out."""
+    container = inspect('container', os.environ.get('HOSTNAME', ''))[0]
+    return status_of(container, 'updateagent') if image_of(container)[0] == AGENT_IMAGE else None
 
 
 # --- the registry ----------------------------------------------------------------------------------
@@ -296,42 +322,59 @@ class Agent:
         # 'checked' is None until the first read, so the first poll reads it whatever the clock says.
         self.registry = {'digests': {}, 'tags': [], 'readAt': None, 'checked': None}
         self.reading = threading.Lock()
+        # Set when the server has heard which components the running job leaves alone.
+        self.heard = threading.Event()
         self.error = None
 
     def report(self, project):
         found = components(project) if project else {}
+        own = own_status() if project else None
         checked = self.registry['checked']
         due = checked is None or time.monotonic() - checked >= REGISTRY_SECONDS
         if project and due and not self.reading.locked():
             # Docker Hub can be slow: the poll goes on without waiting for it.
-            threading.Thread(target=self.read_registry, args=(found,), daemon=True).start()
-        for status in found.values():
-            status['latestDigest'] = self.registry['digests'].get(f"{status['image']}:{status['tag']}")
+            threading.Thread(target=self.read_registry, args=(self.to_read(project, found, own),), daemon=True).start()
+        tag = project.tag_from_env() if project else None
+        # A container can keep an older tag than the game's: an unchanged one is not replaced when the game moves, and
+        # nothing moves this agent.
+        for status in [*found.values(), *([own] if own else [])]:
+            status['latestDigest'] = self.registry['digests'].get(f"{status['image']}:{tag or status['tag']}")
         with self.lock:
             job = dict(self.job) if self.job else None
         return {
             'protocol': PROTOCOL,
             'project': project.name if project else None,
-            'tag': project.tag_from_env() if project else None,
-            'components': [{key: value for key, value in found[name].items() if key != 'health'}
-                           for name in ORDER if name in found],
+            'tag': tag,
+            'components': [reported(found[name]) for name in ORDER if name in found],
             'availableTags': self.registry['tags'],
             'registryReadAt': self.registry['readAt'],
             'job': job,
             'error': self.error,
+            'agent': reported(own) if own else None,
         }
 
-    def read_registry(self, found):
-        with self.reading:
-            self.read_registry_now(found)
+    @staticmethod
+    def to_read(project, found, own):
+        """The images whose newest build the registry is asked for, on the tag the game follows."""
+        tag = project.tag_from_env()
+        return [{**status, 'tag': tag or status['tag']} for status in [*found.values(), *([own] if own else [])]]
 
-    def read_registry_now(self, found):
+    def read_registry(self, statuses):
+        with self.reading:
+            self.read_registry_now(statuses)
+
+    def read_registry_now(self, statuses):
         self.registry['checked'] = time.monotonic()
         try:
             digests = {}
-            for status in found.values():
+            for status in statuses:
                 key = f"{status['image']}:{status['tag']}"
-                digests[key] = remote_digest(status['image'], status['tag'])
+                try:
+                    digests[key] = remote_digest(status['image'], status['tag'])
+                except (urllib.error.URLError, OSError, ValueError, KeyError):
+                    # Not knowing the agent's own newest image must not keep the game's from being read.
+                    if status['image'] != AGENT_IMAGE:
+                        raise
             self.registry['tags'] = release_tags('sharpmush/sharpmush-server')
             self.registry['digests'] = digests
             self.registry['readAt'] = iso(now())
@@ -376,7 +419,12 @@ class Agent:
                 raise RuntimeError(f'No {missing[0]} container in project {project.name}.')
             services = {name: found[name]['service'] for name in self.job['components']}
             self.pull(project, services, found)
+            unchanged = [name for name in services if runs_newest(found[name], project.tag_from_env())]
+            if unchanged:
+                self.leave(unchanged, told=socket_not_before is not None and 'socketserver' in unchanged)
             for name, service in services.items():
+                if name in unchanged:
+                    continue
                 if name == 'socketserver' and socket_not_before:
                     wait_until(socket_not_before)
                 self.step(name)
@@ -402,7 +450,7 @@ class Agent:
             known = lambda: tag in self.registry['tags'] or tag in ('latest', 'dev') or tag == project.tag_from_env()
             if not known():
                 # The list may predate the release, or this agent may not have read it yet.
-                self.read_registry(components(project))
+                self.read_registry(self.to_read(project, components(project), own_status()))
             if not known():
                 raise RuntimeError(f'The registry has no release tagged {tag}.')
             write_tag(project.env_file, tag)
@@ -439,6 +487,16 @@ class Agent:
                 raise RuntimeError(f'The {name} did not come back within {READY_SECONDS} seconds ({state}); nothing after it was replaced.')
             time.sleep(5)
 
+    def leave(self, unchanged, told):
+        """Notes the components this job does not replace. With `told`, players were warned of one of them, so the
+        server hears of it before it may itself be replaced."""
+        with self.lock:
+            self.job['unchanged'] = unchanged
+            self.save()
+            self.heard.clear()
+        if told:
+            self.heard.wait(6 * POLL_SECONDS)
+
     def step(self, name):
         with self.lock:
             self.job['step'] = name
@@ -469,6 +527,15 @@ class Agent:
                 self.job.update({'state': 'failed', 'step': None, 'finishedAt': iso(now()),
                                  'message': 'The update agent restarted during the update; check each component and run it again.'})
                 self.save()
+
+
+def runs_newest(status, tag):
+    """Whether a component already runs the image that was just pulled for it, on the tag the game follows. Its own
+    tag can be an older one: a move to a release that has the same image leaves the container as it is."""
+    if status.get('state') != 'running' or not status.get('imageId'):
+        return False
+    images = present('image', [f"{status['image']}:{tag or status['tag']}"])
+    return bool(images) and images[0].get('Id') == status['imageId']
 
 
 def moves_forward(server, tag):
@@ -567,7 +634,10 @@ def main():
             project = None
             agent.error = str(error)[:500]
         try:
-            job = poll(agent.report(project))
+            report = agent.report(project)
+            job = poll(report)
+            if (report['job'] or {}).get('unchanged'):
+                agent.heard.set()
             if job and project and agent.accept(job):
                 # Tell the server at once that the update was taken, rather than a poll later.
                 continue

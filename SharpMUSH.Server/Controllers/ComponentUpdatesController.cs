@@ -84,8 +84,11 @@ public sealed class UpdateAgentController(ComponentUpdateCoordinator coordinator
 		if (ProxyHeaders.Any(Request.Headers.ContainsKey)) return NotFound();
 		if (!coordinator.Authenticates(Request.Headers[TokenHeader].ToString())) return Unauthorized();
 		Response.Headers.CacheControl = "no-store";
-		if (report.Protocol != ComponentUpdateCoordinator.Protocol)
-			return StatusCode(StatusCodes.Status426UpgradeRequired, new { protocol = ComponentUpdateCoordinator.Protocol });
+		if (report.Protocol < ComponentUpdateCoordinator.OldestProtocol)
+		{
+			coordinator.RefuseOldAgent();
+			return StatusCode(StatusCodes.Status426UpgradeRequired, new { protocol = ComponentUpdateCoordinator.OldestProtocol });
+		}
 		return coordinator.Poll(report) switch
 		{
 			UpdateAgentJob job => (IActionResult)Ok(job),

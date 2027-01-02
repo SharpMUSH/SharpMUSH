@@ -22,7 +22,7 @@ namespace SharpMUSH.Database.Lightning;
 /// <para>Staging, the <c>latest</c> pointer and retention are <see cref="WorldBackupWriter"/>'s, the
 /// same as every other provider; the only Lightning-specific part is filling the directory.</para>
 /// </summary>
-public sealed class LightningWorldBackupService : IWorldBackupService
+public sealed class LightningWorldBackupService : IWorldBackupService, IUpdateBackupService
 {
 	private readonly WorldBackupWriter _writer;
 	private readonly Func<Guid, WorldBackupWriter> _remoteWriter;
@@ -36,6 +36,12 @@ public sealed class LightningWorldBackupService : IWorldBackupService
 	/// <see cref="WorldBackupOptions.PackageOperationKeep"/> turns them off.
 	/// </summary>
 	private readonly WorldBackupWriter? _packageOperationWriter;
+
+	/// <summary>Lists the copies taken before an update, and takes them while <see cref="UpdateKeep"/> is not zero.</summary>
+	private readonly WorldBackupWriter _updateWriter;
+
+	/// <summary>Reads the format of the live world, which a copy taken before an update records.</summary>
+	private readonly Func<int?> _worldFormat;
 
 	/// <param name="compact">
 	/// Whether the copy omits free pages. A compacted copy is smaller — often much smaller on a world
@@ -71,6 +77,15 @@ public sealed class LightningWorldBackupService : IWorldBackupService
 		}, copy, logger)
 		{ EstimateCopyBytes = estimate };
 		_packageOperationWriter = options.PackageOperationKeep > 0 ? _packageInventoryWriter : null;
+		UpdateKeep = options.UpdateKeep;
+		_worldFormat = () => (accessor as LightningDatabase)?.StoredWorldFormat();
+		_updateWriter = new WorldBackupWriter(options with
+		{
+			Root = options.UpdateRoot,
+			Keep = options.UpdateKeep,
+			Interval = TimeSpan.Zero
+		}, copy, logger)
+		{ EstimateCopyBytes = estimate };
 	}
 
 	public bool IsSupported => true;
@@ -115,4 +130,13 @@ public sealed class LightningWorldBackupService : IWorldBackupService
 			?? ValueTask.FromResult<Result<WorldBackup>>(new Error<string>("automatic backups before package operations are turned off"));
 
 	public IReadOnlyList<WorldBackup> ListPackageOperationBackups() => _packageInventoryWriter.List();
+
+	public int UpdateKeep { get; }
+
+	public ValueTask<Result<WorldBackup>> CreateBeforeUpdateAsync(BackupProvenance provenance, CancellationToken ct = default)
+		=> UpdateKeep > 0
+			? _updateWriter.CreateAsync(provenance with { WorldFormat = _worldFormat() }, ct)
+			: ValueTask.FromResult<Result<WorldBackup>>(new Error<string>("automatic backups before updates are turned off"));
+
+	public IReadOnlyList<WorldBackup> ListUpdateBackups() => _updateWriter.List();
 }

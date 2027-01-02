@@ -7,9 +7,11 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
+using SharpMUSH.Database.Lightning;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Markup;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Messaging.NATS.Strategy;
 using SharpMUSH.Server.Authentication;
 using SharpMUSH.Server.Hubs;
@@ -87,6 +89,11 @@ public class Program
 		var imports = app.Services.GetRequiredService<Services.Imports.ImportPromotionJournal>();
 		using var engineLease = imports.AcquireEngineLease();
 		imports.ApplyPendingBeforeHostConstruction();
+		if (app.Services.GetRequiredService<IWorldBackupService>() is IUpdateBackupService updateBackups)
+		{
+			await Services.WorldConversionCopy.TakeAsync(app.Services.GetRequiredService<LightningDatabase>(), updateBackups,
+				app.Services.GetService<TimeProvider>() ?? TimeProvider.System, app.Services.GetRequiredService<ILogger<LightningDatabase>>());
+		}
 		await app.Services.GetRequiredService<IDatabaseLifecycle>().Migrate();
 		var startupImport = await app.Services.GetRequiredService<PennMUSHDatabaseConversionService>().RunBeforeServingAsync();
 		if (startupImport.State == Services.Imports.StartupImportState.RestartRequested

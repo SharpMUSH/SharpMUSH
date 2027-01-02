@@ -30,6 +30,18 @@ class ReleasePreflightTests(unittest.TestCase):
                 self.assertEqual(release_preflight.check(self.root), version)
                 self.assertEqual(release_preflight.check(self.root, version), version)
 
+    def test_a_patch_release_only_fixes(self):
+        for version, heading, allowed in (('1.4.3', 'Added', False), ('1.4.3', 'Changed', False), ('1.4.3-rc.1', 'Added', False),
+                                          ('1.4.3', 'Fixed', True), ('1.5.0', 'Added', True), ('1.4.2', 'Added', True)):
+            with self.subTest(version=version, heading=heading):
+                self.write(version)
+                self.changelog.write_text(f'## [{version}]\n\n### {heading}\n\n- A note.\n')
+                if allowed:
+                    self.assertEqual(release_preflight.check(self.root), version)
+                else:
+                    with self.assertRaisesRegex(ValueError, '1.5.0'):
+                        release_preflight.check(self.root)
+
     def test_missing_release_section_despite_unreleased_notes(self):
         self.changelog.write_text('## [Unreleased]\n\n- Pending fix.\n\n## [1.0.1]\n- Old fix.\n')
         with self.assertRaisesRegex(ValueError, 'exactly one'):

@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Library.API;
 
 /// <summary>The parts of a game the update agent can replace, in the order an update replaces them.</summary>
@@ -17,6 +19,12 @@ public static class ServerComponents
 
 	/// <summary>The step before any component: every image is pulled first, so a failed download replaces nothing.</summary>
 	public const string PullStep = "pull";
+
+	/// <summary>The step before the agent is given the update: the server copies the world.</summary>
+	public const string CopyStep = "copy";
+
+	/// <summary>The update agent itself, which an update does not replace.</summary>
+	public const string UpdateAgent = "updateagent";
 }
 
 /// <summary>One component as the update agent sees it running.</summary>
@@ -69,6 +77,9 @@ public sealed record UpdateJobStatus(
 	string? Message,
 	DateTimeOffset? FinishedAt)
 {
+	/// <summary>The components the update leaves alone, because their newest image is the one they run.</summary>
+	public IReadOnlyList<string> Unchanged { get; init; } = [];
+
 	/// <summary>Whether the update is still to finish.</summary>
 	public bool Active => State is UpdateJobStates.Queued or UpdateJobStates.Running;
 }
@@ -107,7 +118,42 @@ public sealed record AdminUpdatesStatus(
 	string? AgentError,
 	UpdateJobStatus? Job,
 	int Connections,
-	int Players);
+	int Players)
+{
+	/// <summary>Whether the world is copied before an update that replaces the game server.</summary>
+	public bool CopiesWorld { get; init; }
+
+	/// <summary>The update agent's own version, or null when it does not report one.</summary>
+	public UpdateComponentStatus? Agent { get; init; }
+
+	/// <summary>Whether the agent is too old for this server, which then gives it no updates.</summary>
+	public bool AgentTooOld { get; init; }
+
+	/// <summary>
+	/// Whether a newer agent is out: the tag the game follows names another agent image than the one that runs, and the
+	/// agent was not started from a later release.
+	/// </summary>
+	public bool AgentUpdateAvailable =>
+		AgentTooOld || Agent is { UpdateAvailable: true } agent && (Tag is not { } tag || tag == agent.Tag || IsBehind(agent.Tag, tag));
+
+	/// <summary>
+	/// What "Update all" replaces: the components with a newer image and those that do not run, or every one when there is
+	/// neither, since the registry may have been read before the newest release.
+	/// </summary>
+	public IReadOnlyList<string> Outdated()
+	{
+		var newer = Components.Where(component => component.UpdateAvailable || component.LatestDigest is null || component.RunningDigest is null
+				|| component.State != "running")
+			.Select(component => component.Component).ToList();
+		return newer.Count > 0 ? ServerComponents.InUpdateOrder.Where(newer.Contains).ToList() : ServerComponents.InUpdateOrder;
+	}
+
+	/// <summary>Whether an agent on one tag is behind a game on another. An agent on a newer release is not.</summary>
+	private static bool IsBehind(string agent, string game) =>
+		PackageVersion.TryParse(agent, out var own) && PackageVersion.TryParse(game, out var followed)
+			? own.CompareTo(followed) < 0
+			: agent != game;
+}
 
 /// <summary>An update asked for in the portal (<c>POST api/admin/updates</c>).</summary>
 /// <param name="Components">What to replace; any of <see cref="ServerComponents"/>.</param>

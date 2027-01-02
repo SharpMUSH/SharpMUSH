@@ -349,6 +349,131 @@ public class BackupTests
 		}
 	}
 
+	private sealed class UnreadableBackups : IUpdateBackupService
+	{
+		public int UpdateKeep => 2;
+		public bool Tried { get; private set; }
+
+		public ValueTask<Result<WorldBackup>> CreateBeforeUpdateAsync(BackupProvenance provenance, CancellationToken ct = default)
+		{
+			Tried = true;
+			return ValueTask.FromResult<Result<WorldBackup>>(new Error<string>("denied"));
+		}
+
+		public IReadOnlyList<WorldBackup> ListUpdateBackups() => throw new UnauthorizedAccessException("denied");
+	}
+
+	[Test]
+	public async Task AWorldFromAnOlderServerIsCopiedOnceBeforeItIsConverted()
+	{
+		var path = TempPath();
+		var root = TempPath();
+		var (db, backups) = Fixture(path, root);
+		try
+		{
+			ValueTask Take() => WorldConversionCopy.TakeAsync(db, backups, TimeProvider.System, NullLogger.Instance);
+
+			// A new world has nothing to go back to.
+			await Take();
+			await db.Migrate();
+			await Take();
+			await Assert.That(backups.ListUpdateBackups()).IsEmpty();
+
+			await StampFormatAsync(db, LightningDatabase.WorldFormat - 1);
+			// A folder that cannot be read does not stop the server, and a copy is still tried.
+			var unreadable = new UnreadableBackups();
+			await WorldConversionCopy.TakeAsync(db, unreadable, TimeProvider.System, NullLogger.Instance);
+			await Assert.That(unreadable.Tried).IsTrue();
+
+			await Take();
+			await Take();
+			var copy = backups.ListUpdateBackups().Single();
+			await Assert.That(copy.IsRecoverable).IsTrue();
+			await Assert.That(Path.GetDirectoryName(copy.Path)).IsEqualTo(Path.Join(root, WorldBackupOptions.UpdateDirectory));
+			await Assert.That(backups.List()).IsEmpty();
+
+			// The copy holds the world as the older server left it, and opens as such.
+			await db.Migrate();
+			await Assert.That(db.ConvertsWorld()).IsFalse();
+			var (old, _) = Fixture(copy.Path, root);
+			await using (old)
+			{
+				await Assert.That(old.ConvertsWorld()).IsTrue();
+			}
+		}
+		finally
+		{
+			await db.DisposeAsync();
+			Delete(path);
+			Delete(root);
+		}
+	}
+
+	private sealed class SetBack(TimeSpan by) : TimeProvider
+	{
+		public override DateTimeOffset GetUtcNow() => base.GetUtcNow() - by;
+	}
+
+	[Test]
+	public async Task ASecondConversionWithinTheHourGetsACopyOfItsOwn()
+	{
+		var path = TempPath();
+		var root = TempPath();
+		var (db, backups) = Fixture(path, root);
+		try
+		{
+			ValueTask Take() => WorldConversionCopy.TakeAsync(db, backups, TimeProvider.System, NullLogger.Instance);
+			int?[] Formats() => [.. backups.ListUpdateBackups().Select(copy => copy.Provenance!.WorldFormat)];
+			var (older, old) = (LightningDatabase.WorldFormat - 2, LightningDatabase.WorldFormat - 1);
+			await db.Migrate();
+
+			// The copy the portal took is the one to go back to, so the server it started takes no other.
+			await StampFormatAsync(db, older);
+			(await backups.CreateBeforeUpdateAsync(new BackupProvenance("pre-update", "admin", "component update"))).Expect<WorldBackup>();
+			await Take();
+			await Assert.That(Formats()).IsEquivalentTo(new int?[] { older });
+
+			// The next server converts the world the first one left, which that copy does not hold.
+			await StampFormatAsync(db, old);
+			await Take();
+			await Take();
+			await Assert.That(Formats()).IsEquivalentTo(new int?[] { old, older });
+			var newest = backups.ListUpdateBackups()[0];
+			await Assert.That(newest.IsRecoverable).IsTrue();
+			var (copied, _) = Fixture(newest.Path, root);
+			await using (copied)
+			{
+				await Assert.That(copied.StoredWorldFormat()).IsEqualTo(old);
+			}
+
+			// With the clock set back, the copies are from the future and could be of any age.
+			var before = backups.ListUpdateBackups()[0].Path;
+			await WorldConversionCopy.TakeAsync(db, backups, new SetBack(TimeSpan.FromDays(1)), NullLogger.Instance);
+			await Assert.That(backups.ListUpdateBackups()[0].Path).IsNotEqualTo(before);
+
+			// A copy that does not say its format is not taken for a match.
+			foreach (var copy in backups.ListUpdateBackups())
+				await File.WriteAllTextAsync(Path.Join(copy.Path, "backup.json"), System.Text.Json.JsonSerializer.Serialize(
+					new WorldBackupMetadata(1, copy.CreatedAt, copy.Provenance! with { WorldFormat = null }, true)));
+			await Take();
+			await Assert.That(backups.ListUpdateBackups()[0].Provenance!.WorldFormat).IsEqualTo(old);
+			await Assert.That(backups.ListUpdateBackups()[0].Name).IsNotEqualTo(newest.Name);
+		}
+		finally
+		{
+			await db.DisposeAsync();
+			Delete(path);
+			Delete(root);
+		}
+	}
+
+	private static async ValueTask StampFormatAsync(LightningDatabase db, int format)
+	{
+		var value = new byte[sizeof(int)];
+		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(value, format);
+		await db.Store.WriteAsync(tx => tx.Put(Tables.Meta, LightningDatabase.WorldFormatKey, value));
+	}
+
 	[Test]
 	public async Task PackageOperationCopies_AreOffWhenTheirCountIsZero()
 	{

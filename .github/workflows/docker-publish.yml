@@ -2,7 +2,9 @@ name: Publish Docker Images
 
 # Publishing a GitHub Release whose tag is vX.Y.Z (Releases > Draft a new release) builds the
 # images at that tag and pushes them as :X.Y.Z, plus :X.Y, :X and :latest while it is the newest
-# release under each (.github/scripts/release_images.py). A prerelease pushes :X.Y.Z-rc.N, and
+# release under each (.github/scripts/release_images.py). The renderer, the socket server and the edge
+# image get the image of the release before when nothing in them changed (image_contents.py), so a game
+# does not replace them. A prerelease pushes :X.Y.Z-rc.N, and
 # move-dev then points :dev at it when it is main's newest commit.
 # Releases with other tags (plugin-nuget/v*, sharpmush-templates/v*) are left to their own workflows.
 on:
@@ -121,7 +123,26 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build the renderer without publishing it
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          file: ./SharpMUSH.RenderingWorker/Dockerfile
+          target: contents
+          outputs: type=local,dest=${{ runner.temp }}/renderer
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Compare the renderer with the one published before
+        id: renderer
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/image_contents.py release renderer "$VERSION" "$RUNNER_TEMP/renderer"
+
       - name: Build and push rendering worker
+        if: steps.renderer.outputs.push == 'true'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
         with:
           context: .
@@ -135,10 +156,30 @@ jobs:
             org.opencontainers.image.version=${{ steps.meta.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.sharpmush.contents=${{ steps.renderer.outputs.contents }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build the socket server without publishing it
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          file: ./SharpMUSH.SocketServer/Dockerfile
+          target: contents
+          outputs: type=local,dest=${{ runner.temp }}/socketserver
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Compare the socket server with the one published before
+        id: socketserver
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/image_contents.py release socketserver "$VERSION" "$RUNNER_TEMP/socketserver"
+
       - name: Build and push SocketServer
+        if: steps.socketserver.outputs.push == 'true'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
         with:
           context: .
@@ -152,10 +193,19 @@ jobs:
             org.opencontainers.image.version=${{ steps.meta.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.sharpmush.contents=${{ steps.socketserver.outputs.contents }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Compare the edge image with the one published before
+        id: edge
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/image_contents.py release edge "$VERSION"
+
       - name: Build and push edge image
+        if: steps.edge.outputs.push == 'true'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
         with:
           context: .
@@ -173,6 +223,7 @@ jobs:
             org.opencontainers.image.version=${{ steps.meta.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.sharpmush.contents=${{ steps.edge.outputs.contents }}
 
       - name: Build and push all-in-one image
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
