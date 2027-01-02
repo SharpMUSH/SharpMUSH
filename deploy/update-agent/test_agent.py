@@ -455,6 +455,18 @@ class RegistryAndStateTests(unittest.TestCase):
             worker.read_registry(worker.to_read(project, {}, own))
             self.assertEqual(worker.report(project)['agent']['latestDigest'], 'sha256:same')
 
+    def test_a_component_left_on_an_older_tag_is_compared_with_the_tag_the_game_follows(self):
+        worker = agent.Agent()
+        project = mock.Mock()
+        project.tag_from_env.return_value = 'latest'
+        kept = {'component': 'socketserver', 'image': 'sharpmush/sharpmush-socketserver', 'tag': '1.5.0', 'runningDigest': 'sha256:old'}
+        digests = {'1.5.0': 'sha256:old', 'latest': 'sha256:new'}
+        with mock.patch.object(agent, 'components', return_value={'socketserver': kept}), mock.patch.object(agent, 'own_status', return_value=None), \
+                mock.patch.object(agent, 'remote_digest', side_effect=lambda _, tag: digests[tag]), mock.patch.object(agent, 'release_tags', return_value=[]):
+            worker.read_registry(worker.to_read(project, {'socketserver': kept}, None))
+            reported = worker.report(project)['components'][0]
+        self.assertEqual((reported['tag'], reported['latestDigest']), ('1.5.0', 'sha256:new'))
+
     def test_the_game_is_read_when_the_agents_own_image_is_not(self):
         def digest(repository, tag):
             if repository == agent.AGENT_IMAGE:

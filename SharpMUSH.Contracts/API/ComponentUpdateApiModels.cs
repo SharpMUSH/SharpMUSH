@@ -137,12 +137,13 @@ public sealed record AdminUpdatesStatus(
 		AgentTooOld || Agent is { UpdateAvailable: true } agent && (Tag is not { } tag || tag == agent.Tag || IsBehind(agent.Tag, tag));
 
 	/// <summary>
-	/// What "Update all" replaces: the components with a newer image, or every one when none is known to have one, since
-	/// the registry may have been read before the newest release.
+	/// What "Update all" replaces: the components with a newer image and those that do not run, or every one when there is
+	/// neither, since the registry may have been read before the newest release.
 	/// </summary>
 	public IReadOnlyList<string> Outdated()
 	{
-		var newer = Components.Where(component => component.UpdateAvailable || component.LatestDigest is null || component.RunningDigest is null)
+		var newer = Components.Where(component => component.UpdateAvailable || component.LatestDigest is null || component.RunningDigest is null
+				|| component.State != "running")
 			.Select(component => component.Component).ToList();
 		return newer.Count > 0 ? ServerComponents.InUpdateOrder.Where(newer.Contains).ToList() : ServerComponents.InUpdateOrder;
 	}

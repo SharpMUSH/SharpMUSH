@@ -140,10 +140,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           IMAGE_SOURCE: ${{ github.workspace }}/source
         run: |
+          # The Dockerfile names no package versions, so they are read from a fresh build.
+          docker buildx build --pull --load -t sharpmush-update-agent:compare source/deploy/update-agent
+          docker run --rm --entrypoint apk sharpmush-update-agent:compare info -v > "$RUNNER_TEMP/packages"
           if [[ -z "$VERSION" ]]; then
-            python3 .github/scripts/image_contents.py dev updateagent
+            python3 .github/scripts/image_contents.py dev updateagent "$RUNNER_TEMP/packages"
           else
-            python3 .github/scripts/image_contents.py release updateagent "$VERSION"
+            python3 .github/scripts/image_contents.py release updateagent "$VERSION" "$RUNNER_TEMP/packages"
           fi
 
       - name: Build and push the update agent

@@ -114,7 +114,7 @@ release they cover. For `v1.2.3`:
 A release often changes nothing in the renderer, the socket server, the edge image or the update agent.
 The release then gives the image of the release before its own tags, and games do not replace the
 container. `.github/scripts/image_contents.py` decides this by a hash of what the image consists of: the
-Dockerfile, the base images, the files from the repository and the built program. The hash is on each image as the label
+Dockerfile, the base images, the files from the repository, the built program and the update agent's installed packages. The hash is on each image as the label
 `org.sharpmush.contents`. Such an image keeps the version label of the release that built it. The server
 and the all-in-one image hold the release's number, so each release has new ones.
 

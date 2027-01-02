@@ -1030,7 +1030,7 @@ it writes a random token to a volume that only it and the server have. `SHARPMUS
 `.env`, from 32 to 512 characters, is used instead when it is set.
 
 A component that already runs the newest image is not restarted. Two releases can have the same renderer or the same
-socket server, and then an update does not disconnect anyone. Players who were warned are told that they
+socket server. An update disconnects nobody when the socket server is the same. Players who were warned are told that they
 stay connected. After such a move, the container still has the tag it was started from, so the next
 `docker compose up -d` you run by hand recreates it. For the socket server, that disconnects players.
 

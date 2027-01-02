@@ -58,7 +58,20 @@ class ProgramTests(unittest.TestCase):
             self.assertEqual(list(image_contents.built_files(root)), ['linux_amd64/app/game', 'linux_arm64/app/game'])
 
 
+    def test_installed_packages_count_in_any_order_and_an_empty_list_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            packages = Path(directory, 'packages')
+            packages.write_text('musl-1.2.5-r9\ndocker-cli-28.3.3-r1\n')
+            self.assertEqual(image_contents.built_files(packages), {'packages': ['docker-cli-28.3.3-r1', 'musl-1.2.5-r9']})
+            packages.write_text('')
+            with self.assertRaises(ValueError):
+                image_contents.built_files(packages)
+
+
 class DockerfileTests(unittest.TestCase):
+    def test_spaces_in_a_value_count(self):
+        self.assertEqual(image_contents.stages('FROM  base  AS  last\nENV X="a  b"\n'), [('last', 'base', ['ENV X="a  b"'])])
+
     def read(self, image):
         dockerfile, target, _ = image_contents.SOURCES[image]
         return image_contents.ingredients((image_contents.ROOT / dockerfile).read_text(), target, {'SHARPMUSH_IMAGE_TAG': '1.5.0'})

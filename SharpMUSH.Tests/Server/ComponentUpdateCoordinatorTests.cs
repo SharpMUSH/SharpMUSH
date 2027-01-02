@@ -463,6 +463,12 @@ public class ComponentUpdateCoordinatorTests
 		}
 		await Assert.That(With("sha256:old", "sha256:new").Outdated()).IsEquivalentTo([ServerComponents.Server]);
 		await Assert.That(With(null, "sha256:new").Outdated()).IsEquivalentTo([ServerComponents.Server, ServerComponents.SocketServer]);
+		var stopped = With("sha256:old", "sha256:new") with
+		{
+			Components = [Component(ServerComponents.Renderer, latest: "sha256:old") with { State = "exited" },
+				Component(ServerComponents.Server, latest: "sha256:new"), Component(ServerComponents.SocketServer, latest: "sha256:old")]
+		};
+		await Assert.That(stopped.Outdated()).IsEquivalentTo([ServerComponents.Renderer, ServerComponents.Server]);
 		// The registry may have been read before the newest release, so there is still something to ask for.
 		await Assert.That(With("sha256:old", "sha256:old").Outdated()).IsEquivalentTo(ServerComponents.InUpdateOrder);
 	}

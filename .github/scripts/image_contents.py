@@ -8,7 +8,8 @@
 Two builds of the same program are never the same image: the layers carry times and the labels a version
 and a commit. What an image consists of is hashed here instead, and the hash goes on the image as a label:
 its Dockerfile, the images it is built on, the files copied from the repository, and the built program.
-<built> is the `contents` stage of the image's Dockerfile, exported with one folder per platform.
+<built> is the `contents` stage of the image's Dockerfile, exported with one folder per platform. For the
+update agent, which installs packages instead, it is a file that lists them with their versions.
 
 Replacing a container has a price (the socket server's closes every connection), and the update agent,
 Watchtower and the hosts all replace one when its tag names another image.
@@ -50,8 +51,8 @@ def stages(text):
     found = []
     lines = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
     for line in lines.replace('\\\n', ' ').splitlines():
-        line = ' '.join(line.split())
-        start = re.fullmatch(r'FROM (?:--\S+ )*(\S+)(?: AS (\S+))?', line, re.IGNORECASE)
+        line = line.strip()
+        start = re.fullmatch(r'FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?', line, re.IGNORECASE)
         if start:
             found.append((start[2] or str(len(found)), start[1], []))
         elif line and found:
@@ -61,7 +62,7 @@ def stages(text):
 
 def copied(instruction):
     """(the stage or image a COPY takes from, or None; its sources), or None for another instruction."""
-    match = re.match(r'(?:COPY|ADD) (.*)', instruction, re.IGNORECASE)
+    match = re.match(r'(?:COPY|ADD)\s+(.*)', instruction, re.IGNORECASE)
     if not match:
         return None
     words = shlex.split(match[1])
@@ -141,6 +142,11 @@ def without_ids(program, modules):
 
 def built_files(directory):
     """Each built file and its hash. `app` is what goes into the image; `managed` names the ids to leave out."""
+    if Path(directory).is_file():
+        packages = Path(directory).read_text(encoding='utf-8').split()
+        if not packages:
+            raise ValueError(f'{directory} lists no packages')
+        return {'packages': sorted(packages)}
     platforms = sorted(path for path in Path(directory).iterdir() if path.is_dir())
     if not platforms or any(not (platform / 'app').is_dir() for platform in platforms):
         raise ValueError(f'{directory} does not hold one built app per platform')

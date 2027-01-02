@@ -335,11 +335,10 @@ class Agent:
             # Docker Hub can be slow: the poll goes on without waiting for it.
             threading.Thread(target=self.read_registry, args=(self.to_read(project, found, own),), daemon=True).start()
         tag = project.tag_from_env() if project else None
-        for status in found.values():
-            status['latestDigest'] = self.registry['digests'].get(f"{status['image']}:{status['tag']}")
-        if own:
-            # Nothing moves this agent when the game moves to another tag, so its image is compared with the game's tag.
-            own['latestDigest'] = self.registry['digests'].get(f"{AGENT_IMAGE}:{tag or own['tag']}")
+        # A container can keep an older tag than the game's: an unchanged one is not replaced when the game moves, and
+        # nothing moves this agent.
+        for status in [*found.values(), *([own] if own else [])]:
+            status['latestDigest'] = self.registry['digests'].get(f"{status['image']}:{tag or status['tag']}")
         with self.lock:
             job = dict(self.job) if self.job else None
         return {
@@ -356,8 +355,9 @@ class Agent:
 
     @staticmethod
     def to_read(project, found, own):
-        """The images whose newest build the registry is asked for."""
-        return [*found.values(), *([{**own, 'tag': project.tag_from_env() or own['tag']}] if own else [])]
+        """The images whose newest build the registry is asked for, on the tag the game follows."""
+        tag = project.tag_from_env()
+        return [{**status, 'tag': tag or status['tag']} for status in [*found.values(), *([own] if own else [])]]
 
     def read_registry(self, statuses):
         with self.reading:
