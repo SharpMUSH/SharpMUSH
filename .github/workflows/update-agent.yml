@@ -141,8 +141,11 @@ jobs:
           IMAGE_SOURCE: ${{ github.workspace }}/source
         run: |
           # The Dockerfile names no package versions, so they are read from a fresh build.
-          docker buildx build --pull --load -t sharpmush-update-agent:compare source/deploy/update-agent
-          docker run --rm --entrypoint apk sharpmush-update-agent:compare info -v > "$RUNNER_TEMP/packages"
+          for platform in linux/amd64 linux/arm64; do
+            docker buildx build --pull --load --platform "$platform" -t sharpmush-update-agent:compare source/deploy/update-agent
+            docker run --rm --platform "$platform" --entrypoint apk sharpmush-update-agent:compare info -v > "$RUNNER_TEMP/listed"
+            sed "s|^|$platform/|" "$RUNNER_TEMP/listed" >> "$RUNNER_TEMP/packages"
+          done
           if [[ -z "$VERSION" ]]; then
             python3 .github/scripts/image_contents.py dev updateagent "$RUNNER_TEMP/packages"
           else
