@@ -14,7 +14,13 @@ WORKDIR /src
 COPY . .
 RUN case "$TARGETARCH" in amd64) RID=linux-x64 ;; arm64) RID=linux-arm64 ;; esac \
     && dotnet publish SharpMUSH.SocketServer/SharpMUSH.SocketServer.csproj -c Release -o /app -r $RID \
-    && rm -f /app/*.pdb /app/*.dbg
+    && rm -f /app/*.pdb /app/*.dbg \
+    && mkdir /managed && cp SharpMUSH.SocketServer/bin/Release/net11.0/$RID/SharpMUSH.*.dll /managed/
+
+# What image_contents.py compares with the image published before. No part of the image.
+FROM scratch AS contents
+COPY --from=build /app /app
+COPY --from=build /managed /managed
 
 # Stage 2: Run. A native binary needs no .NET runtime, only the libraries it calls (ICU, OpenSSL).
 FROM mcr.microsoft.com/dotnet/runtime-deps:11.0

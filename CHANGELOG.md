@@ -32,6 +32,10 @@ Two version numbers matter:
   such as by Watchtower. If that copy fails, the log says so and the game starts.
 - The Updates panel lists the update agent too, and shows the command that replaces it when a newer one is out. A game
   server now works with agents newer than itself, and says when one is too old.
+- A release publishes a new renderer, socket server, edge or update agent image only when something in it changed.
+  Otherwise it gives the image of the release before the new version's tags. This starts with the release after this one.
+- An update from the portal leaves a part alone when its newest image is the one it runs, so an unchanged socket server no
+  longer disconnects everyone. Players who were warned are told that they stay connected.
 - A game that follows releases updates only when an administrator asks. `SHARPMUSH_WATCHTOWER=1` in `.env` makes Watchtower
   install new versions of the game server and the renderer by itself, and `docker-compose.prod.yml` has that choice too. It
   is on for games on `dev`. A one-click game that follows releases switches to this when the installer runs again;

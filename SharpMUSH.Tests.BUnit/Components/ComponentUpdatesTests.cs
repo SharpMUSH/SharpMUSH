@@ -96,9 +96,9 @@ public class ComponentUpdatesTests : TrackingBunitContext
 	private static UpdateComponentStatus Component(string name, string? latest) =>
 		new(name, name, $"sharpmush/sharpmush-{name}", "latest", "1.0.0", "0123456789abcdef", "sha256:old", latest, "running", null);
 
-	private static string Status(bool connected = true, UpdateJobStatus? job = null, UpdateComponentStatus? agent = null, bool tooOld = false) => JsonSerializer.Serialize(
+	private static string Status(bool connected = true, UpdateJobStatus? job = null, UpdateComponentStatus? agent = null, bool tooOld = false, string serverLatest = "sha256:old") => JsonSerializer.Serialize(
 		new AdminUpdatesStatus(true, connected, DateTimeOffset.UtcNow, "sharpmush", "latest",
-			[Component(ServerComponents.Renderer, "sha256:new"), Component(ServerComponents.Server, "sha256:old"),
+			[Component(ServerComponents.Renderer, "sha256:new"), Component(ServerComponents.Server, serverLatest),
 				Component(ServerComponents.SocketServer, null)],
 			["1.1.0", "1.0.0"], DateTimeOffset.UtcNow, null, job, 12, 9)
 		{ CopiesWorld = true, Agent = agent, AgentTooOld = tooOld },
@@ -141,7 +141,7 @@ public class ComponentUpdatesTests : TrackingBunitContext
 	[Test]
 	public async Task UpdatingAllWarnsAboutTheConnectionsItDropsAndPostsInOrder()
 	{
-		_api.Status = Status();
+		_api.Status = Status(serverLatest: "sha256:new");
 		ConfirmAnswers(true);
 		var cut = RenderPanel();
 		cut.WaitForAssertion(() => cut.Find(".adm-updates-all"), TimeSpan.FromSeconds(5));
@@ -157,6 +157,32 @@ public class ComponentUpdatesTests : TrackingBunitContext
 		await Assert.That(request.Tag).IsNull();
 		await Assert.That(request.SocketDelaySeconds).IsEqualTo(300);
 		cut.WaitForAssertion(() => cut.Find(".adm-updates-job[data-state='queued']"), TimeSpan.FromSeconds(5));
+	}
+
+	[Test]
+	public async Task UpdatingAllLeavesOutAComponentOnItsNewestBuild()
+	{
+		_api.Status = Status();
+		ConfirmAnswers(true);
+		var cut = RenderPanel();
+		cut.WaitForAssertion(() => cut.Find(".adm-updates-all"), TimeSpan.FromSeconds(5));
+
+		await cut.Find(".adm-updates-all").ClickAsync(new());
+
+		cut.WaitForState(() => _api.Posted.Count == 1, TimeSpan.FromSeconds(5));
+		var request = JsonSerializer.Deserialize<AdminUpdateRequest>(_api.Posted[0], JsonSerializerOptions.Web)!;
+		await Assert.That(request.Components).IsEquivalentTo([ServerComponents.Renderer, ServerComponents.SocketServer]);
+	}
+
+	[Test]
+	public async Task AFinishedUpdateNamesWhatItLeftAlone()
+	{
+		_api.Status = Status(job: new UpdateJobStatus(Guid.NewGuid(), ServerComponents.InUpdateOrder, "1.1.0", DateTimeOffset.UtcNow, "admin", null,
+			UpdateJobStates.Succeeded, null, null, DateTimeOffset.UtcNow)
+		{ Unchanged = [ServerComponents.SocketServer] });
+		var cut = RenderPanel();
+		cut.WaitForAssertion(() => cut.Find(".adm-updates-job"), TimeSpan.FromSeconds(5));
+		await Assert.That(cut.Find(".adm-updates-job").TextContent).Contains("AdmUpdJobUnchanged(AdmUpdSocketServer)");
 	}
 
 	[Test]

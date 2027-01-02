@@ -409,6 +409,11 @@ public class BackupTests
 		}
 	}
 
+	private sealed class SetBack(TimeSpan by) : TimeProvider
+	{
+		public override DateTimeOffset GetUtcNow() => base.GetUtcNow() - by;
+	}
+
 	[Test]
 	public async Task ASecondConversionWithinTheHourGetsACopyOfItsOwn()
 	{
@@ -440,6 +445,11 @@ public class BackupTests
 			{
 				await Assert.That(copied.StoredWorldFormat()).IsEqualTo(old);
 			}
+
+			// With the clock set back, the copies are from the future and could be of any age.
+			var before = backups.ListUpdateBackups()[0].Path;
+			await WorldConversionCopy.TakeAsync(db, backups, new SetBack(TimeSpan.FromDays(1)), NullLogger.Instance);
+			await Assert.That(backups.ListUpdateBackups()[0].Path).IsNotEqualTo(before);
 
 			// A copy that does not say its format is not taken for a match.
 			foreach (var copy in backups.ListUpdateBackups())

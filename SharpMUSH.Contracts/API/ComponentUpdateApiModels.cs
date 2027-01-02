@@ -77,6 +77,9 @@ public sealed record UpdateJobStatus(
 	string? Message,
 	DateTimeOffset? FinishedAt)
 {
+	/// <summary>The components the update leaves alone, because their newest image is the one they run.</summary>
+	public IReadOnlyList<string> Unchanged { get; init; } = [];
+
 	/// <summary>Whether the update is still to finish.</summary>
 	public bool Active => State is UpdateJobStates.Queued or UpdateJobStates.Running;
 }
@@ -126,9 +129,23 @@ public sealed record AdminUpdatesStatus(
 	/// <summary>Whether the agent is too old for this server, which then gives it no updates.</summary>
 	public bool AgentTooOld { get; init; }
 
-	/// <summary>Whether a newer agent is out: its own tag moved, or the game moved on to another tag without it.</summary>
+	/// <summary>
+	/// Whether a newer agent is out: the tag the game follows names another agent image than the one that runs, and the
+	/// agent was not started from a later release.
+	/// </summary>
 	public bool AgentUpdateAvailable =>
-		AgentTooOld || Agent is { } agent && (agent.UpdateAvailable || Tag is { } tag && IsBehind(agent.Tag, tag));
+		AgentTooOld || Agent is { UpdateAvailable: true } agent && (Tag is not { } tag || tag == agent.Tag || IsBehind(agent.Tag, tag));
+
+	/// <summary>
+	/// What "Update all" replaces: the components with a newer image, or every one when none is known to have one, since
+	/// the registry may have been read before the newest release.
+	/// </summary>
+	public IReadOnlyList<string> Outdated()
+	{
+		var newer = Components.Where(component => component.UpdateAvailable || component.LatestDigest is null || component.RunningDigest is null)
+			.Select(component => component.Component).ToList();
+		return newer.Count > 0 ? ServerComponents.InUpdateOrder.Where(newer.Contains).ToList() : ServerComponents.InUpdateOrder;
+	}
 
 	/// <summary>Whether an agent on one tag is behind a game on another. An agent on a newer release is not.</summary>
 	private static bool IsBehind(string agent, string game) =>

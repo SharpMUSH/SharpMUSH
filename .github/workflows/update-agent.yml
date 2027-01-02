@@ -3,6 +3,7 @@ name: Update agent
 # Tests the update agent on every change to it, and publishes sharpmush/sharpmush-update-agent under
 # the same tags as the other SharpMUSH images: :dev from main, and for a release vX.Y.Z the tags
 # release_images.py gives it (:X.Y.Z, plus :X.Y, :X and :latest while it is the newest under each).
+# A release whose agent is the same as the release before's gets that image (image_contents.py).
 # A manual run on main with `release` set publishes that release's agent again, built from its tag.
 on:
   pull_request:
@@ -132,7 +133,21 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Compare it with the one published before
+        id: updateagent
+        env:
+          VERSION: ${{ needs.source.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+          IMAGE_SOURCE: ${{ github.workspace }}/source
+        run: |
+          if [[ -z "$VERSION" ]]; then
+            python3 .github/scripts/image_contents.py dev updateagent
+          else
+            python3 .github/scripts/image_contents.py release updateagent "$VERSION"
+          fi
+
       - name: Build and push the update agent
+        if: steps.updateagent.outputs.push == 'true'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
         with:
           context: source/deploy/update-agent
@@ -145,6 +160,7 @@ jobs:
             org.opencontainers.image.description=Carries out the updates an administrator asks for in the SharpMUSH portal
             org.opencontainers.image.version=${{ steps.meta.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.sharpmush.contents=${{ steps.updateagent.outputs.contents }}
 
       - name: Summary
         env:

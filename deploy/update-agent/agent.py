@@ -3,7 +3,7 @@
 Holds the Docker socket so the game server never does. It polls the server, reports what each
 component runs and what the registry offers, and carries out updates an administrator queued in the
 portal: `docker compose pull` and `up -d --no-deps` for the renderer, the server and the socket server,
-in that order, nothing else. Every command is a fixed argument list; nothing goes through a shell.
+in that order, nothing else. A component whose newest image is the one it runs is left alone. Every command is a fixed argument list; nothing goes through a shell.
 """
 import datetime
 import json
@@ -265,11 +265,17 @@ def status_of(container, component):
         'revision': labels.get('org.opencontainers.image.revision'),
         'runningDigest': digests[0] if digests else None,
         'latestDigest': None,
+        'imageId': container['Image'],
         'state': container['State'].get('Status', 'unknown'),
         'startedAt': timestamp(container['State'].get('StartedAt')),
-        # The image's HEALTHCHECK verdict (starting, healthy, unhealthy), or None without one. Not reported.
+        # The image's HEALTHCHECK verdict (starting, healthy, unhealthy), or None without one.
         'health': (container['State'].get('Health') or {}).get('Status'),
     }
+
+
+def reported(status):
+    """What the server is told about a component: all but what only this agent uses."""
+    return {key: value for key, value in status.items() if key not in ('health', 'imageId')}
 
 
 def own_status():
@@ -316,6 +322,8 @@ class Agent:
         # 'checked' is None until the first read, so the first poll reads it whatever the clock says.
         self.registry = {'digests': {}, 'tags': [], 'readAt': None, 'checked': None}
         self.reading = threading.Lock()
+        # Set when the server has heard which components the running job leaves alone.
+        self.heard = threading.Event()
         self.error = None
 
     def report(self, project):
@@ -325,23 +333,31 @@ class Agent:
         due = checked is None or time.monotonic() - checked >= REGISTRY_SECONDS
         if project and due and not self.reading.locked():
             # Docker Hub can be slow: the poll goes on without waiting for it.
-            threading.Thread(target=self.read_registry, args=([*found.values(), *([own] if own else [])],), daemon=True).start()
-        for status in [*found.values(), *([own] if own else [])]:
+            threading.Thread(target=self.read_registry, args=(self.to_read(project, found, own),), daemon=True).start()
+        tag = project.tag_from_env() if project else None
+        for status in found.values():
             status['latestDigest'] = self.registry['digests'].get(f"{status['image']}:{status['tag']}")
+        if own:
+            # Nothing moves this agent when the game moves to another tag, so its image is compared with the game's tag.
+            own['latestDigest'] = self.registry['digests'].get(f"{AGENT_IMAGE}:{tag or own['tag']}")
         with self.lock:
             job = dict(self.job) if self.job else None
         return {
             'protocol': PROTOCOL,
             'project': project.name if project else None,
-            'tag': project.tag_from_env() if project else None,
-            'components': [{key: value for key, value in found[name].items() if key != 'health'}
-                           for name in ORDER if name in found],
+            'tag': tag,
+            'components': [reported(found[name]) for name in ORDER if name in found],
             'availableTags': self.registry['tags'],
             'registryReadAt': self.registry['readAt'],
             'job': job,
             'error': self.error,
-            'agent': {key: value for key, value in own.items() if key != 'health'} if own else None,
+            'agent': reported(own) if own else None,
         }
+
+    @staticmethod
+    def to_read(project, found, own):
+        """The images whose newest build the registry is asked for."""
+        return [*found.values(), *([{**own, 'tag': project.tag_from_env() or own['tag']}] if own else [])]
 
     def read_registry(self, statuses):
         with self.reading:
@@ -403,7 +419,12 @@ class Agent:
                 raise RuntimeError(f'No {missing[0]} container in project {project.name}.')
             services = {name: found[name]['service'] for name in self.job['components']}
             self.pull(project, services, found)
+            unchanged = [name for name in services if runs_newest(found[name], project.tag_from_env())]
+            if unchanged:
+                self.leave(unchanged, told=socket_not_before is not None and 'socketserver' in unchanged)
             for name, service in services.items():
+                if name in unchanged:
+                    continue
                 if name == 'socketserver' and socket_not_before:
                     wait_until(socket_not_before)
                 self.step(name)
@@ -429,7 +450,7 @@ class Agent:
             known = lambda: tag in self.registry['tags'] or tag in ('latest', 'dev') or tag == project.tag_from_env()
             if not known():
                 # The list may predate the release, or this agent may not have read it yet.
-                self.read_registry([status for status in [*components(project).values(), own_status()] if status])
+                self.read_registry(self.to_read(project, components(project), own_status()))
             if not known():
                 raise RuntimeError(f'The registry has no release tagged {tag}.')
             write_tag(project.env_file, tag)
@@ -466,6 +487,16 @@ class Agent:
                 raise RuntimeError(f'The {name} did not come back within {READY_SECONDS} seconds ({state}); nothing after it was replaced.')
             time.sleep(5)
 
+    def leave(self, unchanged, told):
+        """Notes the components this job does not replace. With `told`, players were warned of one of them, so the
+        server hears of it before it may itself be replaced."""
+        with self.lock:
+            self.job['unchanged'] = unchanged
+            self.save()
+            self.heard.clear()
+        if told:
+            self.heard.wait(6 * POLL_SECONDS)
+
     def step(self, name):
         with self.lock:
             self.job['step'] = name
@@ -496,6 +527,15 @@ class Agent:
                 self.job.update({'state': 'failed', 'step': None, 'finishedAt': iso(now()),
                                  'message': 'The update agent restarted during the update; check each component and run it again.'})
                 self.save()
+
+
+def runs_newest(status, tag):
+    """Whether a component already runs the image that was just pulled for it, on the tag the game follows. Its own
+    tag can be an older one: a move to a release that has the same image leaves the container as it is."""
+    if status.get('state') != 'running' or not status.get('imageId'):
+        return False
+    images = present('image', [f"{status['image']}:{tag or status['tag']}"])
+    return bool(images) and images[0].get('Id') == status['imageId']
 
 
 def moves_forward(server, tag):
@@ -594,7 +634,10 @@ def main():
             project = None
             agent.error = str(error)[:500]
         try:
-            job = poll(agent.report(project))
+            report = agent.report(project)
+            job = poll(report)
+            if (report['job'] or {}).get('unchanged'):
+                agent.heard.set()
             if job and project and agent.accept(job):
                 # Tell the server at once that the update was taken, rather than a poll later.
                 continue

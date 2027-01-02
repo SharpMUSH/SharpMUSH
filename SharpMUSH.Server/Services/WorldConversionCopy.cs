@@ -47,7 +47,8 @@ public static class WorldConversionCopy
 		{
 			return backups.ListUpdateBackups().Any(copy => copy.IsRecoverable
 				&& copy.Provenance?.WorldFormat is { } copied && copied == format
-				&& time.GetUtcNow() - copy.CreatedAt <= RecentEnough);
+				// A copy from the future, after the clock was set back, says nothing about its age.
+				&& time.GetUtcNow() - copy.CreatedAt is var age && age >= TimeSpan.Zero && age <= RecentEnough);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

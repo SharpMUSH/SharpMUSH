@@ -93,7 +93,7 @@
                     }
                 </MudSelect>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@Busy(status)" Class="adm-updates-all"
-                           OnClick="@(() => UpdateAsync(ServerComponents.InUpdateOrder, null))">@Loc["AdmUpdAll"]</MudButton>
+                           OnClick="@(() => UpdateAsync(status.Outdated(), null))">@Loc["AdmUpdAll"]</MudButton>
             </div>
             @if (status.Tag is not null && status.AvailableTags.Count > 0)
             {
@@ -259,6 +259,8 @@
         UpdateJobStates.Running when job.Step == ServerComponents.PullStep => Loc["AdmUpdJobPulling"],
         UpdateJobStates.Running when job.Step is { } step => Loc["AdmUpdJobRunning", ComponentName(step)],
         UpdateJobStates.Running => Loc["AdmUpdJobStarting"],
+        UpdateJobStates.Succeeded when job.Unchanged.Count > 0 =>
+            $"{Loc["AdmUpdJobSucceeded", Finished(job)]} {Loc["AdmUpdJobUnchanged", string.Join(", ", job.Unchanged.Select(ComponentName))]}",
         UpdateJobStates.Succeeded => Loc["AdmUpdJobSucceeded", Finished(job)],
         _ => Loc["AdmUpdJobFailed", job.Message ?? ""],
     };

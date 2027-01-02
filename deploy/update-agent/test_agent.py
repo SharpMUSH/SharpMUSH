@@ -332,6 +332,62 @@ class AcceptTests(unittest.TestCase):
         self.assertNotIn('00000000-0000-4000-8000-000000000000', self.agent.done)
 
 
+class UnchangedTests(unittest.TestCase):
+    """Two releases can have the same socket server; replacing it would disconnect everyone for nothing."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        patcher = mock.patch.object(agent, 'STATE', Path(directory.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.agent = agent.Agent()
+        self.found = {name: {**status, 'image': f'sharpmush/sharpmush-{name}', 'tag': '1.5.0', 'state': 'running', 'imageId': f'{name}-old'}
+                      for name, status in FOUND.items()}
+        self.pulled = {'sharpmush/sharpmush-renderer:1.5.1': 'renderer-old', 'sharpmush/sharpmush-server:1.5.1': 'server-new',
+                       'sharpmush/sharpmush-socketserver:1.5.1': 'socketserver-old',
+                       **{f'sharpmush/sharpmush-{name}:1.5.0': f'{name}-old' for name in FOUND}}
+
+    def run_job(self, socket_not_before=None, tag='1.5.1'):
+        self.agent.job = {'id': JOB_ID, 'components': list(FOUND), 'tag': None, 'state': 'running'}
+        project = mock.Mock()
+        project.tag_from_env.return_value = tag
+        project.compose.return_value = mock.Mock(returncode=0, stderr='')
+        with mock.patch.object(agent, 'own_project', return_value=project), \
+                mock.patch.object(agent, 'components', return_value=self.found), \
+                mock.patch.object(agent, 'present', side_effect=lambda _, names: [{'Id': self.pulled[name]} for name in names if name in self.pulled]), \
+                mock.patch.object(self.agent, 'wait_ready'), \
+                mock.patch.object(agent, 'wait_until') as waited, \
+                mock.patch.object(self.agent.heard, 'wait') as heard:
+            self.agent.run(socket_not_before)
+        ups = [call.args[-1] for call in project.compose.call_args_list if call.args[0] == 'up']
+        return ups, waited, heard
+
+    def test_a_component_already_on_the_pulled_image_is_left_alone(self):
+        ups, _, heard = self.run_job()
+        self.assertEqual(ups, ['sharpmush-server'])
+        self.assertEqual(self.agent.job['unchanged'], ['renderer', 'socketserver'])
+        self.assertEqual(self.agent.job['state'], 'succeeded')
+        heard.assert_not_called()
+
+    def test_the_server_hears_of_it_first_when_players_were_warned(self):
+        _, waited, heard = self.run_job(agent.now())
+        heard.assert_called_once()
+        waited.assert_not_called()
+
+    def test_a_container_still_on_an_older_tag_is_compared_with_the_tag_the_game_follows(self):
+        self.pulled['sharpmush/sharpmush-socketserver:1.5.1'] = 'socketserver-new'
+        self.assertEqual(self.run_job()[0], ['sharpmush-server', 'socketserver'])
+
+    def test_a_stopped_component_is_started_even_on_the_same_image(self):
+        self.found['socketserver']['state'] = 'exited'
+        self.assertEqual(self.run_job()[0], ['sharpmush-server', 'socketserver'])
+
+    def test_an_image_docker_does_not_know_is_replaced(self):
+        del self.pulled['sharpmush/sharpmush-renderer:1.5.1']
+        self.assertEqual(self.run_job()[0], ['renderer', 'sharpmush-server'])
+
+
 class MovesForwardTests(unittest.TestCase):
     SERVER = {'image': 'sharpmush/sharpmush-server', 'version': '2.0.0-rc.1'}
 
@@ -386,7 +442,18 @@ class RegistryAndStateTests(unittest.TestCase):
             worker.read_registry([own])
             reported = worker.report(mock.Mock(tag_from_env=mock.Mock(return_value='1.4.2')))['agent']
         self.assertEqual((reported['version'], reported['runningDigest'], reported['latestDigest']), ('1.4.2', 'sha256:old', 'sha256:new'))
-        self.assertNotIn('health', reported)
+        self.assertFalse({'health', 'imageId'} & set(reported))
+
+    def test_the_agents_own_image_is_compared_with_the_tag_the_game_follows(self):
+        own = {'image': agent.AGENT_IMAGE, 'tag': '1.5.0', 'runningDigest': 'sha256:same'}
+        project = mock.Mock()
+        project.tag_from_env.return_value = '1.5.1'
+        worker = agent.Agent()
+        with mock.patch.object(agent, 'components', return_value={}), mock.patch.object(agent, 'own_status', return_value=own), \
+                mock.patch.object(agent, 'remote_digest', side_effect=lambda _, tag: {'1.5.1': 'sha256:same'}[tag]), \
+                mock.patch.object(agent, 'release_tags', return_value=[]):
+            worker.read_registry(worker.to_read(project, {}, own))
+            self.assertEqual(worker.report(project)['agent']['latestDigest'], 'sha256:same')
 
     def test_the_game_is_read_when_the_agents_own_image_is_not(self):
         def digest(repository, tag):

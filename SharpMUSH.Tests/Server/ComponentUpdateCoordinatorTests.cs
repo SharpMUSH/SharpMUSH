@@ -415,6 +415,58 @@ public class ComponentUpdateCoordinatorTests
 		without.Poll(Report()).Expect<UpdateAgentJob>();
 	}
 
+	private static List<string> Said(IGameBroadcastService broadcast) =>
+		[.. broadcast.ReceivedCalls().Select(call => call.GetArguments().Single()).OfType<SharpMessage>()
+			.Select(message => message is MString text ? text.ToPlainText() : "")];
+
+	[Test]
+	public async Task PlayersWarnedOfAnUnchangedSocketServerHearOnceThatTheyStay()
+	{
+		var (coordinator, _, broadcast) = Create();
+		coordinator.Poll(Report());
+		var job = (await coordinator.QueueAsync(new AdminUpdateRequest(ServerComponents.InUpdateOrder, "1.1.0", 300), "admin")).Expect<UpdateJobStatus>();
+		var running = new UpdateAgentJobReport(job.Id, job.Components, "1.1.0", UpdateJobStates.Running, ServerComponents.PullStep, null, null,
+			[ServerComponents.SocketServer]);
+		coordinator.Poll(Report(job: running));
+		coordinator.Poll(Report(job: running with { Step = ServerComponents.Server }));
+		coordinator.Poll(Report(job: running with { State = UpdateJobStates.Failed, Step = null }));
+		await Assert.That(Said(broadcast)).Count().IsEqualTo(2);
+		await Assert.That(Said(broadcast)[1]).IsEqualTo("[GAME] " + ComponentUpdateCoordinator.SocketCalledOff);
+		await Assert.That(coordinator.Status(0, 0).Job!.Unchanged).IsEquivalentTo([ServerComponents.SocketServer]);
+	}
+
+	[Test]
+	public async Task AWarningThatFailsAfterTheCopyIsCalledOff()
+	{
+		var copies = new Copies();
+		var (coordinator, clock, broadcast) = Create(backups: copies);
+		broadcast.BroadcastAsync(default!).ReturnsForAnyArgs(_ => throw new InvalidOperationException("one connection"), _ => ValueTask.CompletedTask);
+		coordinator.Poll(Report());
+		await coordinator.QueueAsync(new AdminUpdateRequest(ServerComponents.InUpdateOrder, null, 60), "admin");
+		copies.Next.SetResult(new WorldBackup("copy", "/copies/copy", clock.Now, 1));
+		await Assert.That(coordinator.Status(0, 0).Job!.State).IsEqualTo(UpdateJobStates.Failed);
+		await Assert.That(Said(broadcast)[^1]).IsEqualTo("[GAME] " + ComponentUpdateCoordinator.SocketCalledOff);
+	}
+
+	[Test]
+	public async Task UpdatingAllLeavesOutWhatIsKnownToBeCurrent()
+	{
+		var (coordinator, _, _) = Create();
+		AdminUpdatesStatus With(string? socketLatest, string? serverLatest)
+		{
+			coordinator.Poll(Report() with
+			{
+				Components = [Component(ServerComponents.Renderer, latest: "sha256:old"), Component(ServerComponents.Server, latest: serverLatest),
+					Component(ServerComponents.SocketServer, latest: socketLatest)]
+			});
+			return coordinator.Status(0, 0);
+		}
+		await Assert.That(With("sha256:old", "sha256:new").Outdated()).IsEquivalentTo([ServerComponents.Server]);
+		await Assert.That(With(null, "sha256:new").Outdated()).IsEquivalentTo([ServerComponents.Server, ServerComponents.SocketServer]);
+		// The registry may have been read before the newest release, so there is still something to ask for.
+		await Assert.That(With("sha256:old", "sha256:old").Outdated()).IsEquivalentTo(ServerComponents.InUpdateOrder);
+	}
+
 	[Test]
 	public async Task AnAgentLeftBehindByAMoveIsReported()
 	{
@@ -423,10 +475,13 @@ public class ComponentUpdateCoordinatorTests
 			"abc", "sha256:a", "sha256:a", "running", null);
 		coordinator.Poll(Report() with { Agent = agent });
 		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsFalse();
-		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent });
+		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent with { LatestDigest = "sha256:b" } });
 		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsTrue();
+		// The next release can have the same agent.
+		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent });
+		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsFalse();
 		// A game put back on an older release does not make its agent old.
-		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent with { Tag = "1.2.0" } });
+		coordinator.Poll(Report(tag: "1.1.0") with { Agent = agent with { Tag = "1.2.0", LatestDigest = "sha256:b" } });
 		await Assert.That(coordinator.Status(0, 0).AgentUpdateAvailable).IsFalse();
 	}
 }

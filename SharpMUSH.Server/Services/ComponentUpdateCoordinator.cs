@@ -32,6 +32,7 @@ public sealed record UpdateAgentReport(
 	UpdateComponentStatus? Agent = null);
 
 /// <summary>The agent's account of one update.</summary>
+/// <param name="Unchanged">The components it leaves alone, because their newest image is the one they run.</param>
 public sealed record UpdateAgentJobReport(
 	Guid Id,
 	IReadOnlyList<string> Components,
@@ -39,7 +40,8 @@ public sealed record UpdateAgentJobReport(
 	string State,
 	string? Step,
 	string? Message,
-	DateTimeOffset? FinishedAt);
+	DateTimeOffset? FinishedAt,
+	IReadOnlyList<string>? Unchanged = null);
 
 /// <summary>An update handed to the agent.</summary>
 /// <param name="Id">The update's id; the agent runs each id once.</param>
@@ -264,8 +266,13 @@ public sealed partial class ComponentUpdateCoordinator(UpdateAgentToken token, T
 		lock (_gate)
 		{
 			if (_job is { State: UpdateJobStates.Queued } queued && queued.Id == id)
+			{
 				_job = queued with { State = UpdateJobStates.Failed, Step = null, Message = message, FinishedAt = time.GetUtcNow() };
+				// The warning may have reached some players before it failed.
+				CallOff(queued);
+			}
 		}
+		Announce();
 	}
 
 	/// <summary>The broadcast players get before the socket server is replaced, shown as a <see cref="GameNotice"/>.</summary>
@@ -355,8 +362,18 @@ public sealed partial class ComponentUpdateCoordinator(UpdateAgentToken token, T
 	{
 		if (_job is { } current && current.Id == reported.Id)
 		{
-			_job = current with { State = reported.State, Step = reported.Step, Message = reported.Message, FinishedAt = reported.FinishedAt };
-			if (current.Active && reported.State == UpdateJobStates.Failed) CallOff(current);
+			var keepsSocket = reported.Unchanged?.Contains(ServerComponents.SocketServer) == true;
+			if (current.Active && (keepsSocket || reported.State == UpdateJobStates.Failed)) CallOff(current);
+			_job = current with
+			{
+				State = reported.State,
+				Step = reported.Step,
+				Message = reported.Message,
+				FinishedAt = reported.FinishedAt,
+				Unchanged = reported.Unchanged ?? [],
+				// Nothing is left to call off once players know.
+				SocketNotBefore = keepsSocket ? null : current.SocketNotBefore,
+			};
 			return;
 		}
 		// An update this process did not queue: the server it replaced queued it. A finished one only
@@ -364,7 +381,10 @@ public sealed partial class ComponentUpdateCoordinator(UpdateAgentToken token, T
 		var adopt = _job is null || (reported.State == UpdateJobStates.Running && _job is not { Active: true });
 		if (!adopt) return;
 		_job = new UpdateJobStatus(reported.Id, reported.Components, reported.Tag, time.GetUtcNow(), "", null,
-			reported.State, reported.Step, reported.Message, reported.FinishedAt);
+			reported.State, reported.Step, reported.Message, reported.FinishedAt)
+		{
+			Unchanged = reported.Unchanged ?? [],
+		};
 	}
 
 	private bool Connected() => _seenAt is { } seen && time.GetUtcNow() - seen <= ConnectedWindow;

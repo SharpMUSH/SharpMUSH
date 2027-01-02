@@ -14699,6 +14699,9 @@
   <data name="AdmUpdJobSucceeded" xml:space="preserve">
     <value>Last update finished at {0}.</value>
   </data>
+  <data name="AdmUpdJobUnchanged" xml:space="preserve">
+    <value>Already on the newest build, so not restarted: {0}.</value>
+  </data>
   <data name="AdmUpdJobFailed" xml:space="preserve">
     <value>Last update failed: {0}</value>
   </data>
