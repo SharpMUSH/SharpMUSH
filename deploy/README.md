@@ -997,8 +997,9 @@ docker compose -f docker-compose.prod.yml up -d
 ```
 
 They stop every service, so that neither the update agent nor Watchtower starts the server during the restore. If a command
-fails, for example because the disk is full, the world you had is still in place: fix the cause and run them again, or start
-the game with `up -d`.
+fails, for example because the disk is full, the world you had is still in place: fix the cause and run them again. To keep
+that world instead, set `SHARPMUSH_IMAGE_TAG` back to what it was, because an older server refuses a world in a newer
+format, and start the game with `up -d`.
 
 The world you left stays in `lightning.after-update` until you delete it.
 

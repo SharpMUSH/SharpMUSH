@@ -3,10 +3,9 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
+import unittest.mock as mock
 
 import image_contents
-from image_contents import ingredients, module_id, previous, without_ids
 
 MODULE = bytes(range(1, 17))
 
@@ -33,15 +32,15 @@ def program(code=b'code', build_id=b'B' * 20, module=MODULE):
 
 class ProgramTests(unittest.TestCase):
     def test_a_module_id_is_read_from_the_guid_heap(self):
-        self.assertEqual(module_id(assembly(MODULE)), MODULE)
-        self.assertIsNone(module_id(b'not an assembly'))
+        self.assertEqual(image_contents.module_id(assembly(MODULE)), MODULE)
+        self.assertIsNone(image_contents.module_id(b'not an assembly'))
 
     def test_only_the_ids_are_left_out(self):
         other = b'\xaa' * 16
-        same = without_ids(program(), {MODULE})
-        self.assertEqual(same, without_ids(program(build_id=b'C' * 20, module=other), {other}))
-        self.assertNotEqual(same, without_ids(program(code=b'c0de'), {MODULE}))
-        self.assertEqual(without_ids(b'{"json": true}', {MODULE}), b'{"json": true}')
+        same = image_contents.without_ids(program(), {MODULE})
+        self.assertEqual(same, image_contents.without_ids(program(build_id=b'C' * 20, module=other), {other}))
+        self.assertNotEqual(same, image_contents.without_ids(program(code=b'c0de'), {MODULE}))
+        self.assertEqual(image_contents.without_ids(b'{"json": true}', {MODULE}), b'{"json": true}')
 
     def test_every_platform_counts_and_an_empty_export_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -62,7 +61,7 @@ class ProgramTests(unittest.TestCase):
 class DockerfileTests(unittest.TestCase):
     def read(self, image):
         dockerfile, target, _ = image_contents.SOURCES[image]
-        return ingredients((image_contents.ROOT / dockerfile).read_text(), target, {'SHARPMUSH_IMAGE_TAG': '1.5.0'})
+        return image_contents.ingredients((image_contents.ROOT / dockerfile).read_text(), target, {'SHARPMUSH_IMAGE_TAG': '1.5.0'})
 
     def test_a_built_image_counts_its_last_stage_and_not_how_it_was_built(self):
         for image in ('renderer', 'socketserver'):
@@ -90,9 +89,9 @@ class DecisionTests(unittest.TestCase):
     RELEASED = ['1.4.2', '1.5.0', '1.5.1', '1.6.0']
 
     def test_the_release_before_is_the_newest_one_below(self):
-        self.assertEqual(previous('1.5.1', self.RELEASED), '1.5.0')
-        self.assertEqual(previous('1.7.0-rc.1', self.RELEASED), '1.6.0')
-        self.assertIsNone(previous('1.0.0', self.RELEASED))
+        self.assertEqual(image_contents.previous('1.5.1', self.RELEASED), '1.5.0')
+        self.assertEqual(image_contents.previous('1.7.0-rc.1', self.RELEASED), '1.6.0')
+        self.assertIsNone(image_contents.previous('1.0.0', self.RELEASED))
 
     def release(self, published, version='1.6.0'):
         with mock.patch.object(image_contents, 'contents', return_value='same'), \
